@@ -2648,7 +2648,7 @@ function startPlay(){
   // v278 (Martin 30.11., miestne pravidlo 2.5.1 Apex): dropovacie zóny ako ďalšia možnosť úľavy (1 trestná rana) pri vode na jamkách 5, 8, 14, 15.
   // Poloha ODHADNUTÁ z diagramov jamiek (apex-bac-ihrisko/jamka-05/08/14/15.jpg): g = metre od greenu po línii jamky, t = podiel prvého úseku od odpaliska, o = bočný posun (+ vpravo).
   const DZD=CRS==="apex"?{5:{p:[-447,-181]},8:{g:24,o:4},14:{t:.55},15:{p:[-272,386]}}[hNum]:null;
-  const DZ=(()=>{if(DZD&&DZD.p)return loc(DZD.p);   // v280: 5 a 15 = presná poloha podľa Martinových snímok (mapy.com 1.12.): 15 malý pokosený kruh hneď pri vode vľavo (~155 m od greenu); 5 pás medzi vodou a chodníkom vľavo od chodníka (~64 m)
+  const DZ=(()=>{if(DZD&&DZD.p)return loc(DZD.p);   // v280/v281: 5 a 15 = presná poloha podľa Martinových snímok (mapy.com 1.12.): 15 malý pokosený kruh hneď pri vode vľavo (~155 m od greenu); 5 pás medzi vodou a chodníkom vľavo od chodníka (~64 m)
     const LN=DZD&&DATA.line&&DATA.line[hNum];if(!LN)return null;const P=LN.map(loc);let x,y,ux,uy;
     if(DZD.t!=null){const[a,b]=P;ux=b[0]-a[0];uy=b[1]-a[1];x=a[0]+ux*DZD.t;y=a[1]+uy*DZD.t}
     else{let r=DZD.g,i=P.length-1;for(;i>0;i--){const a=P[i],b=P[i-1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(r<=l||i===1){const f=Math.min(1,r/l);x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f;ux=a[0]-b[0];uy=a[1]-b[1];break}r-=l}}
