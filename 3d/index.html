@@ -173,12 +173,25 @@ const BUMPS=[[3.5,4,4.2,.13],[-4,-3,3.6,-.09],[-3,4.5,3.2,.08],[4,-5,3,-.06]];
 // green: terén pod ním vyrovnáme do mierne sklonenej roviny (max ~2 %), pri jamke ešte rovnejšie – ako na skutočnom greene
 const raw=(x,y)=>hENU(...enu(x,y))-H0;
 const GP=(()=>{const e=5,h0=raw(gcx,gcy);let sx=(raw(gcx+e,gcy)-raw(gcx-e,gcy))/(2*e),sy=(raw(gcx,gcy+e)-raw(gcx,gcy-e))/(2*e)+.011;const m=Math.hypot(sx,sy),mx=.015;if(m>mx){sx*=mx/m;sy*=mx/m}return{h0,sx,sy}})();
+// v278 (Martin 30.11., miestne pravidlo 2.5.1 Apex): dropovacie zóny ako ďalšia možnosť úľavy (1 trestná rana) pri vode na jamkách 5, 8, 14, 15.
+// Poloha ODHADNUTÁ z diagramov jamiek (apex-bac-ihrisko/jamka-05/08/14/15.jpg): g = metre od greenu po línii jamky, t = podiel prvého úseku od odpaliska, o = bočný posun (+ vpravo).
+const DZD=CRS==="apex"?{5:{p:[-447,-181]},8:{g:24,o:4},14:{t:.55},15:{p:[-272,386]}}[hNum]:null;
+const DZ=(()=>{if(DZD&&DZD.p)return loc(DZD.p);   // v280/v281: 5 a 15 = presná poloha podľa Martinových snímok (mapy.com 1.12.): 15 malý pokosený kruh hneď pri vode vľavo (~155 m od greenu); 5 pás medzi vodou a chodníkom vľavo od chodníka (~64 m)
+  const LN=DZD&&DATA.line&&DATA.line[hNum];if(!LN)return null;const P=LN.map(loc);let x,y,ux,uy;
+  if(DZD.t!=null){const[a,b]=P;ux=b[0]-a[0];uy=b[1]-a[1];x=a[0]+ux*DZD.t;y=a[1]+uy*DZD.t}
+  else{let r=DZD.g,i=P.length-1;for(;i>0;i--){const a=P[i],b=P[i-1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(r<=l||i===1){const f=Math.min(1,r/l);x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f;ux=a[0]-b[0];uy=a[1]-b[1];break}r-=l}}
+  const l=Math.hypot(ux,uy)||1,nx=uy/l,ny=-ux/l;let o=DZD.o||0;const WL=(DATA.water||[]).map(W=>W.map(loc)),BKL=DATA.bunkers.map(B=>B.map(loc)),inW=(a,b)=>WL.some(W=>inPoly([a,b],W));
+  while(Math.abs(o)>.5&&inW(x+nx*o,y+ny*o))o-=Math.sign(o);x+=nx*o;y+=ny*o;const bad=(a,b)=>inW(a,b)||BKL.some(B=>inPoly([a,b],B));for(let k=0;k<15&&bad(x,y);k++){x-=ux/l;y-=uy/l}return bad(x,y)?null:[x,y]})();   // nie vo vode ani v bunkri: posun od greenu
+// v282 (Martin 1.12.: „daj tam trocha zelene, vyrovnaj povrch a biely kruh odstráň“): zóna = pokosený kruh (r 4,5 m) ako na snímkach – rovná plocha, farba fairwayu, povrch fairway
+const DZR=4.5;
 // odpaliská 18-ky: rovná, mierne vyvýšená plošina (DMR pod nimi býva naklonený / pri jazere zapadnutý) s mäkkým svahom 3 m
 const TEEPL=CRS==="apex"?(()=>{const out=[],src=[...(DATA.teeboxes||[]).map(T=>T.p.map(loc))];
   const pd=(DATA.pads[hNum]||[]).map(loc);for(const[px,py]of pd)if(!src.some(P=>inPoly([px,py],P)))src.push([...Array(12)].map((_,i)=>[px+3.2*Math.cos(i*Math.PI/6),py+3.2*Math.sin(i*Math.PI/6)]));
   for(const P of src){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of P){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
     if(x1<Math.min(-400,X0)||x0>Math.max(400,X1)||y1<Math.min(-120,Y0)||y0>Y1)continue;const hs=[];for(let x=x0;x<=x1;x+=.7)for(let y=y0;y<=y1;y+=.7)if(inPoly([x,y],P))hs.push(raw(x,y));if(!hs.length)continue;
     hs.sort((a,b)=>a-b);out.push({P,bb:[x0-3,x1+3,y0-3,y1+3],z:hs[Math.floor(hs.length*.8)]+.3})}return out})():[];
+if(DZ){const P=[...Array(24)].map((_,i)=>[DZ[0]+DZR*Math.cos(i*Math.PI/12),DZ[1]+DZR*Math.sin(i*Math.PI/12)]),hs=[];for(let x=-DZR;x<=DZR;x+=.7)for(let y=-DZR;y<=DZR;y+=.7)if(x*x+y*y<DZR*DZR)hs.push(raw(DZ[0]+x,DZ[1]+y));
+  hs.sort((a,b)=>a-b);TEEPL.push({P,bb:[DZ[0]-DZR-3,DZ[0]+DZR+3,DZ[1]-DZR-3,DZ[1]+DZR+3],z:hs[Math.floor(hs.length*.5)]+.03})}   // dropovacia zóna: zarovnaná na medián terénu
 // v255: chodníky – terén pod nimi zarovnaný na vyhladený profil (lib/areal.js pathLevel, zdieľaný s okolím); odpalisko má prednosť
 const PLV=AR&&AR.A.lev,PLO=AR?AR.A.off:[0,0];
 hBump=(x,y)=>{const M=9;let h=0,tee=0;
@@ -383,6 +396,9 @@ const allBunkL=DATA.bunkers.map(B=>B.map(loc)).filter(P=>P.some(([x,y])=>x>X0&&x
 for(const P of allBunkL){path(P);g2.fillStyle="#eadcae";g2.fill();g2.lineWidth=.6*ppm;g2.strokeStyle="#c8b88a";g2.stroke()}
 // skutočné tvary odpalísk z leteckých záberov (DATA.teeboxes: [{h,p}], aj boxy mimo zoznamu pads)
 for(const T of (DATA.teeboxes||[])){const P=T.p.map(loc);if(!P.some(([x,y])=>x>X0-20&&x<X1+20&&y>Y0-20&&y<Y1+20))continue;path(P);g2.fillStyle="#86c45a";g2.fill();g2.lineWidth=.6*ppm;g2.strokeStyle="#5d9a3c";g2.stroke()}
+// dropovacia zóna: pokosený kruh (svetlejší fairway s jemným pruhom kosenia)
+if(DZ){g2.save();g2.beginPath();g2.arc(tx(DZ[0]),ty(DZ[1]),DZR*ppm,0,7);g2.clip();g2.fillStyle="#7fbd52";g2.fillRect(0,0,TEXW,TEXH);g2.fillStyle="rgba(40,90,25,.12)";for(let y=DZ[1]-DZR;y<DZ[1]+DZR;y+=2.4){const a=ty(y),b=ty(y+1.2);g2.fillRect(0,Math.min(a,b),TEXW,Math.abs(a-b))}g2.restore();
+  g2.beginPath();g2.arc(tx(DZ[0]),ty(DZ[1]),DZR*ppm,0,7);g2.lineWidth=.5*ppm;g2.strokeStyle="rgba(70,120,45,.6)";g2.stroke()}
 // odpaliská
 for(const k of [String(hNum)])DATA.pads[k].forEach((p,j)=>{const[x,y]=loc(p);if(inTeeBox(x,y))return;g2.beginPath();g2.arc(tx(x),ty(y),4.5*ppm,0,7);
   g2.fillStyle=(+k===hNum&&j===tIdx)?"#a7e874":(+k===hNum?"#8fd062":"#86c45a");g2.fill();g2.lineWidth=.5*ppm;g2.strokeStyle="#5d9a3c";g2.stroke()});
@@ -2191,6 +2207,7 @@ function startPlay(){
     for(const B of allBunkL)if(inPoly([x,y],B))return SURF.sand;
     const sd=sdist(x,y,green);if(sd<0)return SURF.green;{const hs=hardAt(x,y);if(hs)return hs}if(sd<1.5)return SURF.collar;if(sd<4)return SURF.cut;
     for(const O of OGRN){const b=O.b;if(x>b[0]&&x<b[1]&&y>b[2]&&y<b[3]&&inPoly([x,y],O.P))return SURF.ogreen}
+    if(DZ&&(x-DZ[0])**2+(y-DZ[1])**2<DZR*DZR)return SURF.fair;
     if(mowL){for(const P of mowL)if(inPoly([x,y],P))return SURF.fair}else if(Math.abs(x)<12&&y>22&&y<f-2)return SURF.fair;
     return SURF.rough}
   // výška povrchu (vrátane jemnej siete greenu). V bunkri je piesok nižšie: záplata pri greene leží na +3 cm, ostatné bunkre priamo na teréne –
@@ -2645,17 +2662,6 @@ function startPlay(){
     let d=0;while(d<L&&inW(x+ux*d,y+uy*d))d+=.25;if(d>=L)return null;d+=2;if(d>=L)return null;const dx=x+ux*d,dy=y+uy*d;
     if(inW(dx,dy)||dx<PX0+4||dx>PX1-4||dy<PY0+4||dy>PY1-4)return null;if(OBST.some(o=>o.z0-gS(o.x,o.y)<1&&Math.hypot(dx-o.x,dy-o.y)<o.r))return null;
     return Math.hypot(dx-PIN[0],dy-PIN[1])<Math.hypot(px-PIN[0],py-PIN[1])?[dx,dy]:null}
-  // v278 (Martin 30.11., miestne pravidlo 2.5.1 Apex): dropovacie zóny ako ďalšia možnosť úľavy (1 trestná rana) pri vode na jamkách 5, 8, 14, 15.
-  // Poloha ODHADNUTÁ z diagramov jamiek (apex-bac-ihrisko/jamka-05/08/14/15.jpg): g = metre od greenu po línii jamky, t = podiel prvého úseku od odpaliska, o = bočný posun (+ vpravo).
-  const DZD=CRS==="apex"?{5:{p:[-447,-181]},8:{g:24,o:4},14:{t:.55},15:{p:[-272,386]}}[hNum]:null;
-  const DZ=(()=>{if(DZD&&DZD.p)return loc(DZD.p);   // v280/v281: 5 a 15 = presná poloha podľa Martinových snímok (mapy.com 1.12.): 15 malý pokosený kruh hneď pri vode vľavo (~155 m od greenu); 5 pás medzi vodou a chodníkom vľavo od chodníka (~64 m)
-    const LN=DZD&&DATA.line&&DATA.line[hNum];if(!LN)return null;const P=LN.map(loc);let x,y,ux,uy;
-    if(DZD.t!=null){const[a,b]=P;ux=b[0]-a[0];uy=b[1]-a[1];x=a[0]+ux*DZD.t;y=a[1]+uy*DZD.t}
-    else{let r=DZD.g,i=P.length-1;for(;i>0;i--){const a=P[i],b=P[i-1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(r<=l||i===1){const f=Math.min(1,r/l);x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f;ux=a[0]-b[0];uy=a[1]-b[1];break}r-=l}}
-    const l=Math.hypot(ux,uy)||1,nx=uy/l,ny=-ux/l;let o=DZD.o||0;const inW=(a,b)=>waterL.some(W=>inPoly([a,b],W));
-    while(Math.abs(o)>.5&&inW(x+nx*o,y+ny*o))o-=Math.sign(o);x+=nx*o;y+=ny*o;const bad=(a,b)=>inW(a,b)||surf(a,b)===SURF.sand;for(let k=0;k<15&&bad(x,y);k++){x-=ux/l;y-=uy/l}return bad(x,y)?null:[x,y]})();   // nie vo vode ani v bunkri: posun od greenu
-  if(DZ){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.RingGeometry(1.7,2,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));c.rotation.x=-Math.PI/2;g.add(c);
-    g.position.set(DZ[0],gS(DZ[0],DZ[1])+.03,-DZ[1]);g.renderOrder=3;scene.add(g)}
   function waterChoice(D){S.mode="wait";const st=S.strokes,SN=SHOTS.length,LS=SHOTS[SN-1];const dp=q=>Math.round(Math.hypot(q[0]-PIN[0],q[1]-PIN[1]));let el=$("p-wch");
     if(!el){el=document.createElement("div");el.id="p-wch";el.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);z-index:20;background:rgba(10,30,20,.92);color:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:250px;font:600 14px system-ui;text-align:center";document.body.appendChild(el)}
     const O=[["🎯 Dropovacia zóna",DZ,"drop v zóne"],...(D?[["💧 Drop pri vode",D,"drop pri vode"]]:[]),["↩ Opakovať úder",S.prev,"opakovanie úderu"]];
