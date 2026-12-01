@@ -2647,8 +2647,9 @@ function startPlay(){
     return Math.hypot(dx-PIN[0],dy-PIN[1])<Math.hypot(px-PIN[0],py-PIN[1])?[dx,dy]:null}
   // v278 (Martin 30.11., miestne pravidlo 2.5.1 Apex): dropovacie zóny ako ďalšia možnosť úľavy (1 trestná rana) pri vode na jamkách 5, 8, 14, 15.
   // Poloha ODHADNUTÁ z diagramov jamiek (apex-bac-ihrisko/jamka-05/08/14/15.jpg): g = metre od greenu po línii jamky, t = podiel prvého úseku od odpaliska, o = bočný posun (+ vpravo).
-  const DZD=CRS==="apex"?{5:{g:75},8:{g:24,o:4},14:{t:.55},15:{g:150,o:-20}}[hNum]:null;
-  const DZ=(()=>{const LN=DZD&&DATA.line&&DATA.line[hNum];if(!LN)return null;const P=LN.map(loc);let x,y,ux,uy;
+  const DZD=CRS==="apex"?{5:{g:75},8:{g:24,o:4},14:{t:.55},15:{p:[-272,386]}}[hNum]:null;
+  const DZ=(()=>{if(DZD&&DZD.p)return loc(DZD.p);   // v280: 15 = presná poloha podľa Martinových snímok (mapy.com 1.12.: malý pokosený kruh hneď pri vode vľavo, ~155 m od greenu)
+    const LN=DZD&&DATA.line&&DATA.line[hNum];if(!LN)return null;const P=LN.map(loc);let x,y,ux,uy;
     if(DZD.t!=null){const[a,b]=P;ux=b[0]-a[0];uy=b[1]-a[1];x=a[0]+ux*DZD.t;y=a[1]+uy*DZD.t}
     else{let r=DZD.g,i=P.length-1;for(;i>0;i--){const a=P[i],b=P[i-1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(r<=l||i===1){const f=Math.min(1,r/l);x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f;ux=a[0]-b[0];uy=a[1]-b[1];break}r-=l}}
     const l=Math.hypot(ux,uy)||1,nx=uy/l,ny=-ux/l;let o=DZD.o||0;const inW=(a,b)=>waterL.some(W=>inPoly([a,b],W));
@@ -2875,7 +2876,7 @@ function startPlay(){
     return[[S.x-dx*9,S.y-dy*9,S.z+3.2],[S.x+dx*40,S.y+dy*40,gS(S.x+dx*40,S.y+dy*40)+1]]}
   // let a kotúľanie po plnom údere: kamera drží stály odstup za loptičkou v smere mierenia (offset sa mení len plynulo, žiadne skoky)
   let CO=null,CT=null;const _cv=new THREE.Vector3();
-  function clipN(x,y,z,dB){if(dB<4)return 1;const hit=OBST.some(o=>(x-o.x)**2+(y-o.y)**2<(o.r+3)**2&&z<o.z1&&z>o.z0-4);return hit?Math.max(1,Math.min(5,dB-3)):1}
+  function clipN(x,y,z,dB){if(dB<4)return 1;const hit=OBST.some(o=>(x-o.x)**2+(y-o.y)**2<(o.r+3)**2&&z<o.z1&&z>o.z0-4);return Math.max(1,Math.min(hit?5:2.5,dB-3))}   // v280: aj bez stromu v OBST (kríky pri vode, rákosie) sa nevykreslí nič bližšie než 2,5 m pred kamerou
   function camUpd(dt,snap){
     // voľná kamera pri mierení (koliesko / dva prsty): kameru vedie OrbitControls presne ako v prehľade Akadémie
     if(S.orb&&S.mode==="aim"&&!snap){controls.update();{const gh=gS(camera.position.x,-camera.position.z)+.3;if(camera.position.y<gh)camera.position.y=gh}
