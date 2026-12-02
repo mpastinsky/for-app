@@ -1216,11 +1216,34 @@ function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPC.KIND[kc]||"du
     g.scale.set(s*fx,s,s*fx);g.rotation.y=rot;g.position.copy(W(x,y,z));scene.add(g);g.updateMatrixWorld(true);
     FADE.push({m:[g.children[1],g.children[0]],c:W(x,y,z+h*.6),b:W(x,y,z+h*.25),r:Math.max(1,r*1.1),op:1});return}
   (SPI[kind+lv]=SPI[kind+lv]||{K,L:[]}).L.push([x,y,z,s,fx,rot,k])}
+// v284: plynulosť – predtým sa vždy kreslili všetky stromy jamky (~500, aj za chrbtom kamery) v plnej kvalite.
+// Teraz sa v každom snímku vyberú len stromy v zábere kamery (rovnaký počet objektov = draw callov ako predtým); stromy ďalej než SPFAR m
+// sa kreslia ľahšou verziou (menej konárov a listov; zďaleka vyzerá rovnako). Tieň (len počítač) vrhá vždy ľahká verzia všetkých stromov
+// (tieňové kópie: kamera ich nekreslí – tesne pred kreslením im spNoCam nastaví počet 0, mapa tieňov ich kreslí celé); tieň vyzerá rovnako a GPU ho kreslí ~3× rýchlejšie.
+const SPFAR=PMOB?150:190,SPG=[],_spF=new THREE.Frustum(),_spM=new THREE.Matrix4(),_spS=new THREE.Sphere();
+function spNoCam(){this._n=this.count;this.count=0}function spNoCamEnd(){this.count=this._n}
 function spBuild(){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),S=new THREE.Vector3(),c=new THREE.Color();
-  for(const{K,L}of Object.values(SPI)){const W1=new THREE.InstancedMesh(K.wg,K.wm,L.length),L1=new THREE.InstancedMesh(K.lg,K.lm,L.length);W1.name="sp-w-"+K.kind;L1.name="sp-l-"+K.kind;
-    L.forEach(([x,y,z,s,fx,r,k],i)=>{q.setFromAxisAngle(Y,r);S.set(s*fx,s,s*fx);m.compose(W(x,y,z),q,S);W1.setMatrixAt(i,m);L1.setMatrixAt(i,m);const v=.86+((k*53)%17)/60;L1.setColorAt(i,c.setRGB(v,v*(.97+((k*31)%7)/100),v*.95))});
-    [W1,L1].forEach(o=>{o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;o.computeBoundingSphere();o.castShadow=!PMOB;o.receiveShadow=!PMOB;scene.add(o)})}
-  for(const k in SPI)delete SPI[k]}   // dá sa zavolať znova (stromy okolia pridané neskôr)
+  const mk=(K,n,col)=>{const o=new THREE.InstancedMesh(K.wg,K.wm,n),l=new THREE.InstancedMesh(K.lg,K.lm,n);o.name="sp-w-"+K.kind;l.name="sp-l-"+K.kind;
+    if(col)l.setColorAt(0,c.set(1,1,1));for(const x of[o,l]){x.frustumCulled=false;x.receiveShadow=!PMOB;x.castShadow=false;x.count=0;scene.add(x)}return[o,l]};
+  for(const{K,L}of Object.values(SPI)){const n=L.length,MX=new Float32Array(n*16),CO=new Float32Array(n*3),SP=new Float32Array(n*4);
+    L.forEach(([x,y,z,s,fx,r,k],i)=>{q.setFromAxisAngle(Y,r);S.set(s*fx,s,s*fx);const p=W(x,y,z);m.compose(p,q,S);m.toArray(MX,i*16);const v=.86+((k*53)%17)/60;CO.set([v,v*(.97+((k*31)%7)/100),v*.95],i*3);
+      SP[i*4]=p.x;SP[i*4+1]=p.y+K.H*s*.5;SP[i*4+2]=p.z;SP[i*4+3]=.6*Math.max(K.H*s,K.W*s*fx)+2});
+    const G={n,MX,CO,SP,hi:mk(K,n,1),lo:K.lite===3?mk(SPC.kit(K.kind,2),n,1):null,key:""};
+    if(!PMOB){const K2=K.lite===3?SPC.kit(K.kind,2):K,sh=[new THREE.InstancedMesh(K2.wg,K2.wm,n),new THREE.InstancedMesh(K2.lg,K2.lm,n)];   // tieňová kópia: všetky stromy, len pre slnko
+      for(const x of sh){x.instanceMatrix.array.set(MX);x.instanceMatrix.needsUpdate=true;x.computeBoundingSphere();x.castShadow=true;x.onBeforeRender=spNoCam;x.onAfterRender=spNoCamEnd;scene.add(x)}G.sh=sh}
+    SPG.push(G)}
+  for(const k in SPI)delete SPI[k];   // dá sa zavolať znova (stromy okolia pridané neskôr)
+  spCull(true)}
+// výber stromov v zábere (každý snímok; prepočíta sa len keď sa zmení množina viditeľných stromov). Hranica blízko/ďaleko má rezervu 15 m, aby strom neblikal.
+function spCull(force){camera.updateMatrixWorld();_spF.setFromProjectionMatrix(_spM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));const p=camera.position;
+  for(const G of SPG){const{n,MX,CO,SP}=G;let a=0,b=0,key="";const H=G.hi,Lo=G.lo,A=H[0].instanceMatrix.array,AC=H[1].instanceColor.array,B=Lo&&Lo[0].instanceMatrix.array,BC=Lo&&Lo[1].instanceColor.array;
+    const far=G.far||(G.far=new Uint8Array(n)),vis=G.vis||(G.vis=new Uint8Array(n));let ch=force;
+    for(let i=0;i<n;i++){_spS.center.set(SP[i*4],SP[i*4+1],SP[i*4+2]);_spS.radius=SP[i*4+3];const v=_spF.intersectsSphere(_spS)?1:0;
+      let f=0;if(Lo){const d=Math.hypot(p.x-SP[i*4],p.z-SP[i*4+2]);f=far[i]?(d>SPFAR-15?1:0):(d>SPFAR+15?1:0)}
+      if(v!==vis[i]||f!==far[i]){ch=true;vis[i]=v;far[i]=f}}
+    if(!ch)continue;
+    for(let i=0;i<n;i++){if(!vis[i])continue;if(far[i]){B.set(MX.subarray(i*16,i*16+16),b*16);BC.set(CO.subarray(i*3,i*3+3),b*3);b++}else{A.set(MX.subarray(i*16,i*16+16),a*16);AC.set(CO.subarray(i*3,i*3+3),a*3);a++}}
+    for(const[M,k]of[[H,a],[Lo,b]]){if(!M)continue;for(const x of M){x.count=k;x.instanceMatrix.needsUpdate=true}M[0].instanceMatrix.array!==M[1].instanceMatrix.array&&M[1].instanceMatrix.array.set(M[0].instanceMatrix.array.subarray(0,k*16));M[1].instanceColor.needsUpdate=true}}}
 DATA.trees.forEach(([e,n,r,h,g,kc],k)=>{const[x,y]=loc([e,n]);if(SPC&&kc)spAdd(x,y,r,h,kc,k);else if(PROC[k])procTree(x,y,PROC[k]);else if(HQ&&PT&&!g){const kd=nPick(k,NKINDS),sc=procClone(x,y,kd,h,k*2.39);if(sc)NP[k]={kd,s:sc}}else if(g)bush(x,y,r,h,k);else tree(x,y,r,h,k)});
 // objekty z leteckých záberov (DATA.objects: [{t:"shade",p:[e,n],r}] – slnečník/prístrešok pri odpalisku)
 // hut: {t:"hut",p,L,W,a(° os L od východu),h(odkvap),roof:"light"|"dark"|"red",wall:"wood",open:1 = len stĺpy} – kôlňa/prístrešok (jamka 9), drevená chatka s červenou strechou (jamka 15)
@@ -3194,8 +3217,8 @@ function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0
   window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);pinVis(camera);if(TFLY)TFLY(now);else if(game)game.update(dt);else{controls.update();
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
-     const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(PHEAS)PHEAS(dt,now);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if(now-shT>=48||now<shT){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
-if(Q.has("dbg"))window.__v={camera,renderer,scene,FADE,PT,controls,loc,hL,W,H0,tunFor,TUNS,tunnelOut,hopOut,NXT,inside,WIN:[X0,X1,Y0,Y1],getFly:()=>TFLY,runFly};
+     const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PHEAS)PHEAS(dt,now);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if(now-shT>=48||now<shT){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
+if(Q.has("dbg"))window.__v={SPG,camera,renderer,scene,FADE,PT,controls,loc,hL,W,H0,tunFor,TUNS,tunnelOut,hopOut,NXT,inside,WIN:[X0,X1,Y0,Y1],getFly:()=>TFLY,runFly};
 requestAnimationFrame(loop);
 // shadery pre všetko, čo sa ukáže až neskôr (steblá trávy pri zemi, efekty), sa pripravia hneď po načítaní –
 // inak sa kompilovali uprostred preletu ku jamke a obraz sa na chvíľu zasekol
