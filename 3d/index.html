@@ -328,25 +328,31 @@ geo.translate((X0+X1)/2,0,-(Y0+Y1)/2);
 const[TEXW,TEXH]=(()=>{let w=2048*(X1-X0)/340,h=Math.max(2048,2048*(Y1-Y0)/(c+220));const k=Math.min(1,3072/w,3072/h,Math.sqrt(2048*3072/(w*h)));return[Math.round(w*k/8)*8,Math.round(h*k/8)*8]})(),cv=document.createElement("canvas");cv.width=TEXW;cv.height=TEXH;   // v263: šírka aj výška podľa okna (rovnaká ostrosť), spolu najviac 2048×3072 px   // v260: pri dlhšom okne vyššia textúra (rovnaká ostrosť)
 const g2=cv.getContext("2d");
 const tx=x=>(x-X0)/(X1-X0)*TEXW,ty=y=>(Y1-y)/(Y1-Y0)*TEXH,ppm=TEXW/(X1-X0);
+// v286: maľovanie povrchu je funkcia – raz celé okno jamky (hlavná textúra), raz ostrá záplata okolo greenu (vyššie rozlíšenie, rovnaký vzhľad)
+const WX0=X0,WX1=X1,WY0=Y0,WY1=Y1;
+let seed=7+hNum*13;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const waterL=(DATA.water||[]).map(P=>P.map(loc));
+const TURF={cut:"#7cba4b",collar:"#8bc552",green:"#98c552"};
+const TEEBOX_L=(DATA.teeboxes||[]).map(T=>T.p.map(loc)),inTeeBox=(x,y)=>TEEBOX_L.some(P=>inPoly([x,y],P));
+const allBunkL=DATA.bunkers.map(B=>B.map(loc)).filter(P=>P.some(([x,y])=>x>X0&&x<X1&&y>Y0&&y<Y1));
+const MOW=DATA.mow&&DATA.mow[hNum];
+function paintGround(g2,TEXW,TEXH,X0,X1,Y0,Y1,rnd,hs){const tx=x=>(x-X0)/(X1-X0)*TEXW,ty=y=>(Y1-y)/(Y1-Y0)*TEXH,ppm=TEXW/(X1-X0);
 function path(P){g2.beginPath();P.forEach(([x,y],i)=>i?g2.lineTo(tx(x),ty(y)):g2.moveTo(tx(x),ty(y)));g2.closePath()}
 g2.fillStyle=STYLE.dry?"#b3ad66":"#86a352";g2.fillRect(0,0,TEXW,TEXH);
 // textúra trávy: náhodné škvrny
-let seed=7+hNum*13;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 for(let k=0;k<900;k++){g2.fillStyle=STYLE.dry?(rnd()<.5?"rgba(150,150,80,.10)":"rgba(210,200,140,.10)"):(rnd()<.5?"rgba(90,130,50,.10)":"rgba(150,180,90,.10)");
-  const r=(4+rnd()*10)*ppm;g2.beginPath();g2.arc(rnd()*TEXW,rnd()*TEXH,r,0,7);g2.fill()}
+  const r=(4+rnd()*10)*ppm;g2.beginPath();g2.arc(tx(WX0+rnd()*(WX1-WX0)),ty(WY1-rnd()*(WY1-WY0)),r,0,7);g2.fill()}
 // pokosené plochy: podľa leteckých záberov (jamky 1 a 2), inak odhad
-const MOW=DATA.mow&&DATA.mow[hNum];
 if(MOW){for(const poly of MOW.slice().reverse()){const P=poly.map(loc);g2.save();path(P);g2.clip();g2.fillStyle="#74b04a";g2.fillRect(0,0,TEXW,TEXH);
   g2.fillStyle="rgba(40,90,25,.13)";for(let y=-20;y<c+30;y+=12){const a=ty(y),b2=ty(y+6);g2.fillRect(0,Math.min(a,b2),TEXW,Math.abs(a-b2))}
-  g2.fillStyle="rgba(235,255,200,.07)";for(let x=X0;x<X1;x+=12)g2.fillRect(tx(x),0,6*ppm,TEXH);g2.restore()}}
+  g2.fillStyle="rgba(235,255,200,.07)";for(let x=WX0;x<X1;x+=12)g2.fillRect(tx(x),0,6*ppm,TEXH);g2.restore()}}
 else{const y0=22,y1=f-2,w=12;g2.save();g2.beginPath();g2.moveTo(tx(-w),ty(y0+8));g2.quadraticCurveTo(tx(-w),ty(y0),tx(0),ty(y0));g2.quadraticCurveTo(tx(w),ty(y0),tx(w),ty(y0+8));
  g2.lineTo(tx(w+2),ty(y1-6));g2.quadraticCurveTo(tx(w),ty(y1+2),tx(0),ty(y1+2));g2.quadraticCurveTo(tx(-w),ty(y1+2),tx(-w-2),ty(y1-6));g2.closePath();g2.clip();
  g2.fillStyle="#74b04a";g2.fillRect(0,0,TEXW,TEXH);g2.fillStyle="rgba(40,90,25,.15)";for(let y=y0;y<y1+4;y+=12){const a=ty(y),b2=ty(y+6);g2.fillRect(0,Math.min(a,b2),TEXW,Math.abs(a-b2))}
  g2.fillStyle="rgba(235,255,200,.07)";for(let x=-w-2;x<w+2;x+=6)g2.fillRect(tx(x),0,3*ppm,TEXH);g2.restore()}
 // voda (jazierka)
-const waterL=(DATA.water||[]).map(P=>P.map(loc));
 for(const P of waterL){g2.save();path(P);g2.lineWidth=2.5*ppm;g2.strokeStyle="#6f9a4a";g2.stroke();g2.fillStyle="#3d7397";g2.fill();g2.clip();
-  g2.fillStyle="rgba(255,255,255,.07)";for(let k=0;k<40;k++){g2.beginPath();g2.ellipse(rnd()*TEXW,rnd()*TEXH,(8+rnd()*20)*ppm,1.2*ppm,0,0,7);g2.fill()}g2.restore()}
+  g2.fillStyle="rgba(255,255,255,.07)";for(let k=0;k<40;k++){g2.beginPath();g2.ellipse(tx(WX0+rnd()*(WX1-WX0)),ty(WY1-rnd()*(WY1-WY0)),(8+rnd()*20)*ppm,1.2*ppm,0,0,7);g2.fill()}g2.restore()}
 // okraje jazier (DATA.shores: [{t:"stone"|"gravel",w,p:[[e,n],…]}] – kamenný/štrkový lem podľa 3D záberov mapy.com, jamka 5)
 for(const S of (DATA.shores||[])){let sq=31;const sr=()=>(sq=(sq*16807)%2147483647)/2147483647;const P=S.p.map(loc);if(!P.some(([x,y])=>x>X0-20&&x<X1+20&&y>Y0-20&&y<Y1+20))continue;const w=S.w||1.6,gv=S.t==="gravel";
   g2.lineCap=g2.lineJoin="round";g2.beginPath();P.forEach(([x,y],i)=>i?g2.lineTo(tx(x),ty(y)):g2.moveTo(tx(x),ty(y)));g2.lineWidth=w*ppm;g2.strokeStyle=gv?"#a9a185":"#7f7a6c";g2.stroke();
@@ -363,9 +369,7 @@ for(const Pp of (DATA.paths||[])){const P=Pp.p.map(loc);if(!P.some(([x,y])=>x>X0
   if(AR){g2.lineWidth=(Pp.w+.6)*ppm;g2.strokeStyle="rgba(110,110,84,.35)";g2.stroke();continue}   // v250: samotný chodník = ostrý 3D pás (buildPaths v buildAreal)
   g2.lineWidth=(Pp.w+.6)*ppm;g2.strokeStyle="rgba(70,80,50,.45)";g2.stroke();g2.lineWidth=Pp.w*ppm;g2.strokeStyle="#c8c4b6";g2.stroke();
   g2.lineWidth=Pp.w*.5*ppm;g2.strokeStyle="rgba(255,255,250,.18)";g2.stroke()}
-const TURF={cut:"#7cba4b",collar:"#8bc552",green:"#98c552"};
 // odpalisko so skutočným tvarom (DATA.teeboxes) sa kreslí len svojím tvarom – kruh 4,5 m len pre pads mimo teeboxov (v275)
-const TEEBOX_L=(DATA.teeboxes||[]).map(T=>T.p.map(loc)),inTeeBox=(x,y)=>TEEBOX_L.some(P=>inPoly([x,y],P));
 // ostatné jamky v zábere (prehľad „Všetky jamky“): rovnaký vzhľad ako aktuálna jamka – fairway s pásmi kosenia po smere hry,
 // green s prvým kosom, lemom a pásmi 1,2 m, odpaliská
 {const ppx=TEXW/(X1-X0),ppy=TEXH/(Y1-Y0);
@@ -392,7 +396,6 @@ g2.lineJoin="round";path(green);g2.lineWidth=8*ppm;g2.strokeStyle=TURF.cut;g2.st
 path(green);g2.lineWidth=3*ppm;g2.strokeStyle=TURF.collar;g2.stroke();g2.fillStyle=TURF.green;g2.fill();
 // bunkre
 // všetky bunkre v zábere (aj fairwayové a pri iných jamkách)
-const allBunkL=DATA.bunkers.map(B=>B.map(loc)).filter(P=>P.some(([x,y])=>x>X0&&x<X1&&y>Y0&&y<Y1));
 for(const P of allBunkL){path(P);g2.fillStyle="#eadcae";g2.fill();g2.lineWidth=.6*ppm;g2.strokeStyle="#c8b88a";g2.stroke()}
 // skutočné tvary odpalísk z leteckých záberov (DATA.teeboxes: [{h,p}], aj boxy mimo zoznamu pads)
 for(const T of (DATA.teeboxes||[])){const P=T.p.map(loc);if(!P.some(([x,y])=>x>X0-20&&x<X1+20&&y>Y0-20&&y<Y1+20))continue;path(P);g2.fillStyle="#86c45a";g2.fill();g2.lineWidth=.6*ppm;g2.strokeStyle="#5d9a3c";g2.stroke()}
@@ -403,13 +406,15 @@ if(DZ){g2.save();g2.beginPath();g2.arc(tx(DZ[0]),ty(DZ[1]),DZR*ppm,0,7);g2.clip(
 for(const k of [String(hNum)])DATA.pads[k].forEach((p,j)=>{const[x,y]=loc(p);if(inTeeBox(x,y))return;g2.beginPath();g2.arc(tx(x),ty(y),4.5*ppm,0,7);
   g2.fillStyle=(+k===hNum&&j===tIdx)?"#a7e874":(+k===hNum?"#8fd062":"#86c45a");g2.fill();g2.lineWidth=.5*ppm;g2.strokeStyle="#5d9a3c";g2.stroke()});
 // tieňovanie reliéfu (aby boli kopčeky vidno aj zhora)
-{const ww=X1-X0,hh=Y1-Y0,sc2=document.createElement("canvas");sc2.width=ww;sc2.height=hh;const sx=sc2.getContext("2d"),im=sx.createImageData(ww,hh);
+{const ww=Math.round((X1-X0)*hs),hh=Math.round((Y1-Y0)*hs),sc2=document.createElement("canvas");sc2.width=ww;sc2.height=hh;const sx=sc2.getContext("2d"),im=sx.createImageData(ww,hh);
  const L0=[-0.5,0.55,0.67];const ex=1.6;
- for(let j=0;j<hh;j++){const y=Y1-j-.5;for(let i=0;i<ww;i++){const x=X0+i+.5;
+ for(let j=0;j<hh;j++){const y=Y1-(j+.5)/hs;for(let i=0;i<ww;i++){const x=X0+(i+.5)/hs;
    const gx=(hL(x+1,y)-hL(x-1,y))/2*ex,gy=(hL(x,y+1)-hL(x,y-1))/2*ex,n=Math.hypot(gx,gy,1);
    const v=Math.max(0,(-gx*L0[0]-gy*L0[1]+L0[2])/n)/L0[2];const k=(j*ww+i)*4;const val=Math.max(0,Math.min(255,128+(v-1)*300));
    im.data[k]=im.data[k+1]=im.data[k+2]=val;im.data[k+3]=255}}
  sx.putImageData(im,0,0);g2.save();g2.globalCompositeOperation="soft-light";g2.globalAlpha=.7;g2.drawImage(sc2,0,0,TEXW,TEXH);g2.restore()}
+}
+paintGround(g2,TEXW,TEXH,X0,X1,Y0,Y1,rnd,1);
 const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
 {const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++){uv.setXY(i,(p.getX(i)-X0)/(X1-X0),(-p.getZ(i)-Y0)/(Y1-Y0))}}
 const ground=new THREE.Mesh(geo,grassDetail(new THREE.MeshStandardMaterial({map:tex,roughness:1}),.2,1));ground.receiveShadow=true;scene.add(ground);
@@ -422,7 +427,7 @@ const PIN=[0,c];let GTX=null;
  const px=x=>(x-gx0)/gw*N,py=y=>(gy1-y)/gh*N,pm=N/gw,pmy=N/gh;a.setTransform(pm,0,0,-pmy,-gx0*pm,gy1*pmy);   // kreslíme priamo v metroch
  const pth=P=>{a.beginPath();P.forEach(([x,y],i)=>i?a.lineTo(x,y):a.moveTo(x,y));a.closePath()};a.lineJoin="round";
  // prvý kos (mäkko do stratena), lem 1,5 m, plocha
- for(const[lw,al]of[[10,.25],[9.2,.5],[8.6,.8],[8,1]]){a.globalAlpha=al;pth(green);a.lineWidth=lw;a.strokeStyle=TURF.cut;a.stroke()}
+ for(const[lw,al]of[[8.5,.35],[8.2,.7],[8,1]]){a.globalAlpha=al;pth(green);a.lineWidth=lw;a.strokeStyle=TURF.cut;a.stroke()}
  a.globalAlpha=1;pth(green);a.fillStyle=TURF.cut;a.fill();
  pth(green);a.lineWidth=3;a.strokeStyle=TURF.collar;a.stroke();
  // jemné pruhy prvého kosu (po smere hry)
@@ -439,7 +444,7 @@ const PIN=[0,c];let GTX=null;
  // jamka
  a.beginPath();a.arc(PIN[0],PIN[1],.14,0,7);a.fillStyle="rgba(60,110,40,.18)";a.fill();
  // bunkre: piesok ostáva z hlavnej textúry, okraj mäkko
- a.save();a.globalCompositeOperation="destination-out";for(const B of myBunkers){for(const[lw,al]of[[.5,.35],[.25,.7]]){a.globalAlpha=al;pth(B);a.lineWidth=lw;a.stroke()}a.globalAlpha=1;pth(B);a.fill()}a.restore();
+ a.save();a.globalCompositeOperation="destination-out";for(const B of allBunkL){for(const[lw,al]of[[.5,.35],[.25,.7]]){a.globalAlpha=al;pth(B);a.lineWidth=lw;a.stroke()}a.globalAlpha=1;pth(B);a.fill()}a.restore();
  // tieňovanie reliéfu greenu (zvýrazní vlnky)
  {const sw=gw*4,sh=gh*4,hc=document.createElement("canvas");hc.width=sw;hc.height=sh;const hx=hc.getContext("2d"),im=hx.createImageData(sw,sh);const L0=[-0.5,0.55,0.67],ex=3,e=.25;
   for(let j=0;j<sh;j++){const y=gy1-(j+.5)/4;for(let i=0;i<sw;i++){const x=gx0+(i+.5)/4;
@@ -451,17 +456,36 @@ const PIN=[0,c];let GTX=null;
  const gm=new THREE.Mesh(gg,greenDetail(new THREE.MeshStandardMaterial({map:gt,transparent:true,roughness:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})));
  gm.receiveShadow=false;gm.renderOrder=1;   // green bez tieňov stromov, aby nevyzeral odrezaný
  scene.add(gm);GTX=[gx0,gx1,gy0,gy1,cA]}
+// v286 (Martin 2.12.: „green je rozmazaný“): hlavná textúra okna má len ~5 px/m (celá jamka v 2048×3072), pri greene zblízka bola rozmazaná
+// (okraj prvého kosu, val bunkrov, tieň chodníka, pásy fairwayu). Okolie greenu (±30 m) sa preto namaľuje ešte raz tou istou funkciou
+// v ~10–12 px/m do vlastnej záplaty nad terénom; okraje záplaty sa strácajú do hlavnej textúry. Vzhľad (farby, pruhy, zrno) je rovnaký.
+let NGP=null;
+{const mob=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent),M2=30,al=v=>Math.floor((v-X0)/SEG)*SEG+X0;
+ const nx0=Math.max(X0,al(GB.x0-M2)),nx1=Math.min(X1,al(GB.x1+M2)+SEG),ny0=Math.max(Y0,al(GB.y0-M2)),ny1=Math.min(Y1,al(GB.y1+M2)+SEG),nw=nx1-nx0,nh=ny1-ny0;
+ const K=Math.min(mob?10:12,(mob?1536:2048)/Math.max(nw,nh)),ncv=document.createElement("canvas");ncv.width=Math.round(nw*K);ncv.height=Math.round(nh*K);
+ let s2=7+hNum*13;paintGround(ncv.getContext("2d"),ncv.width,ncv.height,nx0,nx1,ny0,ny1,()=>(s2=(s2*16807)%2147483647)/2147483647,2);
+ const ng=new THREE.PlaneGeometry(nw,nh,nw/SEG,nh/SEG);ng.rotateX(-Math.PI/2);ng.translate((nx0+nx1)/2,0,-(ny0+ny1)/2);
+ {const p=ng.attributes.position,uv=ng.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),y=-p.getZ(i);p.setY(i,hL(x,y)+.02);uv.setXY(i,(x-nx0)/nw,(y-ny0)/nh)}ng.computeVertexNormals()}
+ // priehľadnosť okrajov (8 m do stratena) – malá maska, hlavná textúra ostáva nepriehľadná (bunkre si z nej berú pozadie)
+ const am=document.createElement("canvas");am.width=am.height=64;{const m=am.getContext("2d"),im=m.createImageData(64,64);
+  for(let j=0;j<64;j++)for(let i=0;i<64;i++){const d=Math.min(Math.min(i+.5,63.5-i)/64*nw,Math.min(j+.5,63.5-j)/64*nh),t=Math.max(0,Math.min(1,(d-1)/7)),k=(j*64+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=Math.round(255*t*t*(3-2*t));im.data[k+3]=255}m.putImageData(im,0,0)}
+ const nt=new THREE.CanvasTexture(ncv);nt.colorSpace=THREE.SRGBColorSpace;nt.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const nm=new THREE.Mesh(ng,grassDetail(new THREE.MeshStandardMaterial({map:nt,alphaMap:new THREE.CanvasTexture(am),transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),.2,1));
+ nm.receiveShadow=true;nm.renderOrder=.5;scene.add(nm);NGP=[nx0,nx1,ny0,ny1,ncv]}
 // bunkre pri greene v detaile: jemná sieť 0,4 m (hladká hrana a val) a ostrejšia textúra 16 px/m
 for(const B of myBunkers){const[bx0,bx1,by0,by1]=B.bb.map(Math.round),bw=bx1-bx0,bh=by1-by0,st=.4;
   const bg=new THREE.PlaneGeometry(bw,bh,Math.round(bw/st),Math.round(bh/st));bg.rotateX(-Math.PI/2);bg.translate((bx0+bx1)/2,0,-(by0+by1)/2);
   {const p=bg.attributes.position,uv=bg.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),y=-p.getZ(i);p.setY(i,hL(x,y)+.03);uv.setXY(i,(x-bx0)/bw,(y-by0)/bh)}bg.computeVertexNormals()}
   const K=Math.min(16,1024/Math.max(bw,bh)),cb=document.createElement("canvas");cb.width=Math.round(bw*K);cb.height=Math.round(bh*K);const q=cb.getContext("2d");
   q.drawImage(cv,tx(bx0),ty(by1),tx(bx1)-tx(bx0),ty(by0)-ty(by1),0,0,cb.width,cb.height);
+  if(NGP){const[nx0,nx1,ny0,ny1,nc]=NGP;q.drawImage(nc,(nx0-bx0)*K,(by1-ny1)*K,(nx1-nx0)*K,(ny1-ny0)*K)}   // v286: pozadie záplaty z ostrej textúry okolia greenu
   if(GTX){const[gx0,gx1,gy0,gy1,ca]=GTX;q.drawImage(ca,(gx0-bx0)*K,(by1-gy1)*K,(gx1-gx0)*K,(gy1-gy0)*K)}   // jemný green (pruhy, lem) aj v záplate
   q.setTransform(K,0,0,-K,-bx0*K,by1*K);const pb=()=>{q.beginPath();B.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath()};q.lineJoin="round";
   // trávnatý val okolo (mäkký), piesok, tenký tmavší okraj
-  for(const[lw,al]of[[1.6,.25],[1,.45]]){q.globalAlpha=al;pb();q.lineWidth=lw;q.strokeStyle="#6f9e45";q.stroke()}q.globalAlpha=1;
+  for(const[lw,al]of[[.9,.25],[.55,.45]]){q.globalAlpha=al;pb();q.lineWidth=lw;q.strokeStyle="#6f9e45";q.stroke()}q.globalAlpha=1;   // v286: užší val (predtým 0,8 m rozmazaný lem)
   pb();q.fillStyle="#eadcae";q.fill();
+  // v286: prekrývajúce sa bunkre (napr. jamka 10 – dva obrysy toho istého bunkra) – piesok aj druhého, inak cez záplatu presvital pás prvého kosu
+  for(const P of allBunkL){if(P[0][0]===B[0][0]&&P[0][1]===B[0][1])continue;if(!P.some(([x,y])=>x>bx0&&x<bx1&&y>by0&&y<by1))continue;q.beginPath();P.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath();q.fill()}
   q.save();pb();q.clip();for(const[lw,al]of[[.9,.10],[.5,.16],[.22,.28]]){q.globalAlpha=al;pb();q.lineWidth=lw;q.strokeStyle="#8a7650";q.stroke()}q.restore();q.globalAlpha=1;
   // tieňovanie piesku podľa tvaru (4 px/m)
   {const sw=bw*4,sh=bh*4,hc=document.createElement("canvas");hc.width=sw;hc.height=sh;const hx=hc.getContext("2d"),im=hx.createImageData(sw,sh),L0=[-0.5,0.55,0.67],e=.25;
