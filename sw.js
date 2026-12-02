@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v287: po páde do vody sa hra spýta na každej jamke (drop pri vode / opakovať úder; dropovacia zóna len na 5, 8, 14, 15).
 // v277: kolízie chodníkov – 11 falošných bunkrov na chodníkoch/ceste zmazaných (pás sa už neprerušuje), 20 stromov posunutých z chodníkov, príjazd pri odpaliskách 10 podľa snímky + chýbajúci chodník k nemu, predĺžené chodníky pri odpaliskách 4, 12, 14 (mapy.com 2023).
 // v276: chodníky ako sieť – napojenia na os iného chodníka (bez čapíc a presahov), rozšírené ústie, voľné konce sa zúžia a stratia v tráve, betón navrch cez lemy (plynulé križovatky); zmazaný duplicitný chodník pri clubhouse.
 // v275: oválne odpaliská bez kruhových vložiek (kruh len pre pads mimo teeboxov), tvary odpalísk jamiek 1 a 2 podľa mapy.com; malé tlačidlá kamery aj pri mierení (PC).
@@ -11,7 +12,7 @@
 // v268: jamka 13 Báč podľa mapy.com – odpaliská, green, fairway, bunkre, chodníky a rad stromov pri poli.
 // v267: jamky sa otvárajú z cache hneď (aj pri slabom signáli na ihrisku); nová verzia sa na pozadí overí a uloží na ďalšie otvorenie.
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
-const CACHE = "for-v286";
+const CACHE = "for-v287";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
