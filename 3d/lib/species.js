@@ -657,5 +657,5 @@ export function kit(kind,lite){const key=kind+lite;if(KITS[key])return KITS[key]
   const lm=leafMip(new THREE.MeshLambertMaterial({map:mp,alphaTest:aT,side:THREE.DoubleSide,vertexColors:true}));lm.userData.aT=aT;
   Lv.dispose&&Lv.dispose();bg.dispose();
   lg.computeBoundingBox();t.wood.geometry.computeBoundingBox();const bb=lg.boundingBox.clone().union(t.wood.geometry.boundingBox);
-  return KITS[key]={kind,wg:t.wood.geometry,wm:t.wood.material,lg,lm,P:t.P,H:bb.max.y,W:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)}}
+  return KITS[key]={kind,lite,wg:t.wood.geometry,wm:t.wood.material,lg,lm,P:t.P,H:bb.max.y,W:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)}}
 export {PT,PMOB};
