@@ -1270,8 +1270,8 @@ function spCull(force){camera.updateMatrixWorld();_spF.setFromProjectionMatrix(_
     for(const[M,k]of[[H,a],[Lo,b]]){if(!M)continue;for(const x of M){x.count=k;x.instanceMatrix.needsUpdate=true}M[0].instanceMatrix.array!==M[1].instanceMatrix.array&&M[1].instanceMatrix.array.set(M[0].instanceMatrix.array.subarray(0,k*16));M[1].instanceColor.needsUpdate=true}}}
 DATA.trees.forEach(([e,n,r,h,g,kc],k)=>{const[x,y]=loc([e,n]);if(SPC&&kc)spAdd(x,y,r,h,kc,k);else if(PROC[k])procTree(x,y,PROC[k]);else if(HQ&&PT&&!g){const kd=nPick(k,NKINDS),sc=procClone(x,y,kd,h,k*2.39);if(sc)NP[k]={kd,s:sc}}else if(g)bush(x,y,r,h,k);else tree(x,y,r,h,k)});
 // objekty z leteckých záberov (DATA.objects: [{t:"shade",p:[e,n],r}] – slnečník/prístrešok pri odpalisku)
-// hut: {t:"hut",p,L,W,a(° os L od východu),h(odkvap),roof:"light"|"dark"|"red",wall:"wood",open:1 = len stĺpy} – kôlňa/prístrešok (jamka 9), drevená chatka s červenou strechou (jamka 15)
-for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),z=hL(x,y)-.1,L=O.L,Wd=O.W,H=O.h||2.4,rh=Math.min(1.6,Wd*.3),g=new THREE.Group();
+// hut: {t:"hut",p,L,W,a(° os L od východu),h(odkvap),rh(výška hrebeňa nad odkvapom),roof:"light"|"dark"|"red",wall:"wood",open:1 = len stĺpy} – kôlňa/prístrešok (jamka 9), drevená chatka s červenou strechou (jamka 15)
+for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),z=hL(x,y)-.1,L=O.L,Wd=O.W,H=O.h||2.4,rh=O.rh||Math.min(1.6,Wd*.3),g=new THREE.Group();
   const mW=new THREE.MeshLambertMaterial({color:O.open||O.wall==="wood"?0x7a6048:0xe8e2d2}),mR=new THREE.MeshLambertMaterial({color:O.roof==="dark"?0x4b4f55:O.roof==="red"?0xa5432f:0xdfe2e2,side:THREE.DoubleSide,flatShading:true});
   if(O.open){for(const sx of[-1,0,1])for(const sz of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,H,6),mW);c.position.set(sx*(L/2-.3),H/2,sz*(Wd/2-.3));c.castShadow=true;g.add(c)}
     const b=new THREE.Mesh(new THREE.BoxGeometry(L*.6,.45,.4),mW);b.position.set(0,.23,-Wd/4);g.add(b)}
@@ -1279,6 +1279,28 @@ for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;const[x,y]=loc(O.p),a
     const dr=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2),new THREE.MeshLambertMaterial({color:0x5d5245}));dr.position.set(0,1,Wd/2+.01);g.add(dr)}
   const sh=new THREE.Shape([new THREE.Vector2(-Wd/2-.35,0),new THREE.Vector2(Wd/2+.35,0),new THREE.Vector2(0,rh)]),rg=new THREE.ExtrudeGeometry(sh,{depth:L+.5,bevelEnabled:false});rg.translate(0,0,-(L+.5)/2);rg.rotateY(Math.PI/2);
   const rf=new THREE.Mesh(rg,mR);rf.position.y=H;rf.castShadow=true;g.add(rf);g.rotation.y=R;g.position.copy(W(x,y,z));scene.add(g);bldAdd(g)}
+// v288 (Martin 3.12.: prístrešok pri jamke 9/10 nesedel): patio = betónová plocha so stolmi s lavicami {t:"patio",p,L,W,a,tables};
+// tribune = oblúková betónová tribúna (stupne stúpajú od západu k zadnej stene) s drevenými schodmi {t:"tribune",c:[[e,n]..] os,w,steps,h,stairs:[[e,n] dole,[e,n] hore]}
+for(const O of (DATA.objects||[])){if(O.t!=="patio")continue;const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),g=new THREE.Group();
+  const mC=new THREE.MeshLambertMaterial({color:0xd9d6cf}),mT=new THREE.MeshLambertMaterial({color:0x9a6a3c});
+  const pd=new THREE.Mesh(new THREE.BoxGeometry(O.L,.3,O.W),mC);pd.position.y=-.1;pd.receiveShadow=true;g.add(pd);
+  const nT=O.tables||1;for(let i=0;i<nT;i++){const t=new THREE.Group(),dx=(i-(nT-1)/2)*O.L/nT,bx=(w,h,d,px,py,pz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mT);b.position.set(px,py,pz);b.castShadow=true;t.add(b)};
+    bx(.8,.05,1.8,0,.74,0);bx(.3,.04,1.8,-.6,.44,0);bx(.3,.04,1.8,.6,.44,0);for(const s of[-1,1])bx(1.5,.06,.08,0,.4,s*.7),bx(.08,.72,.08,s*.3,.37,s*.7),bx(.08,.72,.08,-s*.3,.37,-s*.7);
+    t.position.x=dx;t.rotation.y=Math.PI/2;g.add(t)}
+  g.rotation.y=R;g.position.copy(W(x,y,hL(x,y)));scene.add(g);bldAdd(g)}
+for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE.Group(),mC=new THREE.MeshLambertMaterial({color:0xc7c3ba}),mC2=new THREE.MeshLambertMaterial({color:0xaaa59b}),mWd=new THREE.MeshLambertMaterial({color:0xb89668});
+  const C=O.c.map(p=>loc(p)),w=O.w||5,n=O.steps||3,H=O.h||1.5,seg=[];
+  // os vzorkovaná po ~1 m; normála na stranu „vyššie“ = zadná stena (východ = +x v ENU)
+  for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],L=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(L));for(let j=0;j<k;j++){const t0=j/k,t1=(j+1)/k;seg.push([a0+(b0-a0)*t0,a1+(b1-a1)*t0,a0+(b0-a0)*t1,a1+(b1-a1)*t1])}}
+  const e0=loc([0,0]),e1=loc([1,0]),ex=[e1[0]-e0[0],e1[1]-e0[1]];
+  for(const[ax,ay,bx,by]of seg){const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;let nx=-uy,ny=ux;if(nx*ex[0]+ny*ex[1]<0){nx=-nx;ny=-ny}
+    const mx=(ax+bx)/2,my=(ay+by)/2,R=Math.atan2(uy,ux);
+    const zs=Math.min(...[-1,0,1].map(q=>hL(mx+nx*q*w/2,my+ny*q*w/2)))-.15;
+    for(let i=0;i<n;i++){const o=-w/2+w*(i+.5)/n,hh=H*(i+1)/n+.15,b=new THREE.Mesh(new THREE.BoxGeometry(L+.12,hh,w/n),i%2?mC2:mC);
+      const px=mx+nx*o,py=my+ny*o;b.position.copy(W(px,py,zs+hh/2));b.rotation.y=R;b.castShadow=b.receiveShadow=true;g.add(b)}}
+  if(O.stairs){const[s0,s1]=O.stairs.map(p=>loc(p)),L=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]),ux=(s1[0]-s0[0])/L,uy=(s1[1]-s0[1])/L,R=Math.atan2(uy,ux),k=Math.max(3,Math.round(H/.18)),gz=hL(...s0),top=hL(...s1)-.15+H;
+    for(let i=0;i<k;i++){const t=(i+.5)/k,h=Math.max(.05,gz+(top-gz)*(i+1)/k-gz),b=new THREE.Mesh(new THREE.BoxGeometry(L/k+.02,h,2.2),mWd);b.position.copy(W(s0[0]+ux*L*t,s0[1]+uy*L*t,gz+h/2));b.rotation.y=R;b.castShadow=true;g.add(b)}}
+  scene.add(g);bldAdd(g)}
 // portál tunela pod hlavnou cestou (k jamke 11): v okne jamky na jej detailnom teréne
 const TUNS=[];   // tunely v okne jamky (prelet podchodom na ďalšiu jamku, v248)
 if(AR)for(const O of (DATA.objects||[])){if(O.t!=="tunnel")continue;const[x,y]=loc(O.p);if(!inside(x,y))continue;const g=AR.M.buildTunnel(THREE,O,(e,n,h)=>W(...loc([e,n]),h),(e,n)=>hL(...loc([e,n])));scene.add(g);bldAdd(g,null,1);TUNS.push({O,g})}
@@ -2711,7 +2733,7 @@ function startPlay(){
     return Math.hypot(dx-PIN[0],dy-PIN[1])<Math.hypot(px-PIN[0],py-PIN[1])?[dx,dy]:null}
   function waterChoice(D){S.mode="wait";const st=S.strokes,SN=SHOTS.length,LS=SHOTS[SN-1];const dp=q=>Math.round(Math.hypot(q[0]-PIN[0],q[1]-PIN[1]));let el=$("p-wch");
     if(!el){el=document.createElement("div");el.id="p-wch";el.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);z-index:20;background:rgba(10,30,20,.92);color:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:250px;font:600 14px system-ui;text-align:center";document.body.appendChild(el)}
-    const O=[["🎯 Dropovacia zóna",DZ,"drop v zóne"],...(D?[["💧 Drop pri vode",D,"drop pri vode"]]:[]),["↩ Opakovať úder",S.prev,"opakovanie úderu"]];
+    const O=[...(DZ?[["🎯 Dropovacia zóna",DZ,"drop v zóne"]]:[]),...(D?[["💧 Drop pri vode",D,"drop pri vode"]]:[]),["↩ Opakovať úder",S.prev,"opakovanie úderu"]];
     el.style.display="flex";el.innerHTML="<div>Voda · trestná rana – kde budeš hrať?</div>"+O.map((o,i)=>`<button data-i="${i}" style="font:inherit;padding:10px;border:0;border-radius:10px;background:#fff;color:#14211a">${o[0]} · ${dp(o[1])} m</button>`).join("");
     el.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=O[+b.dataset.i];el.style.display="none";penalty("Voda · trestná rana · "+o[2],o[1]);
       // v279 (Martin): voľbu možno vrátiť – kým hráč neodpáli, ostane malé tlačidlo a znova ponúkne všetky 3 možnosti
@@ -2846,7 +2868,8 @@ function startPlay(){
     for(let i=0;i<SPL.N;i++){V[i*3+1]-=G*dt;P[i*3]+=V[i*3]*dt;P[i*3+1]=Math.max(SPL.h,P[i*3+1]+V[i*3+1]*dt);P[i*3+2]+=V[i*3+2]*dt}
     SPL.pt.geometry.attributes.position.needsUpdate=true;SPL.pt.material.opacity=Math.max(0,1-t/1.3)}
   function step(dt){
-    if(S.mode==="sink"){S.t+=dt;{const d=Math.exp(-5*S.t);if(S.wv){S.x+=S.wv[0]*d*dt;S.y+=S.wv[1]*d*dt}}S.sink=Math.min(.6,S.sink+(S.sv||.6)*dt);if(S.t>1.7){const D=S.wDrop;S.wDrop=null;if(DZ){waterChoice(D);return}penalty(D?"Voda · trestná rana · drop pri vode":"Voda · trestná rana",D)}return}
+    if(S.mode==="sink"){S.t+=dt;{const d=Math.exp(-5*S.t);if(S.wv){S.x+=S.wv[0]*d*dt;S.y+=S.wv[1]*d*dt}}S.sink=Math.min(.6,S.sink+(S.sv||.6)*dt);if(S.t>1.7){const D=S.wDrop;S.wDrop=null;waterChoice(D)}return}   // v287 (Martin 2.12.): ponuka po páde do vody na každej jamke (nie len 5/8/14/15 s dropovacou zónou)
+
     if(S.mode==="fly"){S.vz-=G*dt;
       // jemný odpor vzduchu
       if(S.side){const h=Math.hypot(S.vx,S.vy)||1,ux=S.vy/h,uy=-S.vx/h;S.vx+=ux*S.side*dt;S.vy+=uy*S.side*dt}   // zakrivenie (hák/slajs)
