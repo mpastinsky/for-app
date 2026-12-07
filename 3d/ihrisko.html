@@ -101,20 +101,6 @@ const W=(e,n,h)=>new THREE.Vector3(e,h,-n);
 // --- textúra ihriska
 const PPM=Math.min(1.5,3072/Math.max(e1-e0,n1-n0)),TW=Math.round((e1-e0)*PPM),TH=Math.round((n1-n0)*PPM);
 const cv=document.createElement("canvas");cv.width=TW;cv.height=TH;const g=cv.getContext("2d");
-const tx=e=>(e-e0)*PPM,ty=n=>(n1-n)*PPM;
-const path=P=>{g.beginPath();P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)));g.closePath()};
-g.fillStyle="#5f8a3c";g.fillRect(0,0,TW,TH);
-let sd=11;const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
-for(let k=0;k<5000;k++){g.fillStyle=rnd()<.5?"rgba(40,70,20,.10)":"rgba(140,170,80,.08)";g.beginPath();g.arc(rnd()*TW,rnd()*TH,(3+rnd()*14)*PPM,0,7);g.fill()}
-for(const h of READY)for(const P of DATA.mow[h]||[]){path(P);g.fillStyle="#76b24a";g.fill()}
-for(const T of DATA.teeboxes||[]){path(T.p);g.fillStyle="#86c45a";g.fill()}
-{const inP=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,f]=P[j];if((b>y)!==(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
- for(const h of READY)for(const p of DATA.pads[h]){if((DATA.teeboxes||[]).some(T=>inP(p[0],p[1],T.p)))continue;g.beginPath();g.arc(tx(p[0]),ty(p[1]),4.5*PPM,0,7);g.fillStyle="#86c45a";g.fill()}}
-for(const P of DATA.water){path(P);g.fillStyle="#3d7397";g.fill();g.lineWidth=2*PPM;g.strokeStyle="#6f9a4a";g.stroke()}
-for(const h of READY){const P=DATA.greens[h-1];path(P);g.lineJoin="round";g.lineWidth=7*PPM;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill()}
-for(const Q of (DATA.paved||[])){path(Q.p);g.fillStyle=Q.t==="parking"?"#8d8c86":"#d6ccb5";g.fill()}
-for(const P of ((DATA.practice&&DATA.practice.greens)||[])){path(P);g.lineJoin="round";g.lineWidth=5*PPM;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill()}
-// driving range (apex.json range): kosené pásy, odpalisková línia z umelej trávy, kruhová plocha, cieľové greeny na lúke, trávové odpalisko
 const RG=DATA.range;
 function drawRange(g,tx,ty,S,fine){const R=RG,pth=P=>{g.beginPath();P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)));g.closePath()},
   line=P=>{g.beginPath();P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)))};
@@ -139,38 +125,100 @@ function drawRange(g,tx,ty,S,fine){const R=RG,pth=P=>{g.beginPath();P.forEach(([
    const[e2,n2,n3]=at(k*L/R.mats);g.beginPath();g.moveTo(tx(e2-n3[0]*R.teeW/2),ty(n2-n3[1]*R.teeW/2));g.lineTo(tx(e2+n3[0]*R.teeW/2),ty(n2+n3[1]*R.teeW/2));g.lineWidth=.12*S;g.strokeStyle="rgba(255,255,255,.75)";g.stroke()}}
  const c=R.circle;g.beginPath();g.arc(tx(c[0]),ty(c[1]),c[2]*S,0,7);g.fillStyle="#efede4";g.fill();
  if(fine){g.beginPath();g.arc(tx(c[0]),ty(c[1]),c[2]*.35*S,0,7);g.strokeStyle="#c9c5b6";g.lineWidth=.2*S;g.stroke()}}
-if(RG)drawRange(g,tx,ty,PPM,false);
-// cesty pre vozíky a chodníky
-{const{paintPathVerge}=await import("./lib/areal.js");paintPathVerge(g,DATA.paths,tx,ty,PPM)}   // v250: chodník samotný = 3D pás buildPaths
-// hlavná cesta a príjazd ku clubhousu (apex.json area.roads)
-if(DATA.area&&DATA.area.roads){const{paintRoads}=await import("./lib/areal.js");paintRoads(g,DATA.area.roads,tx,ty,PPM)}   // v248: hlavná cesta len krajnica, vozovku kreslí 3D pás buildRoad
-// akadémia: lesy, fairwaye, odpaliská, greeny, bunkre
-if(AKD){const ap=P=>path(P.map(akp));
- for(const P of [...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)]){ap(P);g.fillStyle="#3f6a2c";g.fill()}
- for(const P of AKD.fairways||[]){ap(P);g.fillStyle="#76b24a";g.fill()}
- for(const h in AKD.pads)for(const p of AKD.pads[h].map(akp)){g.beginPath();g.arc(tx(p[0]),ty(p[1]),4*PPM,0,7);g.fillStyle="#86c45a";g.fill()}
- for(const P of AKD.greens){ap(P);g.lineJoin="round";g.lineWidth=6*PPM;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill()}
- for(const P of AKD.bunkers){ap(P);g.fillStyle="#eadcae";g.fill()}}
-for(const P of DATA.bunkers){path(P);g.fillStyle="#eadcae";g.fill()}
-// tieňovanie reliéfu: na mriežke terénu (4 m), roztiahnuté cez mapu – rýchle aj na telefóne
-{const sc=document.createElement("canvas");sc.width=NX;sc.height=NY;const sx=sc.getContext("2d"),im=sx.createImageData(NX,NY),d=im.data;const L=[-.5,.55,.67],Ln=Math.hypot(...L);
+// v292: podklad ihriska sa kreslí jednou funkciou – raz celé ihrisko nahrubo (1,5 px/m) a zblízka ostré dlaždice (8–10 px/m) s detailmi
+// (kosenie fairwayí a greenov, prvý rez, okraje bunkrov, zrnitosť trávy). Výrez [ea,eb]×[na,nb] v metroch → plátno g.
+let sd=11;const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
+const BLOT=[];for(let k=0;k<5000;k++){const dk=rnd()<.5,x=rnd()*TW,y=rnd()*TH,r=3+rnd()*14;BLOT.push([e0+x/PPM,n1-y/PPM,r,dk])}
+const RELIEF=(()=>{const sc=document.createElement("canvas");sc.width=NX;sc.height=NY;const sx=sc.getContext("2d"),im=sx.createImageData(NX,NY),d=im.data;const L=[-.5,.55,.67],Ln=Math.hypot(...L);
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i,gx=(HS[j*NX+Math.min(NX-1,i+1)]-HS[j*NX+Math.max(0,i-1)])/(2*ST)*2.2,gy=(HS[Math.min(NY-1,j+1)*NX+i]-HS[Math.max(0,j-1)*NX+i])/(2*ST)*2.2;
    const s=(-gx*L[0]-gy*L[1]+L[2])/Math.hypot(gx,gy,1)/Ln,f=Math.max(0,Math.min(255,(.72+.38*s)*200)),o=((NY-1-j)*NX+i)*4;d[o]=d[o+1]=d[o+2]=f;d[o+3]=255}
- sx.putImageData(im,0,0);g.globalCompositeOperation="multiply";g.imageSmoothingEnabled=true;g.drawImage(sc,0,0,TW,TH);g.globalCompositeOperation="source-over";
- // multiply stmaví (200 = neutrál) → vyrovnáme jasom
- g.globalCompositeOperation="screen";g.fillStyle="rgba(60,60,60,1)";g.fillRect(0,0,TW,TH);g.globalCompositeOperation="source-over"}
+ sx.putImageData(im,0,0);return sc})();
+const HDIR={};for(const h of READY){const P=DATA.pads[h],m=[P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length],gc=DATA.gc[h-1];HDIR[h]=Math.atan2(gc[1]-m[1],gc[0]-m[0])}
+function paintMap(g,ea,eb,na,nb,fine,seed){const CW=g.canvas.width,CH=g.canvas.height,S=CW/(eb-ea),SY=CH/(nb-na),tx=e=>(e-ea)*S,ty=n=>(nb-n)*SY;
+ const path=P=>{g.beginPath();P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)));g.closePath()};
+ const bb=P=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[e,n]of P){if(e<a)a=e;if(e>b)b=e;if(n<c)c=n;if(n>d)d=n}return a<eb+20&&b>ea-20&&c<nb+20&&d>na-20};
+ const BB=fine?bb:()=>true;
+ let s2=seed||5;const r3=()=>((s2=(s2*16807)%2147483647)/2147483647);
+ g.fillStyle="#5f8a3c";g.fillRect(0,0,CW,CH);
+ for(const[e,n,r,dk]of BLOT){if(fine&&(e+r<ea||e-r>eb||n+r<na||n-r>nb))continue;g.fillStyle=dk?"rgba(40,70,20,.10)":"rgba(140,170,80,.08)";g.beginPath();g.arc(tx(e),ty(n),r*S,0,7);g.fill()}
+ if(fine){for(let k=0,N=CW*CH/70;k<N;k++){g.fillStyle=r3()<.5?"rgba(30,60,15,.16)":"rgba(175,205,115,.12)";const w=(.15+r3()*.45)*S;g.fillRect(r3()*CW,r3()*CH,w,w*(.6+r3()))}}
+ for(const h of READY){const MP=(DATA.mow[h]||[]).filter(BB);if(!MP.length)continue;
+  if(fine){for(const P of MP){path(P);g.lineJoin="round";g.lineWidth=3*S;g.strokeStyle="#6ca443";g.stroke()}}
+  for(const P of MP){path(P);g.fillStyle="#76b24a";g.fill()}
+  if(fine){g.save();g.beginPath();for(const P of MP)P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)));g.clip();
+   const gc=DATA.gc[h-1];g.translate(tx(gc[0]),ty(gc[1]));g.rotate(-HDIR[h]);
+   for(let k=-90;k<90;k++){g.fillStyle=k&1?"rgba(255,255,230,.07)":"rgba(20,50,10,.06)";g.fillRect(-900*S,k*9*S,1800*S,9*S)}g.restore()}}
+ for(const T of DATA.teeboxes||[]){if(!BB(T.p))continue;path(T.p);g.fillStyle="#86c45a";g.fill()}
+ {const inP=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,f]=P[j];if((b>y)!==(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
+  for(const h of READY)for(const p of DATA.pads[h]){if((DATA.teeboxes||[]).some(T=>inP(p[0],p[1],T.p)))continue;g.beginPath();g.arc(tx(p[0]),ty(p[1]),4.5*S,0,7);g.fillStyle="#86c45a";g.fill()}}
+ for(const P of DATA.water){if(!BB(P))continue;path(P);g.fillStyle="#3d7397";g.fill();g.lineWidth=2*S;g.strokeStyle="#6f9a4a";g.stroke()}
+ for(const h of READY){const P=DATA.greens[h-1];if(!BB(P))continue;path(P);g.lineJoin="round";g.lineWidth=7*S;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill();
+  if(fine){g.save();path(P);g.clip();const gc=DATA.gc[h-1];g.translate(tx(gc[0]),ty(gc[1]));g.rotate(-HDIR[h]);
+   for(let k=-20;k<20;k++){g.fillStyle=k&1?"rgba(255,255,235,.08)":"rgba(30,70,15,.06)";g.fillRect(-60*S,k*2.4*S,120*S,2.4*S)}g.restore()}}
+ for(const Q of (DATA.paved||[])){if(!BB(Q.p))continue;path(Q.p);g.fillStyle=Q.t==="parking"?"#8d8c86":"#d6ccb5";g.fill()}
+ for(const P of ((DATA.practice&&DATA.practice.greens)||[])){if(!BB(P))continue;path(P);g.lineJoin="round";g.lineWidth=5*S;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill()}
+ if(RG)drawRange(g,tx,ty,S,false);
+ AM.paintPathVerge(g,DATA.paths,tx,ty,S);
+ if(DATA.area&&DATA.area.roads)AM.paintRoads(g,DATA.area.roads,tx,ty,S);
+ const BK=[...DATA.bunkers];
+ if(AKD){const ap=P=>path(P.map(akp));
+  for(const P of [...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)]){ap(P);g.fillStyle="#3f6a2c";g.fill()}
+  for(const P of AKD.fairways||[]){ap(P);g.fillStyle="#76b24a";g.fill()}
+  for(const h in AKD.pads)for(const p of AKD.pads[h].map(akp)){g.beginPath();g.arc(tx(p[0]),ty(p[1]),4*S,0,7);g.fillStyle="#86c45a";g.fill()}
+  for(const P of AKD.greens){ap(P);g.lineJoin="round";g.lineWidth=6*S;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill()}
+  if(fine)BK.push(...AKD.bunkers.map(P=>P.map(akp)));else for(const P of AKD.bunkers){ap(P);g.fillStyle="#eadcae";g.fill()}}
+ for(const P of BK){if(!BB(P))continue;
+  if(fine){path(P);g.lineJoin="round";g.lineWidth=1.1*S;g.strokeStyle="rgba(45,75,25,.55)";g.stroke()}
+  path(P);g.fillStyle="#eadcae";g.fill();
+  if(fine){g.save();path(P);g.clip();g.lineWidth=1.6*S;g.strokeStyle="rgba(150,120,70,.45)";g.stroke();
+   let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[e,n]of P){a=Math.min(a,e);b=Math.max(b,e);c=Math.min(c,n);d=Math.max(d,n)}
+   for(let k=0,N=(b-a)*(d-c)*3;k<N;k++){g.fillStyle=r3()<.5?"rgba(180,150,100,.35)":"rgba(255,250,230,.4)";g.fillRect(tx(a+r3()*(b-a)),ty(c+r3()*(d-c)),.18*S,.18*S)}g.restore()}}
+ // tieňovanie reliéfu: mriežka terénu (4 m) roztiahnutá cez výrez; multiply stmaví (200 = neutrál) → vyrovnáme jasom (screen 60)
+ const kx=NX/(e1-e0),ky=NY/(n1-n0);g.globalCompositeOperation="multiply";g.imageSmoothingEnabled=true;
+ g.drawImage(RELIEF,(ea-e0)*kx,(n1-nb)*ky,(eb-ea)*kx,(nb-na)*ky,0,0,CW,CH);
+ g.globalCompositeOperation="screen";g.fillStyle="rgba(60,60,60,1)";g.fillRect(0,0,CW,CH);g.globalCompositeOperation="source-over"}
+paintMap(g,e0,e1,n0,n1,false);
 // --- scéna
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4dbee);scene.fog=new THREE.Fog(0xc4dbee,2500,5000);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,5,8000);
 scene.add(new THREE.HemisphereLight(0xdff1ff,0x3a5a2a,1.2));const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(-400,700,-300);scene.add(sun);
-{const geo=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
+const GEO=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);
+{const geo=GEO;geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
  for(let k=0;k<p.count;k++){const e=p.getX(k)+(e0+e1)/2,n=-p.getZ(k)+(n0+n1)/2;p.setXYZ(k,e,hAt(e,n),-n)}geo.computeVertexNormals();
  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex}));scene.add(ground);
  // okolie (polia) – plochý okraj, aby ihrisko neviselo vo vzduchu
  const out=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshLambertMaterial({color:0x7d9a55}));out.rotation.x=-Math.PI/2;out.position.set((e0+e1)/2,Math.min(...HS)-1,-(n0+n1)/2);scene.add(out)}
+// v292 (Martin 7.12.: „aj pri náhľade nech je všetko ostré“): ostré dlaždice podkladu zblízka. Celé ihrisko je jedna textúra ~1,5 px/m,
+// preto zblízka rozmazané. Dlaždice 24×24 buniek terénu (~96 m) sa kreslia postupne (max 1 za snímok) v 8 px/m (telefón) / 10 px/m (počítač),
+// len tie v zábere a dosť blízko, aby bolo rozdiel vidno; najbližšie prvé. Počet je obmedzený (telefón 16, počítač 30) kvôli pamäti GPU (iPhone, v264).
+const PMOB=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
+const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
+ const box=[],fr=new THREE.Frustum(),pm=new THREE.Matrix4(),B=new THREE.Box3(),cp=new THREE.Vector3();
+ for(let tj=0;tj<NTJ;tj++)for(let ti=0;ti<NTI;ti++){const i0=ti*TC,i1=Math.min(NX-1,i0+TC),j0=tj*TC,j1=Math.min(NY-1,j0+TC);let lo=1e9,hi=-1e9;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const y=pos[(j*NX+i)*3+1];if(y<lo)lo=y;if(y>hi)hi=y}
+  const ea=e0+i0*GDX,eb=e0+i1*GDX,nb=n1-j0*GDY,na=n1-j1*GDY;box.push({k:tj*NTI+ti,i0,i1,j0,j1,ea,eb,na,nb,b:new THREE.Box3(new THREE.Vector3(ea,lo-1,-nb),new THREE.Vector3(eb,hi+20,-na))})}
+ const make=t=>{const{i0,i1,j0,j1,ea,eb,na,nb}=t,ni=i1-i0+1,nj=j1-j0+1,P=new Float32Array(ni*nj*3),N=new Float32Array(ni*nj*3),U=new Float32Array(ni*nj*2),I=[];
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const s=(j*NX+i)*3,d=((j-j0)*ni+(i-i0));P.set(pos.subarray(s,s+3),d*3);N.set(nor.subarray(s,s+3),d*3);U[d*2]=(i-i0)/(i1-i0);U[d*2+1]=1-(j-j0)/(j1-j0)}
+  for(let j=0;j<nj-1;j++)for(let i=0;i<ni-1;i++){const a=j*ni+i,b=(j+1)*ni+i,c=(j+1)*ni+i+1,d=j*ni+i+1;I.push(a,b,d,b,c,d)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(P,3));geo.setAttribute("normal",new THREE.BufferAttribute(N,3));geo.setAttribute("uv",new THREE.BufferAttribute(U,2));geo.setIndex(I);
+  const t0=performance.now(),cv=document.createElement("canvas");cv.width=Math.round((eb-ea)*SPX);cv.height=Math.round((nb-na)*SPX);paintMap(cv.getContext("2d"),ea,eb,na,nb,true,1+t.k*7919%2147483646);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  PMS.push(Math.round(performance.now()-t0));tex.onUpdate=()=>{cv.width=cv.height=1};
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));m.renderOrder=-1;scene.add(m);return m};
+ const drop=m=>{scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose()};
+ let fc=0,want=[];const PMS=[];
+ function tick(){if(++fc%(PMOB?3:2))return;camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const c=camera.position,dmax=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360))/(PPM*1.6);want=[];
+  for(const t of box){if(!fr.intersectsBox(t.b))continue;t.b.clampPoint(c,cp);const d=cp.distanceTo(c);if(d<dmax)want.push([d,t])}
+  want.sort((a,b)=>a[0]-b[0]);want.length=Math.min(want.length,MAXT);const W2=new Set(want.map(w=>w[1].k));
+  const need=want.find(w=>!tiles.has(w[1].k));if(!need)return;
+  if(tiles.size>=MAXT){let ko=null,kd=-1;for(const[k,m]of tiles){if(W2.has(k))continue;const t=box[k];t.b.clampPoint(c,cp);const d=cp.distanceTo(c);if(d>kd){kd=d;ko=k}}
+   if(ko==null)return;drop(tiles.get(ko));tiles.delete(ko)}
+  tiles.set(need[1].k,make(need[1]))}
+ return{tick,tiles,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
 // stromy: jednoduché koruny (inštancie), výška podľa dát
 // stromy akadémie: jednotlivé stromy, rad a lesy (riedka výplň polygónov, aby to nezaťažilo iPhone)
 const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
@@ -179,8 +227,42 @@ const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i
  let sd2=7;const r2=()=>((sd2=(sd2*16807)%2147483647)/2147483647);
  for(const P of [...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)]){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
    for(let x=Math.min(...xs);x<Math.max(...xs);x+=8)for(let y=Math.min(...ys);y<Math.max(...ys);y+=8){const px=x+(r2()-.5)*6,py=y+(r2()-.5)*6;if(pip(P,px,py)){const[e,n]=akp([px,py]);AKTR.push([e,n,3+r2()*1.5,9+r2()*4])}}}}
-{const tr=[...DATA.trees,...AKTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
- const{lowTrees}=await import("./lib/treeshapes.js");for(const I of lowTrees(THREE,tr,W,hAt,{lambert:true}))scene.add(I)}
+const TR=[...DATA.trees,...AKTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
+const LOWT=(await import("./lib/treeshapes.js")).lowTrees(THREE,TR,W,hAt,{lambert:true,track:true});for(const I of LOWT)scene.add(I);
+// v292: zblízka skutočné stromy podľa druhu (ten istý generátor ako v hre, lib/species.js) namiesto jednoduchých korún.
+// Blízko (telefón 70 m / počítač 150 m) plná verzia, ďalej (220 / 380 m) ľahká, ešte ďalej jednoduché koruny. Kreslia sa len stromy v zábere;
+// generátor sa načíta až keď kamera klesne nízko, druhy sa stavajú postupne (jeden za snímok), aby prehľad nezamrzol.
+const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new Uint8Array(n),items=[];let SPC=null,ld=0,fc=0,lp=new THREE.Vector3(1e9,0,0),lq=new THREE.Quaternion(),dirty=true;
+ TR.forEach(([e,n2,r,h,kc],i)=>{if(kc)items.push({i,e,n:n2,r,h,kc,z:hAt(e,n2)})});
+ const kinds=[...new Set(items.map(t=>t.kc))],G={},queue=[],BMS=[];
+ const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),sp=new THREE.Sphere(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),S=new THREE.Vector3(),cc=new THREE.Color();
+ const mk=(K,cap)=>{const o=new THREE.InstancedMesh(K.wg,K.wm,cap),l=new THREE.InstancedMesh(K.lg,K.lm,cap);l.setColorAt(0,cc.set(1,1,1));for(const x of[o,l]){x.frustumCulled=false;x.count=0;scene.add(x)}return[o,l]};
+ function build(kc){const L=items.filter(t=>t.kc===kc),kind=SPC.KIND[kc]||"dub",g={};
+  for(const lv of[3,2]){const K=SPC.kit(kind,lv),MX=new Float32Array(L.length*16),CO=new Float32Array(L.length*3);
+   L.forEach((t,j)=>{const s=Math.max(.3,Math.min(2.2,t.h/K.H)),fx=Math.max(kc==="t"?.8:.72,Math.min(kc==="t"?1.25:1.4,2*t.r/(K.W*s)));
+    q.setFromAxisAngle(Y,(t.i*2.39)%6.283);S.set(s*fx,s,s*fx);m.compose(W(t.e,t.n,t.z-.15),q,S);m.toArray(MX,j*16);const v=.86+((t.i*53)%17)/60;CO.set([v,v*(.97+((t.i*31)%7)/100),v*.95],j*3)});
+   g[lv]={M:mk(K,L.length),MX,CO}}
+  g.L=L;G[kc]=g;dirty=true}
+ function lowPack(){for(const I of LOWT){const T=I.userData.track,A=I.instanceMatrix.array,C=I.instanceColor&&I.instanceColor.array;let a=0;
+   for(let k=0;k<T.src.length;k++){if(lvl[T.src[k]])continue;A.set(T.MX.subarray(k*16,k*16+16),a*16);if(C)C.set(T.CO.subarray(k*3,k*3+3),a*3);a++}
+   I.count=a;I.instanceMatrix.needsUpdate=true;if(C)I.instanceColor.needsUpdate=true}}
+ function tick(){const c=camera.position,hc=c.y-hAt(c.x,-c.z);
+  if(!SPC){if(ld||hc>N2*1.5)return;ld=1;import("./lib/species.js").then(M=>{SPC=M;queue.push(...kinds)}).catch(e=>console.warn(e));return}
+  if(queue.length){const t0=performance.now();build(queue.shift());BMS.push(Math.round(performance.now()-t0));return}
+  if(++fc%3&&!dirty&&c.distanceToSquared(lp)<1&&Math.abs(camera.quaternion.dot(lq))>.99999)return;
+  dirty=false;lp.copy(c);lq.copy(camera.quaternion);camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  let ch=false;
+  for(const t of items){if(!G[t.kc])continue;const d=Math.hypot(c.x-t.e,c.y-t.z-t.h*.5,c.z+t.n),o=lvl[t.i];let v=d<N3+(o===3?HY:-HY)?3:d<N2+(o?HY:-HY)?2:0;if(v!==o){lvl[t.i]=v;ch=true}}
+  if(ch)lowPack();
+  for(const kc in G){const g=G[kc],cnt={3:0,2:0};
+   g.L.forEach((t,j)=>{const v=lvl[t.i];if(!v)return;sp.center.set(t.e,t.z+t.h*.5,-t.n);sp.radius=Math.max(t.h,2*t.r)*.6+2;if(!fr.intersectsSphere(sp))return;
+    const D=g[v],k=cnt[v]++;D.M[0].instanceMatrix.array.set(D.MX.subarray(j*16,j*16+16),k*16);D.M[1].instanceColor.array.set(D.CO.subarray(j*3,j*3+3),k*3)});
+   for(const v of[3,2]){const D=g[v];D.M[1].instanceMatrix.array.set(D.M[0].instanceMatrix.array.subarray(0,cnt[v]*16));for(const x of D.M){x.count=cnt[v];x.instanceMatrix.needsUpdate=true}D.M[1].instanceColor.needsUpdate=true}}}
+ return{tick,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
+// vlajky na greenoch (18-ka červené, akadémia tmavomodré) – ako v okolí jamky (lib/areal.js)
+{const F=READY.map(h=>[...DATA.gc[h-1],0xd8262a]);if(AKD)AKD.gc.forEach(p=>F.push([...akp(p),0x16285a]));
+ const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,2.1,4),new THREE.MeshLambertMaterial({color:0xf4f4f0}),F.length),cl=new THREE.InstancedMesh(new THREE.PlaneGeometry(.75,.5),new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),F.length),m=new THREE.Matrix4(),c=new THREE.Color();
+ F.forEach(([e,n,col],k)=>{const z=hAt(e,n);m.makeTranslation(e,z+1.05,-n);pole.setMatrixAt(k,m);m.makeTranslation(e+.38,z+1.8,-n);cl.setMatrixAt(k,m);cl.setColorAt(k,c.setHex(col))});scene.add(pole,cl)}
 // čiary odpalisko → zlom → green a čísla jamiek
 const labels=[];
 for(const h of READY){const t=DATA.pads[h][tIdx],b=DATA.bend&&DATA.bend[h],gc=DATA.gc[h-1],pts=b?[t,b,gc]:[t,gc];const arr=[];
@@ -207,6 +289,8 @@ controls.maxDistance=dist*1.6;
 // rovnaké ovládanie kamery ako na Akadémii (koliesko ku kurzoru, rýchlosť, tlačidlá ＋ − vľavo dole)
 pcNav(controls,camera,renderer.domElement);controls.update();
 
+if(Q.has("dbg"))window.__ovInfo=()=>({...DTL.info(),...TRD.info(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,mem:renderer.info.memory});
+if(Q.has("dbg"))window.__setCam=v=>{const[pe,pn,ph]=v.p,[te,tn]=v.t;controls.target.copy(W(te,tn,hAt(te,tn)));camera.position.copy(W(pe,pn,hAt(pe,pn)+ph));controls.update()};
 document.getElementById("load").remove();
 // ⛳ Hrať kolo: prelet nadol na odpalisko jamky 1, potom hra
 // ťuk na číslo jamky (aj A1–A3): ten istý prelet k odpalisku vybranej jamky a hneď hra tej jamky (play=1&one=1, bez náhľadu „Vyskúšať jamku“)
@@ -396,7 +480,7 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
  document.body.style.pointerEvents="none";if(!u){window.__hostStop();return}const i=new Image();i.src=u;i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2;pointer-events:none";
  const done=()=>{document.body.appendChild(i);requestAnimationFrame(()=>window.__hostStop())};(i.decode?i.decode().then(done,done):done())};
 
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}DTL.tick();TRD.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}
