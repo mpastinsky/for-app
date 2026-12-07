@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v293: odpal začína na loptičke – potiahni ju dole do krúžku; stred krúžku = sila na cieľ (zelená), nižšie = červená, ďalej a rýchlejšia ručička; ručička beží až v krúžku; potiahnutie doprava = let doľava (ako prak).
 // v292: náhľad celého ihriska ostrý aj zblízka – podklad sa dokresľuje po dlaždiciach (8–10 px/m, kosenie, okraje bunkrov), blízke stromy podľa skutočných druhov, vlajky na greenoch.
 // v291: odpal podľa videa vzoru – ručička vychádza z 3D loptičky, stopa od 3D loptičky k potiahnutej, krátky ťah (~55–70 px), väčšia loptička, žiarivý krúžok pod ňou (pri sile na cieľ zelené oblúky), oblúk sa plynulo objaví a po údere chvíľu ostane.
 // v290: odpal – kratší ťah dole, loptička ide aj trochu do strany, detailná loptička (jamky, lesk, tieň, APEX), krúžok sa už neplní: bočné oblúky a stopa sa zafarbia (žltá → zelená pri sile na cieľ).
