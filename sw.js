@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v291: odpal podľa videa vzoru – ručička vychádza z 3D loptičky, stopa od 3D loptičky k potiahnutej, krátky ťah (~55–70 px), väčšia loptička, žiarivý krúžok pod ňou (pri sile na cieľ zelené oblúky), oblúk sa plynulo objaví a po údere chvíľu ostane.
 // v290: odpal – kratší ťah dole, loptička ide aj trochu do strany, detailná loptička (jamky, lesk, tieň, APEX), krúžok sa už neplní: bočné oblúky a stopa sa zafarbia (žltá → zelená pri sile na cieľ).
 // v289: nový odpal podľa vzoru – potiahni loptičku dole = sila, ručička po oblúku kmitá tým rýchlejšie, čím silnejšie potiahnutie; pustenie = úder (stred = rovno). Krúžok okolo loptičky zozelenie pri sile na cieľ. PC: myš alebo drž Space. Pat rovnako.
 // v288: jamka 9/10 – križovatka chodníkov pri prístrešku spojená (Y ako na snímke), prístrešok s tmavou strechou + betónová plocha so stolmi, oblúková betónová tribúna s drevenými schodmi namiesto 3 bielych striech (mapy.com 2023).
@@ -15,7 +16,7 @@
 // v268: jamka 13 Báč podľa mapy.com – odpaliská, green, fairway, bunkre, chodníky a rad stromov pri poli.
 // v267: jamky sa otvárajú z cache hneď (aj pri slabom signáli na ihrisku); nová verzia sa na pozadí overí a uloží na ďalšie otvorenie.
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
-const CACHE = "for-v290";
+const CACHE = "for-v291";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
