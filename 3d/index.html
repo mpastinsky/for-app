@@ -2422,7 +2422,8 @@ function startPlay(){
    <div id="p-row"><button id="p-l" aria-label="Mieriť vľavo">◀</button>
      <div id="p-club"><button id="p-cp" aria-label="Kratšia palica">‹</button><span id="p-cn"></span><button id="p-cm" aria-label="Dlhšia palica">›</button></div>
      <button id="p-r" aria-label="Mieriť vpravo">▶</button><button id="p-z" aria-label="Pozrieť sa na miesto dopadu" hidden style="display:none">🔍</button><button id="p-v" aria-label="Zmeniť pohľad">👁</button><button id="p-rs" aria-label="Zopakovať jamku" title="Zopakovať jamku">↺</button></div>
-   <button id="p-hit"><b id="p-ht">Drž a pusti – úder</b></button>
+   <button id="p-hit" aria-label="Potiahni loptičku dole – úder"><i class="brk"></i><b id="p-ht">Potiahni loptičku dole</b></button>
+   <div id="p-pull" hidden><div id="p-tr"></div><div id="p-pb"><b></b><i></i></div><div id="p-pv"></div></div>
    <div id="p-res" hidden></div>
    <div id="p-meter"><svg viewBox="0 0 240 132"><defs><linearGradient id="pmg" x1="0" x2="1"><stop offset="0" stop-color="#ffd84d"/><stop offset=".6" stop-color="#ff8a2b"/><stop offset="1" stop-color="#e0312b"/></linearGradient></defs>
      <path class="trk" d="M20 120A100 100 0 0 1 220 120"/><path id="pm-pow" d="M20 120A100 100 0 0 1 220 120"/>
@@ -2437,9 +2438,24 @@ function startPlay(){
    #p-row{display:flex;gap:6px}#p-row>button,#p-club button{font:700 1.2rem var(--font);min-width:46px;min-height:48px;border:0;border-radius:12px;background:#fff;color:#14211a;box-shadow:0 3px 12px rgba(0,0,0,.25)}
    #p-club{flex:1;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.92);border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.25)}
    #p-club button{box-shadow:none;background:transparent;min-width:26px}#p-row>button{min-width:42px;padding:0}#p-club{min-width:0}#p-cn{overflow:hidden;text-overflow:ellipsis;font-size:.92rem!important}#p-cn{font:700 1rem var(--font);color:#14211a;text-align:center;white-space:nowrap}
-   #p-hit{position:relative;overflow:hidden;min-height:58px;border:0;border-radius:14px;background:#0f6b4a;color:#fff;font:700 1.05rem var(--font);box-shadow:0 3px 12px rgba(0,0,0,.3);touch-action:none;user-select:none;-webkit-user-select:none}
+   #p-hit{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);width:96px;height:96px;margin-left:-48px;padding:0;border:2.5px solid rgba(255,255,255,.85);border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.06),rgba(0,0,0,.18));color:#fff;font:700 .8rem var(--font);box-shadow:0 0 0 1px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.12);touch-action:none;user-select:none;-webkit-user-select:none;z-index:5;transition:opacity .2s}
+   #p-hit .brk{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:transparent;border-bottom-color:transparent;pointer-events:none}
+   #p-hit #p-ht{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px;font-size:.78rem;pointer-events:none}
+   body.swing #p-ht{display:none}#p-hit .brk{transition:border-color .15s}
+   #p-hit.pw .brk{border-left-color:#ffe14d;border-right-color:#ffe14d;filter:drop-shadow(0 0 5px rgba(255,225,77,.8))}
+   #p-hit.ok .brk{border-left-color:#3ddc84;border-right-color:#3ddc84;filter:drop-shadow(0 0 6px rgba(61,220,132,.9))}
+   #p-hit.hi .brk{border-left-color:#ff8a2b;border-right-color:#ff8a2b}
+   #p-pull{position:fixed;inset:0;pointer-events:none;z-index:7}#p-pull[hidden]{display:none}
+   #p-tr{position:absolute;width:64px;margin-left:-32px;border-radius:32px;transform-origin:50% 0;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.7) 70%,rgba(255,255,255,.9));box-shadow:0 0 28px 8px rgba(255,255,255,.3);filter:blur(1.5px)}
+   #p-tr.pw{background:linear-gradient(rgba(255,225,77,0),rgba(255,225,77,.75) 70%,rgba(255,240,150,.95));box-shadow:0 0 28px 8px rgba(255,225,77,.35)}
+   #p-tr.ok{background:linear-gradient(rgba(80,230,90,0),rgba(80,230,90,.8) 70%,rgba(170,255,170,.95));box-shadow:0 0 28px 8px rgba(80,230,90,.4)}
+   #p-pb{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px}
+   #p-pb i{position:absolute;inset:0;border-radius:50%;background-size:100% 100%}
+   #p-pb b{position:absolute;left:30px;top:70px;width:84px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),rgba(0,0,0,0));transform:rotate(18deg)}
+   #p-pv{position:absolute;transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.55);color:#fff;padding:3px 10px;border-radius:999px;font:700 .8rem var(--font)}
+   body.swing #p-meter{bottom:calc(env(safe-area-inset-bottom,0px) + 268px)}#p-meter.pull #pm-pow,#p-meter.pull #pm-mk,#p-meter.pull #pm-tg{display:none}#p-meter.pull.putt #pm-acc{display:inline}
    #p-ht{position:relative}
-   #p-hit:disabled{background:#6f8f80}
+   #p-hit:disabled{opacity:0;pointer-events:none}
    #p-fix{position:absolute;right:0;bottom:calc(100% + 6px);background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25);padding:3px 9px;border-radius:999px;font:600 .72rem var(--font);opacity:.8;pointer-events:auto}
    #p-msg{align-self:center;background:rgba(0,0,0,.55);color:#fff;padding:7px 14px;border-radius:999px;font-weight:600;font-size:.95rem;text-align:center}
    #p-msg:empty{display:none}
@@ -2484,7 +2500,7 @@ function startPlay(){
    #pm-nd line{stroke:#fff;stroke-width:4;stroke-linecap:round}#pm-nd circle,#p-meter .pv{fill:#fff}
    #p-meter text{text-anchor:middle;fill:#fff;font-family:var(--font);font-weight:800;font-size:22px}#pm-d{font-size:12px!important;font-weight:600!important}
    #p-meter.ph2 #pm-v,#p-meter.ph2 #pm-d{display:none}
-   #p-hit.ph2{background:#14211a}`;
+`;
   document.head.appendChild(st);
   controls.enabled=false;labels.length=0;document.querySelectorAll(".lab").forEach(e=>e.remove());
   const msg=t=>{$("p-msg").textContent=t};
@@ -2595,7 +2611,7 @@ function startPlay(){
     const ex=S.x+dx*L,ey=S.y+dy*L;TG.x=ex;TG.y=ey;TG.L=L;ring.visible=!!cl.a;ring.position.set(ex,gS(ex,ey)+.07,-ey)}
   let hint=0;
   function prepare(){S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok myšou: do strán smer, hore/dole vzdialenosť · koliesko = zoom":"Chyť krúžok prstom: do strán smer, hore/dole vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();info();drawAim();$("p-hit").disabled=false;
-    $("p-ht").textContent=CLUBS[S.club].a?"Drž a pusti – úder":"Drž a pusti – pat";place();
+    $("p-ht").textContent=CLUBS[S.club].a?"Potiahni loptičku dole":"Potiahni dole – pat";place();
     if(S.lie===SURF.sand&&!S.tee)setTimeout(()=>{if(S.mode==="aim"){msg("Bunker: užší zelený stred a rýchlejšie kyvadlo");setTimeout(()=>{if($("p-msg").textContent.startsWith("Bunker"))msg("")},2600)}},1000)}
   const rotAx=new THREE.Vector3();let lastBX=null,lastBY=0;
   function place(){const rb=.11*ball.scale.x;ball.position.set(S.x,S.z-R+rb-(S.sink||0)-(S.sinkF||0)*2*rb,-S.y);   // sinkF: zaborenie v piesku (podiel priemeru loptičky); v234: aj v lete spodok na S.z-R (predtým pri dopade zväčšená loptička „vyskočila“ na hladinu/piesok a chvíľu stála)
@@ -2971,23 +2987,47 @@ function startPlay(){
     const k=snap?1:1-Math.exp(-dt*(S.mode==="fly"?2.2:S.cd?2.6:4));camP.lerp(P,k);camT.lerp(T,k);camera.position.copy(camP);camera.lookAt(camT);
     {const nr=(S.low||S.cd)?.06:S.clip||1,fv=S.low===2?40:55,f2=snap?fv:camera.fov+(fv-camera.fov)*k;if(camera.near!==nr||Math.abs(camera.fov-f2)>.01){camera.near=nr;camera.fov=f2;camera.updateProjectionMatrix()}}}
   // ovládanie
-  // úder: drž = sila (po oblúku), pusti = sila zamknutá a rozkolíše sa ručička, ťukni (kdekoľvek) keď je v strede.
-  // Pat: drž a pusti (len sila).
-  let SW=null,turn=0;const H=$("p-hit"),M=$("p-meter");
-  const powOf=t=>{const ph=(t/1500)%2,p=ph<1?ph:2-ph;if(!CLUBS[S.club].a||p<.75)return p;   // nad 75 % sa ukazovateľ rozkolíše (čím silnejšie, tým viac)
-    const a=.07*Math.pow((p-.75)/.25,1.4);return Math.max(0,Math.min(1,p+a*(Math.sin(t*.019)+.6*Math.sin(t*.043+1.3))/1.6))};
-  const perT=()=>(4.4-3.0*Math.pow(SW.p,1.3))/(S.lie===SURF.sand?1.35:S.lie===SURF.rough?1.07:1)/hardK(SW.p)[0];   // perióda kyvadla (s): silnejší úder = rýchlejšie
-  const needle=()=>-Math.cos(2*Math.PI*(performance.now()-SW.t0)/1000/perT());
-  function swEnd(){SW=null;document.body.classList.remove("swing");M.className="";H.classList.remove("ph2")}
-  function swDown(){if(S.mode!=="aim")return;if(!SW){SW={ph:1,t0:performance.now()};document.body.classList.add("swing");M.className=CLUBS[S.club].a?"":"putt";
-    {const q=CLUBS[S.club].a?Math.min(1,tgtL()/carry()):putNeed(),[x,y]=arcPt(-1+2*q,113),[x2,y2]=arcPt(-1+2*q,87),k=$("pm-tg");k.setAttribute("x1",x);k.setAttribute("y1",y);k.setAttribute("x2",x2);k.setAttribute("y2",y2)}}}
-  // krátke ťuknutie (<250 ms) = sila beží ďalej, ďalšie ťuknutie (kdekoľvek) ju zamkne; podržanie a pustenie funguje ako doteraz
-  function swUp(){if(!SW||SW.ph!==1||SW.tap)return;if(performance.now()-SW.t0<250){SW.tap=1;return}lock()}
-  function lock(){if(!SW||SW.ph!==1)return;const p=Math.max(.04,powOf(performance.now()-SW.t0));
-    SW={ph:2,t0:performance.now(),p};M.className="ph2";if(!CLUBS[S.club].a)S.pRes=puttLine(p);zLast=-1;zones(p);$("pm-pow").style.strokeDasharray=(p*314.16).toFixed(1)+" 999";H.classList.add("ph2");
-    const[x,y]=arcPt(-1+2*p,111),[x2,y2]=arcPt(-1+2*p,89);const k=$("pm-mk");k.setAttribute("x1",x);k.setAttribute("y1",y);k.setAttribute("x2",x2);k.setAttribute("y2",y2)}
-  function swHit(){if(!SW||SW.ph!==2||performance.now()-SW.t0<150)return;const u=needle(),p=SW.p;swEnd();if(navigator.vibrate)navigator.vibrate(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20);shoot(p,u)}
-  // zóny presnosti: na piesku a v roughu užší stred
+  // ÚDER (v289, Martin 7.12. podľa vzoru): chyť loptičku (krúžok pod ňou) a potiahni ju DOLE = sila; počas ťahania ručička kmitá po oblúku,
+  // čím silnejšie potiahnutie, tým rýchlejšie. Pustenie = úder: ručička v zelenom strede = rovno, mimo stredu = hák/slajs a strata dĺžky.
+  // Krúžok okolo loptičky zozelenie pri sile potrebnej na cieľ (pri pate na jamku). Pustenie skoro bez potiahnutia = zrušené.
+  // PC: myšou rovnako, alebo drž Space (sila sa sama nabíja) a pusti. Pat: rovnaké gesto.
+  let SW=null,turn=0;const H=$("p-hit"),M=$("p-meter"),PL=$("p-pull"),PB=$("p-pb"),PTR=$("p-tr");
+  const powOf=t=>{const ph=(t/1500)%2;return ph<1?ph:2-ph};
+  const perT=p=>(4.4-3.0*Math.pow(p,1.3))/(S.lie===SURF.sand?1.35:S.lie===SURF.rough?1.07:1)/hardK(p)[0];   // perióda kyvadla (s): silnejší úder = rýchlejšie
+  const needle=()=>-Math.cos(2*Math.PI*SW.ph2);
+  const pullMax=()=>SW&&SW.pm||120;   // dĺžka potiahnutia pre 100 %: koľko sa zmestí pod krúžok (Safari s lištami ~150 px, PWA ~200 px)
+  // detailná loptička pod prstom: jamky (dimples) na guli s tieňom a odleskom, nápis klubu, kreslené raz do canvasu
+  (()=>{const N=320,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d"),r=N/2-2,o=N/2;
+    x.save();x.beginPath();x.arc(o,o,r,0,7);x.clip();x.fillStyle="#f3f5f5";x.fillRect(0,0,N,N);
+    const K=380,ga=Math.PI*(3-Math.sqrt(5)),rd=r*.072;
+    for(let i=0;i<K;i++){const yy=1-2*(i+.5)/K,rr=Math.sqrt(1-yy*yy),th=i*ga+.4;let px=Math.cos(th)*rr,pz=Math.sin(th)*rr,py=yy;
+      const a=.35,py2=py*Math.cos(a)-pz*Math.sin(a),pz2=py*Math.sin(a)+pz*Math.cos(a);py=py2;pz=pz2;if(pz<.08)continue;
+      const sx=o+px*r,sy=o-py*r,ang=Math.atan2(-py,px);x.save();x.translate(sx,sy);x.rotate(ang);
+      x.fillStyle="rgba(70,80,86,"+(.16+.1*pz)+")";x.beginPath();x.ellipse(0,0,rd*pz,rd,0,0,7);x.fill();
+      x.rotate(-ang);x.fillStyle="rgba(255,255,255,"+(.55*pz)+")";x.beginPath();x.ellipse(rd*.28,rd*.28,rd*.62*pz+.4,rd*.62,ang,0,7);x.fill();x.restore()}
+    try{const t=(typeof CLUBN!=="undefined"&&CLUBN)||"";if(t){x.save();x.translate(o-r*.08,o+r*.05);x.rotate(-.18);x.font="800 "+Math.round(r*.2)+"px system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillStyle="rgba(20,40,90,.85)";x.fillText(t,0,0);x.restore()}}catch(_){}
+    let g=x.createRadialGradient(o-r*.35,o-r*.4,r*.1,o-r*.1,o-r*.1,r*1.25);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(.55,"rgba(150,160,168,.18)");g.addColorStop(1,"rgba(60,70,80,.75)");x.fillStyle=g;x.fillRect(0,0,N,N);
+    g=x.createRadialGradient(o-r*.36,o-r*.42,0,o-r*.36,o-r*.42,r*.42);g.addColorStop(0,"rgba(255,255,255,.95)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,N,N);
+    g=x.createRadialGradient(o+r*.5,o+r*.55,0,o+r*.5,o+r*.55,r*.5);g.addColorStop(0,"rgba(200,230,210,.35)");g.addColorStop(1,"rgba(200,230,210,0)");x.fillStyle=g;x.fillRect(0,0,N,N);x.restore();
+    PB.querySelector("i").style.backgroundImage="url("+c.toDataURL()+")"})();
+  function swEnd(){SW=null;H.classList.remove("ok","pw","hi");document.body.classList.remove("swing");M.className="";PL.hidden=true}
+  function swDown(key,cy){if(S.mode!=="aim"||SW||H.disabled)return;if(S.orb){orbOff();S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1}
+    const r=H.getBoundingClientRect(),full=!!CLUBS[S.club].a;
+    SW={ph:2,t0:performance.now(),ph2:0,p:0,key,cx:r.left+r.width/2,y0:r.top+r.height/2,dy0:cy==null?0:cy-(r.top+r.height/2),cy:cy==null?r.top+r.height/2:cy,q:full?Math.min(1,tgtL()/carry()):putNeed(),ok:0};
+    SW.pm=Math.max(80,Math.min(125,innerHeight-Math.max(SW.y0,SW.cy)-24));SW.fx=SW.fx0=null;document.body.classList.add("swing");M.className="ph2 pull"+(full?"":" putt");zLast=-1;zones(0);PL.hidden=false;pullDraw()}
+  // v290 (Martin 7.12.): kratší ťah, loptička ide aj trochu do strany (len vzhľad, sila = ťah dole); krúžok pod loptičkou stojí, bočné oblúky a stopa sa zafarbia: biela → žltá → zelená pri sile na cieľ (oranžová = priveľa)
+  function pullDraw(){const p=SW.p,d=p*pullMax(),dx=SW.fx==null?0:Math.max(-48,Math.min(48,(SW.fx-SW.fx0)*.8)),x=SW.cx+dx,y=SW.y0+d,ok=Math.abs(p-SW.q)<(CLUBS[S.club].a?.035:.04)&&p>.04,
+      st=ok?"ok":p>SW.q+.035&&SW.q<.99?"hi":p>.04?"pw":"";
+    PB.style.left=x+"px";PB.style.top=y+"px";H.classList.remove("ok","pw","hi");if(st)H.classList.add(st);
+    {const L=Math.hypot(dx,d);PTR.style.left=SW.cx+"px";PTR.style.top=(SW.y0-26)+"px";PTR.style.height=(L+26)+"px";PTR.style.transform="rotate("+(-Math.atan2(dx,d)*180/Math.PI).toFixed(1)+"deg)";PTR.style.opacity=Math.min(1,p*5);PTR.className=st==="hi"?"pw":st}
+    const pv=$("p-pv"),cl=CLUBS[S.club];pv.style.left=x+"px";pv.style.top=(SW.y0-68)+"px";
+    pv.textContent=cl.a?(p<.02?"Potiahni dole":Math.round(cl.c*S.lie.m*p)+" m · cieľ "+Math.round(tgtL())+" m"):(p<.02?"Potiahni dole":"pat ≈ "+(S.pD||0).toFixed(1).replace(".",",")+" m"+(S.pRes==="in"?" ✓":""));
+    if(ok&&!SW.ok&&navigator.vibrate)navigator.vibrate(8);SW.ok=ok}
+  function swUp(){if(!SW)return;const p=SW.p,u=needle();if(p<.03){swEnd();drawAim();msg("Potiahni loptičku dole a pusti");setTimeout(()=>{if($("p-msg").textContent.startsWith("Potiahni"))msg("")},1600);return}
+    swEnd();if(!CLUBS[S.club].a)S.pRes=puttLine(p);if(navigator.vibrate)navigator.vibrate(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20);shoot(p,u)}
+  function swTick(dt){if(!SW)return;const p=SW.key?Math.max(0,powOf(performance.now()-SW.t0)):Math.max(0,Math.min(1,(SW.cy-SW.y0-Math.max(0,SW.dy0))/pullMax()));
+    SW.p=p;SW.ph2+=dt/perT(p);zones(p);if(!CLUBS[S.club].a&&++pLast%3===0)S.pRes=puttLine(Math.max(.02,p));
+    $("pm-nd").setAttribute("transform","rotate("+(needle()*90).toFixed(1)+" 120 120)");pullDraw()}
   // farebný oblúk: zelený stred → žltá → oranžová → červená na krajoch, rozdelený na dielce; hranice zelenej bielou čiarkou
   let zLast=-1;
   function zones(p=SW&&SW.p!=null?SW.p:0){const[zp,zg]=zoneOf(p);if(Math.abs(zp-zLast)<.004)return;zLast=zp;
@@ -2996,11 +3036,12 @@ function startPlay(){
     for(let i=1;i<24;i++){const u=-1+i/12;if(Math.abs(Math.abs(u)-zp)<.02)continue;const[x,y]=arcPt(u,89),[x2,y2]=arcPt(u,75);h+=`<line class="sep" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`}
     for(const u of[-zp,zp]){const[x,y]=arcPt(u,91),[x2,y2]=arcPt(u,73);h+=`<line class="edge" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`}
     $("pm-acc").innerHTML=h}
-  H.addEventListener("pointerdown",e=>{if(SW&&SW.ph===2)return;e.preventDefault();if(S.mode!=="aim")return;zLast=-1;zones(0);swDown();try{H.setPointerCapture(e.pointerId)}catch(_){}});
-  H.addEventListener("pointerup",swUp);H.addEventListener("pointercancel",()=>{if(SW&&SW.ph===1&&!SW.tap){swEnd();drawAim()}});
-  addEventListener("pointerdown",e=>{if(SW&&SW.ph===2){e.preventDefault();e.stopPropagation();swHit()}else if(SW&&SW.ph===1&&SW.tap){e.preventDefault();e.stopPropagation();lock()}},true);
-  addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||$("p-res").hidden===false)return;e.preventDefault();if(SW&&SW.ph===2)swHit();else if(SW&&SW.ph===1&&SW.tap)lock();else{zLast=-1;zones(0);swDown()}});
-  addEventListener("keyup",e=>{if(e.code==="Space"){e.preventDefault();swUp()}});
+  H.addEventListener("pointerdown",e=>{e.preventDefault();if(SW||S.mode!=="aim")return;swDown(0,e.clientY);if(SW){SW.pid=e.pointerId;try{H.setPointerCapture(e.pointerId)}catch(_){}}});
+  addEventListener("pointermove",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid){SW.cy=e.clientY;if(SW.fx0==null)SW.fx0=e.clientX;SW.fx=e.clientX}},true);
+  addEventListener("pointerup",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid)swUp()},true);
+  addEventListener("pointercancel",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid){swEnd();drawAim()}},true);
+  addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||$("p-res").hidden===false)return;e.preventDefault();if(!SW)swDown(1)});
+  addEventListener("keyup",e=>{if(e.code==="Space"){e.preventDefault();if(SW&&SW.key)swUp()}});
   for(const[id,dv]of[["p-l",-1],["p-r",1]]){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();turn=dv});for(const ev of["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,()=>{turn=0})}
   const clubTo=i=>{if(S.mode!=="aim")return;S.club=i;S.man=1;if(S.tl&&S.tl>=carry()-.5)S.tl=0;info();drawAim()};
   $("p-cp").onclick=()=>clubTo((S.club+1)%CLUBS.length);
@@ -3081,12 +3122,8 @@ function startPlay(){
       hudTick();fxTick(dt);orbSync();
       if(turn&&S.mode==="aim"){S.turnT=(S.turnT||0)+dt;S.aim+=turn*dt*Math.min(1.2,.2+S.turnT*.8)*aimK();drawAim()}else S.turnT=0;   // ◀ ▶: podržaním sa otáčanie zrýchľuje
       if(S.pDirty&&S.mode==="aim"&&(!SW||SW.ph===2)&&(++pLast%2===0||!turn)){S.pDirty=0;if(!CLUBS[S.club].a)S.pRes=puttLine(SW?SW.p:putNeed())}
-      if(SW){const cl=CLUBS[S.club];
-        if(SW.ph===1){const p=powOf(performance.now()-SW.t0);if(cl.a)zones(p);else if(++pLast%4===0)S.pRes=puttLine(p);$("pm-pow").style.strokeDasharray=(p*314.16).toFixed(1)+" 999";
-          $("pm-v").textContent=Math.round(p*100)+" %";$("pm-d").textContent=cl.a?"≈ "+Math.round(cl.c*S.lie.m*p)+" m · cieľ "+Math.round(tgtL())+" m":"pat ≈ "+(S.pD||0).toFixed(1).replace(".",",")+" m";
-          $("p-ht").textContent=cl.a?(SW.tap?"Ťukni na modrej značke":"Pusti na modrej značke"):(SW.tap?"Ťukni":"Pusti")+(S.pRes==="in"?" – zelená = do jamky":S.pRes==="long"?" – červená = príliš silno":" – pat ≈ "+(S.pD||0).toFixed(1).replace(".",",")+" m")}
-        else{$("pm-nd").setAttribute("transform","rotate("+(needle()*90).toFixed(1)+" 120 120)");$("p-ht").textContent="Ťukni, keď je ručička v strede"}}
-      else if(S.mode==="aim")$("p-ht").textContent=CLUBS[S.club].a?"Drž a pusti – úder":"Drž a pusti – pat";
+      if(SW)swTick(dt);
+      else if(S.mode==="aim")$("p-ht").textContent=CLUBS[S.club].a?"Potiahni loptičku dole":"Potiahni dole – pat";
       const n=4;for(let i=0;i<n;i++)step(dt/n);
       if(S.mode==="fly"||S.mode==="roll"||S.mode==="drop"||S.mode==="sink"){place();if(S.tr<600&&CLUBS[S.club].a){trailP.set([S.x,S.z+.05,-S.y],S.tr*3);S.tr++;trailG.setDrawRange(0,S.tr);trailG.attributes.position.needsUpdate=true}
         if(S.mode==="roll"||S.mode==="wait")info()}
