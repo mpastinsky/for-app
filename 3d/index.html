@@ -3133,6 +3133,7 @@ function startPlay(){
     if(S.orb||ringDrag)return;   // voľná kamera: ťahanie = OrbitControls (otáčanie / posun ako v prehľade)
     if(S.zoom>.5&&CLUBS[S.club].a){const yy=dragY==null?e.clientY:dragY;dragY=e.clientY;const dv=e.clientY-yy,A=(S.ca?S.ca[2]:S.aim)+(S.yaw||0),kk=camera.position.distanceTo(camT)/innerHeight*1.6,pn=S.pan||(S.pan=[0,0]);
       pn[0]+=-Math.cos(A)*d*kk+Math.sin(A)*dv*kk;pn[1]+=Math.sin(A)*d*kk+Math.cos(A)*dv*kk;return}
+    if(CLUBS[S.club].a){S.aim+=d*2*Math.tan(camera.fov*Math.PI/360)/innerHeight;drawAim();return}   // v297 (Martin): krúžok s obrazom išiel príliš rýchlo – teraz sa obraz otáča rovnako ako prst (1 px = 1 px uhla), bez zrýchlenia
     S.aim+=d*(.0016+Math.min(.004,Math.abs(d)*.00022))*aimK();drawAim()});
   addEventListener("pointerup",()=>{dragY=null});
   addEventListener("pointerup",()=>{drag=null});
