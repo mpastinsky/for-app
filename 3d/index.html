@@ -200,14 +200,17 @@ if(DZ){const P=[...Array(24)].map((_,i)=>[DZ[0]+DZR*Math.cos(i*Math.PI/12),DZ[1]
 const PLV=AR&&AR.A.lev,PLO=AR?AR.A.off:[0,0];
 hBump=(x,y)=>{const M=9;let h=0,tee=0;
   for(const T of TEEPL){const bb=T.bb;if(x<bb[0]||x>bb[1]||y<bb[2]||y>bb[3])continue;const d=sdist(x,y,T.P);if(d>3)continue;const w=d<=0?1:1-sstep(d/3);h+=w*(T.z-raw(x,y));tee=1;break}
-  if(PLV&&!tee){const[e,n]=enu(x,y),q=PLV.query(e+PLO[0],n+PLO[1]);if(q)h+=q.w*(q.h-H0-raw(x,y))}
+  let pq=null,inTee=0;if(PLV){const[e,n]=enu(x,y);pq=PLV.query(e+PLO[0],n+PLO[1]);if(pq&&tee)for(const T of TEEPL){const bb=T.bb;if(x<bb[0]||x>bb[1]||y<bb[2]||y>bb[3])continue;if(sdist(x,y,T.P)<=0){inTee=1;break}}}
   for(const B of myBunkers){const bb=B.bb;if(x<bb[0]||x>bb[1]||y<bb[2]||y>bb[3])continue;const d=sdist(x,y,B);if(d>4)continue;
     if(d>=0){h+=.2*Math.exp(-(((d-.9)/.8)**2))*(B.gd<6?1:.5)}else{h-=.14*sstep(-d/1.5)}}
-  if(x<GB.x0-M||x>GB.x1+M||y<GB.y0-M||y>GB.y1+M)return h;
+  if(x<GB.x0-M||x>GB.x1+M||y<GB.y0-M||y>GB.y1+M)return pathMix(h,pq,inTee,x,y);
   const sd=sdist(x,y,green);const w=sd<=0?1:1-sstep(sd/4.5);
   if(w>0){const pl=GP.h0+GP.sx*(x-gcx)+GP.sy*(y-gcy);h+=w*(pl-raw(x,y));const dp=Math.hypot(x,y-c),fl=.2+.8*sstep(Math.min(1,dp/5));
     for(const[bx,by,sg,a]of BUMPS){const dx=x-gcx-bx,dy=y-gcy-by;h+=w*fl*a*Math.exp(-(dx*dx+dy*dy)/(2*sg*sg))}}
-  return h};
+  return pathMix(h,pq,inTee||sd<=0,x,y)};
+// v299 (Martin 8.12.: chodníky hrboľaté, vozík by neprešiel): chodník má prednosť pred svahom okolo odpaliska, okrajom bunkra a nábehom greenu –
+// tie ho predtým nakláňali naprieč (pri odpaliskách 14 až 30 %). Vnútri odpaliska/greenu ostáva ich výška.
+const pathMix=(h,q,keep,x,y)=>!q||keep?h:h+q.w*(q.h-H0-raw(x,y)-h);
 HC=new Float64Array(262144*3).fill(NaN);
 const hG=hL(0,c);
 const cen=P=>[P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length];
