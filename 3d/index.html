@@ -3008,7 +3008,14 @@ function startPlay(){
   // priblíženie na miesto dopadu (dva prsty alebo 🔍): S.zoom 0 = za loptičkou … 1 = nad cieľovým krúžkom; kamera plynule medzi nimi
   // pri pate: S.zoom 1 = vyšší pohľad za loptičkou, vidno loptičku, celú čiaru aj jamku
   // voľná kamera pri priblížení: S.pan = posun stredu pohľadu (ťahanie 1 prstom), S.yaw = otočenie okolo neho (otočenie 2 prstov), S.zd = vzdialenosť (ďalšie roztiahnutie/zovretie)
-  function camGoal(){const g=camGoal0();if(!(S.zoom>0&&S.mode==="aim"))return g;const A=S.aim+(S.yaw||0),dx=Math.sin(A),dy=Math.cos(A),k=S.zoom*S.zoom*(3-2*S.zoom),zd=S.zd||1,pn=S.pan||[0,0];let l;
+  // v299 (Martin 8.12.): keď ťaháš loptičku, kamera prejde na pohľad z prvej osoby – tesne za loptičkou v smere mierenia.
+  // Natočenie sa dopočíta tak, aby 3D loptička ostala na tom istom mieste obrazovky ako ťahaný ovládač (stred kyvadla).
+  function fpvGoal(){const b=2.1,hc=.95,t=Math.tan(27.5*Math.PI/180),a=S.aim,dx=Math.sin(a),dy=Math.cos(a),
+      nx=Math.max(-.8,Math.min(.8,2*SW.bx/innerWidth-1)),ny=Math.max(-.85,Math.min(.3,1-2*SW.by/innerHeight)),
+      cx=S.x-dx*b,cy=S.y-dy*b,cz=Math.max(S.z+hc,gS(cx,cy)+.6),p0=Math.atan2(S.z-cz,b),
+      h=a-Math.atan(nx*t*camera.aspect),p=p0-Math.atan(ny*t),L=12;S.low=1;
+    return[[cx,cy,cz],[cx+Math.sin(h)*Math.cos(p)*L,cy+Math.cos(h)*Math.cos(p)*L,cz+Math.sin(p)*L]]}
+  function camGoal(){if(SW&&S.mode==="aim"&&CLUBS[S.club].a)return fpvGoal();const g=camGoal0();if(!(S.zoom>0&&S.mode==="aim"))return g;const A=S.aim+(S.yaw||0),dx=Math.sin(A),dy=Math.cos(A),k=S.zoom*S.zoom*(3-2*S.zoom),zd=S.zd||1,pn=S.pan||[0,0];let l;
     if(!CLUBS[S.club].a){const L=Math.max(2,toPin()),b=(2.2+L*.5+L/2)*zd,hz=Math.max(gS(S.x,S.y),gS(PIN[0],PIN[1]));if(k>.35)S.low=0;
       const fx=(S.x+PIN[0])/2+pn[0],fy=(S.y+PIN[1])/2+pn[1];l=[[fx-dx*b,fy-dy*b,hz+(1.4+L*.55)*zd],[fx,fy,gS(fx,fy)]]}
     else{const C=S.ca,L=C?C[3]:TG.L||tgtL(),b=Math.min(16,6+L*.07)*zd,fx=(C?C[0]:TG.x)+pn[0],fy=(C?C[1]:TG.y)+pn[1],hz=gS(fx,fy);let ex=dx,ey=dy;if(C){ex=Math.sin(C[2]+(S.yaw||0));ey=Math.cos(C[2]+(S.yaw||0))}   // S.ca = kotva: po chytení/ťuknutí cieľa ostane kamera stáť (inak ide za kruhom a ten uteká spod prsta/kurzora)
