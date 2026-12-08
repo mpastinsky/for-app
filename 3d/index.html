@@ -3046,8 +3046,8 @@ function startPlay(){
     swEnd(1);if(!CLUBS[S.club].a)S.pRes=puttLine(p);if(navigator.vibrate)navigator.vibrate(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20);shoot(p,u)}
   function swTick(dt){if(!SW)return;const full=!!CLUBS[S.club].a;
     if(SW.key){SW.p=Math.max(0,powOf(performance.now()-SW.t0));SW.dy=dyPow(SW.p);SW.dx=0}
-    else{SW.dy=Math.max(0,Math.min(SW.DR+SW.DX,SW.f[1]-SW.f0[1]));SW.dx=Math.max(-18,Math.min(18,(SW.f[0]-SW.f0[0])*.3));SW.p=powDy(SW.dy);if(SW.act&&Math.abs(SW.dy-SW.DR)<9)SW.p=SW.q;   // v295: v zelených zátvorkách presne sila na cieľ; v295 (Martin): do strán len troška
-      const a=SW.aim0-SW.dx/18*(full?.035:.017);if(Math.abs(a-S.aim)>.001){S.aim=a;if(full)drawAim();else S.pDirty=1}}
+    else{SW.dy=Math.max(0,Math.min(SW.DR+SW.DX,SW.f[1]-SW.f0[1]));{const r=SW.f[0]-SW.f0[0],m=Math.max(0,Math.abs(r)-28);SW.dx=Math.sign(r)*Math.min(18,m*.3)}SW.p=powDy(SW.dy);if(SW.act&&Math.abs(SW.dy-SW.DR)<9)SW.p=SW.q;   // v295: v zelených zátvorkách presne sila na cieľ; v295 (Martin): do strán len troška; v296: mŕtva zóna ±28 px, rovný ťah nemení cieľ
+      const a=SW.aim0-SW.dx/18*(full?.035:.017);if(Math.abs(a-S.aim)>1e-6){S.aim=a;if(full)drawAim();else S.pDirty=1}}
     if(!SW.act&&SW.dy>=SW.DR-43){SW.act=1;M.classList.remove("pre");SW.ph2=0}
     const p=SW.p;if(SW.act){SW.ph2+=dt/perT(p);zones(p)}if(!full&&++pLast%3===0)S.pRes=puttLine(Math.max(.02,p));
     $("pm-nd").setAttribute("transform","rotate("+(needle()*90).toFixed(1)+" 120 120)");meterAt(SW.bx,SW.by);pullDraw()}
