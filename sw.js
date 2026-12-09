@@ -40,7 +40,8 @@
 // v323: vozík – po prevrátení „pešo“ = hra jamky (nie prehľad), menej odlepovania z kopcov (len prudký hrebeň, nie hneď po dopade), podchod pod cestou s rovným dnom a stenami, strom z hlavnej cesty preč.
 // v324: pri jazde vozíkom ponuka „Vyskúšať jamku N“ kdekoľvek na ploche jamky (koridor odpalisko → zlom → green), nielen pri odpalisku.
 // v326: pri jazde vozíkom šípka na okraji obrazovky k loptičke (keď nie je v zábere) so vzdialenosťou.
-const CACHE = "for-v326";
+// v327: prevrátený vozík vo vode čľapne a klesne ku dnu (Utopený vozík, nový / pešo).
+const CACHE = "for-v327";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
