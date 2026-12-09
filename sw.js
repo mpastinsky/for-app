@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v325: prehľad/vozík – stromy akadémie zblízka ako skutočné stromy (mali chýbajúci druh); zem už neostane čierna po strate GPU kontextu (iPhone); telefón max 1,5× rozlíšenie.
 // v311: oprava – zatáčanie vozíka (šípky/◀ ▶/A D) nefungovalo od v310 (komentár pohltil riadok).
 // v310: vozík aj v hre jamky – pri odpalisku „Vyskúšať jamku“, po údere jazda k loptičke; ~1,5× rýchlejší; skutočné palice v bagoch; klik na kaštieľ zavrie „Ďakujeme za hru“.
 // v309: chodník od kôlní pri kaštieli plynulo pokračuje až k driving range (úsek pod stromami odhadnutý).
@@ -38,7 +39,7 @@
 // v322: vozík po dopade neodskakuje – náraz zachytí pruženie (realistická fyzika).
 // v323: vozík – po prevrátení „pešo“ = hra jamky (nie prehľad), menej odlepovania z kopcov (len prudký hrebeň, nie hneď po dopade), podchod pod cestou s rovným dnom a stenami, strom z hlavnej cesty preč.
 // v324: pri jazde vozíkom ponuka „Vyskúšať jamku N“ kdekoľvek na ploche jamky (koridor odpalisko → zlom → green), nielen pri odpalisku.
-const CACHE = "for-v324";
+const CACHE = "for-v325";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

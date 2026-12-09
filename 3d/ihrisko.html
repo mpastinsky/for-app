@@ -180,7 +180,7 @@ function paintMap(g,ea,eb,na,nb,fine,seed){const CW=g.canvas.width,CH=g.canvas.h
  g.globalCompositeOperation="screen";g.fillStyle="rgba(60,60,60,1)";g.fillRect(0,0,CW,CH);g.globalCompositeOperation="source-over"}
 paintMap(g,e0,e1,n0,n1,false);
 // --- scéna
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,/iPhone|iPad|Android/i.test(navigator.userAgent)?1.5:2));/* v325: telefón max 1,5× (menej GPU pamäte → menej strát kontextu pri jazde vozíkom) */renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4dbee);scene.fog=new THREE.Fog(0xc4dbee,2500,5000);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,5,8000);
@@ -219,15 +219,24 @@ const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/T
   if(tiles.size>=MAXT){let ko=null,kd=-1;for(const[k,m]of tiles){if(W2.has(k))continue;const t=box[k];t.b.clampPoint(c,cp);const d=cp.distanceTo(c);if(d>kd){kd=d;ko=k}}
    if(ko==null)return;drop(tiles.get(ko));tiles.delete(ko)}
   tiles.set(need[1].k,make(need[1]))}
- return{tick,tiles,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
+ // v325 (Martin 9.12.: pri jazde vozíkom „občas to padne do čierna“): po strate a obnove WebGL kontextu (iPhone pri nedostatku GPU pamäte)
+ // three.js nahrá textúry znova z plátna – plátna dlaždíc sú však po nahratí zmenšené na 1×1 px → zem čierna. Pri obnove dlaždice zahodíme, nakreslia sa znova.
+ const reset=()=>{for(const m of tiles.values())drop(m);tiles.clear();want=[]};
+ return{tick,tiles,reset,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
+{let lostT=0;renderer.domElement.addEventListener("webglcontextlost",()=>{lostT=Date.now();setTimeout(()=>{if(lostT&&!window.__stopped){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}
+   if(Date.now()-t>60000){try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}location.reload()}}},5000)});   // neobnovil sa do 5 s → jedno znovunačítanie (najviac raz za minútu)
+ renderer.domElement.addEventListener("webglcontextrestored",()=>{lostT=0;DTL.reset()})}
 // stromy: jednoduché koruny (inštancie), výška podľa dát
 // stromy akadémie: jednotlivé stromy, rad a lesy (riedka výplň polygónov, aby to nezaťažilo iPhone)
 const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
- for(const t of AKD.trees||[]){const[e,n]=akp(t);AKTR.push([e,n,t[2],t[3]])}
- for(const t of AKD.row||[]){const[e,n]=akp(t);AKTR.push([e,n,2.6,8])}
+ // v325 (Martin 9.12.: „na akadémii sa stromy nevykresľujú“): stromy akadémie nemali druh → zblízka ostali len jednoduché koruny.
+ // Druh podľa odhadu parku pri Kaštieli (lipa/javor/dub/agát, v lese za odpaliskom 3 aj borovice) – v hre akadémie sú vlastné stromy, tu len podobný vzhľad.
+ const AKK=["l","j","d","a","l","j"],akk=(i,pine)=>pine&&i%5<2?"b":AKK[i%AKK.length];
+ (AKD.trees||[]).forEach((t,i)=>{const[e,n]=akp(t);AKTR.push([e,n,t[2],t[3],0,akk(i*7+3,false)])});
+ (AKD.row||[]).forEach((t,i)=>{const[e,n]=akp(t);AKTR.push([e,n,2.6,8,0,i%3?"j":"l"])});
  let sd2=7;const r2=()=>((sd2=(sd2*16807)%2147483647)/2147483647);
- for(const P of [...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)]){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
-   for(let x=Math.min(...xs);x<Math.max(...xs);x+=8)for(let y=Math.min(...ys);y<Math.max(...ys);y+=8){const px=x+(r2()-.5)*6,py=y+(r2()-.5)*6;if(pip(P,px,py)){const[e,n]=akp([px,py]);AKTR.push([e,n,3+r2()*1.5,9+r2()*4])}}}}
+ let wk=0;[...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)].forEach((P,wi)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+   for(let x=Math.min(...xs);x<Math.max(...xs);x+=8)for(let y=Math.min(...ys);y<Math.max(...ys);y+=8){const px=x+(r2()-.5)*6,py=y+(r2()-.5)*6;if(pip(P,px,py)){const[e,n]=akp([px,py]);AKTR.push([e,n,3+r2()*1.5,9+r2()*4,0,akk(wk++,wi===1)])}}})}
 const TR=[...DATA.trees,...AKTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
 const LOWT=(await import("./lib/treeshapes.js")).lowTrees(THREE,TR,W,hAt,{lambert:true,track:true});for(const I of LOWT)scene.add(I);
 // v292: zblízka skutočné stromy podľa druhu (ten istý generátor ako v hre, lib/species.js) namiesto jednoduchých korún.
