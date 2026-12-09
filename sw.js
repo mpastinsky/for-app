@@ -34,7 +34,8 @@
 // v318: vozík rýchlejší (90 chodník / 68 tráva), skok (SKOK / J), prevrátenie v ostrej zákrute, na strmom svahu či po tvrdom dopade (nový vozík pri klubovni alebo pešo); nízka loptička prejde popod vozík, zastavia ju len kolesá.
 // v319: náklon vozíka sa dá vyrovnať zatočením opačne (ukazovateľ náklonu), kolíky na všetkých odpaliskách (vozík cez ne nadskočí), skok aj medzerníkom.
 // v320: tlačidlo skoku preč (medzerník = brzda), vozík odletí len prirodzene z hrebeňa kopca vo vysokej rýchlosti; „Hrať kolo“ rovno s vozíkom.
-const CACHE = "for-v320";
+// v321: vozík sa po dopade odrazí ako loptička (podľa povrchu, odrazy slabnú), pruženie dosadne.
+const CACHE = "for-v321";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
