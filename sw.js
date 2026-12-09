@@ -37,7 +37,8 @@
 // v321: vozík sa po dopade odrazí ako loptička (podľa povrchu, odrazy slabnú), pruženie dosadne.
 // v322: vozík po dopade neodskakuje – náraz zachytí pruženie (realistická fyzika).
 // v323: vozík – po prevrátení „pešo“ = hra jamky (nie prehľad), menej odlepovania z kopcov (len prudký hrebeň, nie hneď po dopade), podchod pod cestou s rovným dnom a stenami, strom z hlavnej cesty preč.
-const CACHE = "for-v323";
+// v324: pri jazde vozíkom ponuka „Vyskúšať jamku N“ kdekoľvek na ploche jamky (koridor odpalisko → zlom → green), nielen pri odpalisku.
+const CACHE = "for-v324";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
