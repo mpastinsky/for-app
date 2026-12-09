@@ -1625,13 +1625,19 @@ function aimFrom(cx,cy){let A=BL||[0,c];const LN=DATA.line&&DATA.line[hNum];if(!
     const d=Math.hypot(a[0]+t*vx-cx,a[1]+t*vy-cy);if(d<best){best=d;bs=acc+t*l}seg.push([a,vx,vy,l,acc]);acc+=l}
   const s=Math.min(acc,bs+(PAR>3?180:acc));for(const[a,vx,vy,l,a0]of seg)if(s<=a0+l+1e-6){const t=(s-a0)/l;A=[a[0]+t*vx,a[1]+t*vy];break}return A}
 // kolíky na odpaliskách: zadné biele, stredné žlté, predné červené
+const TEEMK=[];
 const MK=TEE_C.map(c=>new THREE.Color(c).getHex());
 DATA.pads[hNum].forEach((pd,j)=>{const[cx,cy]=loc(pd);const m=new THREE.MeshStandardMaterial({color:MK[j],roughness:.5});
   // kolíky kolmo na smer hry z tohto odpaliska (pri lomenej jamke na zlom)
   const A=aimFrom(cx,cy);
   const dl=Math.hypot(A[0]-cx,A[1]-cy)||1,ux=(A[0]-cx)/dl,uy=(A[1]-cy)/dl;
   for(const sx of [-2.3,2.3]){const x=cx+sx*uy+1.2*ux,y=cy-sx*ux+1.2*uy,z=hL(x,y);
-    const tp=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),m);tp.position.copy(W(x,y,z+.1));tp.castShadow=true;scene.add(tp)}});
+    const tp=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),m);tp.position.copy(W(x,y,z+.1));tp.castShadow=true;scene.add(tp);TEEMK.push([x,y])}});
+// v319 (Martin 9.12.): kolíky aj na odpaliskách ostatných jamiek v okolí (vozík cez ne trochu nadskočí)
+{const MO=[],mm=new THREE.Matrix4(),cc=new THREE.Color();for(const hk of Object.keys(DATA.pads)){const h=+hk;if(h===hNum||!DATA.gc||!DATA.gc[h-1])continue;const G=loc(DATA.gc[h-1]);
+  DATA.pads[hk].forEach((pd,j)=>{const[cx,cy]=loc(pd),dl=Math.hypot(G[0]-cx,G[1]-cy)||1,ux=(G[0]-cx)/dl,uy=(G[1]-cy)/dl;
+   for(const sx of [-2.3,2.3]){const x=cx+sx*uy+1.2*ux,y=cy-sx*ux+1.2*uy;if(x<PX0||x>PX1||y<PY0||y>PY1)continue;MO.push([x,y,MK[j]??0xffffff]);TEEMK.push([x,y])}})}
+ if(MO.length){const im=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,10,8),new THREE.MeshStandardMaterial({roughness:.5}),MO.length);MO.forEach(([x,y,col],k)=>{mm.makeTranslation(x,hL(x,y)+.1,-y);im.setMatrixAt(k,mm);im.setColorAt(k,cc.setHex(col))});scene.add(im)}}
 // --- oblúky a línia hry (prilepené na terén)
 const arcs=[];
 {const A=BL||[0,0],dl=Math.hypot(A[0],A[1]-c),ux=A[0]/dl,uy=(A[1]-c)/dl,full=BL?dl+Math.hypot(...BL):c;
@@ -2601,7 +2607,7 @@ function startPlay(){
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
       const D=M.startCart({THREE,scene,camera,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
         tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,k)=>[px+4.5*Math.cos(k*Math.PI/6),py+4.5*Math.sin(k*Math.PI/6)]))],
-        bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,
+        bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
         flipNote:"Nový vozík ti pristavia pri odpalisku.",
