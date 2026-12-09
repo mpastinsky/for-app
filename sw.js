@@ -48,7 +48,8 @@
 // v332: šípka nad loptičkou len pri jazde vozíkom, tenký obrys bez výplne.
 // v333: zlomená tyčka na zemi – loptička sa od nej odrazí, vozík ju odtlačí.
 // v334: šípka nad loptičkou plynulo zmizne, keď je vozík bližšie ako ~20 m.
-const CACHE = "for-v334";
+// v335: zlomená tyčka pri jamke neblokuje loptičku (dá sa trafiť do jamky).
+const CACHE = "for-v335";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
