@@ -12,11 +12,15 @@ export function startCart(o) {
   // o.tunnels: [{ e, n, d:[os tunela], r:[os cesty], Lt, w, ts, floor, road }]; tunLow = vozík je dole (pod úrovňou cesty), nie na moste
   const TUN = o.tunnels || []; let tunLow = false;
   const tunLoc = (T, x, y) => { const dx = x - T.e, dy = y - T.n; return [dx * T.d[0] + dy * T.d[1], dx * T.r[0] + dy * T.r[1]] };
-  const hG = TUN.length ? (x, y) => { const h0 = o.hG(x, y); if (!tunLow) return h0;
-    for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(b) > T.ts + 1 || Math.abs(a) > T.Lt / 2 + T.ramp) continue;
-      const k = Math.max(0, Math.min(1, (Math.abs(a) - T.Lt / 2) / T.ramp)), k2 = k * k * (3 - 2 * k);   // vnútri rovné dno, za portálom plynulá rampa na chodník
-      return T.floor + .03 + (h0 + onPath0(x, y) - T.floor - .03) * k2 } return h0 } : o.hG;
-  const tunWall = (x, y) => { if (!tunLow) return false; for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(a) < T.Lt / 2 + .3 && Math.abs(b) > T.w / 2 - .05 && Math.abs(b) < T.ts + 1) return true } return false };
+  // v328 (Martin: „spadol som pod cestu“, „chodník hrboľatý“): dole = rovné dno + dlhá hladká rampa len v koridore otvoru (|b| < w/2);
+  // hore (na moste) = úroveň cesty; steny podchodu (w/2 < |b| < ts) sú pevné od dna až po cestu
+  const hG = TUN.length ? (x, y) => { const h0 = o.hG(x, y);
+    for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(b) > T.ts + 3.5 || Math.abs(a) > T.Lt / 2 + T.ramp) continue;
+      if (!tunLow) { if (Math.abs(a) < T.Lt / 2 + .4) return Math.max(h0, T.road); return h0 }   // most: cesta, nie diera do podchodu
+      if (Math.abs(b) > T.w / 2 + .6 || Math.abs(b) > T.ts + 1) return h0;
+      if (Math.abs(a) < T.Lt / 2 + .2) return T.floor + .03;   // vnútri rovné dno tunela
+      return h0 + onPath0(x, y) } return h0 } : o.hG;   // rampy: hladký profil chodníka (o.hG = vyrovnaná výška chodníka, ako jeho pás)
+  const tunWall = (x, y) => { for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(a) < T.Lt / 2 + .3 && Math.abs(b) > T.w / 2 - .05 && Math.abs(b) < T.ts && (tunLow || (yS ?? -1e9) < T.road - .6)) return true } return false };
   const V_PATH = 90 / 3.6, V_GRASS = 68 / 3.6, V_SAND = 27 / 3.6, V_WATER = 18 / 3.6, V_REV = 30 / 3.6,   // v316 (Martin): ďalších 1,5× (v310: 60/45/18/12)
       // v308: ešte rýchlejší, bunker povolený (pomalší)
     WB = 1.5, HL = 1.15, HW = .58;
@@ -33,7 +37,7 @@ export function startCart(o) {
       for (let x = Math.floor((Math.min(a[0], b[0]) - hw) / PC); x <= Math.floor((Math.max(a[0], b[0]) + hw) / PC); x++)
         for (let y = Math.floor((Math.min(a[1], b[1]) - hw) / PC); y <= Math.floor((Math.max(a[1], b[1]) + hw) / PC); y++) { const k = tk(x, y); let L = PG.get(k); if (!L) PG.set(k, L = []); L.push(s) } } }
   const inTunZ = (x, y) => { for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(b) < T.ts + 1 && Math.abs(a) < T.Lt / 2 + T.ramp) return true } return false };
-  const onPath = (e, n) => tunLow && inTunZ(e, n) ? 0 : onPath0(e, n);   // v323: v podchode je povrch dno/rampa (hG), nie cesta nad ním
+  const onPath = (e, n) => tunLow && inTunZ(e, n) ? 0 : onPath0(e, n);   // (v328: hG v koridore už obsahuje chodník)   // v323: v podchode je povrch dno/rampa (hG), nie cesta nad ním
   const onPath0 = (e, n) => { const L = PG.get(tk(Math.floor(e / PC), Math.floor(n / PC))); if (!L) return 0; let best = 0;
     for (const [ax, ay, bx, by, hw, lift] of L) { const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((e - ax) * vx + (n - ay) * vy) / l)), d = Math.hypot(e - ax - vx * t, n - ay - vy * t);
       if (d < hw && lift > best) best = lift } return best };
@@ -69,14 +73,14 @@ export function startCart(o) {
     for (const k of [-.8, 0, .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = TG.get(tk(a, b)); if (L) for (const [te, tn, r] of L) if (Math.hypot(te - x, tn - y) < r + .62) { hitTree = [te, tn, r]; return "🌳 Strom" } } }
     const H = coHit(e, n, th, CO).filter(C => !ghost.has(C)); if (H.length) return "🏠 Prekážka";
-    if (TUN.length && tunLow) for (const [a3, b3] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW]]) if (tunWall(e + c * a3 - s * b3, n + s * a3 + c * b3)) return "🧱 Stena podchodu";
+    if (TUN.length) for (const [a3, b3] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW]]) if (tunWall(e + c * a3 - s * b3, n + s * a3 + c * b3)) return "🧱 Stena podchodu";
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
   let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camFar = false, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
-  let sq = 0, sqV = 0, landT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
+  let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn)) { e = pe; n = pn; break } }
@@ -230,6 +234,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
       const h = hitAt(ne, nn, nth);
       if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
       else { if (Math.abs(v) > .4) { toast(h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } }
+    // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
+    if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
+      if (!bad) { if (now - goodT > 300) { goodT = now; good = [e, n, th, yS] } stuckT = 0 }
+      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && good) { [e, n, th, yS] = good; v = 0; stuckT = 0; toast("↩ Vozík vrátený na cestu") } } }
     // výška a natočenie zo 4 kolies
     const c2 = Math.cos(th), s2 = Math.sin(th), wh = (a2, b2) => { const pe = e + c2 * a2 - s2 * b2, pn = n + s2 * a2 + c2 * b2; return hG(pe, pn) + onPath(pe, pn) };
     const hFL = wh(.75, .55), hFR = wh(.75, -.55), hRL = wh(-.75, .55), hRR = wh(-.75, -.55), yT = (hFL + hFR + hRL + hRR) / 4;

@@ -2600,7 +2600,7 @@ function startPlay(){
   const S={x:0,y:0,z:gS(0,0)+R,vx:0,vy:0,vz:0,mode:"aim",tl:0,strokes:0,prev:[0,0],aim:0,club:0,lie:SURF.fair,tee:true,over:false,view:0,t:0,tr:0};
   // ===== v310 (Martin 9.12.): golfový vozík aj v hre jamky – prenajatý v prehľade (?cart=1), pristavený pri odpalisku;
   // po údere sa hráč k loptičke odvezie (jazda ako v prehľade, lib/cart.js), „Vystúpiť a hrať“ = ďalší úder. Vozík ostane stáť, kde vystúpil.
-  const CARTON=(()=>{try{if(Q.has("cart"))sessionStorage.setItem("for.cart","1");return sessionStorage.getItem("for.cart")==="1"}catch(_){return Q.has("cart")}})();
+  const CARTON=!Q.has("nocart");   // v328 (Martin): vozík pri sebe vždy, aj keď sa jamka spustí priamo (napr. klik na jamku 5)
   let CARTP=null,CARTPOSE=null,CMOD=null,CART0=null;
   const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,gS(x,y)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=true};
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
