@@ -36,7 +36,8 @@
 // v320: tlačidlo skoku preč (medzerník = brzda), vozík odletí len prirodzene z hrebeňa kopca vo vysokej rýchlosti; „Hrať kolo“ rovno s vozíkom.
 // v321: vozík sa po dopade odrazí ako loptička (podľa povrchu, odrazy slabnú), pruženie dosadne.
 // v322: vozík po dopade neodskakuje – náraz zachytí pruženie (realistická fyzika).
-const CACHE = "for-v322";
+// v323: vozík – po prevrátení „pešo“ = hra jamky (nie prehľad), menej odlepovania z kopcov (len prudký hrebeň, nie hneď po dopade), podchod pod cestou s rovným dnom a stenami, strom z hlavnej cesty preč.
+const CACHE = "for-v323";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
