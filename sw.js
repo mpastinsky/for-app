@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v303: odpalový krúžok podľa skutočného plátna (lišty Safari na iPhone), poloha až po umiestnení loptičky.
 // v302: krúžok presne na loptičke aj pri nízko položenej loptičke; pri pustení sa ručička číta s ohľadom na oneskorenie dotyku (~70 ms), rovný ťah = rovný úder.
 // v294: odpal začína na loptičke – potiahni ju dole do krúžku; stred krúžku = sila na cieľ (zelená), nižšie = červená, ďalej a rýchlejšia ručička; ručička beží až v krúžku; potiahnutie doprava = let doľava (ako prak).
 // v292: náhľad celého ihriska ostrý aj zblízka – podklad sa dokresľuje po dlaždiciach (8–10 px/m, kosenie, okraje bunkrov), blízke stromy podľa skutočných druhov, vlajky na greenoch.
@@ -19,7 +20,7 @@
 // v268: jamka 13 Báč podľa mapy.com – odpaliská, green, fairway, bunkre, chodníky a rad stromov pri poli.
 // v267: jamky sa otvárajú z cache hneď (aj pri slabom signáli na ihrisku); nová verzia sa na pozadí overí a uloží na ďalšie otvorenie.
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
-const CACHE = "for-v302";
+const CACHE = "for-v303";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
