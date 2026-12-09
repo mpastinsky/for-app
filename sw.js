@@ -30,7 +30,8 @@
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
 // v312: vozík podľa Club Car z ihriska – biely, sivý nárazník a prahy, tmavé stĺpiky strechy, biele sedadlo, biele disky.
 // v315: loptička sa odrazí od idúceho aj zaparkovaného vozíka, pomalým vozíkom ju vieš potlačiť (bez trestu; voda/mimo → späť).
-const CACHE = "for-v316";
+// v317: chodník od kôlní pri clubhouse k jamke 1 (popri kôlni cez lesík, odbočka ku križovatke pri odpaliskách 10) podľa snímky Eurosense.
+const CACHE = "for-v317";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
