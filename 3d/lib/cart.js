@@ -63,7 +63,7 @@ export function startCart(o) {
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
   let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camFar = false, lastDrag = 0, lastMsg = "", msgT = 0,
-    air = false, vY = 0, vYg = 0, airP = 0, jumpT = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
+    air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn)) { e = pe; n = pn; break } }
@@ -119,18 +119,18 @@ export function startCart(o) {
 #cartui .st button{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.88);color:#14211a;font-size:1.8rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .pd{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:10px;align-items:flex-end}
 #cartui .pd button{width:78px;border-radius:16px;color:#fff;font:800 .85rem system-ui;box-shadow:0 3px 10px rgba(0,0,0,.3)}
-#cartui .gas{height:120px;background:#1f8a4c}#cartui .brk{height:84px;background:#c0392b}#cartui .jmp{height:62px;background:#2f6fb5}
+#cartui .gas{height:120px;background:#1f8a4c}#cartui .brk{height:84px;background:#c0392b}
 #cartui .drn .fb{display:flex;gap:10px;margin-top:14px;justify-content:center}#cartui .drn .fb button{font:800 1rem system-ui;padding:12px 16px;border-radius:14px;background:#fff;color:#14211a}#cartui .drn .fb button.pr{background:#1f8a4c;color:#fff}
 #cartui button.on{filter:brightness(1.25);transform:scale(.96)}
 #cartui .kb{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);color:#fff;font:600 .8rem system-ui;text-shadow:0 1px 3px #000;white-space:nowrap}
 #cartui .drn{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(15,40,70,.92);color:#fff;font:800 1.6rem system-ui;padding:18px 26px;border-radius:18px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4)}#cartui .drn small{display:block;font:500 .9rem system-ui;opacity:.85;margin-top:6px}
-@media (pointer:fine){#cartui .st button{width:58px;height:58px;font-size:1.4rem}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}#cartui .jmp{height:52px}}`;
+@media (pointer:fine){#cartui .st button{width:58px;height:58px;font-size:1.4rem}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}}`;
   document.head.appendChild(css); document.body.classList.add("cartmode");
   const ui = document.createElement("div"); ui.id = "cartui";
   ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C)">🎥</button><div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
 <div class="st"><button data-k="l" aria-label="Doľava">◀</button><button data-k="r" aria-label="Doprava">▶</button></div>
-<div class="pd"><button class="jmp" aria-label="Skok">SKOK<br>⤒</button><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
-${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky (S = brzda) · medzerník / J skok · C pohľad · ťahom myšou sa rozhliadneš</div>' : ""}`;
+<div class="pd"><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
+${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · medzerník brzda · C pohľad · ťahom myšou sa rozhliadneš</div>' : ""}`;
   document.body.appendChild(ui);
   const lean = ui.querySelector(".lean"), hud = ui.querySelector(".hud"), tst = ui.querySelector(".tst"), actB = ui.querySelector(".act"), retB = ui.querySelector(".ret"); let actF = null, actK = 0;
   actB.onclick = () => { if (actF) actF() };
@@ -141,12 +141,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky (S =
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
     b.addEventListener("contextmenu", ev => ev.preventDefault()) }
   ui.querySelector(".cam").onclick = () => { camFar = !camFar };
-  const jump = () => { const nw = performance.now(); if (air || flipT || drownT || nw - jumpT < 700 || sink > .15) return; jumpT = nw; air = true; vY = 5.2 + Math.min(1.5, Math.abs(v) * .08); airP = 0 };   // v316: skok (~1,5 m)
-  ui.querySelector(".jmp").addEventListener("pointerdown", ev => { ev.preventDefault(); jump() });
   const KM = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" };
-  const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; if (ev.code === "KeyC" && !ev.repeat) { camFar = !camFar; return } if (ev.code === "Escape") { if (!drownT && !flipT) stop(); return } if (ev.code === "KeyJ" || ev.code === "Space") { if (!ev.repeat) jump(); ev.preventDefault(); ev.stopPropagation(); return }   // v319: skok aj medzerníkom (nie úder)
+  const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; if (ev.code === "KeyC" && !ev.repeat) { camFar = !camFar; return } if (ev.code === "Escape") { if (!drownT && !flipT) stop(); return } 
     const k = KM[ev.code]; if (k) { key[k] = 1; ev.preventDefault(); ev.stopPropagation() } };
-  const ku = ev => { if (ev.code === "Space" || ev.code === "KeyJ") { ev.preventDefault(); ev.stopPropagation(); return } const k = KM[ev.code]; if (k) { key[k] = 0; ev.preventDefault() } };
+  const ku = ev => { const k = KM[ev.code]; if (k) { key[k] = 0; ev.preventDefault() } };
   addEventListener("keydown", kd, true); addEventListener("keyup", ku, true);
   const blur = () => { for (const k in key) key[k] = 0; ptr.clear() }; addEventListener("blur", blur);
   // rozhliadnutie ťahom po scéne
@@ -227,7 +225,8 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky (S =
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
-      if (Math.abs(v) > 7 && dt > 0 && vYg > .8 && yT < yS + vYg * dt - 4.9 * dt * dt - .04) { air = true; vY = vYg; airP = 0 }
+      const la = .25, ae = e + Math.cos(th) * v * la, an = n + Math.sin(th) * v * la;   // 0,25 s dopredu: terén klesá viac než balistická dráha (+15 cm) → odlepenie
+      if (Math.abs(v) > 7 && dt > 0 && hG(ae, an) + onPath(ae, an) < yS + vYg * la - 4.9 * la * la - .15) { air = true; vY = vYg; airP = 0 }   // v320 (Martin): len prirodzený skok – rýchlo cez hrebeň kopca vozík odletí, nespustí sa po svahu
       else { yS = yN; vYg = vYg + (vyN - vYg) * Math.min(1, dt * 10) } }
     // voda: čím ďalej od brehu, tým hlbšie; za ~3 m sa vozík utopí
     const wz2 = inZ(WZ, e, n), wd2 = wz2 ? edgeD(wz2.P, e, n) : 0; if (!air) sink += (Math.min(1.1, wd2 * .4) - sink) * Math.min(1, dt * 3);
