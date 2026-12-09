@@ -30,7 +30,7 @@
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
 // v312: vozík podľa Club Car z ihriska – biely, sivý nárazník a prahy, tmavé stĺpiky strechy, biele sedadlo, biele disky.
 // v315: loptička sa odrazí od idúceho aj zaparkovaného vozíka, pomalým vozíkom ju vieš potlačiť (bez trestu; voda/mimo → späť).
-const CACHE = "for-v315";
+const CACHE = "for-v316";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
