@@ -64,6 +64,7 @@ export function startCart(o) {
   let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camFar = false, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
+  let sq = 0, sqV = 0, bounceK = 0;   // v321: bounceK = náklon do strany pri odraze; pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn)) { e = pe; n = pn; break } }
@@ -220,8 +221,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
         const sF = (hFL + hFR - hRL - hRR) / 2 / 1.5, sL = (hFL + hRL - hFR - hRR) / 2 / 1.1, c3 = Math.cos(th), s3 = Math.sin(th);
         const tU = new THREE.Vector3(-c3 * sF + s3 * sL, 1, s3 * sF + c3 * sL).normalize(), mis = upV.set(0, 1, 0).applyQuaternion(car.quaternion).angleTo(tU);   // natočenie vozíka vs. terén
         if (imp > 9.5 || mis > .9) crash = imp > 12 ? 2 : 1;
-        else if (imp > 3.2) { vY = imp * .25; yS = yT + .01; v *= .85; if (imp > 8) toast("💥 Tvrdý dopad!") }
-        else { air = false; vY = 0 } } }
+        else {   // v321 (Martin): po dopade sa vozík odrazí ako loptička – podľa povrchu (chodník najviac, piesok skoro nič), každý ďalší odraz menší; pruženie dosadne
+          const cr = inZ(WZ, e, n) ? 0 : inZ(SZ, e, n) ? .06 : onPath(e, n) ? .5 : inZ(GZ, e, n) || inZ(TZ, e, n) ? .45 : .4;
+          sqV -= imp * .2; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!");
+          if (imp * cr > .9) { vY = imp * cr; yS = yT + .01; bounceK = (Math.random() - .5) * Math.min(.5, imp * .04) } else { air = false; vY = 0 } } } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
@@ -260,8 +263,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     const lf = W(-Math.sin(th), Math.cos(th), 0).sub(W(0, 0, 0)).normalize(); Z.copy(lf).multiplyScalar(1.1).setY((hFL + hRL - hFR - hRR) / 2);   // doľava so sklonom
     Y.crossVectors(Z, F).normalize(); if (Y.y < 0) Y.negate(); X.copy(F).normalize().negate(); Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X).normalize();
     mB.makeBasis(X, Y, Z); q.setFromRotationMatrix(mB); if (first) { baseQ.copy(q); first = false } else if (!air) baseQ.slerp(q, Math.min(1, dt * 10));
-    roll += (Math.max(-1, Math.min(1, tip)) * .45 - roll) * Math.min(1, dt * 10); car.quaternion.copy(baseQ); car.rotateZ(air ? airP * .5 : 0); car.rotateX(roll);
-    car.position.copy(W(e, n, yS - sink + .62 * Math.abs(Math.sin(roll)) * .5 + (onS && thr ? (Math.random() - .5) * .05 : 0)));
+    bounceK *= Math.pow(.05, dt); roll += (Math.max(-1, Math.min(1, tip)) * .45 + (air ? bounceK : 0) - roll) * Math.min(1, dt * 10); car.quaternion.copy(baseQ); car.rotateZ(air ? airP * .5 : 0); car.rotateX(roll);
+    sqV += (-170 * sq - 20 * sqV) * dt; sq += sqV * dt; if (sq < -.2) { sq = -.2; sqV = Math.max(0, sqV) }
+    car.position.copy(W(e, n, yS + sq - sink + .62 * Math.abs(Math.sin(roll)) * .5 + (onS && thr ? (Math.random() - .5) * .05 : 0)));
     fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
     if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW });   // v313: napr. odraz loptičky od vozíka v hre jamky
@@ -295,5 +299,5 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
     if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true, flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
   }
-  return { tick, stop, toast, flip: s => flip(s || 1), info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
+  return { tick, stop, toast, flip: s => flip(s || 1), info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
 }
