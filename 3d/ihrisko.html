@@ -361,7 +361,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    const st=()=>{const k=Math.min(1,(performance.now()-s0)/D),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(p0,p1,e);camera.position.y+=ARC*Math.sin(Math.PI*e);controls.target.lerpVectors(t0,t1,e);camera.lookAt(controls.target);
     if(k<1)requestAnimationFrame(st);else{controls.enabled=true;controls.update();if(done)done()}};requestAnimationFrame(st)};
   window.__flyClub=flyClub;
-  // v305 (Martin 9.12.): klik na clubhouse alebo na vozíky pri ňom → prelet + ponuka: menu reštaurácie / 🚗 prenajať vozík (voľná jazda po areáli, lib/cart.js)
+  // v306 (Martin 9.12.): klik na clubhouse alebo na vozíky pri ňom → prelet + ponuka: menu reštaurácie / 🚗 prenajať vozík (voľná jazda po areáli, lib/cart.js)
   const CARTM=[];for(const c of CL.carts||[])c.traverse(m=>{if(m.isMesh)CARTM.push(m)});
   const sheet=()=>{let el2=document.getElementById("clubsh");if(el2)el2.remove();el2=document.createElement("div");el2.id="clubsh";
    if(!document.getElementById("clubshcss")){const s2=document.createElement("style");s2.id="clubshcss";s2.textContent=`#clubsh{position:fixed;inset:0;z-index:4500;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.25)}#clubsh .c{background:#fff;color:#1d2a1f;width:min(520px,100%);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 -6px 24px rgba(0,0,0,.25)}

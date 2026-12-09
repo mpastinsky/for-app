@@ -169,7 +169,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     add(g, new THREE.BoxGeometry(.5, .1, len + .3), mBlk, P[P.length - 1][0] + .2, Hh + .02, 0) }
   // [e, n, šírka, rot]: rot=1 → otvor k hríbom/terase, rot=2 → opačne; dvojice stoja chrbtami k sebe (Martin 25.11.); každý prístrešok 2 rebrá-polia ≈ 2 vozíky
   // golfové vozíky (Martin 25.11.): biele, strecha na 4 stĺpikoch, prídou čelom von z prístrešku; zopár miest voľných
-  // v305: model vozíka je spoločný s prenájmom vozíka (cartModel nižšie); parkované vozíky sa vracajú v carts (klik = ponuka prenájmu)
+  // v306: model vozíka je spoločný s prenájmom vozíka (cartModel nižšie); parkované vozíky sa vracajú v carts (klik = ponuka prenájmu)
   const carts = [];
   const cart = (g, x, z) => { const c = cartModel(THREE); c.position.set(x, 0, z); g.add(c); carts.push(c) };
   (C.pergolas || []).forEach(([e, n, s, r], i) => { const g = grp(e, n, RU + (r === 1 ? Math.PI / 2 : r === 2 ? -Math.PI / 2 : 0)); shelter(g, s);
