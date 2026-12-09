@@ -31,7 +31,8 @@
 // v312: vozík podľa Club Car z ihriska – biely, sivý nárazník a prahy, tmavé stĺpiky strechy, biele sedadlo, biele disky.
 // v315: loptička sa odrazí od idúceho aj zaparkovaného vozíka, pomalým vozíkom ju vieš potlačiť (bez trestu; voda/mimo → späť).
 // v317: chodník od kôlní pri clubhouse k jamke 1 (popri kôlni cez lesík, odbočka ku križovatke pri odpaliskách 10) podľa snímky Eurosense.
-const CACHE = "for-v317";
+// v318: vozík rýchlejší (90 chodník / 68 tráva), skok (SKOK / J), prevrátenie v ostrej zákrute, na strmom svahu či po tvrdom dopade (nový vozík pri klubovni alebo pešo); nízka loptička prejde popod vozík, zastavia ju len kolesá.
+const CACHE = "for-v318";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

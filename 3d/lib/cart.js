@@ -8,7 +8,7 @@ import { cartModel } from "./clubhouse.js";
 
 export function startCart(o) {
   const { THREE, scene, camera, renderer, W, hG } = o, dom = renderer.domElement;
-  const V_PATH = 60 / 3.6, V_GRASS = 45 / 3.6, V_SAND = 18 / 3.6, V_WATER = 12 / 3.6, V_REV = 20 / 3.6,   // v310: ~1,5× rýchlejší
+  const V_PATH = 90 / 3.6, V_GRASS = 68 / 3.6, V_SAND = 27 / 3.6, V_WATER = 18 / 3.6, V_REV = 30 / 3.6,   // v316 (Martin): ďalších 1,5× (v310: 60/45/18/12)
       // v308: ešte rýchlejší, bunker povolený (pomalší)
     WB = 1.5, HL = 1.15, HW = .58;
   // ---------- prekážky ----------
@@ -62,7 +62,11 @@ export function startCart(o) {
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
   let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
-    camFar = false, lastDrag = 0, lastMsg = "", msgT = 0;
+    camFar = false, lastDrag = 0, lastMsg = "", msgT = 0,
+    air = false, vY = 0, vYg = 0, airP = 0, jumpT = 0, tip = 0, tipS = 1, roll = 0, flipT = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
+  const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3();
+  // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
+  if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn)) { e = pe; n = pn; break } }
   // v307: vozík pristavený pred prístreškom (už vonku, celý vidno), ak je tam voľno
   if (!o.noOut) { const inside = coHit(e, n, th, CO); for (const C of inside) ghost.add(C);
     for (const d of [5, 4, 3]) { const pe = e + Math.cos(th) * d, pn = n + Math.sin(th) * d; ghost.clear(); if (!hitAt(pe, pn, th)) { e = pe; n = pn; break } for (const C of inside) ghost.add(C) }
@@ -114,17 +118,18 @@ export function startCart(o) {
 #cartui .st button{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.88);color:#14211a;font-size:1.8rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .pd{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:10px;align-items:flex-end}
 #cartui .pd button{width:78px;border-radius:16px;color:#fff;font:800 .85rem system-ui;box-shadow:0 3px 10px rgba(0,0,0,.3)}
-#cartui .gas{height:120px;background:#1f8a4c}#cartui .brk{height:84px;background:#c0392b}
+#cartui .gas{height:120px;background:#1f8a4c}#cartui .brk{height:84px;background:#c0392b}#cartui .jmp{height:62px;background:#2f6fb5}
+#cartui .drn .fb{display:flex;gap:10px;margin-top:14px;justify-content:center}#cartui .drn .fb button{font:800 1rem system-ui;padding:12px 16px;border-radius:14px;background:#fff;color:#14211a}#cartui .drn .fb button.pr{background:#1f8a4c;color:#fff}
 #cartui button.on{filter:brightness(1.25);transform:scale(.96)}
 #cartui .kb{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);color:#fff;font:600 .8rem system-ui;text-shadow:0 1px 3px #000;white-space:nowrap}
 #cartui .drn{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(15,40,70,.92);color:#fff;font:800 1.6rem system-ui;padding:18px 26px;border-radius:18px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4)}#cartui .drn small{display:block;font:500 .9rem system-ui;opacity:.85;margin-top:6px}
-@media (pointer:fine){#cartui .st button{width:58px;height:58px;font-size:1.4rem}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}}`;
+@media (pointer:fine){#cartui .st button{width:58px;height:58px;font-size:1.4rem}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}#cartui .jmp{height:52px}}`;
   document.head.appendChild(css); document.body.classList.add("cartmode");
   const ui = document.createElement("div"); ui.id = "cartui";
   ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C)">🎥</button><div class="hud"></div><div class="tst" style="opacity:0"></div>
 <div class="st"><button data-k="l" aria-label="Doľava">◀</button><button data-k="r" aria-label="Doprava">▶</button></div>
-<div class="pd"><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
-${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · medzerník brzda · C pohľad · ťahom myšou sa rozhliadneš</div>' : ""}`;
+<div class="pd"><button class="jmp" aria-label="Skok">SKOK<br>⤒</button><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
+${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · medzerník brzda · J skok · C pohľad · ťahom myšou sa rozhliadneš</div>' : ""}`;
   document.body.appendChild(ui);
   const hud = ui.querySelector(".hud"), tst = ui.querySelector(".tst"), actB = ui.querySelector(".act"), retB = ui.querySelector(".ret"); let actF = null, actK = 0;
   actB.onclick = () => { if (actF) actF() };
@@ -135,8 +140,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
     b.addEventListener("contextmenu", ev => ev.preventDefault()) }
   ui.querySelector(".cam").onclick = () => { camFar = !camFar };
+  const jump = () => { const nw = performance.now(); if (air || flipT || drownT || nw - jumpT < 700 || sink > .15) return; jumpT = nw; air = true; vY = 5.2 + Math.min(1.5, Math.abs(v) * .08); airP = 0 };   // v316: skok (~1,5 m)
+  ui.querySelector(".jmp").addEventListener("pointerdown", ev => { ev.preventDefault(); jump() });
   const KM = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" };
-  const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; if (ev.code === "KeyC" && !ev.repeat) { camFar = !camFar; return } if (ev.code === "Escape") { if (!drownT) stop(); return }
+  const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; if (ev.code === "KeyC" && !ev.repeat) { camFar = !camFar; return } if (ev.code === "Escape") { if (!drownT && !flipT) stop(); return } if (ev.code === "KeyJ") { if (!ev.repeat) jump(); ev.preventDefault(); return }
     const k = KM[ev.code]; if (k) { key[k] = 1; ev.preventDefault(); ev.stopPropagation() } };
   const ku = ev => { const k = KM[ev.code]; if (k) { key[k] = 0; ev.preventDefault() } };
   addEventListener("keydown", kd, true); addEventListener("keyup", ku, true);
@@ -147,7 +154,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
   const pm = ev => { if (!drag || ev.pointerId !== drag[0]) return; camYaw -= (ev.clientX - drag[1]) * .008; drag[1] = ev.clientX; lastDrag = performance.now() };
   const pu = ev => { if (drag && ev.pointerId === drag[0]) drag = null };
   dom.addEventListener("pointerdown", pd); addEventListener("pointermove", pm); addEventListener("pointerup", pu); addEventListener("pointercancel", pu);
-  ui.querySelector(".ret").onclick = () => { if (!drownT) stop() };
+  ui.querySelector(".ret").onclick = () => { if (!drownT) stop(flipT ? { flip: 1 } : undefined) };
   // ---------- fyzika a kamera (volá sa z hlavnej slučky pred vykreslením) ----------
   let t0 = performance.now(), first = true, stopped = false, tStart = t0;
   const cp = camera.position.clone(), ct = new THREE.Vector3(), lookT = new THREE.Vector3(), lookS = (o.look0 || camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20))).clone();
@@ -157,9 +164,22 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     const y0 = hG(e, n) + .05;
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .85, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
       m.position.copy(W(e, n, y0)); m.userData.d = k * .35; m.scale.setScalar(.01); scene.add(m); rings.push(m) } }
+  function flip(side, upside) {   // v316: prevrátenie – vozík sa zvalí na bok (pri tvrdom dopade aj na strechu), potom voľba nový vozík / pešo
+    flipT = performance.now(); tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (upside ? Math.PI : Math.PI / 2 + .12); air = false; tip = 0; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
+  function flipTick(now, dt) {
+    const k = (now - flipT) / 1000, f = Math.min(1, k / .75), ef = f * f * (3 - 2 * f); roll = flipA0 + (flipA - flipA0) * ef;
+    v *= Math.pow(.15, dt); const ne = e + Math.cos(th) * v * dt, nn = n + Math.sin(th) * v * dt; if (!hitAt(ne, nn, th)) { e = ne; n = nn } else v = 0;
+    const yT = hG(e, n) + onPath(e, n); yS += (yT - yS) * Math.min(1, dt * 8);
+    car.quaternion.copy(baseQ); car.rotateX(roll);
+    car.position.copy(W(e, n, yS + .62 * Math.abs(Math.sin(roll)) + 2.05 * Math.max(0, -Math.cos(roll)) - sink));
+    if (k > 1.3 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
+      d.innerHTML = `🙃 Prevrátený vozík<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
+      d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => stop({ flip: 1 }); ui.appendChild(d) }
+    fxTick(dt); camera.lookAt(lookS.lerp(W(e, n, yS + .8), Math.min(1, dt * 3))) }
   function tick() {
     if (stopped) return;
     const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now;
+    if (flipT) { flipTick(now, dt); return }
     if (drownT) {   // potápanie
       const k = (now - drownT) / 1000; sink = Math.min(2.6, sink + dt * (.6 + k * 1.2)); car.position.copy(W(e, n, yS - sink)); car.rotateZ(dt * .25);
       for (const r of rings) { const u = Math.max(0, k - r.userData.d); r.scale.setScalar(.01 + u * 4); r.material.opacity = Math.max(0, .8 - u * .55) }
@@ -172,18 +192,20 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     // sklon pozdĺž vozíka (gravitácia spomaľuje do kopca, zrýchľuje z kopca)
     const c = Math.cos(th), s = Math.sin(th), grade = (hG(e + c * HL, n + s * HL) - hG(e - c * HL, n - s * HL)) / (2 * HL);
     let a = -9.81 * grade * .55;
-    if (key.sp) a += -Math.sign(v) * 11;
-    else if (thr > 0) a += v < -.1 ? 10 : 7.5 * Math.max(0, 1 - v / vmax);
-    else if (thr < 0) a += v > .1 ? -10 : -2.6 * Math.max(0, 1 + v / V_REV);
+    if (air) a = 0;
+    if (air) a -= v * .02;
+    else if (key.sp) a += -Math.sign(v) * 15;
+    else if (thr > 0) a += v < -.1 ? 14 : 11.5 * Math.max(0, 1 - v / vmax);
+    else if (thr < 0) a += v > .1 ? -14 : -3.9 * Math.max(0, 1 + v / V_REV);
     else a += -Math.sign(v) * 1.6;   // motorová brzda
     if (wz) a -= v * .9;   // voda brzdí
     if (sz) a -= v * .7;   // piesok brzdí
     const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if (key.sp && Math.sign(v) !== Math.sign(v0)) v = 0;
     if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
-    if (!thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
+    if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
-    const smax = .55 * (1 - .65 * Math.min(1, Math.abs(v) / V_PATH)); st += (steer * smax - st) * Math.min(1, dt * 6);   // v rýchlosti menší uhol (ovládateľnosť)
-    const dth = v * Math.tan(st) / WB * dt, nth = th + dth, ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt;
+    const smax = .55 * (1 - .75 * Math.min(1, Math.abs(v) / V_PATH)); st += (steer * smax - st) * Math.min(1, dt * 6);   // v rýchlosti menší uhol (ovládateľnosť)
+    const dth = air ? 0 : v * Math.tan(st) / WB * dt, nth = th + dth, ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt;
     if (v !== 0 || dth !== 0) {
       const h = hitAt(ne, nn, nth);
       if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
@@ -191,28 +213,48 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     // výška a natočenie zo 4 kolies
     const c2 = Math.cos(th), s2 = Math.sin(th), wh = (a2, b2) => { const pe = e + c2 * a2 - s2 * b2, pn = n + s2 * a2 + c2 * b2; return hG(pe, pn) + onPath(pe, pn) };
     const hFL = wh(.75, .55), hFR = wh(.75, -.55), hRL = wh(-.75, .55), hRR = wh(-.75, -.55), yT = (hFL + hFR + hRL + hRR) / 4;
-    yS = yS == null ? yT : yS + (yT - yS) * Math.min(1, dt * 12);
+    if (yS == null) yS = yT;
+    let crash = 0;
+    if (air) {   // v316: let – gravitácia, nos pomaly klesá; dopad podľa rýchlosti a natočenia
+      vY -= 9.81 * dt; yS += vY * dt; airP = Math.min(.6, airP + dt * .25);
+      if (yS <= yT) { const imp = -vY; yS = yT;
+        const sF = (hFL + hFR - hRL - hRR) / 2 / 1.5, sL = (hFL + hRL - hFR - hRR) / 2 / 1.1, c3 = Math.cos(th), s3 = Math.sin(th);
+        const tU = new THREE.Vector3(-c3 * sF + s3 * sL, 1, s3 * sF + c3 * sL).normalize(), mis = upV.set(0, 1, 0).applyQuaternion(car.quaternion).angleTo(tU);   // natočenie vozíka vs. terén
+        if (imp > 9.5 || mis > .9) crash = imp > 12 ? 2 : 1;
+        else if (imp > 3.2) { vY = imp * .25; yS = yT + .01; v *= .85; if (imp > 8) toast("💥 Tvrdý dopad!") }
+        else { air = false; vY = 0 } } }
+    else {
+      const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
+      // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
+      if (Math.abs(v) > 7 && dt > 0 && vYg > .8 && yT < yS + vYg * dt - 4.9 * dt * dt - .04) { air = true; vY = vYg; airP = 0 }
+      else { yS = yN; vYg = vYg + (vyN - vYg) * Math.min(1, dt * 10) } }
     // voda: čím ďalej od brehu, tým hlbšie; za ~3 m sa vozík utopí
-    const wz2 = inZ(WZ, e, n), wd2 = wz2 ? edgeD(wz2.P, e, n) : 0; sink += (Math.min(1.1, wd2 * .4) - sink) * Math.min(1, dt * 3);
-    if (wz2 && !wz) toast("💧 Pozor, voda! Ďalej od brehu sa vozík utopí");
-    if (wd2 > 2.6) { drown(); return }
+    const wz2 = inZ(WZ, e, n), wd2 = wz2 ? edgeD(wz2.P, e, n) : 0; if (!air) sink += (Math.min(1.1, wd2 * .4) - sink) * Math.min(1, dt * 3);
+    if (wz2 && !wz && !air) toast("💧 Pozor, voda! Ďalej od brehu sa vozík utopí");
+    if (wd2 > 2.6 && !air) { drown(); return }
+    // v316: prevrátenie – ostrá zákruta vo vysokej rýchlosti alebo príliš strmý bočný svah
+    if (!air) { const aL = v * v * Math.tan(st) / WB, sR = (hFL + hRL - hFR - hRR) / 2 / 1.1, rate = Math.max(0, Math.abs(aL) / 9.81 - 4.5) * 1.2 + Math.max(0, Math.abs(sR) - .5) * 6;
+      if (rate > 0) { tip += rate * dt; tipS = Math.abs(aL) / 9.81 > 4.5 ? -Math.sign(aL) || 1 : -Math.sign(sR) || 1 } else tip = Math.max(0, tip - dt * 1.5);
+      if (tip > .35) toast("⚠️ Vozík sa nakláňa – spomaľ!") }
+    if (crash || tip >= 1) { if (crash) toast(""); flip(crash ? (Math.random() < .5 ? 1 : -1) : tipS, crash === 2); return }
     // green: stopy kolies (zadné kolesá, každých ~0,3 m)
     // stopy kolies: green (hnedé), odpalisko (tmavé), bunker (vyhrabaný piesok) – v308
     const onG = inZ(GZ, e, n), onS = !onG && inZ(SZ, e, n), onT = !onG && !onS && inZ(TZ, e, n);
     if (onG && !greenWarn) { greenWarn = true; toast("⚠️ Kolesá ničia green!") }
-    if (onG || onS || onT) { if (!lastMark || Math.hypot(e - lastMark[0], n - lastMark[1]) > .3) { lastMark = [e, n]; const col = onG ? 0x4a3a22 : onS ? 0x9a7f52 : 0x3f5a28;
+    if ((onG || onS || onT) && !air) { if (!lastMark || Math.hypot(e - lastMark[0], n - lastMark[1]) > .3) { lastMark = [e, n]; const col = onG ? 0x4a3a22 : onS ? 0x9a7f52 : 0x3f5a28;
         for (const b2 of [.55, -.55]) { const pe = e - c2 * .8 - s2 * b2, pn = n - s2 * .8 + c2 * b2; addMark(pe, pn, th + Math.PI / 2, col) } } }
     else lastMark = null;
     if (!onG && Math.abs(v) < .1) greenWarn = false;
     // bunker: kolesá sa pretáčajú (pri plyne lieta piesok dozadu, vozík sa trasie)
-    if (onS && thr && Math.random() < .9) { const dir = thr > 0 ? -1 : 1, spin = Math.max(.4, 1.4 - Math.abs(v) / V_SAND);
+    if (onS && thr && !air && Math.random() < .9) { const dir = thr > 0 ? -1 : 1, spin = Math.max(.4, 1.4 - Math.abs(v) / V_SAND);
       for (const b2 of [.55, -.55]) sandKick(e - c2 * .85 - s2 * b2, n - s2 * .85 + c2 * b2, c2 * dir * 2 * spin, s2 * dir * 2 * spin, 2) }
     const fw = W(Math.cos(th), Math.sin(th), 0).sub(W(0, 0, 0)).normalize();   // smer jazdy vo svete
     F.copy(fw).multiplyScalar(1.5).setY((hFL + hFR - hRL - hRR) / 2);   // dopredu so sklonom
     const lf = W(-Math.sin(th), Math.cos(th), 0).sub(W(0, 0, 0)).normalize(); Z.copy(lf).multiplyScalar(1.1).setY((hFL + hRL - hFR - hRR) / 2);   // doľava so sklonom
     Y.crossVectors(Z, F).normalize(); if (Y.y < 0) Y.negate(); X.copy(F).normalize().negate(); Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X).normalize();
-    mB.makeBasis(X, Y, Z); q.setFromRotationMatrix(mB); if (first) { car.quaternion.copy(q); first = false } else car.quaternion.slerp(q, Math.min(1, dt * 10));
-    car.position.copy(W(e, n, yS - sink + (onS && thr ? (Math.random() - .5) * .05 : 0)));
+    mB.makeBasis(X, Y, Z); q.setFromRotationMatrix(mB); if (first) { baseQ.copy(q); first = false } else if (!air) baseQ.slerp(q, Math.min(1, dt * 10));
+    roll += (tipS * Math.min(1, tip) * .32 - roll) * Math.min(1, dt * 10); car.quaternion.copy(baseQ); car.rotateZ(air ? airP * .5 : 0); car.rotateX(roll);
+    car.position.copy(W(e, n, yS - sink + .62 * Math.abs(Math.sin(roll)) * .5 + (onS && thr ? (Math.random() - .5) * .05 : 0)));
     fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
     if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW });   // v313: napr. odraz loptičky od vozíka v hre jamky
@@ -244,7 +286,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("blur", blur);
     dom.removeEventListener("pointerdown", pd); removeEventListener("pointermove", pm); removeEventListener("pointerup", pu); removeEventListener("pointercancel", pu);
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
-    if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true });
+    if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true, flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
   }
-  return { tick, stop, toast, info: () => ({ key: { ...key }, st, e, n, th, v, sink, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
+  return { tick, stop, toast, flip: s => flip(s || 1), info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
 }
