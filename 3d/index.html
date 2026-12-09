@@ -3226,7 +3226,8 @@ function startPlay(){
   function ballSz(){ball.scale.setScalar(BALL_REAL*Math.min(2.2,Math.max(1,camera.position.distanceTo(ball.position)/5)))}
   function bmkUpd(){let o=0;   // v314: veľmi jemný krúžok okolo loptičky, len keď je z diaľky menšia ako ~4 px (loptička sama ostáva reálne malá)
     if(ball.visible&&S.mode==="ride"){bmV.copy(ball.position).project(camera);const d=camera.position.distanceTo(ball.position),h=renderer.domElement.clientHeight,px=.0427*(ball.scale.x/BALL_REAL)*h/(2*d*Math.tan(camera.fov*Math.PI/360));
-      if(bmV.z<1&&Math.abs(bmV.x)<1&&Math.abs(bmV.y)<1&&px<7){o=Math.min(1,(7-px)/3)*.9;   // v332 (Martin): šípka len pri jazde vozíkom k dopadnutej loptičke (nie počas letu), tenký obrys bez výplne; v331: šípka sa ukáže, keď je loptička z diaľky malá, a pri priblížení plynulo zmizne
+      if(bmV.z<1&&Math.abs(bmV.x)<1&&Math.abs(bmV.y)<1){const dc=CARXY?Math.hypot(CARXY[0]-S.x,CARXY[1]-S.y):99;o=.9*Math.max(0,Math.min(1,(dc-8)/14));   // v334 (Martin): pár metrov pred loptičkou šípka plynulo zmizne (22 m → 8 m od vozíka)
+         // v332 (Martin): šípka len pri jazde vozíkom k dopadnutej loptičke (nie počas letu), tenký obrys bez výplne; v331: šípka sa ukáže, keď je loptička z diaľky malá, a pri priblížení plynulo zmizne
       const cr=renderer.domElement.getBoundingClientRect();BMK.style.transform="translate("+(cr.left+(bmV.x+1)/2*cr.width).toFixed(1)+"px,"+(cr.top+(1-bmV.y)/2*cr.height).toFixed(1)+"px)"}}
     if(BMK._o!==o){BMK._o=o;BMK.style.opacity=o}}
   function ballScr(){fitView();camera.updateMatrixWorld();bpV.copy(ball.position).project(camera);const cr=renderer.domElement.getBoundingClientRect(),x=cr.left+(bpV.x+1)/2*cr.width,y=cr.top+(1-bpV.y)/2*cr.height;
