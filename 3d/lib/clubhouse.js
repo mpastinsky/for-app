@@ -169,12 +169,9 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     add(g, new THREE.BoxGeometry(.5, .1, len + .3), mBlk, P[P.length - 1][0] + .2, Hh + .02, 0) }
   // [e, n, šírka, rot]: rot=1 → otvor k hríbom/terase, rot=2 → opačne; dvojice stoja chrbtami k sebe (Martin 25.11.); každý prístrešok 2 rebrá-polia ≈ 2 vozíky
   // golfové vozíky (Martin 25.11.): biele, strecha na 4 stĺpikoch, prídou čelom von z prístrešku; zopár miest voľných
-  const mCart = M({ color: 0xf2f2ee, roughness: .5 }), mTyre = M({ color: 0x1d1d1d, roughness: .9 }), mSeat = M({ color: 0x3a3a3a, roughness: .8 });
-  const cart = (g, x, z) => { const c = new THREE.Group(); c.position.set(x, 0, z); g.add(c);   // dĺžka pozdĺž x, predok k -x
-    add(c, new THREE.BoxGeometry(2.3, .45, 1.15), mCart, 0, .55, 0); add(c, new THREE.BoxGeometry(.5, .35, 1.1), mCart, -.95, .9, 0);
-    add(c, new THREE.BoxGeometry(.55, .45, 1.05), mSeat, .15, .98, 0); add(c, new THREE.BoxGeometry(.12, .5, 1.05), mSeat, .45, 1.2, 0);
-    add(c, new THREE.BoxGeometry(1.6, .06, 1.2), mCart, -.05, 1.85, 0); for (const [px, pz] of [[-.75, -.5], [-.75, .5], [.65, -.5], [.65, .5]]) add(c, new THREE.BoxGeometry(.05, 1.0, .05), mSteelD, px, 1.33, pz);
-    for (const [px, pz] of [[-.75, -.55], [-.75, .55], [.75, -.55], [.75, .55]]) { const w = add(c, new THREE.CylinderGeometry(.24, .24, .18, 12), mTyre, px, .24, pz); w.rotation.x = Math.PI / 2 } };
+  // v305: model vozíka je spoločný s prenájmom vozíka (cartModel nižšie); parkované vozíky sa vracajú v carts (klik = ponuka prenájmu)
+  const carts = [];
+  const cart = (g, x, z) => { const c = cartModel(THREE); c.position.set(x, 0, z); g.add(c); carts.push(c) };
   (C.pergolas || []).forEach(([e, n, s, r], i) => { const g = grp(e, n, RU + (r === 1 ? Math.PI / 2 : r === 2 ? -Math.PI / 2 : 0)); shelter(g, s);
     for (const k of [0, 1]) if ((i * 2 + k) % 5 !== 3) cart(g, .1, (k ? 1 : -1) * s / 4) });
   // presklený obchod / pro shop (foto 7): sklenená kocka s tmavými rámami, plochá tmavá strecha, na konci oblúkové rebro s plachtou, stožiar s lanami
@@ -220,7 +217,33 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     const roof = new THREE.Mesh(rg, mShedRoof); roof.position.set(p.x, p.y + eh, p.z); roof.rotation.y = R; roof.castShadow = true; G.add(roof) }
   G.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow || false } });
   const center = at(C.wing / 2, C.L / 2);
-  return { group: G, hits, center, top: base + E + H };
+  return { group: G, hits, carts, center, top: base + E + H };
+}
+
+// biely golfový vozík (Martin 25.11. + 9.12.): dĺžka pozdĺž x, predok k -x, pivot na zemi medzi kolesami.
+// userData.front = otočné uzly predných kolies (zatáčanie pri jazde). Materiály zdieľané.
+let CMAT = null;
+export function cartModel(THREE, o = {}) {
+  if (!CMAT || CMAT.T !== THREE) { const M = c => new THREE.MeshStandardMaterial(Object.assign({ roughness: .85 }, c));
+    CMAT = { T: THREE, body: M({ color: 0xf2f2ee, roughness: .5 }), tyre: M({ color: 0x1d1d1d, roughness: .9 }), seat: M({ color: 0x3a3a3a, roughness: .8 }), steel: M({ color: 0x3a3a3a, roughness: .5 }),
+      bag: M({ color: 0x1f3d63, roughness: .7 }), club: M({ color: 0xc9ccd0, metalness: .6, roughness: .35 }), glass: new THREE.MeshLambertMaterial({ color: 0xbfd6e6, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false }),
+      lamp: new THREE.MeshBasicMaterial({ color: 0xfff6d8 }) } }
+  const K = CMAT, c = new THREE.Group();
+  const add = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m };
+  add(c, new THREE.BoxGeometry(2.3, .45, 1.15), K.body, 0, .55, 0); add(c, new THREE.BoxGeometry(.5, .35, 1.1), K.body, -.95, .9, 0);
+  add(c, new THREE.BoxGeometry(.55, .45, 1.05), K.seat, .15, .98, 0); add(c, new THREE.BoxGeometry(.12, .5, 1.05), K.seat, .45, 1.2, 0);
+  add(c, new THREE.BoxGeometry(1.6, .06, 1.2), K.body, -.05, 1.85, 0); for (const [px, pz] of [[-.75, -.5], [-.75, .5], [.65, -.5], [.65, .5]]) add(c, new THREE.BoxGeometry(.05, 1.0, .05), K.steel, px, 1.33, pz);
+  const front = [];
+  for (const [px, pz] of [[-.75, -.55], [-.75, .55], [.75, -.55], [.75, .55]]) { const pv = new THREE.Group(); pv.position.set(px, .24, pz); c.add(pv);
+    const w = add(pv, new THREE.CylinderGeometry(.24, .24, .18, 12), K.tyre, 0, 0, 0); w.rotation.x = Math.PI / 2; if (px < 0) front.push(pv) }
+  if (o.rental) {   // prenajatý vozík: bag s palicami vzadu, volant, predné sklo, svetlá
+    const bag = add(c, new THREE.CylinderGeometry(.17, .15, .95, 10), K.bag, 1.0, 1.15, 0); bag.rotation.z = -.35;
+    for (let k = 0; k < 3; k++) { const cl = add(c, new THREE.CylinderGeometry(.03, .03, .4, 5), K.club, 1.18 + k * .02, 1.75, -.08 + k * .08); cl.rotation.z = -.35 }
+    const wh = add(c, new THREE.TorusGeometry(.17, .025, 6, 16), K.steel, -.42, 1.28, -.25); wh.rotation.y = Math.PI / 2; wh.rotation.x = .55;
+    const gl = add(c, new THREE.PlaneGeometry(1.1, .75), K.glass, -.74, 1.42, 0); gl.rotation.y = Math.PI / 2; gl.rotation.x = 0;
+    for (const z of [-.38, .38]) add(c, new THREE.CircleGeometry(.07, 10), K.lamp, -1.151, .62, z).rotation.y = -Math.PI / 2 }
+  c.userData.front = front;
+  return c;
 }
 
 // panel s menu reštaurácie (DATA.clubhouse.menu; kým chýba, zobrazí sa info)
