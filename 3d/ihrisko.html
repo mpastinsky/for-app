@@ -264,6 +264,12 @@ const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new U
 {const F=READY.map(h=>[...DATA.gc[h-1],0xd8262a]);if(AKD)AKD.gc.forEach(p=>F.push([...akp(p),0x16285a]));
  const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,2.1,4),new THREE.MeshLambertMaterial({color:0xf4f4f0}),F.length),cl=new THREE.InstancedMesh(new THREE.PlaneGeometry(.75,.5),new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),F.length),m=new THREE.Matrix4(),c=new THREE.Color();
  F.forEach(([e,n,col],k)=>{const z=hAt(e,n);m.makeTranslation(e,z+1.05,-n);pole.setMatrixAt(k,m);m.makeTranslation(e+.38,z+1.8,-n);cl.setMatrixAt(k,m);cl.setColorAt(k,c.setHex(col))});scene.add(pole,cl)}
+// v319 (Martin 9.12.): kolíky na všetkých odpaliskách (zadné biele … predné červené, ako v hre jamky); vozík cez ne trochu nadskočí
+const TMK=[];{const add=(pads,G,cols)=>pads.forEach((p,j)=>{const dx=G[0]-p[0],dy=G[1]-p[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;for(const sx of[-2.3,2.3])TMK.push([p[0]+sx*uy+1.2*ux,p[1]-sx*ux+1.2*uy,cols[j]||"#ffffff"])});
+ for(const h of READY){const L=DATA.line&&DATA.line[h],A=L&&L.length>2?L[1]:DATA.gc[h-1];if(DATA.pads[h]&&A)add(DATA.pads[h],A,TEE_C)}
+ if(AKD)for(const h of [1,2,3])if(AKD.pads[h])add(AKD.pads[h].map(akp),akp(AKD.gc[h-1]),["#ffffff","#ffd400","#e0312b"]);
+ const im=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,10,8),new THREE.MeshLambertMaterial(),TMK.length),m=new THREE.Matrix4(),c=new THREE.Color();
+ TMK.forEach(([e,n,col],k)=>{m.makeTranslation(e,hAt(e,n)+.1,-n);im.setMatrixAt(k,m);im.setColorAt(k,c.set(col))});scene.add(im);if(Q.has("dbg"))window.__tmk=TMK}
 // čiary odpalisko → zlom → green a čísla jamiek
 const labels=[];
 for(const h of READY){const t=DATA.pads[h][tIdx],b=DATA.bend&&DATA.bend[h],gc=DATA.gc[h-1],pts=b?[t,b,gc]:[t,gc];const arr=[];
@@ -390,7 +396,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    DRV=M.startCart({THREE,scene,camera,renderer,W,hG:hMesh,trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],bounds:[e0+6,e1-6,n0+6,n1-6],
     start:FG||{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
-    flipNote:"Nový vozík ťa čaká pri klubovni.",flipWalk:"🚶 Ísť pešo",
+    flipNote:"Nový vozík ťa čaká pri klubovni.",bumps:TMK,flipWalk:"🚶 Ísť pešo",
     // v310 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
     act:(e,n)=>{let best=null,bd=28;for(const h of READY)for(const p of DATA.pads[h]){const d=Math.hypot(p[0]-e,p[1]-n);if(d<bd){bd=d;best={h,u:"./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1&cart=1"}}}
      if(AKD)for(const h of [1,2,3])for(const p of AKD.pads[h]){const q=akp(p),d=Math.hypot(q[0]-e,q[1]-n);if(d<bd){bd=d;best={h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"}}}
