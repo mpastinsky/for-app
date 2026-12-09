@@ -3124,6 +3124,11 @@ function startPlay(){
   // v302 (Martin 9.12.): krúžok bol mimo loptičky – pri nízko položenej loptičke (y > výška−150, napr. Safari s lištami) sa použil náhradný bod 15–57 px nad ňou; teraz vždy skutočná poloha (do výška−70) a aktuálna matica kamery
   // v303 (Martin: krúžok stále mimo stredu): poloha z reálneho obdĺžnika plátna (na iPhone sa výška okna mení s lištami Safari a plátno/kamera mohli ostať na starej výške) + zosúladenie veľkosti
   function fitView(){const w=innerWidth,h=innerHeight,c=renderer.domElement;if(Math.abs(c.clientWidth-w)>.5||Math.abs(c.clientHeight-h)>.5||Math.abs(camera.aspect-w/h)>1e-4){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}}
+  const BMK=document.createElement("div");BMK.style.cssText="position:fixed;left:0;top:0;width:12px;height:12px;margin:-7px 0 0 -7px;border:1.5px solid rgba(255,255,255,.9);border-radius:50%;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s;will-change:transform";document.body.appendChild(BMK);const bmV=new THREE.Vector3();
+  function bmkUpd(){let o=0;   // v314: veľmi jemný krúžok okolo loptičky, len keď je z diaľky menšia ako ~4 px (loptička sama ostáva reálne malá)
+    if(ball.visible&&S.mode!=="aim"&&S.mode!=="in"&&S.mode!=="sink"){bmV.copy(ball.position).project(camera);const d=camera.position.distanceTo(ball.position),h=renderer.domElement.clientHeight,px=.0427*h/(2*d*Math.tan(camera.fov*Math.PI/360));
+      if(bmV.z<1&&Math.abs(bmV.x)<1&&Math.abs(bmV.y)<1&&px<4){o=Math.min(1,(4-px)/2)*.45;const cr=renderer.domElement.getBoundingClientRect();BMK.style.transform="translate("+(cr.left+(bmV.x+1)/2*cr.width).toFixed(1)+"px,"+(cr.top+(1-bmV.y)/2*cr.height).toFixed(1)+"px)"}}
+    if(BMK._o!==o){BMK._o=o;BMK.style.opacity=o}}
   function ballScr(){fitView();camera.updateMatrixWorld();bpV.copy(ball.position).project(camera);const cr=renderer.domElement.getBoundingClientRect(),x=cr.left+(bpV.x+1)/2*cr.width,y=cr.top+(1-bpV.y)/2*cr.height;
     return bpV.z<1&&x>30&&x<innerWidth-30&&y>innerHeight*.2&&y<innerHeight-70?[x,y]:null}
   function placeH(){const b=ballScr()||[innerWidth/2,innerHeight-170];H.style.left=b[0]+"px";H.style.top=b[1]+"px"}
@@ -3243,9 +3248,9 @@ function startPlay(){
   let errT=0;
   function gameErr(e){const now=performance.now();if(now-errT>4000){errT=now;msg("⚠ Chyba: "+String(e&&e.message||e).slice(0,80));try{localStorage.setItem("for.err",String(e&&e.stack||e).slice(0,600))}catch(_){}}
     if(S.mode==="aim")$("p-hit").disabled=false;else if(S.mode!=="in"&&!S.rec){S.rec=1;setTimeout(()=>{S.rec=0;if(S.mode==="in")return;try{S.mode="wait";prepare()}catch(_){S.mode="aim";$("p-hit").disabled=false}},1200)}}
-  game={ballPos:ball.position,update(dt){try{
+  game={ballPos:ball.position,bmkOff(){if(BMK._o){BMK._o=0;BMK.style.opacity=0}},update(dt){try{
       if(S.mode!=="aim"&&S.mode!=="in"&&S.mode!=="ride"&&!S.wPend){S.nt=(S.nt||0)+dt;if(S.nt>(S.mode==="wait"?8:35)){S.nt=0;try{S.vx=S.vy=S.vz=0;S.sink=0;S.hop=0;if(S.mode!=="wait")S.z=gS(S.x,S.y)+R;S.mode="wait";prepare()}catch(e){gameErr(e)}}}else S.nt=0;
-      if(S.mode==="ride"){fxTick(dt);if(window.__cartTick)window.__cartTick();ball.scale.setScalar(BALL_REAL);return}   // v310: jazda vozíkom k loptičke
+      if(S.mode==="ride"){fxTick(dt);if(window.__cartTick)window.__cartTick();ball.scale.setScalar(BALL_REAL);bmkUpd();return}   // v310: jazda vozíkom k loptičke
       hudTick();fxTick(dt);orbSync();
       if(turn&&S.mode==="aim"){S.turnT=(S.turnT||0)+dt;S.aim+=turn*dt*Math.min(1.2,.2+S.turnT*.8)*aimK();drawAim()}else S.turnT=0;   // ◀ ▶: podržaním sa otáčanie zrýchľuje
       if(S.pDirty&&S.mode==="aim"&&(!SW||SW.ph===2)&&(++pLast%2===0||!turn)){S.pDirty=0;if(!CLUBS[S.club].a)S.pRes=puttLine(SW?SW.p:putNeed())}
@@ -3259,7 +3264,7 @@ function startPlay(){
 
       if(S.mode!=="in")place();   // výška loptičky podľa aktuálnej veľkosti (leží na tráve)
       if(!SW&&S.mode==="aim")placeH();   // v303: až po place() – krúžok podľa konečnej polohy a veľkosti loptičky v tomto snímku
-      crUpd();
+      crUpd();bmkUpd();
       // pri patovaní je vlajka vytiahnutá, aby bolo vidno jamku
       {const pull=!CLUBS[S.club].a&&toPin()<25;pin.visible=flag.visible=!pull}}catch(e){gameErr(e)}}};
   document.getElementById("h-t").innerHTML=`<span class="hn">${hNum}</span><span class="hp">PAR ${PAR}${(()=>{const v=READY.filter(h=>h!==hNum&&RS[h]).map(h=>RS[h]);return v.length?" · zatiaľ "+v.reduce((a,b)=>a+b,0):""})()}</span>`;
@@ -3434,7 +3439,7 @@ function shDirty(now){if(!sun.shadow.map)return true;
 function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0,dt=Math.min(.05,rdt);lastT=now;if(rdt<1)qTick(rdt);if(FPS)FPS(rdt,now);
   if(fly){const k=Math.min(1,(now-fly.t0)/9000),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     camera.position.copy(curve.getPoint(e));controls.target.copy(W(0,c,hG));if(k>=1)fly=null}
-  window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);pinVis(camera);if(TFLY)TFLY(now);else if(game)game.update(dt);else{controls.update();
+  window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
      const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
