@@ -1,0 +1,19 @@
+# Automatický merge PR od Claude (vetvy claude/*) do main – Martin 9.12.2026: nechce každý merge klikať ručne.
+# Merguje len PR z vetiev claude/* v tomto repozitári; pri konflikte merge zlyhá a PR ostane otvorený.
+name: Auto-merge Claude PR
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    if: startsWith(github.head_ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --merge
