@@ -75,7 +75,7 @@ export function startCart(o) {
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
   let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camFar = false, lastDrag = 0, lastMsg = "", msgT = 0,
-    air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
+    air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   let sq = 0, sqV = 0, landT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
@@ -182,10 +182,17 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     const k = (now - flipT) / 1000, f = Math.min(1, k / .75), ef = f * f * (3 - 2 * f); roll = flipA0 + (flipA - flipA0) * ef;
     v *= Math.pow(.15, dt); const ne = e + Math.cos(th) * v * dt, nn = n + Math.sin(th) * v * dt; if (!hitAt(ne, nn, th)) { e = ne; n = nn } else v = 0;
     const yT = hG(e, n) + onPath(e, n); yS += (yT - yS) * Math.min(1, dt * 8);
+    // v327 (Martin): prevrátený vo vode → neostane na hladine, čľapne a klesne ku dnu
+    const wz = inZ(WZ, e, n);
+    if (wz && k > .5) { if (!flipW) { flipW = now; const y0 = hG(e, n) + .05;
+        for (let q = 0; q < 3; q++) { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .85, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
+          m.position.copy(W(e, n, y0)); m.userData.d = q * .35; m.scale.setScalar(.01); scene.add(m); rings.push(m) } }
+      const kw = (now - flipW) / 1000; sink = Math.min(2.9, sink + dt * (.35 + kw * .9));
+      for (const r of rings) { const u = Math.max(0, kw - r.userData.d); r.scale.setScalar(.01 + u * 4); r.material.opacity = Math.max(0, .8 - u * .55) } }
     car.quaternion.copy(baseQ); car.rotateX(roll);
     car.position.copy(W(e, n, yS + .62 * Math.abs(Math.sin(roll)) + 2.05 * Math.max(0, -Math.cos(roll)) - sink));
-    if (k > 1.3 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
-      d.innerHTML = `🙃 Prevrátený vozík<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
+    if (k > (flipW ? 3.2 : 1.3) && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
+      d.innerHTML = `${flipW ? "💦 Utopený vozík" : "🙃 Prevrátený vozík"}<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
       d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1 }) }; ui.appendChild(d) }
     fxTick(dt); camera.lookAt(lookS.lerp(W(e, n, yS + .8), Math.min(1, dt * 3))) }
   function tick() {
