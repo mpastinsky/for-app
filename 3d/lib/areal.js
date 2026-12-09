@@ -184,10 +184,11 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
     const ok = S.map(q => (!o.clip || o.clip(q.e, q.n)) && !blocked(q.e, q.n, hw0 + .25));
     // šírka a priehľadnosť pozdĺž: voľný koniec sa zúži na 60 % a stratí (posledné ~4 m), ústie do iného chodníka/cesty sa rozšíri (oblé rohy)
     const shape = (q, d0, d1, cut0, cut1) => { let k = 1, a = 1;
-      for (const [d, t, cut] of [[d0, ty[0], cut0], [d1, ty[1], cut1]]) {
+      for (const [d, t, cut, jw, fl] of [[d0, ty[0], cut0, Pp.j0, Pp.f0], [d1, ty[1], cut1, Pp.j1, Pp.f1]]) {
         if (cut) { a *= .25 + .75 * sst(d / 2.5); continue }
         if (t === "free") { const f = sst(d / 5); k *= .6 + .4 * f; a *= .15 + .85 * sst(d / 4) }
-        else if (t === "t") k += 1.1 / hw0 * (1 - sst(d / 3.5)) }
+        else if (t === "t") k += (fl ?? 1.1) / hw0 * (1 - sst(d / 3.5));
+        else if (t === "j") k += (Math.max(w, jw || w) / w - 1) * (1 - sst(d / 4)) }
       return [k, a] };
     let run = [];
     const cap = (q, dir, v0, k, a) => {   // polkruhové ukončenie (oblé ako reálny chodník)
@@ -201,7 +202,8 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
         base.push(xs.map((x, j) => vert(q.e + nx * x, q.n + ny * x, PU[j], q.s / PATH_TL))) });
       for (let k = 1; k < base.length; k++) for (let j = 0; j < 5; j++) { const a = base[k - 1][j], b = base[k - 1][j + 1], c = base[k][j], d = base[k][j + 1]; (j === 2 ? IC : IE).push(a, b, c, b, d, c) }
       const q0 = S[i0], q1 = S[i1];
-      if (!c0 && ty[0] !== "t") cap(q0, -1, q0.s / PATH_TL, ...sh[0]); if (!c1 && ty[1] !== "t") cap(q1, 1, q1.s / PATH_TL, ...sh[sh.length - 1]); hc = null; al = 1; run = [] };
+      const capK = (t, s0) => t === "j" ? [1, s0[1]] : s0;   // v305: ústie užšieho chodníka do širšieho – malá čapica (vyplní kút), nie rozšírená
+      if (!c0 && ty[0] !== "t" && ty[0] !== "flat") cap(q0, -1, q0.s / PATH_TL, ...capK(ty[0], sh[0])); if (!c1 && ty[1] !== "t" && ty[1] !== "flat") cap(q1, 1, q1.s / PATH_TL, ...capK(ty[1], sh[sh.length - 1])); hc = null; al = 1; run = [] };
     for (let i = 0; i < S.length; i++) { if (ok[i]) run.push(i); else flush() } flush() }
   if (!IE.length && !IC.length) return G;
   // každý trojuholník prednou stranou nahor (poradie vrcholov závisí od pos(): prehľad vs. jamka, a od strany ukončenia)
@@ -299,7 +301,20 @@ function pathNet(list, mains) {
     if (!best) { A[key] = "free"; continue }
     if (hw > 1.75 || D(best.q, end(best.B, 0)) < .6 || D(best.q, end(best.B, 1)) < .6) { A[key] = "hub"; continue }   // široké plochy a styk pri konci: len čapica
     const Q = k ? A.p.slice().reverse() : A.p.slice(); Q[0] = best.q; while (Q.length > 2 && D(Q[0], Q[1]) < 1.2) Q.splice(1, 1);
+    // v305 (Martin 9.12.: zúbky pri ostrom Y-napojení): rozšírené ústie pod ostrým uhlom vytŕča cez okraj druhého chodníka –
+    // ústie najviac tak široké, aby jeho rez (kolmý na prichádzajúci chodník) ostal v šírke druhého chodníka
+    const B = best.B, sb = B.p.reduce((m, q, i) => i && D(prj(best.q, B.p[i - 1], q).q, best.q) < .01 && m < 0 ? i : m, -1), b0 = B.p[Math.max(0, sb - 1)], b1 = B.p[Math.max(1, sb)];
+    const ux = Q[1][0] - Q[0][0], uy = Q[1][1] - Q[0][1], hx = b1[0] - b0[0], hy = b1[1] - b0[1], cs = Math.abs(ux * hx + uy * hy) / (Math.hypot(ux, uy) * Math.hypot(hx, hy) || 1);
+    A[k ? "f1" : "f0"] = Math.max(0, Math.min(1.1, ((B.w || 2.4) / 2 - .1) / Math.max(cs, .05) - hw));
     A.p = k ? Q.reverse() : Q; A[key] = "t" }
+  // v305 (Martin 9.12.: hrubší chodník/rampa na styku trčí oblou čapicou a úzke ho križujú): v spoločnom bode, kde je jeden pás
+  // výrazne širší (> .3 m), široký končí rovno ("flat", bez čapice) a užšie sa k nemu plynulo rozšíria na jeho šírku ("j", malá čapica vyplní kút)
+  const done = new Set();
+  for (const A of P) for (const k of [0, 1]) { const pt = end(A, k), id = pt[0].toFixed(1) + "," + pt[1].toFixed(1); if ((k ? A.e1 : A.e0) !== "hub" || done.has(id)) continue; done.add(id);
+    const G = endsAt(pt).map(([j, kk]) => [P[j], kk]); if (G.length < 2) continue;
+    const ws = G.map(([B]) => B.w || 2.4).sort((a, b) => b - a); if (ws[0] - ws[1] <= .3) continue;
+    const W = ws[0];
+    for (const [B, kk] of G) { const key = kk ? "e1" : "e0"; if ((B.w || 2.4) === W) B[key] = "flat"; else { B[key] = "j"; B[kk ? "j1" : "j0"] = W } } }
   return P;
 }
 // farby: asfalt, príjazd, betónové rampy k tunelu pod cestou (jamka 11, Martin 25.11.)
