@@ -352,7 +352,8 @@ if(RG){const R=RG,pts=[...R.fan,...R.tee,...((DATA.practice&&DATA.practice.range
  if(Q.has("range")){const v=view();camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);controls.update()}}
 // clubhouse Kaštieľ Báč: 3D budova, štítok a klik = menu reštaurácie
 // portály tunela pod hlavnou cestou (k jamke 11)
-if((DATA.objects||[]).some(O=>O.t==="tunnel")){const{buildTunnel}=await import("./lib/areal.js");for(const O of DATA.objects)if(O.t==="tunnel")scene.add(buildTunnel(THREE,O,W,hAt))}
+const TUNS=[];   // v323: podchody pre jazdu vozíkom (rovné dno, steny)
+if((DATA.objects||[]).some(O=>O.t==="tunnel")){const{buildTunnel}=await import("./lib/areal.js");for(const O of DATA.objects)if(O.t==="tunnel"){const g=buildTunnel(THREE,O,W,hAt),ar=O.a*Math.PI/180,d=[Math.cos(ar),Math.sin(ar)];scene.add(g);TUNS.push({e:O.p[0],n:O.p[1],d,r:O.r||[d[1],-d[0]],Lt:O.len||11,w:O.w||4.2,ts:O.ts||6.5,floor:g.userData.floor,road:g.userData.road,ramp:8})}}
 // hlavná cesta ako 3D pás (v248, Martin: kostrbatá, zubatá) – ostré okraje a čiary, plynulý profil
 if(DATA.area&&DATA.area.roads){const{buildRoad}=await import("./lib/areal.js");const TN=(DATA.objects||[]).filter(O=>O.t==="tunnel");for(const r of DATA.area.roads)if(r.t==="main")scene.add(buildRoad(THREE,r,W,hAt,{off:.3,step:3,clip:(e,n)=>e>e0+4&&e<e1-4&&n>n0+4&&n<n1-4,tunnels:TN}))}
 // chodníky pre vozíky, príjazd a rampy ako ostrý 3D pás (v250, Martin: rozmazané a neostré)
@@ -391,12 +392,15 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     sand=[...DATA.bunkers,...(DATA.clubBunkers||[]),...(DATA.rangeBunkers||[]),...(AKD?AKD.bunkers.map(B=>(B.p||B).map(akp)):[])].map(P=>P.p||P),blocks=[],   // v308: aj bunker sa dá prejsť
     tees=[...(DATA.teeboxes||[]).map(T=>T.p),...READY.flatMap(h=>DATA.pads[h].map(([pe,pn])=>Array.from({length:12},(_,k)=>[pe+4.5*Math.cos(k*Math.PI/6),pn+4.5*Math.sin(k*Math.PI/6)]))),...(AKD?Object.values(AKD.pads).flat().map(akp).map(([pe,pn])=>Array.from({length:12},(_,k)=>[pe+4*Math.cos(k*Math.PI/6),pn+4*Math.sin(k*Math.PI/6)])):[])];
    const paths=[...AM.pathList(DATA).map(P=>({w:P.w,p:P.p,lift:.15})),...((DATA.area&&DATA.area.roads)||[]).filter(r=>r.t==="main").map(r=>({w:r.w||9,p:r.p,lift:.3}))];
+   const nearH=(e,n)=>{let bh=READY[0],bd=1e9;for(const h of READY){const T=DATA.pads[h][tIdx]||DATA.pads[h][0],G=DATA.gc[h-1],vx=G[0]-T[0],vy=G[1]-T[1],L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-T[0])*vx+(n-T[1])*vy)/L2)),d=Math.hypot(e-T[0]-vx*k,n-T[1]-vy*k);if(d<bd){bd=d;bh=h}}return bh};
    const nearHole=(e,n)=>{let bh=READY[0],bd=1e9;for(const h of READY){const T=DATA.pads[h][tIdx]||DATA.pads[h][0],G=DATA.gc[h-1],vx=G[0]-T[0],vy=G[1]-T[1],L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-T[0])*vx+(n-T[1])*vy)/L2)),d=Math.hypot(e-T[0]-vx*k,n-T[1]-vy*k);if(d<bd){bd=d;bh=h}}
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    DRV=M.startCart({THREE,scene,camera,renderer,W,hG:hMesh,trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],bounds:[e0+6,e1-6,n0+6,n1-6],
     start:FG||{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
-    flipNote:"Nový vozík ťa čaká pri klubovni.",bumps:TMK,flipWalk:"🚶 Ísť pešo",
+    flipNote:"Nový vozík ťa čaká pri klubovni.",bumps:TMK,tunnels:TUNS,
+    // v323 (Martin): „pešo“ po prevrátení = späť do hry – jamka, pri ktorej sa vozík prevrátil (od odpaliska), nie na prehľad
+    flipWalk:"🚶 Hrať pešo",onWalk:(e,n)=>{const h=nearH(e,n);try{sessionStorage.removeItem("for.cart")}catch(_){}window.__navLock=true;forNav("./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1")},
     // v310 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
     act:(e,n)=>{let best=null,bd=28;for(const h of READY)for(const p of DATA.pads[h]){const d=Math.hypot(p[0]-e,p[1]-n);if(d<bd){bd=d;best={h,u:"./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1&cart=1"}}}
      if(AKD)for(const h of [1,2,3])for(const p of AKD.pads[h]){const q=akp(p),d=Math.hypot(q[0]-e,q[1]-n);if(d<bd){bd=d;best={h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"}}}
