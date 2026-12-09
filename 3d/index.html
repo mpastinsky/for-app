@@ -2379,7 +2379,7 @@ function startPlay(){
     x.fillStyle="#c0392b";x.font="bold 20px system-ui,sans-serif";x.fillText("1",Wd*.875,Ht/2);
     const mt=new THREE.CanvasTexture(cv),nt=new THREE.CanvasTexture(nc);mt.colorSpace=THREE.SRGBColorSpace;mt.anisotropy=nt.anisotropy=4;
     return new THREE.MeshStandardMaterial({transparent:true,map:mt,normalMap:nt,normalScale:new THREE.Vector2(1.1,1.1),color:0xffffff,roughness:.32,metalness:0,emissive:0x2a2a2a})})();
-  const ball=new THREE.Mesh(new THREE.SphereGeometry(.11,32,20),ballMat);ball.castShadow=false;ball.renderOrder=7;scene.add(ball);
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.11,32,20),ballMat);const BALL_REAL=.02135/.11;ball.scale.setScalar(BALL_REAL);ball.castShadow=false;ball.renderOrder=7;scene.add(ball);
   // mäkký tieň loptičky na tráve (green tiene z mapy nedostáva a mapa je na 4 cm loptičku príliš hrubá) – posunutý od slnka
   const bShadow=(()=>{const cv=document.createElement("canvas");cv.width=cv.height=64;const x=cv.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,"rgba(0,0,0,.75)");g.addColorStop(.45,"rgba(0,0,0,.5)");g.addColorStop(.8,"rgba(0,0,0,.1)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,64,64);
@@ -3245,7 +3245,7 @@ function startPlay(){
     if(S.mode==="aim")$("p-hit").disabled=false;else if(S.mode!=="in"&&!S.rec){S.rec=1;setTimeout(()=>{S.rec=0;if(S.mode==="in")return;try{S.mode="wait";prepare()}catch(_){S.mode="aim";$("p-hit").disabled=false}},1200)}}
   game={ballPos:ball.position,update(dt){try{
       if(S.mode!=="aim"&&S.mode!=="in"&&S.mode!=="ride"&&!S.wPend){S.nt=(S.nt||0)+dt;if(S.nt>(S.mode==="wait"?8:35)){S.nt=0;try{S.vx=S.vy=S.vz=0;S.sink=0;S.hop=0;if(S.mode!=="wait")S.z=gS(S.x,S.y)+R;S.mode="wait";prepare()}catch(e){gameErr(e)}}}else S.nt=0;
-      if(S.mode==="ride"){fxTick(dt);if(window.__cartTick)window.__cartTick();const dd=camera.position.distanceTo(ball.position);ball.scale.setScalar(Math.min(2.5,Math.max(.35,dd/14)));return}   // v310: jazda vozíkom k loptičke
+      if(S.mode==="ride"){fxTick(dt);if(window.__cartTick)window.__cartTick();ball.scale.setScalar(BALL_REAL);return}   // v310: jazda vozíkom k loptičke
       hudTick();fxTick(dt);orbSync();
       if(turn&&S.mode==="aim"){S.turnT=(S.turnT||0)+dt;S.aim+=turn*dt*Math.min(1.2,.2+S.turnT*.8)*aimK();drawAim()}else S.turnT=0;   // ◀ ▶: podržaním sa otáčanie zrýchľuje
       if(S.pDirty&&S.mode==="aim"&&(!SW||SW.ph===2)&&(++pLast%2===0||!turn)){S.pDirty=0;if(!CLUBS[S.club].a)S.pRes=puttLine(SW?SW.p:putNeed())}
@@ -3255,7 +3255,8 @@ function startPlay(){
       if(S.mode==="fly"||S.mode==="roll"||S.mode==="drop"||S.mode==="sink"){place();if(S.tr<600&&CLUBS[S.club].a){trailP.set([S.x,S.z+.05,-S.y],S.tr*3);S.tr++;trailG.setDrawRange(0,S.tr);trailG.attributes.position.needsUpdate=true}
         if(S.mode==="roll"||S.mode==="wait")info()}
       camUpd(dt,false);
-      {const nearG=S.mode!=="fly"&&sdist(S.x,S.y,green)<6||S.cd,dd=camera.position.distanceTo(ball.position);ball.scale.setScalar(Math.min(S.mode==="drop"||S.mode==="in"?.36:2.5,Math.max(nearG?(S.low===2?.3:.24):.35,dd/(nearG?40:14))))}
+      ball.scale.setScalar(BALL_REAL);   // v313: loptička vždy v reálnej veľkosti (Ø 4,27 cm), z diaľky sa nezväčšuje
+
       if(S.mode!=="in")place();   // výška loptičky podľa aktuálnej veľkosti (leží na tráve)
       if(!SW&&S.mode==="aim")placeH();   // v303: až po place() – krúžok podľa konečnej polohy a veľkosti loptičky v tomto snímku
       crUpd();
