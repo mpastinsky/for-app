@@ -1620,7 +1620,7 @@ function pinBreak(dx,dy,sp){if(PINBRK)return;const L=Math.hypot(dx,dy)||1,yB=PIN
   const pv=new THREE.Group();pv.position.set(PINB.x,yB,PINB.z);scene.add(pv);const top=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Lt,8).translate(0,Lt/2,0),mat);pv.add(top);
   const kn=pin.getObjectByName("knob");if(kn){const k2=kn.clone();k2.position.y=Lt;top.add(k2)}
   PINW.on=0;PINW.x=PINW.y=PINW.vx=PINW.vy=0;flag.position.copy(FLAGB);pv.updateMatrixWorld(true);pv.attach(flag);pin.visible=false;
-  PINBRK={pv,top,stub,ax:dx/L,ay:dy/L,a:0,w:Math.min(5,1.2+sp*.35),aE:Math.acos(-Math.max(.05,yB-hP)/Lt)-.03,ax3:new THREE.Vector3(-dy/L,0,-dx/L),t:0}}
+  PINBRK={pv,top,stub,Lt,ax:dx/L,ay:dy/L,a:0,w:Math.min(5,1.2+sp*.35),aE:Math.acos(-Math.max(.05,yB-hP)/Lt)-.03,ax3:new THREE.Vector3(-dy/L,0,-dx/L),t:0}}
 function pinFall(t){const B=PINBRK;if(!B||B.done)return;const dt=Math.min(.05,Math.max(0,t-(B.t||t)));B.t=t;
   B.w+=9.81/1.2*Math.sin(Math.max(.05,B.a))*dt;B.a+=B.w*dt;if(B.a>=B.aE){B.a=B.aE;if(B.w>1.5)B.w=-B.w*.18;else B.done=1}   // padá ako tyč okolo zlomu, pri dopade jemne odskočí a ľahne
   B.pv.quaternion.setFromAxisAngle(B.ax3,B.a)}
@@ -2657,7 +2657,26 @@ function startPlay(){
     const d=CARXY?Math.round(Math.hypot(S.x-CARXY[0],S.y-CARXY[1])):0,ar=BARR.firstChild,lb=BARR.lastChild;
     BARR.style.display="flex";ar.style.transform="rotate("+Math.atan2(uy,ux)+"rad)";lb.textContent="⚪ "+d+" m";BARR.style.flexDirection=ux<-.3?"row-reverse":"row";
     BARR.style.transform="translate("+(px-(ux<-.3?60:6))+"px,"+(py-9)+"px)"}
-  function cartPush(P){CARXY=[P.e,P.n];
+  // v333 (Martin): zlomená tyčka ležiaca na zemi – loptička sa od nej odrazí (ako od kolesa), vozík ju odtlačí
+  function stkSeg(){const B=PINBRK;if(!B||!B.done)return null;if(!B.seg){const h=B.Lt*Math.sin(B.aE);B.seg=[PIN[0],PIN[1],PIN[0]+B.ax*h,PIN[1]+B.ay*h]}return B.seg}
+  function stkFlat(){const B=PINBRK,[x0,y0,x1,y1]=B.seg,L=Math.hypot(x1-x0,y1-y0)||1;B.ax=(x1-x0)/L;B.ay=(y1-y0)/L;B.ax3.set(-B.ay,0,-B.ax);B.a=Math.PI/2;
+    B.pv.position.copy(W(x0,y0,gS(x0,y0)+.011));B.pv.quaternion.setFromAxisAngle(B.ax3,B.a)}
+  function stkCart(P){const sg=stkSeg();if(!sg)return;const c=Math.cos(P.th),s=Math.sin(P.th);let best=null;
+    for(let k=0;k<=4;k++){const u=k/4,x=sg[0]+(sg[2]-sg[0])*u,y=sg[1]+(sg[3]-sg[1])*u,rx=x-P.e,ry=y-P.n,a=rx*c+ry*s,b=-rx*s+ry*c,hL=P.hL+.05,hW=P.hW+.03;
+      if(Math.abs(a)>=hL||Math.abs(b)>=hW)continue;const dA=hL-Math.abs(a),dB=hW-Math.abs(b),m=Math.min(dA,dB);
+      if(!best||m>best.m)best=dB<dA?{m,px:-s*Math.sign(b||1)*dB,py:c*Math.sign(b||1)*dB}:{m,px:c*Math.sign(a||1)*dA,py:s*Math.sign(a||1)*dA}}
+    if(!best)return;sg[0]+=best.px;sg[1]+=best.py;sg[2]+=best.px;sg[3]+=best.py;
+    if(best.m>.02){const mid=[(sg[0]+sg[2])/2,(sg[1]+sg[3])/2],rx=mid[0]-P.e,ry=mid[1]-P.n,w=P.w*.5*P.dt;   // otočenie podľa zatáčania vozíka
+      for(const i of [0,2]){const qx=sg[i]-mid[0],qy=sg[i+1]-mid[1];sg[i]=mid[0]+qx*Math.cos(w)-qy*Math.sin(w);sg[i+1]=mid[1]+qx*Math.sin(w)+qy*Math.cos(w)}}
+    stkFlat()}
+  function stkHit(ox,oy){const sg=stkSeg();if(!sg||S.z-gS(S.x,S.y)-R>.22)return false;const[x0,y0,x1,y1]=sg,vx=x1-x0,vy=y1-y0,L2=vx*vx+vy*vy||1,rc=.0105+R;
+    const t=Math.max(0,Math.min(1,((S.x-x0)*vx+(S.y-y0)*vy)/L2)),cx=x0+vx*t,cy=y0+vy*t;let nx=S.x-cx,ny=S.y-cy,d=Math.hypot(nx,ny);
+    const cr=(px,py)=>vx*(py-y0)-vy*(px-x0),crossed=cr(ox,oy)*cr(S.x,S.y)<0&&t>0&&t<1;if(d>=rc&&!crossed)return false;
+    const so=Math.sign(cr(ox,oy))||1,L=Math.sqrt(L2);nx=-vy/L*so;ny=vx/L*so;   // normála na stranu, odkiaľ loptička prišla
+    const vn=S.vx*nx+S.vy*ny;if(vn>=0&&!crossed)return false;S.x=cx+nx*rc*1.02;S.y=cy+ny*rc*1.02;
+    if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.45*nx+tx*.8;S.vy=-vn*.45*ny+ty*.8;if(vn<-3&&!S.hop)S.vz=Math.max(S.vz||0,Math.min(1.5,-vn*.12))}
+    if(-vn>1){msg("Odraz od zlomenej tyčky");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)}return true}
+  function cartPush(P){CARXY=[P.e,P.n];stkCart(P);
     if(!PINBRK&&pin.visible){const c=Math.cos(P.th),s=Math.sin(P.th),rx=PIN[0]-P.e,ry=PIN[1]-P.n,a=rx*c+ry*s,b=-rx*s+ry*c;   // v330: tyčka v obryse vozíka
       if(Math.abs(a)<P.hL+.05&&Math.abs(b)<P.hW+.03){const sg=P.v<0?-1:1;if(Math.abs(P.v)>1.4){pinBreak(c*sg,s*sg,Math.abs(P.v));if(CBT)CBT("💥 Zlomil si tyčku")}
         else if(!PINW.on){PINW.vx+=c*sg*.25;PINW.vy+=s*sg*.25;PINW.on=1}}}
@@ -2677,7 +2696,7 @@ function startPlay(){
       if(sp>1e-3){ax-=sf.f*S.vx/sp;ay-=sf.f*S.vy/sp}const nvx=S.vx+ax*dt,nvy=S.vy+ay*dt;
       if(sl<sf.f&&(sp<.06||nvx*S.vx+nvy*S.vy<0)){S.vx=S.vy=0;S.cbm=0;if(waterL.some(P=>inPoly([S.x,S.y],P))){cbBack("💦 Loptička vo vode – vrátená späť");return}S.cb=null;if(sf===SURF.sand)S.sinkF=.12;return}
       S.vx=nvx;S.vy=nvy}
-    const ox=S.x,oy=S.y;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);S.z=gS(S.x,S.y)+R+(S.cbh||0);
+    const ox=S.x,oy=S.y;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);S.z=gS(S.x,S.y)+R+(S.cbh||0);
     if(!(S.cbh>0)&&waterL.some(P=>inPoly([S.x,S.y],P))){cbBack("💦 Loptička vo vode – vrátená späť");return}}
   function cbEnd(){if(!S.cbm){S.cb=null;return}S.vx=S.vy=0;S.cbm=0;S.cbh=S.cbv=0;S.z=gS(S.x,S.y)+R;if(waterL.some(P=>inPoly([S.x,S.y],P)))cbBack("");S.cb=null}
   function cartHit(){if(!CARTPOSE||!CARTP||!CARTP.visible)return;const hz=S.z-gS(S.x,S.y)-R;if(hz>1.95)return;   // zaparkovaný vozík: odraz loptičky po údere
@@ -3065,7 +3084,7 @@ function startPlay(){
       // jemný odpor vzduchu
       if(S.side){const h=Math.hypot(S.vx,S.vy)||1,ux=S.vy/h,uy=-S.vx/h;S.vx+=ux*S.side*dt;S.vy+=uy*S.side*dt}   // zakrivenie (hák/slajs)
       {const[kd,kl]=!S.hop&&!S.nb?AERO(CLUBS[S.club]):AERO();aeroStep(S,kd,kl,dt)}
-      {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);bldHit(ox,oy,oz);cartHit();if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
+      {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,oz);cartHit();if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
       // strom: pri vlete do koruny sa raz rozhodne – loptička buď preletí cez lístie (spomalí, mierne sa odchýli), alebo ju strom zastaví a spadne; v oboch prípadoch padá lístie
       {let inT=null;for(const o of OBST){const dx=S.x-o.x,dy=S.y-o.y;if(dx*dx+dy*dy<o.r*o.r&&S.z>o.z0&&S.z<o.z1){inT=o;break}}
        if(inT&&S.tIn!==inT){S.tIn=inT;const sp=Math.hypot(S.vx,S.vy),thru=!inT.hedge&&Math.random()<.5;leafBurst(S.x,S.y,S.z,thru?14:26);
@@ -3087,7 +3106,7 @@ function startPlay(){
       const nvx=S.vx+ax*dt,nvy=S.vy+ay*dt;
       if(!S.bh&&sp<.06&&Math.hypot(G*gx*.71,G*gy*.71)<sf.f){stopBall();return}
       if(!S.bh&&nvx*S.vx+nvy*S.vy<0&&Math.hypot(G*gx*.71,G*gy*.71)<sf.f){stopBall();return}
-      const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);cartHit();{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}S.z=gz}
+      const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);cartHit();{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}S.z=gz}
       if(MARKS.length&&!S.bh){const r=markHit(ox,oy,S.x,S.y,S.vx,S.vy,S.lm);if(r){S.vx=r[0];S.vy=r[1];S.lm=r[2];if(r[3]){S.bv=r[3];S.bh=1e-4}}}
       if(pinHit(ox,oy)){if(S.mode==="drop")return}else if((S.bh||0)<.02&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
     else if(S.mode==="drop"){   // pád do jamky: gravitácia až na dno (10 cm), malé odrazenie, loptička ostane v jamke viditeľná
@@ -3356,7 +3375,7 @@ function startPlay(){
   {let F=null;try{F=JSON.parse(sessionStorage.getItem("for.tfly")||"null");sessionStorage.removeItem("for.tfly")}catch(e){}
    if(F&&F.to===hNum&&Date.now()-F.ts<120000&&F.p&&F.t){const Tg=camT.clone(),P=camP.clone();$("p-hit").disabled=true;
      tunnelIn(F,P,Tg,()=>{camP.copy(camera.position);camT.copy(Tg);if(S.mode==="aim")$("p-hit").disabled=false})}}
-  if(Q.has("dbg"))window.__g={get PINBRK(){return PINBRK},waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
+  if(Q.has("dbg"))window.__g={get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
 }
 
 // iOS Safari ignoruje user-scalable=no: zablokuj priblíženie stránky (pinch a dvojťuk); 3D kamera používa vlastné dotyky na canvase
