@@ -220,29 +220,78 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   return { group: G, hits, carts, center, top: base + E + H };
 }
 
-// biely golfový vozík (Martin 25.11. + 9.12.): dĺžka pozdĺž x, predok k -x, pivot na zemi medzi kolesami.
-// userData.front = otočné uzly predných kolies (zatáčanie pri jazde). Materiály zdieľané.
+// golfový vozík (Martin 9.12. návrh): krémová karoséria, tyrkysová predná kapota a blatníky, hnedé kožené sedadlá, krémová strecha,
+// strieborné stĺpiky, predné sklo, kolesá so striebornými diskami; prenajatý má vzadu nosič s dvoma bagmi a palicami.
+// Dĺžka pozdĺž x, predok k -x, zem y=0. Diely sa zlúčia podľa materiálu (málo kresliacich volaní – 16 parkovaných vozíkov na iPhone).
+// userData.front = otočné uzly predných kolies (len pri o.steer).
 let CMAT = null;
+function mergeParts(THREE, parts) {
+  const by = new Map();
+  for (const { g, m, M } of parts) { let L = by.get(m); if (!L) by.set(m, L = []); const q = (g.index ? g.toNonIndexed() : g.clone()); q.applyMatrix4(M); L.push(q); g.dispose() }
+  const out = [];
+  for (const [m, L] of by) { let n = 0; for (const q of L) n += q.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0;
+    for (const q of L) { P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); o += q.attributes.position.count; q.dispose() }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(P, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+    const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; out.push(mesh) }
+  return out;
+}
 export function cartModel(THREE, o = {}) {
-  if (!CMAT || CMAT.T !== THREE) { const M = c => new THREE.MeshStandardMaterial(Object.assign({ roughness: .85 }, c));
-    CMAT = { T: THREE, body: M({ color: 0xf2f2ee, roughness: .5 }), tyre: M({ color: 0x1d1d1d, roughness: .9 }), seat: M({ color: 0x3a3a3a, roughness: .8 }), steel: M({ color: 0x3a3a3a, roughness: .5 }),
-      bag: M({ color: 0x1f3d63, roughness: .7 }), club: M({ color: 0xc9ccd0, metalness: .6, roughness: .35 }), glass: new THREE.MeshLambertMaterial({ color: 0xbfd6e6, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false }),
-      lamp: new THREE.MeshBasicMaterial({ color: 0xfff6d8 }) } }
-  const K = CMAT, c = new THREE.Group();
-  const add = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m };
-  add(c, new THREE.BoxGeometry(2.3, .45, 1.15), K.body, 0, .55, 0); add(c, new THREE.BoxGeometry(.5, .35, 1.1), K.body, -.95, .9, 0);
-  add(c, new THREE.BoxGeometry(.55, .45, 1.05), K.seat, .15, .98, 0); add(c, new THREE.BoxGeometry(.12, .5, 1.05), K.seat, .45, 1.2, 0);
-  add(c, new THREE.BoxGeometry(1.6, .06, 1.2), K.body, -.05, 1.85, 0); for (const [px, pz] of [[-.75, -.5], [-.75, .5], [.65, -.5], [.65, .5]]) add(c, new THREE.BoxGeometry(.05, 1.0, .05), K.steel, px, 1.33, pz);
-  const front = [];
-  for (const [px, pz] of [[-.75, -.55], [-.75, .55], [.75, -.55], [.75, .55]]) { const pv = new THREE.Group(); pv.position.set(px, .24, pz); c.add(pv);
-    const w = add(pv, new THREE.CylinderGeometry(.24, .24, .18, 12), K.tyre, 0, 0, 0); w.rotation.x = Math.PI / 2; if (px < 0) front.push(pv) }
-  if (o.rental) {   // prenajatý vozík: bag s palicami vzadu, volant, predné sklo, svetlá
-    const bag = add(c, new THREE.CylinderGeometry(.17, .15, .95, 10), K.bag, 1.0, 1.15, 0); bag.rotation.z = -.35;
-    for (let k = 0; k < 3; k++) { const cl = add(c, new THREE.CylinderGeometry(.03, .03, .4, 5), K.club, 1.18 + k * .02, 1.75, -.08 + k * .08); cl.rotation.z = -.35 }
-    const wh = add(c, new THREE.TorusGeometry(.17, .025, 6, 16), K.steel, -.42, 1.28, -.25); wh.rotation.y = Math.PI / 2; wh.rotation.x = .55;
-    const gl = add(c, new THREE.PlaneGeometry(1.1, .75), K.glass, -.74, 1.42, 0); gl.rotation.y = Math.PI / 2; gl.rotation.x = 0;
-    for (const z of [-.38, .38]) add(c, new THREE.CircleGeometry(.07, 10), K.lamp, -1.151, .62, z).rotation.y = -Math.PI / 2 }
-  c.userData.front = front;
+  if (!CMAT || CMAT.T !== THREE) { const M = c => new THREE.MeshStandardMaterial(Object.assign({ roughness: .55 }, c));
+    CMAT = { T: THREE, cream: M({ color: 0xeee7d3, roughness: .45 }), teal: M({ color: 0x8fd2c8, roughness: .35, metalness: .05 }), dark: M({ color: 0x2b2d2f, roughness: .8 }),
+      seat: M({ color: 0xa8703f, roughness: .6 }), seatD: M({ color: 0x7a4f2c, roughness: .7 }), silver: M({ color: 0xc9cdd2, metalness: .7, roughness: .3 }), tyre: M({ color: 0x1b1b1b, roughness: .9 }),
+      bagA: M({ color: 0x6b3a2a, roughness: .6 }), bagB: M({ color: 0xe8e2d0, roughness: .5 }), bagT: M({ color: 0x3f6f7a, roughness: .5 }),
+      glass: new THREE.MeshLambertMaterial({ color: 0xcfe2ec, transparent: true, opacity: .25, side: THREE.DoubleSide, depthWrite: false }),
+      lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d0 }) } }
+  const K = CMAT, c = new THREE.Group(), parts = [], tmp = new THREE.Object3D();
+  const put = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(rx, ry, rz); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); parts.push({ g, m, M: tmp.matrix.clone() }) };
+  const box = (m, x0, x1, y0, y1, w, z = 0) => put(new THREE.BoxGeometry(x1 - x0, y1 - y0, w), m, (x0 + x1) / 2, (y0 + y1) / 2, z);
+  const rod = (m, a, b, r = .022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), g = new THREE.CylinderGeometry(r, r, L, 6);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); tmp.position.copy(A).add(B).multiplyScalar(.5); tmp.quaternion.copy(q); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); parts.push({ g, m, M: tmp.matrix.clone() }) };
+  const side = (shape, m, w, bev = .035) => { const g = new THREE.ExtrudeGeometry(shape, { depth: w - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 10 }); g.translate(0, 0, -(w - 2 * bev) / 2); put(g, m, 0, 0, 0) };
+  const R = .27, WF = -.78, WR = .8, BW = 1.16;
+  // podvozok a podlaha
+  box(K.dark, -.95, 1.05, .2, .34, 1.0); box(K.dark, -.55, .1, .34, .4, 1.06);
+  // predná tyrkysová kapota s oblúkom kolesa
+  { const s = new THREE.Shape(); s.moveTo(-1.2, .33); s.lineTo(-1.24, .62); s.quadraticCurveTo(-1.22, .84, -1.0, .88); s.lineTo(-.6, .9); s.lineTo(-.5, .62); s.lineTo(-.46, .33); s.lineTo(WF + R + .08, .33);
+    s.absarc(WF, .27, R + .08, .2, Math.PI - .2, false); s.lineTo(-1.2, .33); side(s, K.teal, BW) }
+  box(K.cream, -1.3, -1.16, .3, .44, 1.1);   // predný nárazník
+  // zadná krémová karoséria pod sedadlom s oblúkom kolesa a tyrkysový pás dole
+  { const s = new THREE.Shape(); s.moveTo(-.46, .36); s.lineTo(-.46, .8); s.lineTo(1.18, .8); s.quadraticCurveTo(1.24, .8, 1.24, .7); s.lineTo(1.24, .36); s.lineTo(WR + R + .08, .36);
+    s.absarc(WR, .27, R + .08, .2, Math.PI - .2, false); s.lineTo(-.46, .36); side(s, K.cream, BW) }
+  for (const z of [-1, 1]) box(K.teal, -.46, WR - R - .06, .36, .5, .05, z * (BW / 2 + .01));
+  box(K.dark, -.5, 1.24, .8, .84, BW - .06);
+  // sedadlá: dve hnedé podušky, operadlá, čierne bočnice
+  for (const z of [-.27, .27]) { box(K.seat, .02, .58, .84, .98, .5, z); put(new THREE.BoxGeometry(.13, .5, .5), K.seat, .62, 1.18, z, 0, 0, -.18) }
+  box(K.seatD, .66, .74, .95, 1.42, 1.06);
+  for (const z of [-.56, .56]) rod(K.dark, [.05, 1.12, z], [.5, 1.12, z], .025);
+  // strecha (krémová, zaoblený vrch) a strieborné stĺpiky
+  box(K.cream, -.95, .95, 1.93, 2.0, 1.24); box(K.cream, -.85, .85, 2.0, 2.04, 1.12);
+  for (const z of [-.5, .5]) { rod(K.silver, [-.58, .9, z], [-.82, 1.94, z]); rod(K.silver, [.78, .82, z], [.78, 1.94, z]) }
+  rod(K.silver, [-.66, 1.25, -.5], [-.66, 1.25, .5], .018);
+  // volant
+  rod(K.dark, [-.5, .85, -.27], [-.36, 1.22, -.27], .02);
+  { const g = new THREE.TorusGeometry(.17, .025, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
+  // zadný nosič
+  box(K.dark, 1.2, 1.5, .34, .4, .9); rod(K.silver, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.silver, [1.5, .4, .42], [1.5, .95, .42]); rod(K.silver, [1.5, .95, -.42], [1.5, .95, .42]);
+  if (o.rental) for (const [z, mb] of [[-.24, K.bagA], [.24, K.bagB]]) {   // dva bagy s palicami
+    put(new THREE.CylinderGeometry(.16, .14, .95, 12), mb, 1.3, .9, z, 0, 0, -.25); put(new THREE.CylinderGeometry(.165, .165, .12, 12), K.bagT, 1.43, 1.33, z, 0, 0, -.25);
+    for (let k = 0; k < 4; k++) { const dz = (k % 2 - .5) * .12, dx = (k > 1 ? .05 : -.05), tx = 1.52 + dx, ty = 1.62 + (k % 3) * .05; rod(K.silver, [1.42 + dx, 1.3, z + dz], [tx, ty, z + dz], .012);
+      put(new THREE.BoxGeometry(.1, .05, .04), k === 1 ? K.seat : K.silver, tx + .03, ty + .02, z + dz, 0, 0, -.25) } }
+  // kolesá: pneumatika + strieborný disk
+  const wheel = (gp, x, z, list) => { const s = z > 0 ? 1 : -1; const g1 = new THREE.CylinderGeometry(R, R, .2, 16), g2 = new THREE.CylinderGeometry(.15, .15, .21, 10);
+    list.push({ g: g1, m: K.tyre, x, z }, { g: g2, m: K.silver, x, z: z + s * .005 }) };
+  const fixed = [], front = [];
+  for (const z of [-.56, .56]) { wheel(c, WR, z, fixed); wheel(c, WF, z, o.steer ? front : fixed) }
+  for (const w of fixed) put(w.g, w.m, w.x, R, w.z, Math.PI / 2);
+  for (const m of mergeParts(THREE, parts)) c.add(m);
+  // sklo a svetlá (vlastné materiály)
+  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.02), K.glass); gl.position.set(-.69, 1.42, 0); gl.rotation.set(0, Math.PI / 2, .23); c.add(gl) }
+  for (const z of [-.4, .4]) { const l = new THREE.Mesh(new THREE.CircleGeometry(.065, 12), K.lamp); l.position.set(-1.235, .66, z); l.rotation.y = -Math.PI / 2; c.add(l) }
+  const pivots = [];
+  if (o.steer) for (const z of [-.56, .56]) { const pv = new THREE.Group(); pv.position.set(WF, R, z); c.add(pv); pivots.push(pv);
+    const sub = front.filter(w => w.z === z || Math.abs(w.z - z) < .01).map(w => { tmp.position.set(0, 0, w.z - z); tmp.rotation.set(Math.PI / 2, 0, 0); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); return { g: w.g, m: w.m, M: tmp.matrix.clone() } });
+    for (const m of mergeParts(THREE, sub)) pv.add(m) }
+  c.userData.front = pivots;
   return c;
 }
 
