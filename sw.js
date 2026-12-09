@@ -43,7 +43,8 @@
 // v327: prevrátený vozík vo vode čľapne a klesne ku dnu (Utopený vozík, nový / pešo).
 // v328: podchod pod cestou – terén v koridore zarovnaný (rovné dno, hladké rampy), most = úroveň cesty, steny pevné, poistka pri zaseknutí vozíka; vozík v hre jamky vždy (aj pri priamom spustení jamky).
 // v329: krúžok okolo vzdialenej loptičky (kde dopadla) výraznejší.
-const CACHE = "for-v329";
+// v330: krátky úder pešo, po utopení nový vozík na odpalisku, vozík zlomí tyčku.
+const CACHE = "for-v330";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

@@ -127,6 +127,7 @@ export function startCart(o) {
 #cartui .ret{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);background:#fff;color:#14211a;font:700 .95rem system-ui;padding:10px 14px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .act{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);background:#1f6b3a;color:#fff;font:800 1rem system-ui;padding:12px 18px;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.35);white-space:nowrap}
 #cartui .ret.hot{background:#1f6b3a;color:#fff;animation:cpul 1.2s ease-in-out infinite}@keyframes cpul{50%{transform:scale(1.06)}}
+#cartui .home{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 66px);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);color:#14211a;font:700 1.35rem system-ui;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .cam{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);width:46px;height:46px;border-radius:50%;background:rgba(15,61,43,.85);color:#fff;font-size:1.2rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .hud{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 70px);background:rgba(15,40,28,.85);color:#fff;font:600 .9rem system-ui;padding:6px 14px;border-radius:16px;white-space:nowrap}
 #cartui .hud b{font-size:1.1rem}
@@ -144,7 +145,7 @@ export function startCart(o) {
 @media (pointer:fine){#cartui .st button{width:58px;height:58px;font-size:1.4rem}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}}`;
   document.head.appendChild(css); document.body.classList.add("cartmode");
   const ui = document.createElement("div"); ui.id = "cartui";
-  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C)">🎥</button><div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
+  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C)">🎥</button>${o.home ? '<button class="home" title="Späť na odpalisko jamky">↶</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
 <div class="st"><button data-k="l" aria-label="Doľava">◀</button><button data-k="r" aria-label="Doprava">▶</button></div>
 <div class="pd"><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
 ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · medzerník brzda · C pohľad · ťahom myšou sa rozhliadneš</div>' : ""}`;
@@ -158,6 +159,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
     b.addEventListener("contextmenu", ev => ev.preventDefault()) }
   ui.querySelector(".cam").onclick = () => { camFar = !camFar };
+  // v330 (Martin): ikonka ↶ – keď sa vozík zasekne a nepomôže ani poistka, presunie ťa aj s vozíkom na odpalisko jamky
+  function tp(a, b, c) { e = a; n = b; th = c; v = 0; st = 0; yS = null; first = true; air = false; vY = vYg = 0; tip = 0; sq = sqV = 0; tunLow = false; good = null; stuckT = 0; cp.copy(W(a, b, hG(a, b) + 5)) }
+  if (o.home) ui.querySelector(".home").onclick = () => { if (drownT || flipT) return; const p = o.home(e, n); if (p) { tp(p.e, p.n, p.th); toast("↶ Späť na odpalisku") } };
   const KM = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" };
   const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; if (ev.code === "KeyC" && !ev.repeat) { camFar = !camFar; return } if (ev.code === "Escape") { if (!drownT && !flipT) stop(); return } 
     const k = KM[ev.code]; if (k) { key[k] = 1; ev.preventDefault(); ev.stopPropagation() } };
@@ -207,8 +211,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     if (drownT) {   // potápanie
       const k = (now - drownT) / 1000; sink = Math.min(2.6, sink + dt * (.6 + k * 1.2)); car.position.copy(W(e, n, yS - sink)); car.rotateZ(dt * .25);
       for (const r of rings) { const u = Math.max(0, k - r.userData.d); r.scale.setScalar(.01 + u * 4); r.material.opacity = Math.max(0, .8 - u * .55) }
-      if (k > 1.6 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.innerHTML = "💦 Utopený vozík<small>Vraciame sa na prehľad ihriska…</small>"; ui.appendChild(d) }
-      if (k > 3.8) { stop(true); return }
+      // v330 (Martin): po utopení voľba – nový vozík (pristavia ho na odpalisko jamky) alebo pešo
+      if (k > 1.6 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
+        d.innerHTML = `💦 Utopený vozík<small>${o.drownNote || "Nový vozík ti pristavia na odpalisko jamky."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
+        d.querySelector("[data-a]").onclick = () => stop({ drown: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop(true) }; ui.appendChild(d) }
       camera.lookAt(lookS.lerp(W(e, n, yS - sink * .5), Math.min(1, dt * 3))); return }
     const inp = { f: key.f, b: key.b, l: key.l, r: key.r }; for (const k of ptr.values()) inp[k] = 1;
     const thr = (inp.f ? 1 : 0) - (inp.b ? 1 : 0), steer = (inp.l ? 1 : 0) - (inp.r ? 1 : 0);
@@ -323,7 +329,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("blur", blur);
     dom.removeEventListener("pointerdown", pd); removeEventListener("pointermove", pm); removeEventListener("pointerup", pu); removeEventListener("pointercancel", pu);
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
-    if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true, flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
+    if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
   }
-  return { tick, stop, toast, flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
+  return { tick, stop, toast, flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => tp(a, b, c) };
 }
