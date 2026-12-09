@@ -42,7 +42,8 @@
 // v326: pri jazde vozíkom šípka na okraji obrazovky k loptičke (keď nie je v zábere) so vzdialenosťou.
 // v327: prevrátený vozík vo vode čľapne a klesne ku dnu (Utopený vozík, nový / pešo).
 // v328: podchod pod cestou – terén v koridore zarovnaný (rovné dno, hladké rampy), most = úroveň cesty, steny pevné, poistka pri zaseknutí vozíka; vozík v hre jamky vždy (aj pri priamom spustení jamky).
-const CACHE = "for-v328";
+// v329: krúžok okolo vzdialenej loptičky (kde dopadla) výraznejší.
+const CACHE = "for-v329";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
