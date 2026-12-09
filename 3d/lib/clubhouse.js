@@ -241,7 +241,7 @@ export function cartModel(THREE, o = {}) {
       seat: M({ color: 0xa8703f, roughness: .6 }), seatD: M({ color: 0x7a4f2c, roughness: .7 }), silver: M({ color: 0xc9cdd2, metalness: .7, roughness: .3 }), tyre: M({ color: 0x1b1b1b, roughness: .9 }),
       bagA: M({ color: 0x6b3a2a, roughness: .6 }), bagB: M({ color: 0xe8e2d0, roughness: .5 }), bagT: M({ color: 0x3f6f7a, roughness: .5 }),
       glass: new THREE.MeshLambertMaterial({ color: 0xcfe2ec, transparent: true, opacity: .25, side: THREE.DoubleSide, depthWrite: false }),
-      lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d0 }) } }
+      lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d0 }), iron: M({ color: 0xd9dde2, metalness: .8, roughness: .25 }), cover: [M({ color: 0x1d2f55, roughness: .9 }), M({ color: 0x9b2c2c, roughness: .9 })] } }
   const K = CMAT, c = new THREE.Group(), parts = [], tmp = new THREE.Object3D();
   const put = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(rx, ry, rz); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); parts.push({ g, m, M: tmp.matrix.clone() }) };
   const box = (m, x0, x1, y0, y1, w, z = 0) => put(new THREE.BoxGeometry(x1 - x0, y1 - y0, w), m, (x0 + x1) / 2, (y0 + y1) / 2, z);
@@ -275,8 +275,16 @@ export function cartModel(THREE, o = {}) {
   box(K.dark, 1.2, 1.5, .34, .4, .9); rod(K.silver, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.silver, [1.5, .4, .42], [1.5, .95, .42]); rod(K.silver, [1.5, .95, -.42], [1.5, .95, .42]);
   if (o.rental) for (const [z, mb] of [[-.24, K.bagA], [.24, K.bagB]]) {   // dva bagy s palicami
     put(new THREE.CylinderGeometry(.16, .14, .95, 12), mb, 1.3, .9, z, 0, 0, -.25); put(new THREE.CylinderGeometry(.165, .165, .12, 12), K.bagT, 1.43, 1.33, z, 0, 0, -.25);
-    for (let k = 0; k < 4; k++) { const dz = (k % 2 - .5) * .12, dx = (k > 1 ? .05 : -.05), tx = 1.52 + dx, ty = 1.62 + (k % 3) * .05; rod(K.silver, [1.42 + dx, 1.3, z + dz], [tx, ty, z + dz], .012);
-      put(new THREE.BoxGeometry(.1, .05, .04), k === 1 ? K.seat : K.silver, tx + .03, ty + .02, z + dz, 0, 0, -.25) } }
+    // palice hlavami hore (v310, Martin: „nech to vyzerá ako golfové palice“): driver a drevo s návlekmi, železá s plochou čepeľou, putter
+    const ax = [Math.sin(.25), Math.cos(.25)], top = [1.3 + .475 * ax[0], .9 + .475 * ax[1]];
+    const CL = [[-.07, -.05, .52, "drv"], [.06, -.06, .46, "fw"], [-.08, .05, .4, "ir"], [0, .07, .38, "ir"], [.08, .03, .36, "ir"], [.03, -.01, .33, "pt"]];
+    for (const [ox, oz, L, kd] of CL) { const bx = top[0] + ox * ax[1], by = top[1] - ox * ax[0] - .05, ex = bx + ax[0] * L, ey = by + ax[1] * L, zz = z + oz;
+      rod(K.silver, [bx, by, zz], [ex, ey, zz], .009);
+      if (kd === "drv" || kd === "fw") { const r = kd === "drv" ? .075 : .06; put(new THREE.SphereGeometry(r, 10, 8).scale(1.15, .8, .95), K.cover[kd === "drv" ? 0 : 1], ex + .01, ey + r * .55, zz);   // návlek na hlave
+        put(new THREE.CylinderGeometry(r * .55, r * .75, .09, 8), K.cover[kd === "drv" ? 0 : 1], ex - .005, ey - .03, zz, 0, 0, -.25); put(new THREE.TorusGeometry(r * .55, .012, 5, 10), K.bagB, ex - .01, ey - .07, zz, Math.PI / 2, 0, -.25) }
+      else if (kd === "ir") { put(new THREE.BoxGeometry(.085, .045, .014), K.iron, ex + .035, ey + .005, zz, 0, 0, -.25 - .2); put(new THREE.CylinderGeometry(.012, .009, .05, 6), K.iron, ex, ey - .02, zz, 0, 0, -.25) }
+      else { put(new THREE.BoxGeometry(.1, .025, .03), K.dark, ex + .045, ey, zz, 0, 0, -.25); put(new THREE.BoxGeometry(.03, .028, .032), K.iron, ex + .005, ey, zz, 0, 0, -.25) } }
+  }
   // kolesá: pneumatika + strieborný disk
   const wheel = (gp, x, z, list) => { const s = z > 0 ? 1 : -1; const g1 = new THREE.CylinderGeometry(R, R, .2, 16), g2 = new THREE.CylinderGeometry(.15, .15, .21, 10);
     list.push({ g: g1, m: K.tyre, x, z }, { g: g2, m: K.silver, x, z: z + s * .005 }) };
