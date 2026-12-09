@@ -215,6 +215,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     car.position.copy(W(e, n, yS - sink + (onS && thr ? (Math.random() - .5) * .05 : 0)));
     fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
+    if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW });   // v313: napr. odraz loptičky od vozíka v hre jamky
     // HUD
     if (o.act && ++actK % 10 === 1) { const A = o.act(e, n); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
     if (o.exitHot) retB.classList.toggle("hot", !!o.exitHot(e, n));
@@ -245,5 +246,5 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
     if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true });
   }
-  return { tick, stop, info: () => ({ key: { ...key }, st, e, n, th, v, sink, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
+  return { tick, stop, toast, info: () => ({ key: { ...key }, st, e, n, th, v, sink, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => { e = a; n = b; th = c; v = 0; yS = null; first = true; cp.copy(W(a, b, hG(a, b) + 5)) } };
 }
