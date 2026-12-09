@@ -61,7 +61,7 @@ try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("
 import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
-const Q=new URLSearchParams(location.search);
+const Q=new URLSearchParams(location.search);try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
 const DATA=await (await fetch("apex.json")).json();
@@ -384,12 +384,16 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    DRV=M.startCart({THREE,scene,camera,renderer,W,hG:hMesh,trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],bounds:[e0+6,e1-6,n0+6,n1-6],
     start:{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
+    // v309 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
+    act:(e,n)=>{let best=null,bd=28;for(const h of READY)for(const p of DATA.pads[h]){const d=Math.hypot(p[0]-e,p[1]-n);if(d<bd){bd=d;best={h,u:"./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1&cart=1"}}}
+     if(AKD)for(const h of [1,2,3])for(const p of AKD.pads[h]){const q=akp(p),d=Math.hypot(q[0]-e,q[1]-n);if(d<bd){bd=d;best={h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"}}}
+     return best&&{t:"⛳ Vyskúšať jamku "+best.h,f:()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;forNav(best.u)}}},
     onExit:()=>{pc.visible=true;DRV=null;labels.forEach(l=>l.el.style.visibility="");window.__cartTick=null;window.__driving=false;controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})}});
    window.__cartTick=DRV.tick;if(Q.has("dbg"))window.__drv=DRV};
   window.__rent=rent;
   const rc=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null;
   renderer.domElement.addEventListener("pointerdown",e=>{dn=[e.clientX,e.clientY]});
-  renderer.domElement.addEventListener("pointerup",e=>{if(window.__driving||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,camera);if(rc.intersectObjects([...CL.hits,...CARTM],false).length)flyClub(sheet)})
+  renderer.domElement.addEventListener("pointerup",e=>{if(window.__driving||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,camera);if(rc.intersectObjects([...CL.hits,...CARTM],false).length){const tx=document.getElementById("thx");if(tx){tx.remove();labels.forEach(l=>l.el.style.visibility="")}flyClub(sheet)}})   // v309 (Martin): klik na kaštieľ/vozíky hneď zavrie „Ďakujeme za hru“
   // z mapy areálu v hlavnom menu (?club=1): kamera rovno nad clubhouse a otvorené menu
   // v265 (Martin 26.11.): koniec kola (?end=apex|ak z poslednej jamky) – kamera začne pri poslednom greene, prelet na clubhouse a poďakovanie za hru
   if(Q.has("end")){const AK=Q.get("end")==="ak"&&AKD,G=AK?akp(AKD.gc[AKD.gc.length-1]):DATA.gc[READY[READY.length-1]-1],[ce,cn]=CL.center,dx=ce-G[0],dy=cn-G[1],dl=Math.hypot(dx,dy)||1,gh=hAt(G[0],G[1]);
