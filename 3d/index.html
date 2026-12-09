@@ -2235,7 +2235,8 @@ if(CRS!=="apex"){btns.all=document.getElementById("v-all");
 function playLbl(){document.getElementById("v-play").textContent=document.body.classList.contains("allv")?"⛳ Hrať kolo":"⛳ Vyskúšať jamku"}
 playLbl();
 document.getElementById("v-play").onclick=()=>{if(!document.body.classList.contains("allv")){forNav("?"+CQ+"h="+hNum+"&t="+tIdx+"&play=1&one=1");return}
-  const go2=()=>{snapGo("?"+CQ+"h="+READY[0]+"&t="+tIdx+"&play=1")};
+  try{sessionStorage.setItem("for.cart","1")}catch(_){}   // v320 (Martin): „Hrať kolo“ rovno s vozíkom
+  const go2=()=>{snapGo("?"+CQ+"h="+READY[0]+"&t="+tIdx+"&play=1&cart=1")};
   // z prehľadu zhora plynulo preletí dole na odpalisko jamky 1 a potom začne hra
   if(document.body.classList.contains("allv")&&hNum===READY[0]){document.body.classList.remove("allv");fly=null;
     const p0=camera.position.clone(),t0=controls.target.clone(),p1=new THREE.Vector3(),t1=new THREE.Vector3(),s0=performance.now(),D=1800;controls.enabled=false;
