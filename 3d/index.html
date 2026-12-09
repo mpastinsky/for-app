@@ -2594,7 +2594,7 @@ function startPlay(){
   // ===== v310 (Martin 9.12.): golfový vozík aj v hre jamky – prenajatý v prehľade (?cart=1), pristavený pri odpalisku;
   // po údere sa hráč k loptičke odvezie (jazda ako v prehľade, lib/cart.js), „Vystúpiť a hrať“ = ďalší úder. Vozík ostane stáť, kde vystúpil.
   const CARTON=(()=>{try{if(Q.has("cart"))sessionStorage.setItem("for.cart","1");return sessionStorage.getItem("for.cart")==="1"}catch(_){return Q.has("cart")}})();
-  let CARTP=null,CARTPOSE=null,CMOD=null;
+  let CARTP=null,CARTPOSE=null,CMOD=null,CART0=null;
   const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,gS(x,y)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=true};
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
   function startRide(){S.mode="ride";const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
@@ -2604,7 +2604,10 @@ function startPlay(){
         bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
-        onExit:({e,n,th,drowned})=>{window.__cartTick=null;controls.enabled=ctl0;cbEnd();CBT=null;
+        flipNote:"Nový vozík ti pristavia pri odpalisku.",
+        onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;controls.enabled=ctl0;cbEnd();CBT=null;
+          if(flipped){CARTPOSE=again?CART0:null;if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false;S.rideDone=again?0:1;S.mode="wait";
+            setTimeout(()=>{msg(again?"🚗 Nový vozík pri odpalisku":"🚶 Ďalej ideš pešo");setTimeout(()=>{if(/^🚗 Nový|^🚶/.test($("p-msg").textContent))msg("")},2500)},300);prepare();return}   // v316: prevrátený vozík
           if(drowned){CARTPOSE=null;if(CARTP)CARTP.visible=false;setTimeout(()=>{msg("💦 Utopený vozík – ďalej ideš pešo");setTimeout(()=>{if($("p-msg").textContent.startsWith("💦"))msg("")},3000)},300)}
           else{CARTPOSE=[e,n,th];cartPark()}
           S.rideDone=1;S.mode="wait";prepare()}});
@@ -2614,17 +2617,22 @@ function startPlay(){
   // kde zastane; skončí vo vode alebo mimo ihriska → vráti sa na pôvodné miesto. Pristavenie vedľa loptičky bez dotyku ju nepohne.
   // Do zaparkovaného vozíka sa loptička po údere odrazí (cartHit).
   let CBT=null;
+  // v316 (Martin 9.12.): nízka loptička (napr. pat) prejde popod vozík – zastavia ju len 4 kolesá; vyššie (let/odskok) celý obrys vozíka
+  const WHL=[[.79,.58],[.79,-.58],[-.8,.58],[-.8,-.58]];   // stredy kolies (dopredu, doľava) – podľa cartModel
   const cartLoc=(cx,cy,th)=>{const c=Math.cos(th),s=Math.sin(th),dx=S.x-cx,dy=S.y-cy;return[dx*c+dy*s,-dx*s+dy*c,c,s]};
-  function cartOut(cx,cy,th,A,B){const[a,b,c,s]=cartLoc(cx,cy,th);if(Math.abs(a)>=A||Math.abs(b)>=B)return null;   // loptička v obryse vozíka → normála von a bod na okraji
-    let na=0,nb=0,a2=a,b2=b;if(A-Math.abs(a)<B-Math.abs(b)){na=a<0?-1:1;a2=na*A}else{nb=b<0?-1:1;b2=nb*B}
+  function boxOut(a,b,c,s,cx,cy,a0,b0,A,B){const la=a-a0,lb=b-b0;if(Math.abs(la)>=A||Math.abs(lb)>=B)return null;   // loptička v obdĺžniku → normála von a bod na okraji
+    let na=0,nb=0,a2=la,b2=lb;if(A-Math.abs(la)<B-Math.abs(lb)){na=la<0?-1:1;a2=na*A}else{nb=lb<0?-1:1;b2=nb*B}a2+=a0;b2+=b0;
     return{Nx:na*c-nb*s,Ny:na*s+nb*c,x:cx+a2*c-b2*s,y:cy+a2*s+b2*c}}
+  function cartOut(cx,cy,th,A,B){const[a,b,c,s]=cartLoc(cx,cy,th),hz=S.z-gS(S.x,S.y)-R;
+    if(hz>.24)return boxOut(a,b,c,s,cx,cy,0,0,A,B);   // nad svetlou výškou: karoséria
+    for(const[wa,wb]of WHL){const H=boxOut(a,b,c,s,cx,cy,wa,wb,.15,.14);if(H)return H}return null}   // pri zemi: len pneumatiky (profil pneumatiky vo výške loptičky ~±0,1 m)
   function cartPush(P){if(S.mode!=="ride"||S.z-gS(S.x,S.y)-R>1.9)return;const H=cartOut(P.e,P.n,P.th,P.hL+.17,P.hW+.06);if(!H)return;
     const c=Math.cos(P.th),s=Math.sin(P.th),rx=S.x-P.e,ry=S.y-P.n,vcx=P.v*c-P.w*ry,vcy=P.v*s+P.w*rx,vn=(vcx-S.vx)*H.Nx+(vcy-S.vy)*H.Ny;   // rýchlosť bodu vozíka pri loptičke
     if(!S.cb)S.cb={x:S.x,y:S.y,z:S.z,sinkF:S.sinkF||0};S.cbm=1;S.sinkF=0;S.sink=0;
-    if(vn>0){const k=vn*1.55;S.vx+=k*H.Nx;S.vy+=k*H.Ny;   // pružný odraz od nárazníka / bočnice (e ≈ 0,55)
-      const tx=-H.Ny,ty=H.Nx,vt=(vcx-S.vx)*tx+(vcy-S.vy)*ty;S.vx+=vt*.25*tx;S.vy+=vt*.25*ty;   // kolesá/bok ju čiastočne strhnú do strany
+    if(vn>0){const k=vn*1.55;S.vx+=k*H.Nx;S.vy+=k*H.Ny;   // pružný odraz od pneumatiky (e ≈ 0,55)
+      const tx=-H.Ny,ty=H.Nx,vt=(vcx-S.vx)*tx+(vcy-S.vy)*ty;S.vx+=vt*.25*tx;S.vy+=vt*.25*ty;   // koleso ju čiastočne strhne do strany
       if(vn>3&&!(S.cbh>0))S.cbv=Math.min(3.5,vn*.16),S.cbh=1e-4;   // prudký náraz: loptička poskočí
-      if(vn>1.2&&CBT)CBT(vn>6?"💥 Loptička odletela od vozíka":"⚪ Vozík odrazil loptičku")}
+      if(vn>1.2&&CBT)CBT(vn>6?"💥 Loptička odletela od kolesa":"⚪ Koleso odrazilo loptičku")}
     S.x=H.x;S.y=H.y}
   function cbBack(t){const B=S.cb;S.x=B.x;S.y=B.y;S.z=B.z;S.sinkF=B.sinkF;S.vx=S.vy=0;S.cbm=0;S.cbh=S.cbv=0;S.cb=null;if(CBT)CBT(t)}
   function cbStep(dt){if(!S.cbm)return;
@@ -2736,7 +2744,7 @@ function startPlay(){
     const ex=S.x+dx*L,ey=S.y+dy*L;TG.x=ex;TG.y=ey;TG.L=L;ring.visible=!!cl.a;ring.position.set(ex,gS(ex,ey)+.07,-ey)}
   let hint=0;
   function prepare(){if(S.wPend)return;if(!S.tee&&S.prev&&waterL.some(P=>inPoly([S.x,S.y],P))){S.vx=S.vy=S.vz=0;waterChoice(waterDrop(S.x,S.y));return}
-    if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){CARTPOSE=[S.x-3.5,S.y-3,Math.PI/2];cartPark()}   // v310: vozík pristavený vľavo vedľa odpaliska
+    if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){CARTPOSE=CART0=[S.x-3.5,S.y-3,Math.PI/2];cartPark()}   // v310: vozík pristavený vľavo vedľa odpaliska
     if(CARTON&&CARTPOSE&&!S.rideDone&&!S.tee&&S.mode!=="ride"&&Math.hypot(S.x-CARTPOSE[0],S.y-CARTPOSE[1])>20){startRide();return}
     S.view=0;   // v298 (Martin): pred každým úderom vždy pohľad od loptičky; zhora len cez 👁
     S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok myšou: do strán smer, hore/dole vzdialenosť · koliesko = zoom":"Chyť krúžok prstom: do strán smer, hore/dole vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();info();drawAim();$("p-hit").disabled=false;
