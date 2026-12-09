@@ -29,7 +29,7 @@
 // v267: jamky sa otvárajú z cache hneď (aj pri slabom signáli na ihrisku); nová verzia sa na pozadí overí a uloží na ďalšie otvorenie.
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
 // v312: vozík podľa Club Car z ihriska – biely, sivý nárazník a prahy, tmavé stĺpiky strechy, biele sedadlo, biele disky.
-const CACHE = "for-v313";
+const CACHE = "for-v314";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
