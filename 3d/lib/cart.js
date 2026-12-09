@@ -8,7 +8,8 @@ import { cartModel } from "./clubhouse.js";
 
 export function startCart(o) {
   const { THREE, scene, camera, renderer, W, hG } = o, dom = renderer.domElement;
-  const V_PATH = 32 / 3.6, V_GRASS = 24 / 3.6, V_WATER = 9 / 3.6, V_REV = 12 / 3.6, WB = 1.5, HL = 1.15, HW = .58;
+  const V_PATH = 40 / 3.6, V_GRASS = 30 / 3.6, V_SAND = 13 / 3.6, V_WATER = 10 / 3.6, V_REV = 14 / 3.6,   // v308: ešte rýchlejší, bunker povolený (pomalší)
+    WB = 1.5, HL = 1.15, HW = .58;
   // ---------- prekážky ----------
   // stromy do mriežky 10 m: [e, n, polomer kolízie] – kmeň listnáča/borovice ~0,35–0,6 m, ker a tuja skoro celou korunou
   const TG = new Map(), TC = 10, tk = (i, j) => i * 100003 + j;
@@ -27,7 +28,7 @@ export function startCart(o) {
   const BL = (o.blocks || []).filter(B => B.P && B.P.length > 2).map(B => { const xs = B.P.map(p => p[0]), ys = B.P.map(p => p[1]); return { P: B.P, m: B.m, b: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] } });
   // voda a greeny (v307): vjazd povolený; voda – hĺbka podľa vzdialenosti od brehu, green – stopy kolies
   const zone = L => (L || []).filter(P => P && P.length > 2).map(P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return { P, b: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] } });
-  const WZ = zone(o.water), GZ = zone(o.greens);
+  const WZ = zone(o.water), GZ = zone(o.greens), SZ = zone(o.sand), TZ = zone(o.tees);
   const inZ = (Z, x, y) => { for (const B of Z) if (x > B.b[0] && x < B.b[1] && y > B.b[2] && y < B.b[3] && pip(B.P, x, y)) return B; return null };
   const edgeD = (P, x, y) => { let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / l)); m = Math.min(m, Math.hypot(x - ax - vx * t, y - ay - vy * t)) } return m };
   const pip = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
@@ -47,17 +48,18 @@ export function startCart(o) {
         let hit = false; for (const y of [.45, 1.5]) { pl.copy(W(pe, pn, ph + y)).applyMatrix4(C.inv); if (C.b.containsPoint(pl)) { hit = true; break } }
         if (hit) { out.push(C); break } } }
     return out };
+  let hitTree = null;
   const hitAt = (e, n, th) => {
     if (e < B0[0] || e > B0[1] || n < B0[2] || n > B0[3]) return "🚧 Tu končí areál";
     const c = Math.cos(th), s = Math.sin(th);
     for (const k of [HL - .1, 0, -HL + .1]) { const x = e + c * k, y = n + s * k; for (const B of BL) if (x > B.b[0] && x < B.b[1] && y > B.b[2] && y < B.b[3] && pip(B.P, x, y)) return B.m }
     for (const k of [-.8, 0, .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
-      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = TG.get(tk(a, b)); if (L) for (const [te, tn, r] of L) if (Math.hypot(te - x, tn - y) < r + .62) return "🌳 Strom" } }
+      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = TG.get(tk(a, b)); if (L) for (const [te, tn, r] of L) if (Math.hypot(te - x, tn - y) < r + .62) { hitTree = [te, tn, r]; return "🌳 Strom" } } }
     const H = coHit(e, n, th, CO).filter(C => !ghost.has(C)); if (H.length) return "🏠 Prekážka";
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
-  let e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
+  let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camFar = false, lastDrag = 0, lastMsg = "", msgT = 0;
   // v307: vozík pristavený pred prístreškom (už vonku, celý vidno), ak je tam voľno
   { const inside = coHit(e, n, th, CO); for (const C of inside) ghost.add(C);
@@ -66,12 +68,32 @@ export function startCart(o) {
   // biele prerušované čiary jamiek počas jazdy preč
   const hidLines = []; scene.traverse(x => { if (x.isLine && x.visible && x.material && x.material.isLineDashedMaterial) { x.visible = false; hidLines.push(x) } });
   // stopy kolies na greene: jedna inštančná sieť (kruhový zásobník)
-  const MK = 1200, mkMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(.2, .42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4a3a22, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MK);
+  const MK = 1200, mkMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(.2, .42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MK);
   mkMesh.count = 0; mkMesh.frustumCulled = false; mkMesh.renderOrder = 2; scene.add(mkMesh); let mkI = 0;
   const mkM = new THREE.Matrix4(), mkQ = new THREE.Quaternion(), mkS = new THREE.Vector3(1, 1, 1), UPV = new THREE.Vector3(0, 1, 0);
-  const addMark = (pe, pn, ang) => { mkQ.setFromAxisAngle(UPV, ang); mkM.compose(W(pe, pn, hG(pe, pn) + .04), mkQ, mkS); mkMesh.setMatrixAt(mkI % MK, mkM); mkI++; mkMesh.count = Math.min(MK, mkI); mkMesh.instanceMatrix.needsUpdate = true };
+  const mkC = new THREE.Color(); mkMesh.setColorAt(0, mkC.set(0xffffff));
+  const addMark = (pe, pn, ang, col) => { mkQ.setFromAxisAngle(UPV, ang); mkM.compose(W(pe, pn, hG(pe, pn) + .04), mkQ, mkS); mkMesh.setMatrixAt(mkI % MK, mkM); mkMesh.setColorAt(mkI % MK, mkC.set(col)); mkMesh.instanceColor.needsUpdate = true; mkI++; mkMesh.count = Math.min(MK, mkI); mkMesh.instanceMatrix.needsUpdate = true };
   // čľapnutie pri utopení: rozširujúce sa kruhy na hladine
   const rings = [];
+  // v308: padajúce lístie pri náraze do stromu (ako pri zásahu loptičkou v hre) a piesok spod kolies v bunkri
+  const LVm = new THREE.InstancedMesh(new THREE.PlaneGeometry(.16, .1), new THREE.MeshLambertMaterial({ color: 0x5f9a3a, side: THREE.DoubleSide }), 60); LVm.frustumCulled = false; LVm.count = 0; scene.add(LVm);
+  const LV = [], lE = new THREE.Euler(), lQ = new THREE.Quaternion(), lS = new THREE.Vector3(), lM = new THREE.Matrix4(), lC = new THREE.Color();
+  for (let i = 0; i < 60; i++) LVm.setColorAt(i, lC.setHSL(.24 + Math.random() * .08, .45, .3 + Math.random() * .15));
+  const leafBurst = (x, y, z, k) => { for (let i = 0; i < k; i++) { if (LV.length >= 60) LV.shift(); LV.push({ x: x + (Math.random() - .5) * 2.4, y: y + (Math.random() - .5) * 2.4, z: z + (Math.random() - .3) * 2, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, ph: Math.random() * 6, sp: 1.5 + Math.random() * 2, t: 0, s: .8 + Math.random() * .9 }) } };
+  const SN = 160, sg = new THREE.BufferGeometry(), sPos = new Float32Array(SN * 3); sg.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+  const sPts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfb684, size: .09, sizeAttenuation: true })); sPts.frustumCulled = false; scene.add(sPts);
+  const SP = []; let sNext = 0;
+  const sandKick = (pe, pn, dx, dy, k) => { const g = hG(pe, pn); for (let i = 0; i < k; i++) { const p = SP[sNext % SN] || (SP[sNext % SN] = {}); sNext++;
+    Object.assign(p, { x: pe, y: pn, z: g + .1, vx: dx * (1 + Math.random() * 2) + (Math.random() - .5) * 1.2, vy: dy * (1 + Math.random() * 2) + (Math.random() - .5) * 1.2, vz: 1 + Math.random() * 2.2, g, t: 0 }) } };
+  function fxTick(dt) {
+    let i = 0; for (const l of LV) { l.t += dt; const g = hG(l.x, l.y) + .02; if (l.z > g) { l.z = Math.max(g, l.z - dt * (.9 + .5 * Math.sin(l.t * l.sp + l.ph))); l.x += (l.vx + Math.sin(l.t * l.sp + l.ph) * .5) * dt; l.y += (l.vy + Math.cos(l.t * l.sp * .8 + l.ph) * .4) * dt }
+      lE.set(Math.sin(l.t * 3 + l.ph) * 1.2, l.ph + l.t * .7, l.z > g ? Math.cos(l.t * 2.5 + l.ph) : Math.PI / 2); lQ.setFromEuler(lE); lS.setScalar(l.s * Math.min(1, (8 - l.t) / 2));
+      lM.compose(W(l.x, l.y, l.z), lQ, lS); LVm.setMatrixAt(i++, lM) }
+    for (let k = LV.length - 1; k >= 0; k--) if (LV[k].t > 8) LV.splice(k, 1);
+    LVm.count = i; LVm.instanceMatrix.needsUpdate = true;
+    let any = false; for (let k = 0; k < SN; k++) { const p = SP[k]; if (!p || p.t > 1.2) { sPos[k * 3 + 1] = -1e4; continue } any = true; p.t += dt; p.vz -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(p.g, p.z + p.vz * dt);
+      const w = W(p.x, p.y, p.z); sPos[k * 3] = w.x; sPos[k * 3 + 1] = w.y; sPos[k * 3 + 2] = w.z }
+    sPts.visible = any; sg.attributes.position.needsUpdate = true }
   const q = new THREE.Quaternion(), mB = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), F = new THREE.Vector3();
   const near0 = camera.near, far0 = camera.far; camera.near = .3; camera.far = Math.min(far0, 4000); camera.updateProjectionMatrix();
   // ---------- ovládanie ----------
@@ -141,17 +163,18 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
       camera.lookAt(lookS.lerp(W(e, n, yS - sink * .5), Math.min(1, dt * 3))); return }
     const inp = { f: key.f, b: key.b, l: key.l, r: key.r }; for (const k of ptr.values()) inp[k] = 1;
     const thr = (inp.f ? 1 : 0) - (inp.b ? 1 : 0), steer = (inp.l ? 1 : 0) - (inp.r ? 1 : 0);
-    const lift = onPath(e, n), wz = inZ(WZ, e, n), wd = wz ? edgeD(wz.P, e, n) : 0, vmax = wz ? V_WATER : lift ? V_PATH : V_GRASS;
+    const lift = onPath(e, n), wz = inZ(WZ, e, n), sz = !wz && inZ(SZ, e, n), wd = wz ? edgeD(wz.P, e, n) : 0, vmax = wz ? V_WATER : sz ? V_SAND : lift ? V_PATH : V_GRASS;
     // sklon pozdĺž vozíka (gravitácia spomaľuje do kopca, zrýchľuje z kopca)
     const c = Math.cos(th), s = Math.sin(th), grade = (hG(e + c * HL, n + s * HL) - hG(e - c * HL, n - s * HL)) / (2 * HL);
     let a = -9.81 * grade * .55;
     if (key.sp) a += -Math.sign(v) * 8;
-    else if (thr > 0) a += v < -.1 ? 7 : 3.8 * Math.max(0, 1 - v / vmax);
+    else if (thr > 0) a += v < -.1 ? 8 : 5 * Math.max(0, 1 - v / vmax);
     else if (thr < 0) a += v > .1 ? -7 : -2.6 * Math.max(0, 1 + v / V_REV);
     else a += -Math.sign(v) * 1.6;   // motorová brzda
     if (wz) a -= v * .9;   // voda brzdí
+    if (sz) a -= v * .7;   // piesok brzdí
     const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if (key.sp && Math.sign(v) !== Math.sign(v0)) v = 0;
-    if (v > vmax) v = Math.max(vmax, v - (wz ? 8 : 4) * dt); if (v < -V_REV) v = -V_REV;
+    if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
     if (!thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
     const smax = .55 * (1 - .5 * Math.min(1, Math.abs(v) / V_PATH)); st += (steer * smax - st) * Math.min(1, dt * 6);
@@ -159,7 +182,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     if (v !== 0 || dth !== 0) {
       const h = hitAt(ne, nn, nth);
       if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
-      else { if (Math.abs(v) > .4) toast(h); v *= -.15; if (Math.abs(v) < .2) v = 0 } }
+      else { if (Math.abs(v) > .4) { toast(h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } }
     // výška a natočenie zo 4 kolies
     const c2 = Math.cos(th), s2 = Math.sin(th), wh = (a2, b2) => { const pe = e + c2 * a2 - s2 * b2, pn = n + s2 * a2 + c2 * b2; return hG(pe, pn) + onPath(pe, pn) };
     const hFL = wh(.75, .55), hFR = wh(.75, -.55), hRL = wh(-.75, .55), hRR = wh(-.75, -.55), yT = (hFL + hFR + hRL + hRR) / 4;
@@ -169,15 +192,23 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     if (wz2 && !wz) toast("💧 Pozor, voda! Ďalej od brehu sa vozík utopí");
     if (wd2 > 2.6) { drown(); return }
     // green: stopy kolies (zadné kolesá, každých ~0,3 m)
-    if (inZ(GZ, e, n)) { if (!greenWarn) { greenWarn = true; toast("⚠️ Kolesá ničia green!") }
-      if (!lastMark || Math.hypot(e - lastMark[0], n - lastMark[1]) > .3) { lastMark = [e, n]; const ang = th; for (const b2 of [.55, -.55]) { const pe = e - c2 * .8 - s2 * b2, pn = n - s2 * .8 + c2 * b2; addMark(pe, pn, ang + Math.PI / 2) } } }
-    else { greenWarn = greenWarn && Math.abs(v) > 0; lastMark = null }
+    // stopy kolies: green (hnedé), odpalisko (tmavé), bunker (vyhrabaný piesok) – v308
+    const onG = inZ(GZ, e, n), onS = !onG && inZ(SZ, e, n), onT = !onG && !onS && inZ(TZ, e, n);
+    if (onG && !greenWarn) { greenWarn = true; toast("⚠️ Kolesá ničia green!") }
+    if (onG || onS || onT) { if (!lastMark || Math.hypot(e - lastMark[0], n - lastMark[1]) > .3) { lastMark = [e, n]; const col = onG ? 0x4a3a22 : onS ? 0x9a7f52 : 0x3f5a28;
+        for (const b2 of [.55, -.55]) { const pe = e - c2 * .8 - s2 * b2, pn = n - s2 * .8 + c2 * b2; addMark(pe, pn, th + Math.PI / 2, col) } } }
+    else lastMark = null;
+    if (!onG && Math.abs(v) < .1) greenWarn = false;
+    // bunker: kolesá sa pretáčajú (pri plyne lieta piesok dozadu, vozík sa trasie)
+    if (onS && thr && Math.random() < .9) { const dir = thr > 0 ? -1 : 1, spin = Math.max(.4, 1.4 - Math.abs(v) / V_SAND);
+      for (const b2 of [.55, -.55]) sandKick(e - c2 * .85 - s2 * b2, n - s2 * .85 + c2 * b2, c2 * dir * 2 * spin, s2 * dir * 2 * spin, 2) }
     const fw = W(Math.cos(th), Math.sin(th), 0).sub(W(0, 0, 0)).normalize();   // smer jazdy vo svete
     F.copy(fw).multiplyScalar(1.5).setY((hFL + hFR - hRL - hRR) / 2);   // dopredu so sklonom
     const lf = W(-Math.sin(th), Math.cos(th), 0).sub(W(0, 0, 0)).normalize(); Z.copy(lf).multiplyScalar(1.1).setY((hFL + hRL - hFR - hRR) / 2);   // doľava so sklonom
     Y.crossVectors(Z, F).normalize(); if (Y.y < 0) Y.negate(); X.copy(F).normalize().negate(); Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X).normalize();
     mB.makeBasis(X, Y, Z); q.setFromRotationMatrix(mB); if (first) { car.quaternion.copy(q); first = false } else car.quaternion.slerp(q, Math.min(1, dt * 10));
-    car.position.copy(W(e, n, yS - sink));
+    car.position.copy(W(e, n, yS - sink + (onS && thr ? (Math.random() - .5) * .05 : 0)));
+    fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
     // HUD
     const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${v < -.05 ? " ⟲" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
@@ -198,7 +229,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
   function stop(drowned) {
     if (stopped) return; stopped = true;
     scene.remove(car); car.traverse(m => { if (m.isMesh) m.geometry.dispose() });
-    scene.remove(mkMesh); mkMesh.geometry.dispose(); mkMesh.material.dispose();
+    for (const x of [mkMesh, LVm, sPts]) { scene.remove(x); x.geometry.dispose(); x.material.dispose() }
     for (const r of rings) { scene.remove(r); r.geometry.dispose(); r.material.dispose() }
     for (const x of hidLines) x.visible = true;
     ui.remove(); css.remove(); document.body.classList.remove("cartmode");
