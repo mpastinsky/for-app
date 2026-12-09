@@ -275,7 +275,7 @@ export function cartModel(THREE, o = {}) {
   box(K.dark, 1.2, 1.5, .34, .4, .9); rod(K.silver, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.silver, [1.5, .4, .42], [1.5, .95, .42]); rod(K.silver, [1.5, .95, -.42], [1.5, .95, .42]);
   if (o.rental) for (const [z, mb] of [[-.24, K.bagA], [.24, K.bagB]]) {   // dva bagy s palicami
     put(new THREE.CylinderGeometry(.16, .14, .95, 12), mb, 1.3, .9, z, 0, 0, -.25); put(new THREE.CylinderGeometry(.165, .165, .12, 12), K.bagT, 1.43, 1.33, z, 0, 0, -.25);
-    // palice hlavami hore (v309, Martin: „nech to vyzerá ako golfové palice“): driver a drevo s návlekmi, železá s plochou čepeľou, putter
+    // palice hlavami hore (v310, Martin: „nech to vyzerá ako golfové palice“): driver a drevo s návlekmi, železá s plochou čepeľou, putter
     const ax = [Math.sin(.25), Math.cos(.25)], top = [1.3 + .475 * ax[0], .9 + .475 * ax[1]];
     const CL = [[-.07, -.05, .52, "drv"], [.06, -.06, .46, "fw"], [-.08, .05, .4, "ir"], [0, .07, .38, "ir"], [.08, .03, .36, "ir"], [.03, -.01, .33, "pt"]];
     for (const [ox, oz, L, kd] of CL) { const bx = top[0] + ox * ax[1], by = top[1] - ox * ax[0] - .05, ex = bx + ax[0] * L, ey = by + ax[1] * L, zz = z + oz;

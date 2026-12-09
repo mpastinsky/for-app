@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v310: vozík aj v hre jamky – pri odpalisku „Vyskúšať jamku“, po údere jazda k loptičke; ~1,5× rýchlejší; skutočné palice v bagoch; klik na kaštieľ zavrie „Ďakujeme za hru“.
 // v309: chodník od kôlní pri kaštieli plynulo pokračuje až k driving range (úsek pod stromami odhadnutý).
 // v308: vozík rýchlejší (chodník 40 km/h), vjazd do bunkra (pretáča kolesá, lieta piesok), stopy aj na odpalisku a v bunkri, pri náraze do stromu padá lístie.
 // v307: vozík – krajší (návrh Martin), rýchlejší, jazda cez green so stopami, voda s utopením, bez bielych čiar počas jazdy, vidno ho hneď pri prenájme.
@@ -26,7 +27,7 @@
 // v268: jamka 13 Báč podľa mapy.com – odpaliská, green, fairway, bunkre, chodníky a rad stromov pri poli.
 // v267: jamky sa otvárajú z cache hneď (aj pri slabom signáli na ihrisku); nová verzia sa na pozadí overí a uloží na ďalšie otvorenie.
 // Pri novej verzii (zmena CACHE) sa appka stiahne nanovo; veľké dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené).
-const CACHE = "for-v309";
+const CACHE = "for-v310";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

@@ -8,13 +8,13 @@ import { cartModel } from "./clubhouse.js";
 
 export function startCart(o) {
   const { THREE, scene, camera, renderer, W, hG } = o, dom = renderer.domElement;
-  const V_PATH = 60 / 3.6, V_GRASS = 45 / 3.6, V_SAND = 18 / 3.6, V_WATER = 12 / 3.6, V_REV = 20 / 3.6,   // v309: ~1,5× rýchlejší
+  const V_PATH = 60 / 3.6, V_GRASS = 45 / 3.6, V_SAND = 18 / 3.6, V_WATER = 12 / 3.6, V_REV = 20 / 3.6,   // v310: ~1,5× rýchlejší
       // v308: ešte rýchlejší, bunker povolený (pomalší)
     WB = 1.5, HL = 1.15, HW = .58;
   // ---------- prekážky ----------
   // stromy do mriežky 10 m: [e, n, polomer kolízie] – kmeň listnáča/borovice ~0,35–0,6 m, ker a tuja skoro celou korunou
   const TG = new Map(), TC = 10, tk = (i, j) => i * 100003 + j;
-  for (const [e, n, rad] of o.trunks || []) { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, Math.max(.25, rad)]) }   // v309: hra jamky – kmene s polomerom
+  for (const [e, n, rad] of o.trunks || []) { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, Math.max(.25, rad)]) }   // v310: hra jamky – kmene s polomerom
   for (const t of o.trees || []) { const [e, n, r, h, kd] = t, rad = kd === "k" || kd === "t" ? Math.max(.5, (r || 1.5) * .7) : Math.min(.6, .3 + (h || 8) * .015);
     const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, rad]) }
   // chodníky a cesty (výška pásu nad terénom) – úseky do mriežky 8 m

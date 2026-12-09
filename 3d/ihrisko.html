@@ -384,7 +384,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    DRV=M.startCart({THREE,scene,camera,renderer,W,hG:hMesh,trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],bounds:[e0+6,e1-6,n0+6,n1-6],
     start:{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
-    // v309 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
+    // v310 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
     act:(e,n)=>{let best=null,bd=28;for(const h of READY)for(const p of DATA.pads[h]){const d=Math.hypot(p[0]-e,p[1]-n);if(d<bd){bd=d;best={h,u:"./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1&cart=1"}}}
      if(AKD)for(const h of [1,2,3])for(const p of AKD.pads[h]){const q=akp(p),d=Math.hypot(q[0]-e,q[1]-n);if(d<bd){bd=d;best={h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"}}}
      return best&&{t:"⛳ Vyskúšať jamku "+best.h,f:()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;forNav(best.u)}}},
@@ -393,7 +393,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
   window.__rent=rent;
   const rc=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null;
   renderer.domElement.addEventListener("pointerdown",e=>{dn=[e.clientX,e.clientY]});
-  renderer.domElement.addEventListener("pointerup",e=>{if(window.__driving||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,camera);if(rc.intersectObjects([...CL.hits,...CARTM],false).length){const tx=document.getElementById("thx");if(tx){tx.remove();labels.forEach(l=>l.el.style.visibility="")}flyClub(sheet)}})   // v309 (Martin): klik na kaštieľ/vozíky hneď zavrie „Ďakujeme za hru“
+  renderer.domElement.addEventListener("pointerup",e=>{if(window.__driving||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,camera);if(rc.intersectObjects([...CL.hits,...CARTM],false).length){const tx=document.getElementById("thx");if(tx){tx.remove();labels.forEach(l=>l.el.style.visibility="")}flyClub(sheet)}})   // v310 (Martin): klik na kaštieľ/vozíky hneď zavrie „Ďakujeme za hru“
   // z mapy areálu v hlavnom menu (?club=1): kamera rovno nad clubhouse a otvorené menu
   // v265 (Martin 26.11.): koniec kola (?end=apex|ak z poslednej jamky) – kamera začne pri poslednom greene, prelet na clubhouse a poďakovanie za hru
   if(Q.has("end")){const AK=Q.get("end")==="ak"&&AKD,G=AK?akp(AKD.gc[AKD.gc.length-1]):DATA.gc[READY[READY.length-1]-1],[ce,cn]=CL.center,dx=ce-G[0],dy=cn-G[1],dl=Math.hypot(dx,dy)||1,gh=hAt(G[0],G[1]);
