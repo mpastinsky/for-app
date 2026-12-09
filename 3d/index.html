@@ -1620,7 +1620,7 @@ function pinBreak(dx,dy,sp){if(PINBRK)return;const L=Math.hypot(dx,dy)||1,yB=PIN
   const pv=new THREE.Group();pv.position.set(PINB.x,yB,PINB.z);scene.add(pv);const top=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Lt,8).translate(0,Lt/2,0),mat);pv.add(top);
   const kn=pin.getObjectByName("knob");if(kn){const k2=kn.clone();k2.position.y=Lt;top.add(k2)}
   PINW.on=0;PINW.x=PINW.y=PINW.vx=PINW.vy=0;flag.position.copy(FLAGB);pv.updateMatrixWorld(true);pv.attach(flag);pin.visible=false;
-  PINBRK={pv,top,stub,Lt,ax:dx/L,ay:dy/L,a:0,w:Math.min(5,1.2+sp*.35),aE:Math.acos(-Math.max(.05,yB-hP)/Lt)-.03,ax3:new THREE.Vector3(-dy/L,0,-dx/L),t:0}}
+  PINBRK={pv,top,stub,Lt,hB:yB-hP,ax:dx/L,ay:dy/L,a:0,w:Math.min(5,1.2+sp*.35),aE:Math.acos(-Math.max(.05,yB-hP)/Lt)-.03,ax3:new THREE.Vector3(-dy/L,0,-dx/L),t:0}}
 function pinFall(t){const B=PINBRK;if(!B||B.done)return;const dt=Math.min(.05,Math.max(0,t-(B.t||t)));B.t=t;
   B.w+=9.81/1.2*Math.sin(Math.max(.05,B.a))*dt;B.a+=B.w*dt;if(B.a>=B.aE){B.a=B.aE;if(B.w>1.5)B.w=-B.w*.18;else B.done=1}   // padá ako tyč okolo zlomu, pri dopade jemne odskočí a ľahne
   B.pv.quaternion.setFromAxisAngle(B.ax3,B.a)}
@@ -2660,7 +2660,7 @@ function startPlay(){
   // v333 (Martin): zlomená tyčka ležiaca na zemi – loptička sa od nej odrazí (ako od kolesa), vozík ju odtlačí
   function stkSeg(){const B=PINBRK;if(!B||!B.done)return null;if(!B.seg){const h=B.Lt*Math.sin(B.aE);B.seg=[PIN[0],PIN[1],PIN[0]+B.ax*h,PIN[1]+B.ay*h]}return B.seg}
   function stkFlat(){const B=PINBRK,[x0,y0,x1,y1]=B.seg,L=Math.hypot(x1-x0,y1-y0)||1;B.ax=(x1-x0)/L;B.ay=(y1-y0)/L;B.ax3.set(-B.ay,0,-B.ax);B.a=Math.PI/2;
-    B.pv.position.copy(W(x0,y0,gS(x0,y0)+.011));B.pv.quaternion.setFromAxisAngle(B.ax3,B.a)}
+    B.pv.position.copy(W(x0,y0,gS(x0,y0)+.011));B.pv.quaternion.setFromAxisAngle(B.ax3,B.a);B.fl=null}
   function stkCart(P){const sg=stkSeg();if(!sg)return;const c=Math.cos(P.th),s=Math.sin(P.th);let best=null;
     for(let k=0;k<=4;k++){const u=k/4,x=sg[0]+(sg[2]-sg[0])*u,y=sg[1]+(sg[3]-sg[1])*u,rx=x-P.e,ry=y-P.n,a=rx*c+ry*s,b=-rx*s+ry*c,hL=P.hL+.05,hW=P.hW+.03;
       if(Math.abs(a)>=hL||Math.abs(b)>=hW)continue;const dA=hL-Math.abs(a),dB=hW-Math.abs(b),m=Math.min(dA,dB);
@@ -2669,8 +2669,18 @@ function startPlay(){
     if(best.m>.02){const mid=[(sg[0]+sg[2])/2,(sg[1]+sg[3])/2],rx=mid[0]-P.e,ry=mid[1]-P.n,w=P.w*.5*P.dt;   // otočenie podľa zatáčania vozíka
       for(const i of [0,2]){const qx=sg[i]-mid[0],qy=sg[i+1]-mid[1];sg[i]=mid[0]+qx*Math.cos(w)-qy*Math.sin(w);sg[i+1]=mid[1]+qx*Math.sin(w)+qy*Math.cos(w)}}
     stkFlat()}
-  function stkHit(ox,oy){const sg=stkSeg();if(!sg||S.z-gS(S.x,S.y)-R>.22)return false;const[x0,y0,x1,y1]=sg,vx=x1-x0,vy=y1-y0,L2=vx*vx+vy*vy||1,rc=.0105+R;
+  // v336 (Martin): ležiaca tyčka je od pahýľa šikmo vo vzduchu – loptička prejde popod ňu; odrazí sa len tam, kde je tyčka nízko (pri špičke) a od zástavy
+  function stkFlag(){const B=PINBRK;if(B.fl)return B.fl;flagG.computeBoundingBox();const bb=flagG.boundingBox,v=new THREE.Vector3();flag.updateMatrixWorld(true);let hm=0;
+    B.fl=[[bb.min.x,bb.min.y],[bb.max.x,bb.min.y],[bb.max.x,bb.max.y],[bb.min.x,bb.max.y]].map(([x,y])=>{v.set(x,y,0).applyMatrix4(flag.matrixWorld);hm=Math.max(hm,v.y-gS(v.x,-v.z));return[v.x,-v.z]});B.flH=hm;return B.fl}
+  function flagHit(ox,oy){const P=stkFlag();if(S.z-gS(S.x,S.y)-R>PINBRK.flH+.05||!inPoly([S.x,S.y],P)||inPoly([ox,oy],P))return false;
+    const dx=S.x-ox,dy=S.y-oy;let nx=0,ny=0;for(let k=0;k<4;k++){const[ax,ay]=P[k],[bx,by]=P[(k+1)%4],ex=bx-ax,ey=by-ay,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
+      const u=((ax-ox)*ey-(ay-oy)*ex)/den,w=((ax-ox)*dy-(ay-oy)*dx)/den;if(u>=0&&u<=1&&w>=0&&w<=1){const L=Math.hypot(ex,ey)||1;nx=-ey/L;ny=ex/L;if(nx*dx+ny*dy>0){nx=-nx;ny=-ny}break}}
+    if(!nx&&!ny)return false;const vn=S.vx*nx+S.vy*ny;S.x=ox;S.y=oy;if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.25*nx+tx*.6;S.vy=-vn*.25*ny+ty*.6}
+    if(-vn>1){msg("Odraz od zástavy");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)}return true}
+  function stkHit(ox,oy){const sg=stkSeg();if(!sg)return false;if(flagHit(ox,oy))return true;const B=PINBRK,bot=S.z-gS(S.x,S.y)-R;if(bot>B.hB+.05)return false;
+    const[x0,y0,x1,y1]=sg,vx=x1-x0,vy=y1-y0,L2=vx*vx+vy*vy||1,rc=.0105+R;
     const t=Math.max(0,Math.min(1,((S.x-x0)*vx+(S.y-y0)*vy)/L2)),cx=x0+vx*t,cy=y0+vy*t;if(Math.hypot(cx-PIN[0],cy-PIN[1])<.3)return false;   // v335 (Martin): pri jamke tyčka neblokuje – loptička do nej spadne normálne
+    const hs=Math.abs(B.a-Math.PI/2)<1e-3?.0105:Math.max(.0105,B.hB+B.Lt*Math.cos(B.a)*t);if(bot>hs+.0105||bot+2*R<hs-.0105)return false;   // výška tyčky v tomto mieste: loptička popod ňu alebo ponad ňu
     let nx=S.x-cx,ny=S.y-cy,d=Math.hypot(nx,ny);
     const cr=(px,py)=>vx*(py-y0)-vy*(px-x0),crossed=cr(ox,oy)*cr(S.x,S.y)<0&&t>0&&t<1;if(d>=rc&&!crossed)return false;
     const so=Math.sign(cr(ox,oy))||1,L=Math.sqrt(L2);nx=-vy/L*so;ny=vx/L*so;   // normála na stranu, odkiaľ loptička prišla
