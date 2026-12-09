@@ -376,12 +376,13 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    const M=await import("./lib/cart.js");pc.visible=false;
    // v307 (Martin 9.12.): voda a greeny sa dajú prejsť (utopenie / stopy kolies v lib/cart.js), bunkre ostávajú zakázané
    const water=DATA.water,greens=[...DATA.greens.filter(Boolean),...((DATA.practice&&DATA.practice.greens)||[]),...((DATA.practice&&DATA.practice.rangeGreens)||[]),...(AKD?AKD.greens.map(P=>P.map(akp)):[])],
-    blocks=[...DATA.bunkers,...(DATA.clubBunkers||[]),...(DATA.rangeBunkers||[]),...(AKD?AKD.bunkers.map(B=>(B.p||B).map(akp)):[])].map(P=>({P:P.p||P,m:"🏖️ Do bunkra sa s vozíkom nejazdí"}));
+    sand=[...DATA.bunkers,...(DATA.clubBunkers||[]),...(DATA.rangeBunkers||[]),...(AKD?AKD.bunkers.map(B=>(B.p||B).map(akp)):[])].map(P=>P.p||P),blocks=[],   // v308: aj bunker sa dá prejsť
+    tees=[...(DATA.teeboxes||[]).map(T=>T.p),...READY.flatMap(h=>DATA.pads[h].map(([pe,pn])=>Array.from({length:12},(_,k)=>[pe+4.5*Math.cos(k*Math.PI/6),pn+4.5*Math.sin(k*Math.PI/6)]))),...(AKD?Object.values(AKD.pads).flat().map(akp).map(([pe,pn])=>Array.from({length:12},(_,k)=>[pe+4*Math.cos(k*Math.PI/6),pn+4*Math.sin(k*Math.PI/6)])):[])];
    const paths=[...AM.pathList(DATA).map(P=>({w:P.w,p:P.p,lift:.15})),...((DATA.area&&DATA.area.roads)||[]).filter(r=>r.t==="main").map(r=>({w:r.w||9,p:r.p,lift:.3}))];
    const nearHole=(e,n)=>{let bh=READY[0],bd=1e9;for(const h of READY){const T=DATA.pads[h][tIdx]||DATA.pads[h][0],G=DATA.gc[h-1],vx=G[0]-T[0],vy=G[1]-T[1],L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-T[0])*vx+(n-T[1])*vy)/L2)),d=Math.hypot(e-T[0]-vx*k,n-T[1]-vy*k);if(d<bd){bd=d;bh=h}}
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
-   DRV=M.startCart({THREE,scene,camera,renderer,W,hG:hMesh,trees:TR,blocks,water,greens,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],bounds:[e0+6,e1-6,n0+6,n1-6],
+   DRV=M.startCart({THREE,scene,camera,renderer,W,hG:hMesh,trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],bounds:[e0+6,e1-6,n0+6,n1-6],
     start:{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
     onExit:()=>{pc.visible=true;DRV=null;labels.forEach(l=>l.el.style.visibility="");window.__cartTick=null;window.__driving=false;controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})}});
    window.__cartTick=DRV.tick;if(Q.has("dbg"))window.__drv=DRV};
