@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v342: bažant na Akadémii presunutý do kríkov vpravo od greenu 1 (podľa Martina), vybehne aj pri dopade do 6 m a občas sám, keď loptička zastane blízko.
 // v325: prehľad/vozík – stromy akadémie zblízka ako skutočné stromy (mali chýbajúci druh); zem už neostane čierna po strate GPU kontextu (iPhone); telefón max 1,5× rozlíšenie.
 // v311: oprava – zatáčanie vozíka (šípky/◀ ▶/A D) nefungovalo od v310 (komentár pohltil riadok).
 // v310: vozík aj v hre jamky – pri odpalisku „Vyskúšať jamku“, po údere jazda k loptičke; ~1,5× rýchlejší; skutočné palice v bagoch; klik na kaštieľ zavrie „Ďakujeme za hru“.
@@ -54,7 +55,7 @@
 // v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
-const CACHE = "for-v341";
+const CACHE = "for-v342";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
