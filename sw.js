@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v345: bažanta na Akadémii vyplaší aj vozík (v hre aj v prehľade); kód bažanta v lib/pheasant.js.
 // v344: bažant na Akadémii už nebeží na green ani nezobe – vzlietne z kríkov a odletí preč od ihriska vpravo od greenu 1.
 // v342: bažant na Akadémii presunutý do kríkov vpravo od greenu 1 (podľa Martina), vybehne aj pri dopade do 6 m a občas sám, keď loptička zastane blízko.
 // v325: prehľad/vozík – stromy akadémie zblízka ako skutočné stromy (mali chýbajúci druh); zem už neostane čierna po strate GPU kontextu (iPhone); telefón max 1,5× rozlíšenie.
@@ -56,12 +57,12 @@
 // v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
-const CACHE = "for-v344";
+const CACHE = "for-v345";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js",
-  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js"];
+  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };

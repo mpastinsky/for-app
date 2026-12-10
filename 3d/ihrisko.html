@@ -61,6 +61,7 @@ try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("
 import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
+import {makePheasant} from "./lib/pheasant.js";
 const Q=new URLSearchParams(location.search);try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
@@ -556,7 +557,9 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
  document.body.style.pointerEvents="none";if(!u){window.__hostStop();return}const i=new Image();i.src=u;i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2;pointer-events:none";
  const done=()=>{document.body.appendChild(i);requestAnimationFrame(()=>window.__hostStop())};(i.decode?i.decode().then(done,done):done())};
 
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();DTL.tick();TRD.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+// v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
+let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}DTL.tick();TRD.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}
