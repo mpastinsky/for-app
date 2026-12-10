@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v346: bažant je len jeden – po odlete sa v relácii už neukáže (ani na inej jamke / pri vozíku).
 // v345: bažanta na Akadémii vyplaší aj vozík (v hre aj v prehľade); kód bažanta v lib/pheasant.js.
 // v344: bažant na Akadémii už nebeží na green ani nezobe – vzlietne z kríkov a odletí preč od ihriska vpravo od greenu 1.
 // v342: bažant na Akadémii presunutý do kríkov vpravo od greenu 1 (podľa Martina), vybehne aj pri dopade do 6 m a občas sám, keď loptička zastane blízko.
@@ -57,7 +58,7 @@
 // v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
-const CACHE = "for-v345";
+const CACHE = "for-v346";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

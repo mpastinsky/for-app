@@ -2,6 +2,8 @@
 // alebo okolo prejde vozík, vzlietne a odletí preč od ihriska (Martin 10.12.: nebeží na green, nezobe). Zásah loptičkou = oblak peria.
 // Spoločný modul pre hru (3d/index.html) aj prehľad s vozíkom (3d/ihrisko.html). Súradnice: lokálne x=východ, y=sever; W(x,y,z) → THREE.
 export function makePheasant({THREE,scene,W,hL,camera,zone,out,test=false,nearP=.4,msg=null}){
+  // v346 (Martin): bažant je len jeden – keď raz odletí (alebo ho trafíš), v tejto relácii sa už neukáže (ani na inej jamke, ani pri vozíku)
+  const SK="for.bazant",gone=()=>{if(test)return false;try{return sessionStorage.getItem(SK)==="1"}catch(_){return false}},setGone=()=>{try{sessionStorage.setItem(SK,"1")}catch(_){}};
   const ZONE=zone,zc=ZONE.reduce((a,p)=>[a[0]+p[0]/ZONE.length,a[1]+p[1]/ZONE.length],[0,0]),OUT=out;
   const G=new THREE.Group(),body=new THREE.Group();G.add(body);
   const cv=(w,h,f)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
@@ -65,9 +67,9 @@ export function makePheasant({THREE,scene,W,hL,camera,zone,out,test=false,nearP=
   // stav: 0 schovaný, 4 letí preč
   const ST={s:0,t:0,p:[0,0],dir:0,dur:0,arm:true,carArm:true,trig:-1,last:null,near:null,next:test?3:1e9};
   const AWAY=Math.atan2(zc[1]-OUT[1],zc[0]-OUT[0]);   // od greenu cez kríky von z ihriska
-  function start(from){const e=edge(...from);ST.a=[e[0],e[1]];ST.z0=hL(e[0],e[1]);ST.dir=AWAY+(rn()-.5)*.5;ST.dist=70+rn()*30;ST.s=4;ST.t=0;ST.dur=5+rn()*1.5;ST.trig=-1;
+  function start(from){if(gone())return;setGone();const e=edge(...from);ST.a=[e[0],e[1]];ST.z0=hL(e[0],e[1]);ST.dir=AWAY+(rn()-.5)*.5;ST.dist=70+rn()*30;ST.s=4;ST.t=0;ST.dur=5+rn()*1.5;ST.trig=-1;
     wFold.forEach(m=>m.visible=false);wFly.forEach(g=>g.visible=true);G.visible=true}
-  function hit(){const p=G.position;feathers(ST.p[0],ST.p[1],p.y+.25);G.visible=false;ST.s=0;ST.t=0;ST.next=test?6:1e9;if(msg)msg("Zásah! Bažant zmizol v oblaku peria 🪶")}
+  function hit(){setGone();const p=G.position;feathers(ST.p[0],ST.p[1],p.y+.25);G.visible=false;ST.s=0;ST.t=0;ST.next=test?6:1e9;if(msg)msg("Zásah! Bažant zmizol v oblaku peria 🪶")}
   const _bp=new THREE.Vector3();
   // ball: THREE.Vector3 loptičky (alebo null), key: objekt jamky (raz za jamku „vzlietne sám“), cart: [x,y,rýchlosť m/s] vozíka (alebo null)
   function tick(dt,now,ball,key,cart){featherTick(dt);const cp=camera.position;if(Math.hypot(cp.x-zc[0],-cp.z-zc[1])>220){if(ST.s){ST.s=0;G.visible=false}return}
