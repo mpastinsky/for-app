@@ -1562,7 +1562,8 @@ function mkCup(px,py,top){
 const pin=new THREE.Mesh(new THREE.CylinderGeometry(.0095,.0095,2.138,10).translate(0,-.019,0),   // skutočná tyčka ~1,9 cm; z diaľky sa opticky zhrubne (pinVis), aby bola vidieť
   new THREE.MeshStandardMaterial({roughness:.35,map:HQ?null:(()=>{   // tyčka s čierno-bielymi pásikmi (7 pásov); akadémia: biela tyčka ako v skutočnosti
   const c=document.createElement("canvas");c.width=4;c.height=14;const x=c.getContext("2d");for(let i=0;i<7;i++){x.fillStyle=i%2?"#151515":"#ffffff";x.fillRect(0,i*2,4,2)}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;return t})()}));pin.position.copy(W(...PIN,hP+1.05-.06));pin.castShadow=true;scene.add(pin);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;return t})()}));pin.position.copy(W(...PIN,hP+1.05-.06));{const cp=scene.userData.cupPos;if(cp)pin.position.y=cp.y-.1+.002+1.088}pin.castShadow=true;scene.add(pin);   // v339 (Martin): tyčka presne v strede jamky až na dno (nelevituje)
+
 if(HQ){const knob=new THREE.Mesh(new THREE.SphereGeometry(.016,14,8),new THREE.MeshStandardMaterial({color:0xf2f0ea,roughness:.4}));knob.position.y=1.06;knob.name="knob";pin.add(knob)}
 // tyčka: blízko skutočná hrúbka (v jamke ostane miesto pre loptičku), z diaľky širšia, aby nezmizla
 function pinVis(cam,P){if(!P){for(const C of OCUPS)pinVis(cam,C.pin);P=pin}const d=cam.position.distanceTo(P.position),k=Math.max(1,Math.min(6,d/14));if(Math.abs(P.scale.x-k)<.01)return;P.scale.set(k,1,k);const kn=P.getObjectByName("knob");if(kn)kn.scale.set(1,k,1)}
@@ -1603,7 +1604,7 @@ const flagTexB=HQ?mkTex(ggFlag(1)):flagTex;   // akadémia: skutočná vlajka Go
 const flagMat=new THREE.MeshStandardMaterial({map:flagTex,side:THREE.DoubleSide,roughness:.7});
 // každá strana má vlastnú potlač (zozadu sa textúra zrkadlovo otočí, aby sa čítala správne)
 flagMat.onBeforeCompile=sh=>{sh.uniforms.mapB={value:flagTexB};sh.fragmentShader="uniform sampler2D mapB;\n"+sh.fragmentShader.replace("#include <map_fragment>","diffuseColor*=gl_FrontFacing?texture2D(map,vMapUv):texture2D(mapB,vec2(1.-vMapUv.x,vMapUv.y));")};
-const flag=new THREE.Mesh(flagG,flagMat);flag.position.copy(W(...PIN,hP+2.1-.06-.25));flag.castShadow=true;scene.add(flag);
+const flag=new THREE.Mesh(flagG,flagMat);flag.position.copy(W(...PIN,hP+2.1-.06-.25));flag.position.y=pin.position.y+.8;flag.castShadow=true;scene.add(flag);
 // vlajka jemne vlaje: vlny po látke + pomalé natáčanie okolo žrde podľa nárazov vetra
 function waveFlag(t){if(PINBRK)return;const p=flagG.attributes.position,gust=.75+.25*Math.sin(t*.37)*Math.sin(t*.23+1);
   for(let i=0;i<p.count;i++){const x=flagB[i*3],y=flagB[i*3+1];const k=x/.75;
@@ -1615,9 +1616,12 @@ const PINB=pin.position.clone(),FLAGB=flag.position.clone(),PINW={x:0,y:0,vx:0,v
 flag.castShadow=false;pin.castShadow=false;
 // v330 (Martin): vozík vie zapichnutú tyčku zlomiť – praskne kúsok nad greenom, pahýľ ostane v jamke, horná časť s vlajkou spadne v smere jazdy na green
 let PINBRK=null;
-function pinBreak(dx,dy,sp){if(PINBRK)return;const L=Math.hypot(dx,dy)||1,yB=PINB.y-1.069-.019+.36,yT=PINB.y-.019+1.069,Lt=yT-yB,mat=pin.material,r=pin.geometry.parameters.radiusTop;
-  const stub=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,yB-(PINB.y-1.088),8).translate(0,-(yB-(PINB.y-1.088))/2,0),mat);stub.position.set(PINB.x,yB,PINB.z);stub.rotation.set(-dy/L*.12,0,-dx/L*.12);scene.add(stub);
-  const pv=new THREE.Group();pv.position.set(PINB.x,yB,PINB.z);scene.add(pv);const top=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Lt,8).translate(0,Lt/2,0),mat);pv.add(top);
+function pinBreak(dx,dy,sp){if(PINBRK)return;const L=Math.hypot(dx,dy)||1,yb0=PINB.y-1.088,yB=yb0+.36,yT=PINB.y-.019+1.069,Lt=yT-yB,mat=pin.material,r=pin.geometry.parameters.radiusTop;
+  // v339 (Martin): pahýľ zvislo v strede jamky až na dno, lom zubatý a šikmý (vyzerá zlomene)
+  const jag=(g,h,top,sg)=>{const P=g.attributes.position,U=g.attributes.uv,y0=top?h:0;for(let i=0;i<P.count;i++){if(U)U.setY(i,U.getY(i)*h/2.138);if(Math.abs(P.getY(i)-y0)>1e-4)continue;const x=P.getX(i),z=P.getZ(i),c=Math.hypot(x,z)<1e-5;
+      P.setY(i,y0+sg*(.012+x/r*.009+(c?.006:(Math.sin(Math.atan2(z,x)*5+1)*.5+.5)*.016)))}P.needsUpdate=true;if(U)U.needsUpdate=true;g.computeVertexNormals();return g};
+  const hs=yB-yb0,stub=new THREE.Mesh(jag(new THREE.CylinderGeometry(r,r,hs,10,1).translate(0,hs/2,0),hs,1,1),mat);stub.position.set(PINB.x,yb0,PINB.z);stub.rotation.y=Math.atan2(dy,dx);scene.add(stub);
+  const pv=new THREE.Group();pv.position.set(PINB.x,yB,PINB.z);scene.add(pv);const top=new THREE.Mesh(jag(new THREE.CylinderGeometry(r,r,Lt,10,1).translate(0,Lt/2,0),Lt,0,-1),mat);top.position.y=.02;pv.add(top);
   const kn=pin.getObjectByName("knob");if(kn){const k2=kn.clone();k2.position.y=Lt;top.add(k2)}
   PINW.on=0;PINW.x=PINW.y=PINW.vx=PINW.vy=0;flag.position.copy(FLAGB);pv.updateMatrixWorld(true);pv.attach(flag);pin.visible=false;
   PINBRK={pv,top,stub,Lt,hB:yB-hP,ax:dx/L,ay:dy/L,a:0,w:Math.min(5,1.2+sp*.35),aE:Math.acos(-Math.max(.05,yB-hP)/Lt)-.03,ax3:new THREE.Vector3(-dy/L,0,-dx/L),t:0}}
@@ -3124,11 +3128,14 @@ function startPlay(){
       if(pinHit(ox,oy)){if(S.mode==="drop")return}else if((S.bh||0)<.02&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
     else if(S.mode==="drop"){   // pád do jamky: gravitácia až na dno (10 cm), malé odrazenie, loptička ostane v jamke viditeľná
       if(!S.t){S.dv=Math.max(0,-(S.vz||0))*.5;S.sink=0;   // s tyčkou: loptička ostane vedľa nej, nie pod ňou
-        const CP=S.oc?[S.oc.x,S.oc.y]:PIN;let ux=S.x-CP[0],uy=S.y-CP[1],ul=Math.hypot(ux,uy);if(ul<1e-3){ux=-Math.sin(S.aim);uy=-Math.cos(S.aim);ul=1}const o=S.oc||pin.visible?.0095+R+.003:0;S.dT=[CP[0]+ux/ul*o,CP[1]+uy/ul*o]}
+        const CP=S.oc?[S.oc.x,S.oc.y]:PIN;let ux=S.x-CP[0],uy=S.y-CP[1],ul=Math.hypot(ux,uy);if(ul<1e-3){ux=-Math.sin(S.aim);uy=-Math.cos(S.aim);ul=1}const o=S.oc||pin.visible||PINBRK?.0095+R+.003:0;S.dT=[CP[0]+ux/ul*o,CP[1]+uy/ul*o];
+        // v339 (Martin): s tyčkou v jamke sa loptička niekedy pri páde zatočí okolo tyčky (podľa rýchlosti, doznie)
+        const sp=Math.hypot(S.vx||0,S.vy||0);S.sw=o&&!S.oc&&sp>.25&&Math.random()<.55?{a:Math.atan2(uy,ux),w:(Math.random()<.5?-1:1)*Math.min(22,5+sp*9),o}:null}
+      if(S.sw){const W2=S.sw;W2.a+=W2.w*dt;W2.w*=Math.exp(-2.6*dt);S.dT=[PIN[0]+Math.cos(W2.a)*W2.o,PIN[1]+Math.sin(W2.a)*W2.o];if(Math.abs(W2.w)<.8)S.sw=null}
       S.t+=dt;const fl=S.oc?S.oc.top+R-.097:gS(PIN[0],PIN[1])+R-.097,dT=S.dT||PIN;
       S.x+=(dT[0]-S.x)*Math.min(1,dt*9);S.y+=(dT[1]-S.y)*Math.min(1,dt*9);
       S.dv+=G*dt;S.z-=S.dv*dt;if(S.z<=fl){S.z=fl;S.dv=S.dv>.45?-S.dv*.22:0}
-      if(S.t>.85&&S.z<=fl+1e-3){S.z=fl;holed();return}}
+      if(S.t>.85&&S.z<=fl+1e-3&&(!S.sw||S.t>2.2)){S.z=fl;holed();return}}
     if(S.mode==="plug"){const P=S.pl;P.t+=dt;const f=Math.min(1,P.t/.3),e=1-(1-f)*(1-f);S.x=P.x+P.dx*P.d*e;S.y=P.y+P.dy*P.d*e;S.z=gS(S.x,S.y)+R;S.sinkF=P.f*e;if(f>=1){S.pl=null;stopBall()}return}
     if(S.mode==="fly"||S.mode==="roll"){S.t+=dt;
       if(S.x<PX0+3||S.x>PX1-3||S.y<PY0+3||S.y>PY1-3){penalty("Mimo ihriska · trestná rana");return}

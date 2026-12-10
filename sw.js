@@ -51,7 +51,8 @@
 // v335: zlomená tyčka pri jamke neblokuje loptičku (dá sa trafiť do jamky).
 // v336: loptička prejde popod zlomenú tyčku, odrazí sa len od špičky a zástavy.
 // v338: stopy vozíka (piesok, green, odpalisko) ostávajú aj po vystúpení, 6000 odtlačkov.
-const CACHE = "for-v338";
+// v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
+const CACHE = "for-v339";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
