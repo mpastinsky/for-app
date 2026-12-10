@@ -2605,7 +2605,9 @@ function startPlay(){
   // zp = perfektný stred, zg = mierna odchýlka; na piesku a v roughu ešte užšie
   // náročnosť: dlhší pat (nad ~3 m) a plný úder (nad 85 % sily) = rýchlejšia ručička a užšia zelená zóna; krátke paty ostávajú ľahké
   const hardK=p=>{if(!CLUBS[S.club].a){const k=Math.max(0,Math.min(1,(toPin()-3)/12));return[1+1.3*k,1-.5*k]}const f=Math.min(1.3,Math.max(0,(p-.85)/.15));return[1+.5*f,1-.4*f]};
-  const zoneOf=p=>{const f=S.lie===SURF.sand?.55:S.lie===SURF.rough?.9:1,zp=(.26-.16*Math.pow(p,1.2))*f*hardK(p)[1];return[zp,Math.min(.75,zp*2.6)]};
+  // v337 (Martin 10.12.: „zastavím v strede a ide doprava“): pri plnej sile mala zelená zóna len ±9 ms (ručička ju pri 30 fps na iPhone celú preskočila),
+  // takže aj pustenie „v strede“ o pár ms neskôr = Mierne doprava/slajs. Zelená zóna má teraz minimálne ±30 ms času ručičky (ZMIN), ťažšie údery ostávajú ťažšie cez rýchlosť ručičky.
+  const ZMIN=.030,zoneOf=p=>{const f=S.lie===SURF.sand?.55:S.lie===SURF.rough?.9:1,zp=Math.max((.26-.16*Math.pow(p,1.2))*f*hardK(p)[1],2*Math.PI*ZMIN/perT(p));return[zp,Math.min(.75,zp*2.6)]};
   const mixC=(a,b,t)=>"#"+[0,2,4].map(i=>Math.round(parseInt(a.substr(i+1,2),16)*(1-t)+parseInt(b.substr(i+1,2),16)*t).toString(16).padStart(2,"0")).join("");
   const zCol=(x,zp,zg)=>x<zp?"#3ddc84":x<zg?mixC("#3ddc84","#ffd84d",(x-zp)/(zg-zp)):x<(zg+1)/2?mixC("#ffd84d","#ff8a2b",(x-zg)/((1-zg)/2)):mixC("#ff8a2b","#e0312b",Math.min(1,(x-(zg+1)/2)/((1-zg)/2)));
   const S={x:0,y:0,z:gS(0,0)+R,vx:0,vy:0,vz:0,mode:"aim",tl:0,strokes:0,prev:[0,0],aim:0,club:0,lie:SURF.fair,tee:true,over:false,view:0,t:0,tr:0};
@@ -3209,7 +3211,8 @@ function startPlay(){
   const needle=()=>-Math.cos(2*Math.PI*SW.ph2);
   // v302 (Martin 9.12.: musel ťahať doprava, aby šla rovno): ručička vždy začína vľavo a ide doprava, takže oneskorenie dotyku + obrazovky (~70 ms)
   // dávalo pri pustení „v strede“ stále slajs doprava. Pri pustení sa berie poloha ručičky, ktorú hráč reálne videl pred LAT ms.
-  const LAT=70,needleSeen=()=>{const h=SW.hs||[],t=performance.now()-LAT;for(let i=h.length-1;i>0;i--)if(h[i-1][0]<=t){const[a,pa]=h[i-1],[b,pb]=h[i],k=b>a?Math.min(1,Math.max(0,(t-a)/(b-a))):1;return-Math.cos(2*Math.PI*(pa+(pb-pa)*k))}return h.length?-Math.cos(2*Math.PI*h[0][1]):needle()};
+  // v337: čas dotyku z udalosti (e.timeStamp), nie čas spracovania – odpadne oneskorenie doručenia udalosti
+  const LAT=70,needleSeen=ts=>{const h=SW.hs||[],n=performance.now(),t=(ts>0&&ts<=n&&n-ts<300?ts:n)-LAT;for(let i=h.length-1;i>0;i--)if(h[i-1][0]<=t){const[a,pa]=h[i-1],[b,pb]=h[i],k=b>a?Math.min(1,Math.max(0,(t-a)/(b-a))):1;return-Math.cos(2*Math.PI*(pa+(pb-pa)*k))}return h.length?-Math.cos(2*Math.PI*h[0][1]):needle()};
   // detailná loptička pod prstom: jamky (dimples) na guli s tieňom a odleskom, nápis klubu, kreslené raz do canvasu
   (()=>{const N=320,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d"),r=N/2-2,o=N/2;
     x.save();x.beginPath();x.arc(o,o,r,0,7);x.clip();x.fillStyle="#f3f5f5";x.fillRect(0,0,N,N);
@@ -3261,7 +3264,7 @@ function startPlay(){
     const pv=$("p-pv"),cl=CLUBS[S.club];pv.style.left=Math.max(8,bx-80-pv.offsetWidth)+"px";pv.style.top=(by+DR)+"px";
     pv.textContent=!SW.act?"Potiahni do krúžku":cl.a?Math.round(cl.c*S.lie.m*p)+" m · cieľ "+Math.round(tgtL())+" m":"pat ≈ "+(S.pD||0).toFixed(1).replace(".",",")+" m"+(S.pRes==="in"?" ✓":"");
     if(ok&&!SW.ok&&navigator.vibrate)navigator.vibrate(8);SW.ok=ok}
-  function swUp(){if(!SW)return;const p=SW.p,u=needleSeen();if(!SW.act||p<.03){S.aim=SW.aim0;swEnd();drawAim();msg("Potiahni loptičku dole až do krúžku");setTimeout(()=>{if($("p-msg").textContent.startsWith("Potiahni"))msg("")},1600);return}
+  function swUp(ts){if(!SW)return;const p=SW.p,u=needleSeen(ts);if(!SW.act||p<.03){S.aim=SW.aim0;swEnd();drawAim();msg("Potiahni loptičku dole až do krúžku");setTimeout(()=>{if($("p-msg").textContent.startsWith("Potiahni"))msg("")},1600);return}
     swEnd(1);if(!CLUBS[S.club].a)S.pRes=puttLine(p);if(navigator.vibrate)navigator.vibrate(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20);shoot(p,u)}
   function swTick(dt){if(!SW)return;const full=!!CLUBS[S.club].a;
     if(SW.key){SW.p=Math.max(0,powOf(performance.now()-SW.t0));SW.dy=dyPow(SW.p);SW.dx=0}
@@ -3280,10 +3283,10 @@ function startPlay(){
     $("pm-acc").innerHTML=h}
   H.addEventListener("pointerdown",e=>{e.preventDefault();if(SW||S.mode!=="aim")return;swDown(0,e.clientX,e.clientY);if(SW){SW.pid=e.pointerId;try{H.setPointerCapture(e.pointerId)}catch(_){}}});
   addEventListener("pointermove",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid)SW.f=[e.clientX,e.clientY]},true);
-  addEventListener("pointerup",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid)swUp()},true);
+  addEventListener("pointerup",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid)swUp(e.timeStamp)},true);
   addEventListener("pointercancel",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid){S.aim=SW.aim0;swEnd();drawAim()}},true);
   addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||$("p-res").hidden===false)return;e.preventDefault();if(!SW){placeH();swDown(1)}});
-  addEventListener("keyup",e=>{if(e.code==="Space"){e.preventDefault();if(SW&&SW.key)swUp()}});
+  addEventListener("keyup",e=>{if(e.code==="Space"){e.preventDefault();if(SW&&SW.key)swUp(e.timeStamp)}});
   for(const[id,dv]of[["p-l",-1],["p-r",1]]){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();turn=dv});for(const ev of["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,()=>{turn=0})}
   const clubTo=i=>{if(S.mode!=="aim")return;S.club=i;S.man=1;if(S.tl&&S.tl>=carry()-.5)S.tl=0;info();drawAim()};
   $("p-cp").onclick=()=>clubTo((S.club+1)%CLUBS.length);
