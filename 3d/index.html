@@ -1441,7 +1441,8 @@ if(WOODI)woodsBuild();if(HQ&&PT)pcBuild();mergeFar();   // pri živom plote nič
    const m=HQ?new THREE.Mesh(CARDS.bush[n%4],leafHQ(n+2)):new THREE.Mesh(SHR[n%5],shrM);m.scale.set(S,h*.85,S);m.rotation.y=r()*6.28;m.position.copy(W(x,y,z+h*.6));m.castShadow=true;shAdd(m)});
  for(const G of SHG.values()){const I=new THREE.InstancedMesh(G.g,G.m,G.M.length);G.M.forEach((M,i)=>{I.setMatrixAt(i,M);I.setColorAt(i,G.C[i])});I.instanceMatrix.needsUpdate=true;I.computeBoundingSphere();I.castShadow=true;I.receiveShadow=G.rs;scene.add(I)}}
 
-// --- bažant (akadémia, v203–v204): sedí schovaný v kríkoch vpravo od greenu 2; vybehne, len keď tam dopadne loptička.
+// --- bažant (akadémia, v203, v342): sedí schovaný v kríkoch vpravo od greenu 1; vybehne, keď loptička dopadne do kríkov alebo do 6 m od nich;
+// keď loptička zastane do 40 m, raz za jamku s 40 % šancou vyjde pomaly aj sám.
 // Zásah loptičkou = oblak peria a zmizne. ?bazant=1 = vybieha aj sám (test). Animuje sa len keď je kamera do 160 m.
 let PHEAS=null;
 if(CRS!=="apex"&&DATA.pheasant){const ZONE=DATA.pheasant.zone.map(loc),zc=ZONE.reduce((a,p)=>[a[0]+p[0]/ZONE.length,a[1]+p[1]/ZONE.length],[0,0]);
@@ -1512,9 +1513,11 @@ if(CRS!=="apex"&&DATA.pheasant){const ZONE=DATA.pheasant.zone.map(loc),zc=ZONE.r
   PHEAS=(dt,now)=>{featherTick(dt);const cp=camera.position;if(Math.hypot(cp.x-zc[0],-cp.z-zc[1])>160){if(ST.s){ST.s=0;G.visible=false}return}
     // loptička: dopad do kríkov → o chvíľu vybehne; zásah počas behu → perie
     const bp=(DBG&&DBG.fakeBall)||game&&game.ballPos;if(bp){const bx=bp.x,by=-bp.z,low=bp.y-hL(bx,by)<2.5,mv=ST.last?Math.hypot(bx-ST.last[0],by-ST.last[1],bp.y-ST.last[2]):0;ST.last=[bx,by,bp.y];
-      const iz=inZone(bx,by);if(!iz)ST.arm=true;else if(low&&ST.arm&&ST.s===0){ST.arm=false;ST.trig=.5+rn()*.5;ST.from=[bx,by]}
+      const iz=inZone(bx,by),e=edge(bx,by),ed=iz?0:Math.hypot(bx-e[0],by-e[1]);if(ed>6)ST.arm=true;else if(low&&ST.arm&&ST.s===0){ST.arm=false;ST.trig=.5+rn()*.5;ST.from=[bx,by]}
+      // v342: občas vyjde aj sám, keď loptička zastane do 40 m od kríkov (raz za jamku, 40 %)
+      if(!mv&&low&&ST.s===0&&ST.trig<0&&ed<40&&ST.near!==(game||1)){ST.near=game||1;if(TEST||Math.random()<(+Q.get("bazantp")||.4)){ST.trig=1.5+rn()*2;ST.from=zc;ST.walk=1}}
       if(G.visible&&mv>.004){_bp.set(G.position.x,G.position.y+.25,G.position.z);if(_bp.distanceTo(bp)<.4){hit();return}}}
-    if(ST.trig>=0){ST.trig-=dt;if(ST.trig<0)start(ST.from,true)}
+    if(ST.trig>=0){ST.trig-=dt;if(ST.trig<0){start(ST.from,!ST.walk);ST.walk=0}}
     ST.t+=dt;let gait=0,pk=0;
     if(ST.s===0){if(TEST&&ST.t>ST.next){start(zc,false);ST.next=12+rn()*10}return}
     if(ST.s===1||ST.s===3){const k=Math.min(1,ST.t/ST.dur),e=ST.s===1?1-(1-k)*(1-k):k*k*(3-2*k),f=ST.s===1?ST.a:ST.b,to=ST.s===1?ST.b:ST.a;
