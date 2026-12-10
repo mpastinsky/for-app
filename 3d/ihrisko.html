@@ -354,7 +354,7 @@ if(RG){const R=RG,pts=[...R.fan,...R.tee,...((DATA.practice&&DATA.practice.range
   const pm=new THREE.MeshLambertMaterial({color:0x5a4a3a}),pg=new THREE.CylinderGeometry(.09,.09,R.roof.h,5);
   for(let k=0;k<=6;k++)for(const z of [-1,1]){const po=new THREE.Mesh(pg,pm);po.position.set(-L/2+k*L/6,R.roof.h/2,z*(R.roof.w/2-.2));rg.add(po)}
   scene.add(rg)}
- const hut=new THREE.Mesh(new THREE.BoxGeometry(3,2.4,2.2),new THREE.MeshLambertMaterial({color:0x8a8478}));hut.position.copy(W(R.hut[0],R.hut[1],hAt(...R.hut)+1.2));hut.rotation.y=ang;scene.add(hut);RGHUT=hut;
+ {const{buildRangeHut}=await import("./lib/areal.js");RGHUT=buildRangeHut(THREE,R,W,hAt);scene.add(RGHUT)}   // v341: malý automat na loptičky v strede línie
  // tabule vzdialeností 50/100/150/200 (žlto-čierne) namiesto vlajok – v246, Martin
  {const{buildRangeSigns}=await import("./lib/areal.js");scene.add(buildRangeSigns(THREE,R,W,hAt))}
  const el=document.createElement("a");el.href="#";el.className="rngl";el.textContent="🏌️ Driving range";const lc=R.tee[R.tee.length>>1];

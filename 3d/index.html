@@ -2190,7 +2190,7 @@ function foreignTree(x,y,r,h,kc,k,zb){const band=!inside(x,y);if(band&&!(HQ&&PT)
   else{if(SPC)spAdd(x,y,r,h,kc||"d",k);else tree(x,y,r,h,k);ob({x,y,r:r*1.05,z0:z+h*.5-r*.2,z1:z+h*.5+r*2})}
   return true}
 if(AR){try{const OK=await AR.M.buildAreal(THREE,{A:AR.A,hNum,loc,hL,H0,win:[X0,X1,Y0,Y1],farY:far.position.y,mobile:PMOB,club:!!CLUB,groundFog:!HQ,detail:foreignTree,band:HQ?60:0});scene.add(OK.group);
-  if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC)spBuild();mergeFar();if(OK.coll)bldAdd(OK.coll.root,OK.coll.matrix);
+  if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[]))bldAdd(c.root,c.matrix);
   if(Q.has("dbg"))window.__ar=OK;
   // v246 (Martin: „trafil som nesprávnu jamku, ale je tam len vlajka“): ostatné jamky v okne jamky majú skutočnú dieru, tyčku a vlajku s číslom
   for(const C of OK.cups||[]){const top=(()=>{const i=Math.floor((C.x-X0)/SEG),j=Math.floor((C.y-Y0)/SEG),u=(C.x-X0)/SEG-i,v=(C.y-Y0)/SEG-j,H=(a,b)=>hL(X0+a*SEG,Y0+b*SEG);   // výška hrubej siete terénu (2 m), nie trávy +8 cm
