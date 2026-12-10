@@ -91,11 +91,12 @@ export function startCart(o) {
   // biele prerušované čiary jamiek počas jazdy preč
   const hidLines = []; if (o.hideLines !== false) scene.traverse(x => { if (x.isLine && x.visible && x.material && x.material.isLineDashedMaterial) { x.visible = false; hidLines.push(x) } });
   // stopy kolies na greene: jedna inštančná sieť (kruhový zásobník)
-  const MK = 1200, mkMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(.2, .42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MK);
-  mkMesh.count = 0; mkMesh.frustumCulled = false; mkMesh.renderOrder = 2; scene.add(mkMesh); let mkI = 0;
+  // v338 (Martin): stopy (green, piesok, odpalisko) ostávajú – jedna spoločná sada pre všetky jazdy na tejto obrazovke, po vystúpení sa nemažú, 6000 odtlačkov (~900 m stopy)
+  const MK = 6000, mkMesh = scene.userData.cartMk || new THREE.InstancedMesh(new THREE.PlaneGeometry(.2, .42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MK);
+  if (!scene.userData.cartMk) { scene.userData.cartMk = mkMesh; mkMesh.count = 0; mkMesh.userData.i = 0; mkMesh.frustumCulled = false; mkMesh.renderOrder = 2; scene.add(mkMesh) }
   const mkM = new THREE.Matrix4(), mkQ = new THREE.Quaternion(), mkS = new THREE.Vector3(1, 1, 1), UPV = new THREE.Vector3(0, 1, 0);
-  const mkC = new THREE.Color(); mkMesh.setColorAt(0, mkC.set(0xffffff));
-  const addMark = (pe, pn, ang, col) => { mkQ.setFromAxisAngle(UPV, ang); mkM.compose(W(pe, pn, hG(pe, pn) + .04), mkQ, mkS); mkMesh.setMatrixAt(mkI % MK, mkM); mkMesh.setColorAt(mkI % MK, mkC.set(col)); mkMesh.instanceColor.needsUpdate = true; mkI++; mkMesh.count = Math.min(MK, mkI); mkMesh.instanceMatrix.needsUpdate = true };
+  const mkC = new THREE.Color(); if (!mkMesh.instanceColor) mkMesh.setColorAt(0, mkC.set(0xffffff));
+  const addMark = (pe, pn, ang, col) => { mkQ.setFromAxisAngle(UPV, ang); mkM.compose(W(pe, pn, hG(pe, pn) + .04), mkQ, mkS); const mkI = mkMesh.userData.i; mkMesh.setMatrixAt(mkI % MK, mkM); mkMesh.setColorAt(mkI % MK, mkC.set(col)); mkMesh.instanceColor.needsUpdate = true; mkMesh.userData.i = mkI + 1; mkMesh.count = Math.min(MK, mkI + 1); mkMesh.instanceMatrix.needsUpdate = true };
   // čľapnutie pri utopení: rozširujúce sa kruhy na hladine
   const rings = [];
   // v308: padajúce lístie pri náraze do stromu (ako pri zásahu loptičkou v hre) a piesok spod kolies v bunkri
@@ -322,7 +323,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
   function stop(drowned) {
     if (stopped) return; stopped = true;
     scene.remove(car); car.traverse(m => { if (m.isMesh) m.geometry.dispose() });
-    for (const x of [mkMesh, LVm, sPts]) { scene.remove(x); x.geometry.dispose(); x.material.dispose() }
+    for (const x of [LVm, sPts]) { scene.remove(x); x.geometry.dispose(); x.material.dispose() }
     for (const r of rings) { scene.remove(r); r.geometry.dispose(); r.material.dispose() }
     for (const x of hidLines) x.visible = true;
     ui.remove(); css.remove(); document.body.classList.remove("cartmode");
@@ -331,5 +332,5 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
     if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
   }
-  return { tick, stop, toast, flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg }), set: (a, b, c) => tp(a, b, c) };
+  return { tick, stop, toast, flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
 }
