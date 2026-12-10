@@ -1564,6 +1564,10 @@ const pin=new THREE.Mesh(new THREE.CylinderGeometry(.0095,.0095,2.138,10).transl
   const c=document.createElement("canvas");c.width=4;c.height=14;const x=c.getContext("2d");for(let i=0;i<7;i++){x.fillStyle=i%2?"#151515":"#ffffff";x.fillRect(0,i*2,4,2)}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;return t})()}));pin.position.copy(W(...PIN,hP+1.05-.06));{const cp=scene.userData.cupPos;if(cp)pin.position.y=cp.y-.1+.002+1.088}pin.castShadow=true;scene.add(pin);   // v339 (Martin): tyčka presne v strede jamky až na dno (nelevituje)
 
+// v340 (Martin): spodná časť tyčky viditeľná aj vnútri jamky až po dno – kópia tyčky kreslená len v otvore jamky (stencil) po stene jamky, s bežným testom hĺbky
+function inHole(m){const mt=m.material.clone();Object.assign(mt,{transparent:true,stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc,stencilZPass:THREE.KeepStencilOp,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp});
+  const c=new THREE.Mesh(m.geometry,mt);c.renderOrder=5.5;c.castShadow=false;m.add(c);return c}
+inHole(pin);
 if(HQ){const knob=new THREE.Mesh(new THREE.SphereGeometry(.016,14,8),new THREE.MeshStandardMaterial({color:0xf2f0ea,roughness:.4}));knob.position.y=1.06;knob.name="knob";pin.add(knob)}
 // tyčka: blízko skutočná hrúbka (v jamke ostane miesto pre loptičku), z diaľky širšia, aby nezmizla
 function pinVis(cam,P){if(!P){for(const C of OCUPS)pinVis(cam,C.pin);P=pin}const d=cam.position.distanceTo(P.position),k=Math.max(1,Math.min(6,d/14));if(Math.abs(P.scale.x-k)<.01)return;P.scale.set(k,1,k);const kn=P.getObjectByName("knob");if(kn)kn.scale.set(1,k,1)}
@@ -1620,7 +1624,7 @@ function pinBreak(dx,dy,sp){if(PINBRK)return;const L=Math.hypot(dx,dy)||1,yb0=PI
   // v339 (Martin): pahýľ zvislo v strede jamky až na dno, lom zubatý a šikmý (vyzerá zlomene)
   const jag=(g,h,top,sg)=>{const P=g.attributes.position,U=g.attributes.uv,y0=top?h:0;for(let i=0;i<P.count;i++){if(U)U.setY(i,U.getY(i)*h/2.138);if(Math.abs(P.getY(i)-y0)>1e-4)continue;const x=P.getX(i),z=P.getZ(i),c=Math.hypot(x,z)<1e-5;
       P.setY(i,y0+sg*(.012+x/r*.009+(c?.006:(Math.sin(Math.atan2(z,x)*5+1)*.5+.5)*.016)))}P.needsUpdate=true;if(U)U.needsUpdate=true;g.computeVertexNormals();return g};
-  const hs=yB-yb0,stub=new THREE.Mesh(jag(new THREE.CylinderGeometry(r,r,hs,10,1).translate(0,hs/2,0),hs,1,1),mat);stub.position.set(PINB.x,yb0,PINB.z);stub.rotation.y=Math.atan2(dy,dx);scene.add(stub);
+  const hs=yB-yb0,stub=new THREE.Mesh(jag(new THREE.CylinderGeometry(r,r,hs,10,1).translate(0,hs/2,0),hs,1,1),mat);inHole(stub);stub.position.set(PINB.x,yb0,PINB.z);stub.rotation.y=Math.atan2(dy,dx);scene.add(stub);
   const pv=new THREE.Group();pv.position.set(PINB.x,yB,PINB.z);scene.add(pv);const top=new THREE.Mesh(jag(new THREE.CylinderGeometry(r,r,Lt,10,1).translate(0,Lt/2,0),Lt,0,-1),mat);top.position.y=.02;pv.add(top);
   const kn=pin.getObjectByName("knob");if(kn){const k2=kn.clone();k2.position.y=Lt;top.add(k2)}
   PINW.on=0;PINW.x=PINW.y=PINW.vx=PINW.vy=0;flag.position.copy(FLAGB);pv.updateMatrixWorld(true);pv.attach(flag);pin.visible=false;
@@ -3397,7 +3401,7 @@ function startPlay(){
   {let F=null;try{F=JSON.parse(sessionStorage.getItem("for.tfly")||"null");sessionStorage.removeItem("for.tfly")}catch(e){}
    if(F&&F.to===hNum&&Date.now()-F.ts<120000&&F.p&&F.t){const Tg=camT.clone(),P=camP.clone();$("p-hit").disabled=true;
      tunnelIn(F,P,Tg,()=>{camP.copy(camera.position);camT.copy(Tg);if(S.mode==="aim")$("p-hit").disabled=false})}}
-  if(Q.has("dbg"))window.__g={get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
+  if(Q.has("dbg"))window.__g={pin,camera,renderer,scene,get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
 }
 
 // iOS Safari ignoruje user-scalable=no: zablokuj priblíženie stránky (pinch a dvojťuk); 3D kamera používa vlastné dotyky na canvase
