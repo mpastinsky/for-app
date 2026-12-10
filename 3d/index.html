@@ -2319,11 +2319,11 @@ function startPlay(){
   // povrchy: odskok, zachovaná rýchlosť po dopade, trenie pri kotúľaní (m/s²), vplyv na dĺžku úderu
   // g = ako povrch „chytí“ spätnú rotáciu pri prvom dopade (rough menej – tráva medzi loptičkou a palicou). Trenie f: green najmenšie (kotúľa najďalej), fairway, rough, piesok skoro hneď stojí.
   const SURF={green:{n:"green",r:.18,k:.62,f:.56,m:1,g:1},collar:{n:"lem greenu",r:.2,k:.62,f:1.2,m:1,g:1},cut:{n:"prvý kos",r:.22,k:.62,f:1.25,m:.97,g:1},
-    fair:{n:"fairway",r:.46,q:1.6,m0:.5,k:.68,kt:.66,k2:.78,f:.95,m:1,g:1},rough:{n:"rough",r:.42,q:1.5,m0:.55,k:.42,kt:.7,k2:.68,f:1.6,m:.88,g:.8},sand:{n:"bunker",r:.02,k:.12,f:12,m:.72,g:1},
+    fair:{n:"fairway",r:.3,f:1.5,m:1,g:1,ph:{ek:.8,mu:.4,pen:1.2}},rough:{n:"rough",r:.2,f:2.3,m:.88,g:.8,ph:{ek:.75,mu:.22,pen:1.25}},sand:{n:"bunker",r:.02,k:.12,f:12,m:.72,g:1},
     // v249 (Martin 25.11.: „na ceste/chodníku má skákať omnoho viac“; „na nesprávnom greene, chodníku či ceste sa loptička málo kotúľa“):
     // tvrdé povrchy – vysoký odskok (r), skoro žiadne tlmenie (kt, k2), spätná rotácia chytí menej (g), valenie s malým trením (f) – rýchlejšie než green.
     // Cudzí green (iná jamka, cvičný green) = rovnaký povrch ako green (predtým sa počítal ako rough a pat skoro stál).
-    road:{n:"cesta",at:"Na ceste",r:.66,kt:.93,k2:.92,f:.3,m:1,g:.45},path:{n:"chodník",at:"Na chodníku",r:.6,kt:.88,k2:.88,f:.38,m:1,g:.55}};
+    road:{n:"cesta",at:"Na ceste",r:.66,f:.3,m:1,g:.45,ph:{e:[.8,.004,.62],mu:.5,pen:0}},path:{n:"chodník",at:"Na chodníku",r:.6,f:.38,m:1,g:.55,ph:{e:[.74,.004,.56],mu:.5,pen:0}}};
   SURF.ogreen=Object.assign({},SURF.green,{n:"iný green",at:"Na inom greene"});SURF.tun=Object.assign({},SURF.road,{n:"podchod",at:"V podchode"});
   // dopad plného úderu (Martin 23.11.: loptička sa kotúľala príliš dlho). Fyzika: náraz do svahu (kolmá a pozdĺžna zložka voči terénu),
   // odskok r, strata rýchlosti v tráve k a pri prvom dopade spätná rotácia – čím viac loftu a rýchlejší úder, tým viac sa loptička „zabrzdí“.
@@ -2332,7 +2332,7 @@ function startPlay(){
   // menšia strata pri dopade (kt .36→.5, k2 .52→.68) a menšie trenie pri valení (f 3.8→2.2). Rovný rough: driver 1. odskok ~22 m / 1,5 m, spolu ~46 m (bolo 19), 7ž ~16 m (7), PW ~9 (3), SW ~5 (2). Fairway a green bez zmeny.
   // v278 (audit 30.11.): let má vztlak → strmší dopad (driver ~35°, predtým 14°), preto nové kotúľanie po rovine: fairway driver ~29 m (bolo 79), 5ž ~23, 7ž ~17, PW ~9, SW ~4;
   // rough driver ~18, 7ž ~13, SW ~5; green parametre bez zmeny (7ž na green ~8 m). Zmena: fairway kt .45→.66, f 1.1→.95; rough kt .5→.7, f 2.2→1.6; spätná rotácia pri dopade ×1.15 (bolo ×.8).
-  function bounceV(sf,x,y,vx,vy,vz,n){const vh=Math.hypot(vx,vy);if(vh<1e-4)return[0,0,-vz*sf.r];const ux=vx/vh,uy=vy/vh,[gx,gy]=grad(x,y),sl=Math.max(-.5,Math.min(.5,gx*ux+gy*uy));
+  function bounceV(sf,x,y,vx,vy,vz,n,w){if(sf.ph)return bounceP(sf,x,y,vx,vy,vz,n,w);const vh=Math.hypot(vx,vy);if(vh<1e-4)return[0,0,-vz*sf.r,0,-vz*sf.r<1.2];const ux=vx/vh,uy=vy/vh,[gx,gy]=grad(x,y),sl=Math.max(-.5,Math.min(.5,gx*ux+gy*uy));
     const cs=1/Math.sqrt(1+sl*sl),vn=(-vz+vh*sl)*cs,vt=(vh+vz*sl)*cs;   // do kopca: viac nárazu, menej rýchlosti dopredu; z kopca naopak
     const sp=n===0?Math.min(.95,.52+CLUBS[S.club].a*.007)*Math.min(1,Math.sqrt(Math.hypot(vh,vz)/30))*sf.g:0;
     // v230 (25.11., Martin: „odraz mimo greenu malý a krátky“): fairway/rough (q) – odskok podľa uhla dopadu: plochý dopad (driver) skáče vysoko a ďaleko,
@@ -2344,7 +2344,36 @@ function startPlay(){
     // Na rovnom fairwayi: driver kotúľanie ~79 m (bolo 61), 7ž ~23 (16), PW ~11 (5), SW ~5 (3); rough o ~25 % viac než predtým. Ďalšie odskoky k2.
     const wR=sf.kt&&n===0?.0213*(700+CLUBS[S.club].a*200)*Math.PI/30*1.15*Math.min(1,Math.sqrt(Math.hypot(vh,vz)/30))*sf.g:0;
     const nt=sf.kt?(n===0?Math.max(0,(5*Math.max(0,vt)-2*wR)/7)*sf.kt:Math.max(0,vt)*sf.k2):Math.max(0,vt)*(n&&sf.k2?sf.k2:sf.k)*(1-Math.min(.97,sp)),nn=vn0*rr;
-    const h=(nt-nn*sl)*cs,z=(nn+nt*sl)*cs;return[ux*Math.max(0,h),uy*Math.max(0,h),z]}
+    const h=(nt-nn*sl)*cs,z=(nn+nt*sl)*cs;return[ux*Math.max(0,h),uy*Math.max(0,h),z,0,z<1.2]}
+  // v343 (Martin 10.12.: „odraz loptičky nie je správny; na greene je OK, zvyšok prerob podľa fyziky“) – fairway, rough, cesta, chodník: fyzikálny model dopadu
+  // (rigidný odraz s trením a rotáciou na naklonenej rovine krátera; A. R. Penner, „The run of a golf ball“, Am. J. Phys. 69, 2001; merania S. Haake):
+  //  1. normála terénu z výšok (aj bočný sklon) → rýchlosť sa rozloží na kolmú vn a pozdĺžnu vt zložku;
+  //  2. mäkký povrch: loptička vytlačí kráter, efektívna plocha nárazu je naklonená proti pohybu o θc = 15,4°·(v/18,6 m/s)·(θ/44,4°)·pen
+  //     (θ = uhol dopadu) → viac nárazu, menej rýchlosti dopredu; fairway pen 1,2, rough 1,25, cesta/chodník 0;
+  //  3. kolmo: vn' = e·vn; e klesá s rýchlosťou nárazu (energia sa stratí vtlačením do povrchu): Penner e = .51 − .0375·vn + .000903·vn² (≥ .12, firmný green),
+  //     fairway ×.8, rough ×.75 (tráva tlmí), cesta .8 − .004·vn (≥ .62), chodník .74 − .004·vn; piesok sa nerieši tu – loptička sa zaborí (e ≈ 0);
+  //  4. pozdĺžne: kontaktný bod sa šmýka rýchlosťou vt + R·ω (ω > 0 = spätná rotácia); trenie μ (fairway .4, rough .22 – tráva medzi loptičkou a zemou, cesta .5) ho brzdí impulzom najviac μ·(1+e)·vn.
+  //     Ak šmyk stihne zaniknúť, loptička sa odrazí už valiaca: vt' = (5·vt − 2·R·ω)/7 (guľa, I = 2/5·m·R²), inak vt' = vt − μ(1+e)vn a ω sa zníži o 5/2 toho;
+  //     silná spätná rotácia (wedge) loptičku pribrzdí až vráti; zostatková rotácia ide do ďalšieho odskoku. Rotácia pri dopade = 80 % rotácie úderu
+  //     (700 + 200·loft ot./min: driver ~2 900, 7ž ~6 100, SW ~10 700), z roughu „flyer“ 60 %;
+  //  5. keď kolmá rýchlosť po odraze klesne pod ROLLV (odskok < 5 cm), loptička sa už len kotúľa; valivý odpor f: fairway .95→1.5, rough 1.6→2.3 m/s² (tráva brzdí viac než green .56).
+  //  Rovina, plný úder (dolet / dojazd): driver fairway ~31 m (1. odskok ~9 m, 1,8 m vysoko, 4 odskoky), 5ž ~15, 7ž ~10, PW ~3, SW ~1; rough driver ~24, 7ž ~8, PW ~4, SW ~3;
+  //  cesta driver 1. odskok ~39 m / ~8 m vysoko. Predtým (v278): fairway 29/17/9/4, rough 18/13/8/5, odskok na fairwayi max ~0,8 m vysoko.
+  // Green, lem greenu a prvý kos ostávajú bez zmeny (Martin ich schválil). Test: node tools/bounce-test.js
+  const ROLLV=1;
+  function bounceP(sf,x,y,vx,vy,vz,n,w){const P=sf.ph,[gx,gy]=grad(x,y),nl=Math.hypot(gx,gy,1),Nx=-gx/nl,Ny=-gy/nl,Nz=1/nl;
+    const vi=-(vx*Nx+vy*Ny+vz*Nz);if(vi<=0)return[vx,vy,vz,w||0,false];
+    let Tx=vx+vi*Nx,Ty=vy+vi*Ny,Tz=vz+vi*Nz;const vt=Math.hypot(Tx,Ty,Tz);if(vt>1e-6){Tx/=vt;Ty/=vt;Tz/=vt}else{Tx=Ty=Tz=0}
+    const Rw=n===0?.0213*(700+CLUBS[S.club].a*200)*Math.PI/30*.8*Math.min(1,Math.sqrt(Math.hypot(vx,vy,vz)/30))*(S.lie===SURF.rough?.6:1):(w||0);
+    const tc=Math.min(28,15.4*(Math.hypot(vi,vt)/18.6)*(Math.atan2(vi,vt)*180/Math.PI/44.4)*P.pen)*Math.PI/180,c=Math.cos(tc),s=Math.sin(tc);
+    const un=vi*c+vt*s,ut=vt*c-vi*s,e=P.e?Math.max(P.e[2],P.e[0]-P.e[1]*un):(un>=20?.12:.51-.0375*un+.000903*un*un)*P.ek;
+    const on=e*un,J=P.mu*(1+e)*un,sl=ut+Rw;let ot,ow;
+    if(2*Math.abs(sl)/7<=J){ot=(5*ut-2*Rw)/7;ow=-ot}else{const d=Math.sign(sl)*J;ot=ut-d;ow=Rw-2.5*d}
+    const At=ot*c-on*s,An=Math.max(0,ot*s+on*c);
+    return[Tx*At+Nx*An,Ty*At+Ny*An,Tz*At+Nz*An,ow,An<ROLLV]}
+  // náraz do steny / kmeňa / vozíka (normála n smerom k loptičke): kolmo e·vn, pozdĺžne trenie μ najviac po valenie (5/7); vráti novú zvislú rýchlosť
+  function wallB(nx,ny,nz,e,mu,vz){const vn=S.vx*nx+S.vy*ny+vz*nz;if(vn>=0)return vz;const tx=S.vx-vn*nx,ty=S.vy-vn*ny,tz=vz-vn*nz,t=Math.hypot(tx,ty,tz),k=t>1e-6?Math.max(5/7,1-mu*(1+e)*-vn/t):0;
+    S.vx=-vn*e*nx+tx*k;S.vy=-vn*e*ny+ty*k;return -vn*e*nz+tz*k}
   scene.children.filter(o=>o.isLine).forEach(o=>o.visible=false);   // oblúky a línia hry v hre netreba
   const mowL=MOW?MOW.map(p=>p.map(loc)):null;
   // v249: tvrdé povrchy (hlavná cesta, rampy = asfalt/betón; príjazd, chodníky pre vozíky, spevnené plochy = chodník) a cudzie greeny v okne jamky
@@ -2492,11 +2521,11 @@ function startPlay(){
   const rollD=new THREE.Mesh(new THREE.CircleGeometry(.28,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false,depthTest:false}));rollD.renderOrder=9;scene.add(rollD);
   // odhad, kam sa loptička po dopade dokotúľa (odskoky podľa povrchu, potom trenie; bez vetra a sklonu)
   // let + odskoky + kotúľanie presne podľa step() (gravitácia, odpor vzduchu, povrch, sklon); bez vetra a bez rozptylu = to, čo ukazujú kruhy
-  function flySim(a,v,th,roll,path){const dt=1/240;let nb=0,x=S.x,y=S.y,z=S.z,vx=Math.sin(a)*v*Math.cos(th),vy=Math.cos(a)*v*Math.cos(th),vz=v*Math.sin(th),land=null,t=0,md=0,gc=gS(x,y,z),gn=0,i=0;const o={vx,vy,vz},[KD,KL]=AERO(CLUBS[S.club]),[KD2]=AERO();
+  function flySim(a,v,th,roll,path){const dt=1/240;let nb=0,w=0,x=S.x,y=S.y,z=S.z,vx=Math.sin(a)*v*Math.cos(th),vy=Math.cos(a)*v*Math.cos(th),vz=v*Math.sin(th),land=null,t=0,md=0,gc=gS(x,y,z),gn=0,i=0;const o={vx,vy,vz},[KD,KL]=AERO(CLUBS[S.club]),[KD2]=AERO();
     while(t<40){t+=dt;i++;
       if(!md){vz-=G*dt;o.vx=vx;o.vy=vy;o.vz=vz;aeroStep(o,nb?KD2:KD,nb?0:KL,dt);vx=o.vx;vy=o.vy;vz=o.vz;x+=vx*dt;y+=vy*dt;z+=vz*dt;if(path&&!land&&i%6===0)path.push([x,y,z]);
         // v278: výška terénu sa počíta až blízko zeme (vysoko v letu stačí raz za 12 krokov) – rýchlejšie mierenie na 18 jamkách
-        if(z-gc<6||++gn>=12){gn=0;gc=gS(x,y,z)}const g=gc+R;if(z<=g){z=g;if(!land){land=[x,y];if(!roll)return{land}}const sf=surf(x,y);if(sf===SURF.sand||waterL.some(W=>inPoly([x,y],W)))break;{const b=bounceV(sf,x,y,vx,vy,vz,nb++);vx=b[0];vy=b[1];vz=b[2]}if(vz<1.2){vz=0;md=1}}}
+        if(z-gc<6||++gn>=12){gn=0;gc=gS(x,y,z)}const g=gc+R;if(z<=g){z=g;if(!land){land=[x,y];if(!roll)return{land}}const sf=surf(x,y);if(sf===SURF.sand||waterL.some(W=>inPoly([x,y],W)))break;{const b=bounceV(sf,x,y,vx,vy,vz,nb++,w);vx=b[0];vy=b[1];vz=b[2];w=b[3];if(b[4]){vz=0;md=1}}}}
       else{const sf=sfQ(x,y),[gx,gy]=grQ(x,y),sp=Math.hypot(vx,vy),sl=Math.hypot(G*gx*.71,G*gy*.71);let ax=-G*gx*.71,ay=-G*gy*.71;
         if(sp>1e-3){ax-=sf.f*vx/sp;ay-=sf.f*vy/sp}const nvx=vx+ax*dt,nvy=vy+ay*dt;
         if(sp<.06&&sl<sf.f||nvx*vx+nvy*vy<0&&sl<sf.f)break;vx=nvx;vy=nvy;x+=vx*dt;y+=vy*dt;
@@ -2725,7 +2754,7 @@ function startPlay(){
   function cbEnd(){if(!S.cbm){S.cb=null;return}S.vx=S.vy=0;S.cbm=0;S.cbh=S.cbv=0;S.z=gS(S.x,S.y)+R;if(waterL.some(P=>inPoly([S.x,S.y],P)))cbBack("");S.cb=null}
   function cartHit(){if(!CARTPOSE||!CARTP||!CARTP.visible)return;const hz=S.z-gS(S.x,S.y)-R;if(hz>1.95)return;   // zaparkovaný vozík: odraz loptičky po údere
     const H=cartOut(CARTPOSE[0],CARTPOSE[1],CARTPOSE[2],1.15+.12,.58+.04);if(!H)return;const vn=-(S.vx*H.Nx+S.vy*H.Ny);
-    if(vn>0){S.vx+=1.45*vn*H.Nx;S.vy+=1.45*vn*H.Ny;S.vx*=.85;S.vy*=.85;if(vn>2){msg("🚗 Odraz od vozíka");setTimeout(()=>{if($("p-msg").textContent.startsWith("🚗"))msg("")},1600)}}
+    if(vn>0){wallB(H.Nx,H.Ny,0,.45,.3,0);S.w=0;if(vn>2){msg("🚗 Odraz od vozíka");setTimeout(()=>{if($("p-msg").textContent.startsWith("🚗"))msg("")},1600)}}
     S.x=H.x;S.y=H.y}
   const toPin=()=>Math.hypot(PIN[0]-S.x,PIN[1]-S.y);
   window.__G={S,PIN,green,gS,R,get prepare(){return prepare},get camUpd(){return camUpd}};   // pre automatické testy (screenshoty)
@@ -2856,7 +2885,7 @@ function startPlay(){
       if(!bk&&DF){a+=gs()*DSD[DF][1]*Math.PI/180}   // v278: prirodzený rozptyl smeru podľa obtiažnosti
       dist=cl.c*S.lie.m*p*(1-(bk?.5:.25)*e*e)*(bk?1+rr()*.1:1)*(bk?1-.6*(S.plugF||0):1)*(!bk&&DF?Math.max(.85,1+gs()*DSD[DF][0]):1);   // zaborená loptička: kratší úder   // z bunkra: väčšia strata dĺžky mimo stredu a ±10 % rozptyl
       const th=(cl.la||cl.a)*Math.PI/180,v=vFor(dist,th,S.aim);
-      S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.mode="fly"}
+      S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.w=0;S.mode="fly"}
     else{const[ZP]=zoneOf(p),e=Math.abs(u)<ZP?0:Math.sign(u)*(Math.abs(u)-ZP)/(1-ZP);a+=e*4*Math.PI/180;   // pat: mimo stredu kyvadla potiahnutý (vľavo) / tlačený (vpravo) až o 4°
       putPrep();dist=S.pD||0;const v=p*S.pV;   // rovnaká rýchlosť ako v predikcii čiary
       S.vx=Math.sin(a)*v;S.vy=Math.cos(a)*v;S.vz=0;S.mode="roll"}
@@ -3028,7 +3057,8 @@ function startPlay(){
     for(const T of TRUNKS){if(T[0]<mx||T[0]>Mx||T[1]<my||T[1]>My||S.z>T[3])continue;const rc=T[2]+R+.04,dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy;
       let t=L2>0?((T[0]-ox)*dx+(T[1]-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));let nx=ox+dx*t-T[0],ny=oy+dy*t-T[1],d=Math.hypot(nx,ny);if(d>=rc)continue;
       if(d<1e-4){nx=-dx;ny=-dy;d=Math.hypot(nx,ny)||1}nx/=d;ny/=d;const vn=S.vx*nx+S.vy*ny;if(vn>=0&&t<1)continue;
-      S.x=T[0]+nx*rc;S.y=T[1]+ny*rc;if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.35*nx+tx*.45;S.vy=-vn*.35*ny+ty*.45}S.vz=Math.min(S.vz||0,0)*.5;
+      S.x=T[0]+nx*rc;S.y=T[1]+ny*rc;if(vn<0){const z=wallB(nx,ny,0,.5,.4,S.mode==="fly"?S.vz||0:0);if(S.mode==="fly")S.vz=z}S.w=0;   // v343: kôra e .5, trenie .4
+      
       if(S.mode==="fly")leafBurst(T[0],T[1],Math.min(S.z+1.5,T[3]),5);
       msg("Kmeň stromu! 🌳");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500);return true}
     return false}
@@ -3044,7 +3074,7 @@ function startPlay(){
     if(roll){if(nz>.7)return false;nz=0;const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l}
     const back=Math.max(0,best-R-.03);S.x=ox+(bH.x-ox)*(back/best);S.y=oy+(-bH.z-oy)*(back/best);if(!roll)S.z=oz+(bH.y-oz)*(back/best);
     const vz=roll?0:(S.vz||0),vn=S.vx*nx+S.vy*ny+vz*nz;
-    if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny,tz=vz-vn*nz;S.vx=-vn*.3*nx+tx*.55;S.vy=-vn*.3*ny+ty*.55;if(!roll)S.vz=-vn*.3*nz+tz*.55}
+    if(vn<0){const z=wallB(nx,ny,nz,.55,.35,vz);if(!roll)S.vz=z;S.w=0}   // v343: stena/strecha e .55, trenie .35
     const roof=!roll&&nz>.45;
     if(roof&&Math.hypot(S.vx,S.vy,S.vz)<3){let hx=nx,hy=ny,hl=Math.hypot(hx,hy);if(hl<.15){hx=S.vx||Math.random()-.5;hy=S.vy||Math.random()-.5;hl=Math.hypot(hx,hy)||1}S.vx=hx/hl*2.4;S.vy=hy/hl*2.4;S.vz=Math.max(S.vz,.6)}   // strecha: skotúľa sa dolu
     const now=performance.now();if(!S.bldT||now-S.bldT>700){S.bldT=now;if(navigator.vibrate)navigator.vibrate(20);msg(roof?"Strecha! 🏠":"Odraz od budovy! 🏠");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500)}
@@ -3122,7 +3152,7 @@ function startPlay(){
    // čím vyšší pád, tým hlbšie (až „volské oko“)
    // zaborí sa trochu do piesku
         if(sf===SURF.green&&!S.hop&&-S.vz>5&&CLUBS[S.club].a&&S.prev&&Math.hypot(S.x-S.prev[0],S.y-S.prev[1])>40){const n0=MARKS.length;addMark(S.x,S.y);if(MARKS.length>n0)setTimeout(()=>{if(S.mode!=="in"){msg("Pitchmark na greene – oprav ho 🔧");setTimeout(()=>{if($("p-msg").textContent.startsWith("Pitchmark na"))msg("")},2200)}},1000)}   // pitchmark len po dlhom údere (prudký dopad z diaľky)
-        if(S.hop){S.vz=-S.vz*.3;S.vx*=.85;S.vy*=.85}else{const b=bounceV(sf,S.x,S.y,S.vx,S.vy,S.vz,S.nb||0);S.nb=(S.nb||0)+1;S.vx=b[0];S.vy=b[1];S.vz=b[2]}if(S.vz<1.2){S.vz=0;S.mode="roll"}}}
+        let rl;if(S.hop){S.vz=-S.vz*.3;S.vx*=.85;S.vy*=.85;rl=S.vz<1.2}else{const b=bounceV(sf,S.x,S.y,S.vx,S.vy,S.vz,S.nb||0,S.w||0);S.nb=(S.nb||0)+1;S.vx=b[0];S.vy=b[1];S.vz=b[2];S.w=b[3];rl=b[4]}if(rl){S.vz=0;S.mode="roll"}}}
     else if(S.mode==="roll"){const sf=sfQ(S.x,S.y),[gx,gy]=grQ(S.x,S.y),sp=Math.hypot(S.vx,S.vy);
       let ax=-G*gx*.71,ay=-G*gy*.71;
       if(S.bh>0||S.bv>0){S.bv-=G*dt;S.bh+=S.bv*dt;if(S.bh<=0){S.bh=0;S.bv=S.bv<-.4?-S.bv*.3:0}ax=0;ay=0}   // poskok po pitchmarku: vo vzduchu bez trenia
