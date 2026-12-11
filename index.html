@@ -51,8 +51,6 @@ button:disabled{opacity:.45}
 .crs.on{background:#fff;color:#0f3d2b}
 .crs.on .tag{background:#0f6b4a;color:#fff}
 .crs:disabled{opacity:.6}
-.crs.cartb{background:#0f6b4a;color:#fff;margin-top:-2px}
-.crs.cartb .tag{background:#fff;color:#0f3d2b}
 #start .foot{opacity:.7;font-size:.85rem;margin:14px 0 0}
 #start .lay{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:76px;background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:12px 16px;margin-bottom:12px;text-align:left}
 #start .lay b{font-size:1.15rem}#start .lay small{opacity:.8;font-weight:500}
@@ -977,12 +975,12 @@ const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function renderCourses(){
   const q=norm($("st-search").value||"");
   $("st-list").innerHTML=COURSES.filter(c=>!q||norm(c.n+" "+c.p).includes(q)).map(c=>
-    `<button class="crs ${c.active?"on":""}" ${c.active?`data-c="${c.id}"`:"disabled"}><div><b>${c.n}</b><small>${c.p} · ${c.h}</small></div><span class="tag">${c.active?"Spustiť":"čoskoro"}</span></button>`+(c.active?`<button class="crs cartb" data-c="${c.id}" data-cart="1"><span style="font-size:26px">🚗</span><div><b>Prenajať si vozík</b><small>Prezri si ${c.n} z golfového vozíka</small></div><span class="tag">Jazdiť</span></button>`:"")).join("")||'<p class="foot">Nič sa nenašlo.</p>';
+    `<button class="crs ${c.active?"on":""}" ${c.active?`data-c="${c.id}"`:"disabled"}><div><b>${c.n}</b><small>${c.p} · ${c.h}</small></div><span class="tag">${c.active?"Spustiť":"čoskoro"}</span></button>`).join("")||'<p class="foot">Nič sa nenašlo.</p>';
 }
 $("st-search").oninput=renderCourses;
 const stStep=id=>{["st-1","st-l","st-2"].forEach(x=>$(x).hidden=x!==id);$("start").scrollTop=0;if(id==="st-l")renderAreal()};
 // klik na Apex Golf Club -> rovno 3D prehľad celého areálu (18-ka + akadémia + clubhouse), Martin 24.11.
-$("st-list").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b)return;try{localStorage.setItem("for.layout","full")}catch(_){}location.href="3d/ihrisko.html?t="+apexTee()+(b.dataset.cart?"&cart=1":"")};
+$("st-list").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b)return;try{localStorage.setItem("for.layout","full")}catch(_){}location.href="3d/ihrisko.html?t="+apexTee()};
 /* ---------- mapa celého areálu Apex Báč (Martin 24.11.): 18-ka, akadémia, clubhouse, cesty – z dát 3D (3d/apex.json, 3d/akademia.json) ---------- */
 let arealDone=false;
 async function renderAreal(){if(arealDone)return;arealDone=true;const svg=$("ar-svg");
