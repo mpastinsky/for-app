@@ -65,9 +65,9 @@ export function startCart(o) {
         let hit = false; for (const y of [.45, 1.5]) { pl.copy(W(pe, pn, ph + y)).applyMatrix4(C.inv); if (C.b.containsPoint(pl)) { hit = true; break } }
         if (hit) { out.push(C); break } } }
     return out };
-  let hitTree = null, hitCO = null;
+  let hitTree = null, edgeGo = false, edgeOK = false, hitCO = null;
   const hitAt = (e, n, th) => { hitCO = null;
-    if (e < B0[0] || e > B0[1] || n < B0[2] || n > B0[3]) return "🚧 Tu končí areál";
+    if (e < B0[0] || e > B0[1] || n < B0[2] || n > B0[3]) { if (o.onEdge && edgeOK && !edgeGo && !drownT && !flipT) { edgeGo = true; toast("🗺️ Pokračuješ po celom ihrisku…"); setTimeout(() => o.onEdge({ e, n, th }), 350) } return o.onEdge ? "🗺️ Celé ihrisko" : "🚧 Tu končí areál" }   // v349 (Martin): z jamky (napr. akadémia) ďalej po celom areáli – prechod do prehľadu s vozíkom
     const c = Math.cos(th), s = Math.sin(th);
     for (const k of [HL - .1, 0, -HL + .1]) { const x = e + c * k, y = n + s * k; for (const B of BL) if (x > B.b[0] && x < B.b[1] && y > B.b[2] && y < B.b[3] && pip(B.P, x, y)) return B.m }
     for (const k of [-.8, 0, .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
@@ -241,7 +241,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     if (v !== 0 || dth !== 0) {
       const h = hitAt(ne, nn, nth);
       if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
-      else { if (hitCO && o.onBump) o.onBump(hitCO.map(C => C.m), Math.abs(v));   // v348: napr. dávkovač loptičiek na range
+      else { if (hitCO && o.onBump) o.onBump(hitCO.map(C => C.m), Math.abs(v));   // v350: napr. dávkovač loptičiek na range
         if (Math.abs(v) > .4) { toast(h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } }
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
     if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
@@ -335,5 +335,6 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
     if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
   }
+  edgeOK = true;
   return { tick, stop, toast, flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
 }

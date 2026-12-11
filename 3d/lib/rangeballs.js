@@ -1,4 +1,4 @@
-// v348 (Martin 11.12.): dávkovač loptičiek na driving range – keď doň narazí vozík alebo ho trafí loptička,
+// v350 (Martin 11.12.): dávkovač loptičiek na driving range – keď doň narazí vozík alebo ho trafí loptička,
 // zo zelenej výdajnej časti vypadne zopár loptičiek (3–6 podľa sily nárazu). Skutočná veľkosť (Ø 4,27 cm),
 // fyzika: gravitácia, odraz od zeme (e ≈ 0,45), trenie/valivý odpor trávy, sklon terénu, odraz od skrinky stroja.
 // Loptičky potom ostanú ležať (max MAX, najstaršie zmiznú). Spoločné pre prehľad (ihrisko.html) aj hru jamky (index.html).

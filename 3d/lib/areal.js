@@ -377,7 +377,7 @@ export function buildRangeHut(THREE, R, pos, ground, Mat) {
   box(1.8, 1.6, 2.1, light, .8, 1.05, 0);       // búdka výdaja
   box(3.5, 1.9, .1, roof, 0, 2.18, 0);          // spoločná plochá strieška
   box(.5, .35, .25, tray, -.85, .85, .92);      // výdaj košíkov smerom k línii (+z = západ, k podložkám)
-  // v348: zelený výdaj = odkiaľ vypadnú loptičky po náraze (lib/rangeballs.js); kvádre skrinky pre odraz loptičiek
+  // v350: zelený výdaj = odkiaľ vypadnú loptičky po náraze (lib/rangeballs.js); kvádre skrinky pre odraz loptičiek
   g.userData.rangeHut = true; g.userData.spout = [-.85, .86, 1.13]; g.userData.spoutDir = [0, 0, 1]; g.userData.spoutSide = [1, 0, 0];
   g.userData.box = [[-1.6, -.1, 0, 1.9, -.75, .75], [-.1, 1.7, 0, 2.1, -.8, .8], [-1.75, 1.75, 2.13, 2.23, -.95, .95], [-1.1, -.6, .725, .975, .745, 1.095]];
   g.position.copy(pos(P.e, P.n, z)); g.rotation.y = P.ang; return g;
