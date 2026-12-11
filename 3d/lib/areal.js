@@ -398,8 +398,9 @@ export function buildRangeSigns(THREE, R, pos, ground, filter) {
     const face = new THREE.MeshLambertMaterial({ map: tex }), edge = new THREE.MeshLambertMaterial({ color: 0x111111 });
     const g = new THREE.Group(), z = ground(S.e, S.n); g.position.copy(pos(S.e, S.n, z));
     const a = pos(S.e, S.n, 0), b = pos(S.e - S.nn[0], S.n - S.nn[1], 0); g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);   // čelo (+z) k odpaliskovej línii
-    const bd = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .1), [edge, edge, edge, edge, face, face]); bd.position.y = 1.2 + bh / 2; bd.castShadow = true; g.add(bd);
-    for (const s of [-1, 1]) { const p = new THREE.Mesh(pg, post); p.position.set(s * bw * .32, .6, -.08); g.add(p) }
+    const bd = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .1), [edge, edge, edge, edge, face, face]); bd.position.y = 1.2 + bh / 2; bd.castShadow = true; bd.userData.board = true; bd.userData.pad = .15; g.add(bd);
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(pg, post); p.position.set(s * bw * .32, .6, -.08); p.castShadow = true; p.userData.post = true; p.userData.pad = .1; g.add(p) }
+    g.userData.rangeSign = { d: S.d };   // v351: zlomiteľná (lib/rangesigns.js)
     G.add(g) }
   return G;
 }
@@ -526,7 +527,7 @@ export async function buildAreal(THREE, o) {
       G.add(rg) }
     if (Rg.hut) { HUT = buildRangeHut(THREE, Rg, V, hA, THREE.MeshStandardMaterial); G.add(HUT) } }
   // --- tabule vzdialeností na range (namiesto vlajok)
-  if (AP.range && AP.range.tee) G.add(buildRangeSigns(THREE, AP.range, V, hA, (e, n) => near(e, n)));
+  let SIGNS = null; if (AP.range && AP.range.tee) { SIGNS = buildRangeSigns(THREE, AP.range, V, hA, (e, n) => near(e, n)); G.add(SIGNS) }
   // --- tunel pod cestou mimo okna jamky (v okne ho kreslí jamka)
   for (const O of AP.objects || []) if (O.t === "tunnel" && near(O.p[0], O.p[1])) { const [x, y] = L(...O.p); if (!inWin(x, y, 2)) G.add(buildTunnel(THREE, O, V, hA)) }
   // --- hlavná cesta ako 3D pás (v248): ostré okraje a čiary, rovný profil; v okne jamky na jej detailnom teréne
@@ -541,5 +542,5 @@ export async function buildAreal(THREE, o) {
   if (!o.club && AP.clubhouse && near(AP.clubhouse.o[0], AP.clubhouse.o[1])) { const { buildClubhouse } = await import("./clubhouse.js");
     CLB = buildClubhouse(THREE, AP.clubhouse, V, hA); if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : [])], hut: HUT, cups };
+  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : []), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, signs: SIGNS && SIGNS.children.length ? SIGNS : null, cups };
 }
