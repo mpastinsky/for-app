@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v351: terasa Garden roomu = ostrý pás tesne pri fasáde (predtým rozmazaná maľovaná plocha); chodník od križovatky sa na ňu plynulo rozšíri, oblúk bez čapice.
 // v350: dávkovač loptičiek na driving range – po náraze vozíka alebo zásahu loptičkou z neho vypadne 3–6 loptičiek (lib/rangeballs.js).
 // v349: vozík v hre jamky (napr. Akadémia) už nezastaví na okraji jamky – plynule pokračuje po celom areáli v prehľade na tom istom mieste.
 // v348: chodník od križovatky pri kôlňach napojený na terasu Garden roomu (podľa fotky; predtým končil v tráve pri štíte).
@@ -62,7 +63,7 @@
 // v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
-const CACHE = "for-v350";
+const CACHE = "for-v351";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
