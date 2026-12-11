@@ -1,4 +1,4 @@
-// v357 (Martin 11.12.): ratanové stoličky na terase pri klubovni (lib/clubhouse.js, table()) sa dajú vozíkom alebo loptičkou
+// v358 (Martin 11.12.): ratanové stoličky na terase pri klubovni (lib/clubhouse.js, table()) sa dajú vozíkom alebo loptičkou
 // prevrátiť a rozbiť – podobne ako tabule vzdialeností (lib/rangesigns.js) a vlajkové tyčky (lib/stickbreak.js).
 //  • slabý náraz (vozík pomaly, loptička slabo) = stolička sa zakníše a vozík ju trochu odsunie
 //  • stredný náraz = stolička sa prevráti cez hranu nôh v smere nárazu (tuhé teleso: φ'' = g·d·sin φ / (d² + k²)), dopadne, odskočí a ostane ležať

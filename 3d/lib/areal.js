@@ -541,7 +541,7 @@ export async function buildAreal(THREE, o) {
   let CLB = null, CH = null;
   if (!o.club && AP.clubhouse && near(AP.clubhouse.o[0], AP.clubhouse.o[1])) { const { buildClubhouse } = await import("./clubhouse.js");
     CLB = buildClubhouse(THREE, AP.clubhouse, V, hA);
-    // v357: stoličky na terase ostanú samostatné (zlomiteľné, lib/chairbreak.js) – presunú sa do vlastnej skupiny v G, nezlúčia sa
+    // v358: stoličky na terase ostanú samostatné (zlomiteľné, lib/chairbreak.js) – presunú sa do vlastnej skupiny v G, nezlúčia sa
     if (CLB && CLB.chairs && CLB.chairs.length) { CLB.group.updateMatrixWorld(true); CH = new THREE.Group(); for (const c of CLB.chairs) { const M = c.matrixWorld.clone(); c.parent.remove(c); M.decompose(c.position, c.quaternion, c.scale); CH.add(c) } G.add(CH) }
     if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)

@@ -530,12 +530,12 @@ const seeM=new THREE.MeshStandardMaterial({color:0x3b7d33,roughness:.95,transpar
 // stromy medzi kamerou a tým, na čo sa pozeráme, sa priebežne zprehľadnia
 const FADE=[];let PIN_V=null;const TRUNKS=[];   // kmene stromov pre kolíziu loptičky: [x,y,polomer,výška vrchu]
 // budovy a prístrešky pre kolíziu loptičky (v241, Martin: loptička preletela clubhousom): trojuholníky v súradniciach scény + obal (Box3)
-const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null;const CHAIRS=[];   // v357: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
+const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null;const CHAIRS=[];   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
 function chbInit(){if(CHB||!CHAIRS.length)return;CHB=1;import("./lib/chairbreak.js").then(M=>{CHB=M.makeChairBreak({THREE,scene,ground:(x,z)=>hL(x,-z)});if(Q.has("dbg"))window.__chb={CHB,CHAIRS}}).catch(e=>{CHB=null;console.warn(e)})}
    // v353: + zlomiteľné tabule vzdialeností (lib/rangesigns.js)
    // v350: dávkovač loptičiek na range (HUTG) + vypadnuté loptičky (lib/rangeballs.js)
 
-// v357: stolička na terase = do kolízie len jej neviditeľný kváder (chairProxy)
+// v358: stolička na terase = do kolízie len jej neviditeľný kváder (chairProxy)
 function bldAdd(root,pre,gnd,hut,sign){root.updateMatrixWorld(true);const m=new THREE.Matrix4(),v=new THREE.Vector3();
   root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let chair=null;for(let q=o;q;q=q.parent)if(q.userData.chair){chair=q;break}if(chair&&!o.userData.chairProxy)return;m.copy(o.matrixWorld);if(pre)m.premultiply(pre);const g=o.geometry,P=g.attributes.position,I=g.index,n=I?I.count:P.count,T=new Float32Array(n*3),box=new THREE.Box3();
     for(let i=0;i<n;i++){v.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(m);T[i*3]=v.x;T[i*3+1]=v.y;T[i*3+2]=v.z;box.expandByPoint(v)}
@@ -3013,7 +3013,7 @@ function startPlay(){
         if(d<best){best=d;hit=true;hC=C;bH.copy(bP);bN.subVectors(t1,t0).cross(t2.sub(t0)).normalize();if(bN.dot(bD)>0)bN.negate()}}}
     if(!hit)return false;
     if(hC.hut&&SPILL)SPILL.hit(Math.hypot(S.vx,S.vy,S.vz||0));
-    if(hC.chair){const r=CHB&&CHB.hit?CHB.hit(hC.chair,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"):0;hC.chr=r;if(r){for(const C of BLD)if(C.chair===hC.chair)C.off=true;S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;if(navigator.vibrate)navigator.vibrate(30);msg(r===2?"Rozbil si stoličku! 💥":"Prevrátil si stoličku! 🪑");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500);return false}}   // v357: stolička sa prevráti / rozbije – loptička ňou prerazí (spomalí)
+    if(hC.chair){const r=CHB&&CHB.hit?CHB.hit(hC.chair,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"):0;hC.chr=r;if(r){for(const C of BLD)if(C.chair===hC.chair)C.off=true;S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;if(navigator.vibrate)navigator.vibrate(30);msg(r===2?"Rozbil si stoličku! 💥":"Prevrátil si stoličku! 🪑");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500);return false}}   // v358: stolička sa prevráti / rozbije – loptička ňou prerazí (spomalí)
     if(hC.sign&&SIGNB&&SIGNB.hit(hC.sign,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"))for(const C of BLD)if(C.sign===hC.sign)C.off=true;   // v353: tabuľa vzdialenosti sa zlomí
    // v350: trafený dávkovač → vypadnú loptičky
     let nx=bN.x,ny=-bN.z,nz=bN.y;if(hC.gnd&&nz>.45)return false;   // podchod: dno a vozovka na moste = zem (gS), nie strecha

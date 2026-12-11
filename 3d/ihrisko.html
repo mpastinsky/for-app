@@ -338,7 +338,7 @@ addEventListener("pagehide",()=>{try{if(window.__hostStop)window.__hostStop()}ca
 addEventListener("pageshow",e=>{if(e.persisted&&window.__stopped){location.reload();return}if(!e.persisted||!window.__navLock)return;window.__navLock=false;controls.enabled=true;labels.forEach(l=>l.el.style.visibility="");const w=document.getElementById("ldpill");if(w)w.remove()});
 document.getElementById("b-go").onclick=()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}flyTo(READY[0],"./?c=apex&h="+READY[0]+"&t="+tIdx+"&play=1&cart=1")};   // v320 (Martin): kolo rovno s vozíkom
 for(const l of labels)l.el.onclick=ev=>{ev.preventDefault();if(l.akAll){forNav(l.el.href);return}flyTo(l.ak?0:+l.el.textContent,l.el.href,l.ak)};
-let RGHUT=null,SPILL=null,spT=0,RSIGN=null,SIGNB=null,CHB=null;   // v357: CHB = zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
+let RGHUT=null,SPILL=null,spT=0,RSIGN=null,SIGNB=null,CHB=null;   // v358: CHB = zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
    // v353: RSIGN = tabule vzdialeností, SIGNB = ich zlom (lib/rangesigns.js)
    // v350: SPILL = loptičky vypadnuté z dávkovača (lib/rangeballs.js)
 // driving range: ostrejšia textúra (8 px/m) len nad range a cvičnými greenmi pri ňom, strecha nad časťou línie, búdka, vlajky terčov
