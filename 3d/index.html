@@ -71,12 +71,12 @@ addEventListener("error",e=>{try{if(window.__3dok)return;let d=document.getEleme
 try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("for.snap");const i=document.createElement("img");i.id="snapimg";i.decoding="sync";i.src=s;
  i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:50;pointer-events:none;transition:opacity .35s";document.body.appendChild(i);
  /* záber prekrýva aj lišty a tlačidlá (kým sa nenačítajú, menili sa – preblikávalo); kým sa čaká, beží „Načítavam…“ */
- const w=document.createElement("div");w.id="snappill";w.innerHTML='<i></i>Načítavam…';w.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:51;background:rgba(20,30,20,.78);color:#fff;font:600 .95rem system-ui,sans-serif;padding:9px 16px;border-radius:22px;display:flex;align-items:center;gap:9px;pointer-events:none;transition:opacity .35s";if(/"to":/.test(sessionStorage.getItem("for.tfly")||"")&&w.animate){w.style.opacity="0";w.animate([{opacity:0},{opacity:1}],{duration:400,delay:2500,fill:"forwards"})}   /* v260: príchod preletom – bez „Načítavam…“ ak je to rýchle */
+ const w=document.createElement("div");w.id="snappill";w.innerHTML='<i></i>Zametám bunkre…';w.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:51;background:rgba(20,30,20,.78);color:#fff;font:600 .95rem system-ui,sans-serif;padding:9px 16px;border-radius:22px;display:flex;align-items:center;gap:9px;pointer-events:none;transition:opacity .35s";if(/"to":/.test(sessionStorage.getItem("for.tfly")||"")&&w.animate){w.style.opacity="0";w.animate([{opacity:0},{opacity:1}],{duration:400,delay:2500,fill:"forwards"})}   /* v260: príchod preletom – bez „Načítavam…“ ak je to rýchle */
  i.__pill=w;document.body.appendChild(w)}}catch(e){}</script>
 <div id="top"><a href="../?start=1" aria-label="Späť na výber ihriska" style="font-size:1.4rem">‹</a><div style="flex:1"><b id="h-t">Akadémia</b><small id="h-s"></small></div><div id="holes"><a data-h="1" href="?h=1">1</a><a data-h="2" href="?h=2">2</a><a data-h="3" href="?h=3">3</a></div></div>
 <button id="fab3" aria-label="Nahlásiť">⚠️<small>Nahlásiť</small></button>
 <div id="tees"><span>Odpalisko:</span><a data-t="0"><i style="background:#fff"></i>biele</a><a data-t="1"><i style="background:#ffd400"></i>žlté</a><a data-t="2"><i style="background:#e0312b"></i>červené</a></div>
-<div id="note" onclick="this.classList.toggle('open')">Načítavam terén…</div>
+<div id="note" onclick="this.classList.toggle('open')">Zametám bunkre…</div>
 <script>if(/[?&]play=1/.test(location.search))document.documentElement.classList.add("pl")</script>
 <div id="bar"><button id="v-tee" class="on">Z odpaliska</button><button id="v-fly">Let ku greenu</button><button id="v-top">Zhora</button><button id="v-all">Všetky jamky</button><button id="v-play">⛳ Vyskúšať jamku</button></div>
 <script type="module">
@@ -3453,7 +3453,7 @@ function tunnelGo(href,nx,T,hN){const{O,g,tp}=T,a=O.a*Math.PI/180;let d=[Math.co
   runFly(pts,look,D,trap(.2,.3),p=>{const lk=look(1,1,p);
     try{sessionStorage.setItem("for.tfly",JSON.stringify({to:nx,ts:Date.now(),v:0,p:[...enu(p.x,-p.z),p.y+H0],t:[...enu(lk.x,-lk.z),lk.y+H0],w:rest,fa:fl+H0}))}catch(e){}
     // v260: kamera už stojí na odpalisku – záber ostane, „Načítavam…“ sa ukáže len keby načítanie trvalo dlho
-    window.__hold=true;const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Načítavam…';if(ONE_SC)w.className="tdl";document.body.appendChild(w);forNav(href)})}
+    window.__hold=true;const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Zametám bunkre…';if(ONE_SC)w.className="tdl";document.body.appendChild(w);forNav(href)})}
 // v263 (Martin 26.11.: „takýto prechod vždy po dokončení jamky“ – zvolil pri blízkych odpaliskách): prelet z greenu ponad ihrisko až za loptičku
 // na odpalisku ďalšej jamky, celý v scéne tejto jamky (okno má dostavané okolie ďalšieho odpaliska); ďalšia jamka len prevezme záber
 // v263: kontrolný bod pred odpaliskom zdvihne nad koruny stromov na posledných úsekoch letu (inak kamera preletí cez korunu)
@@ -3477,7 +3477,7 @@ function hopOut(href,nx){if(!NXT||NXT.tun||NXT.nx!==nx||TFLY||hopOut.busy)return
   document.body.classList.add("tfly");const pr=document.getElementById("p-res");if(pr)pr.hidden=true;
   runFly(pts,look,D,trap(.25,.35),p=>{const lk=look(1,1,p);
     try{sessionStorage.setItem("for.tfly",JSON.stringify({to:nx,ts:Date.now(),v:0,p:[...enu(p.x,-p.z),p.y+H0],t:[...enu(lk.x,-lk.z),lk.y+H0],w:[]}))}catch(e){}
-    window.__hold=true;const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Načítavam…';w.className="tdl";document.body.appendChild(w);forNav(href)});return true}
+    window.__hold=true;const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Zametám bunkre…';w.className="tdl";document.body.appendChild(w);forNav(href)});return true}
 // ďalšia jamka: pokračovanie z pokoja (záber nad stromami) rovno dole za loptičku na odpalisku (P, Tg v scéne) – plynulý rozjazd aj dobrzdenie
 function tunnelIn(F,P,Tg,done){if(F.w&&F.w.length)return tunnelIn2(F,P,Tg,done);const p0=W(...loc(F.p),F.p[2]-H0),t0=W(...loc(F.t),F.t[2]-H0),p1=p0.clone().lerp(P,.5);p1.y=Math.max(p1.y,p0.y*.55+P.y*.45);
   const L=new THREE.CatmullRomCurve3([p0,p1,P],false,"centripetal").getLength(),D=L<8?600+L*120:Math.max(2600,Math.min(5500,L/9*1000*1.4)),q=new THREE.Vector3();   // v251: prelet už končí za loptičkou – len jemné doladenie
@@ -3509,7 +3509,7 @@ window.__hostStop=()=>{if(window.__stopped)return;window.__stopped=true;try{rend
 window.__snap=()=>{if(window.__stopped)return null;renderer.render(scene,camera);let big=false;try{big=/"to":/.test(sessionStorage.getItem("for.tfly")||"")}catch(e){}const D=renderer.domElement,k=Math.min(1,(big?1800:700)/Math.max(D.width,D.height)),cv=document.createElement("canvas");cv.width=D.width*k|0;cv.height=D.height*k|0;cv.getContext("2d").drawImage(D,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",big?.9:.75)};
 window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(scene,camera);const D=renderer.domElement,k=Math.min(1,900/Math.max(D.width,D.height)),cv=document.createElement("canvas");cv.width=D.width*k|0;cv.height=D.height*k|0;cv.getContext("2d").drawImage(D,0,0,cv.width,cv.height);u=cv.toDataURL("image/jpeg",.8)}catch(e){}
  document.body.style.pointerEvents="none";if(!u){window.__hostStop();return}const i=new Image();i.src=u;i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2;pointer-events:none";
- const done=()=>{document.body.appendChild(i);const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Načítavam…';document.body.appendChild(w);requestAnimationFrame(()=>window.__hostStop())};(i.decode?i.decode().then(done,done):done())};
+ const done=()=>{document.body.appendChild(i);const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Zametám bunkre…';document.body.appendChild(w);requestAnimationFrame(()=>window.__hostStop())};(i.decode?i.decode().then(done,done):done())};
 
 window.snapGo=snapGo;let snapDone=false;const snapOff=()=>{if(snapDone)return;snapDone=true;if(window.__EMB)requestAnimationFrame(()=>parent.postMessage({forReady:1},"*"));const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}};
 {const bk=document.querySelector("#top a");bk.addEventListener("click",ev=>{ev.preventDefault();
