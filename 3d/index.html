@@ -530,13 +530,14 @@ const seeM=new THREE.MeshStandardMaterial({color:0x3b7d33,roughness:.95,transpar
 // stromy medzi kamerou a tým, na čo sa pozeráme, sa priebežne zprehľadnia
 const FADE=[];let PIN_V=null;const TRUNKS=[];   // kmene stromov pre kolíziu loptičky: [x,y,polomer,výška vrchu]
 // budovy a prístrešky pre kolíziu loptičky (v241, Martin: loptička preletela clubhousom): trojuholníky v súradniciach scény + obal (Box3)
-const BLD=[];let SPILL=null,HUTG=null;   // v350: dávkovač loptičiek na range (HUTG) + vypadnuté loptičky (lib/rangeballs.js)
+const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null;   // v353: + zlomiteľné tabule vzdialeností (lib/rangesigns.js)
+   // v350: dávkovač loptičiek na range (HUTG) + vypadnuté loptičky (lib/rangeballs.js)
 
-function bldAdd(root,pre,gnd,hut){root.updateMatrixWorld(true);const m=new THREE.Matrix4(),v=new THREE.Vector3();
+function bldAdd(root,pre,gnd,hut,sign){root.updateMatrixWorld(true);const m=new THREE.Matrix4(),v=new THREE.Vector3();
   root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;m.copy(o.matrixWorld);if(pre)m.premultiply(pre);const g=o.geometry,P=g.attributes.position,I=g.index,n=I?I.count:P.count,T=new Float32Array(n*3),box=new THREE.Box3();
     for(let i=0;i<n;i++){v.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(m);T[i*3]=v.x;T[i*3+1]=v.y;T[i*3+2]=v.z;box.expandByPoint(v)}
     const sz=box.getSize(v);if(sz.y<.3||Math.max(sz.x,sz.z)<.25)return;   // dlažba a tenké stĺpy nie
-    BLD.push({t:T,box,gnd:!!gnd,hut:!!hut})})}
+    BLD.push({t:T,box,gnd:!!gnd,hut:!!hut,sign:sign||null})})}
 // v300: statické stavby (kôlne, lavice, tribúna, clubhouse…) – diely s rovnakým materiálom sa zlúčia do jedného objektu (menej draw callov, vzhľad rovnaký)
 function mergeStatic(root,keep){const K=new Set(keep||[]),L=[];root.traverse(o=>{if(o.isMesh&&!K.has(o))L.push(o)});mergeList(L,root,false)}
 // zlúči zoznam objektov (rovnaký materiál → jeden objekt); byProps: materiály s rovnakými vlastnosťami (farba, textúra…) sa považujú za rovnaké
@@ -2114,8 +2115,9 @@ function foreignTree(x,y,r,h,kc,k,zb){const band=!inside(x,y);if(band&&!(HQ&&PT)
   else{if(SPC)spAdd(x,y,r,h,kc||"d",k);else tree(x,y,r,h,k);ob({x,y,r:r*1.05,z0:z+h*.5-r*.2,z1:z+h*.5+r*2})}
   return true}
 if(AR){try{const OK=await AR.M.buildAreal(THREE,{A:AR.A,hNum,loc,hL,H0,win:[X0,X1,Y0,Y1],farY:far.position.y,mobile:PMOB,club:!!CLUB,groundFog:!HQ,detail:foreignTree,band:HQ?60:0});scene.add(OK.group);
-  if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[]))bldAdd(c.root,c.matrix,false,c.hut);
+  if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[]))bldAdd(c.root,c.matrix,false,c.hut,c.sign);
   if(OK.hut){HUTG=OK.hut;import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:HUTG,ground:(x,z)=>hL(x,-z)+.08});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}
+  if(OK.signs){SIGNG=OK.signs;import("./lib/rangesigns.js").then(M=>{SIGNB=M.makeSignBreak({THREE,ground:(x,z)=>hL(x,-z)+.03});if(Q.has("dbg"))window.__sign=SIGNB}).catch(e=>console.warn(e))}
 
   if(Q.has("dbg"))window.__ar=OK;
   // v246 (Martin: „trafil som nesprávnu jamku, ale je tam len vlajka“): ostatné jamky v okne jamky majú skutočnú dieru, tyčku a vlajku s číslom
@@ -2596,7 +2598,7 @@ function startPlay(){
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
       const D=M.startCart({THREE,scene,camera,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
         tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,k)=>[px+4.5*Math.cos(k*Math.PI/6),py+4.5*Math.sin(k*Math.PI/6)]))],
-        bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,colliders:HUTG?[HUTG]:[],onBump:(L,v)=>{if(SPILL&&v>.8)SPILL.hit(v)},
+        bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,colliders:[...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[])],onBump:(L,v,d)=>{const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8)SPILL.hit(v)},
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
         onEdge:cartEdge,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>CART0&&{e:CART0[0],n:CART0[1],th:CART0[2]},
@@ -3001,11 +3003,13 @@ function startPlay(){
   const bA=new THREE.Vector3(),bB=new THREE.Vector3(),bD=new THREE.Vector3(),bP=new THREE.Vector3(),bH=new THREE.Vector3(),bN=new THREE.Vector3(),t0=new THREE.Vector3(),t1=new THREE.Vector3(),t2=new THREE.Vector3(),bBox=new THREE.Box3(),bRay=new THREE.Ray();
   function bldHit(ox,oy,oz,roll){if(!BLD.length)return false;bA.set(ox,oz,-oy);bB.set(S.x,S.z,-S.y);bD.subVectors(bB,bA);const L=bD.length();if(L<1e-5)return false;bD.divideScalar(L);
     bBox.makeEmpty();bBox.expandByPoint(bA);bBox.expandByPoint(bB);bBox.expandByScalar(R+.05);bRay.set(bA,bD);let best=L+R+.02,hit=false,hC=null;
-    for(const C of BLD){if(!C.box.intersectsBox(bBox))continue;const T=C.t;
+    for(const C of BLD){if(C.off||!C.box.intersectsBox(bBox))continue;const T=C.t;
       for(let i=0;i<T.length;i+=9){t0.fromArray(T,i);t1.fromArray(T,i+3);t2.fromArray(T,i+6);if(!bRay.intersectTriangle(t0,t1,t2,false,bP))continue;const d=bP.distanceTo(bA);
         if(d<best){best=d;hit=true;hC=C;bH.copy(bP);bN.subVectors(t1,t0).cross(t2.sub(t0)).normalize();if(bN.dot(bD)>0)bN.negate()}}}
     if(!hit)return false;
-    if(hC.hut&&SPILL)SPILL.hit(Math.hypot(S.vx,S.vy,S.vz||0));   // v350: trafený dávkovač → vypadnú loptičky
+    if(hC.hut&&SPILL)SPILL.hit(Math.hypot(S.vx,S.vy,S.vz||0));
+    if(hC.sign&&SIGNB&&SIGNB.hit(hC.sign,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"))for(const C of BLD)if(C.sign===hC.sign)C.off=true;   // v353: tabuľa vzdialenosti sa zlomí
+   // v350: trafený dávkovač → vypadnú loptičky
     let nx=bN.x,ny=-bN.z,nz=bN.y;if(hC.gnd&&nz>.45)return false;   // podchod: dno a vozovka na moste = zem (gS), nie strecha
     if(roll){if(nz>.7)return false;nz=0;const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l}
     const back=Math.max(0,best-R-.03);S.x=ox+(bH.x-ox)*(back/best);S.y=oy+(-bH.z-oy)*(back/best);if(!roll)S.z=oz+(bH.y-oz)*(back/best);
@@ -3013,7 +3017,7 @@ function startPlay(){
     if(vn<0){const z=wallB(nx,ny,nz,.55,.35,vz);if(!roll)S.vz=z;S.w=0}   // v343: stena/strecha e .55, trenie .35
     const roof=!roll&&nz>.45;
     if(roof&&Math.hypot(S.vx,S.vy,S.vz)<3){let hx=nx,hy=ny,hl=Math.hypot(hx,hy);if(hl<.15){hx=S.vx||Math.random()-.5;hy=S.vy||Math.random()-.5;hl=Math.hypot(hx,hy)||1}S.vx=hx/hl*2.4;S.vy=hy/hl*2.4;S.vz=Math.max(S.vz,.6)}   // strecha: skotúľa sa dolu
-    const now=performance.now();if(!S.bldT||now-S.bldT>700){S.bldT=now;if(navigator.vibrate)navigator.vibrate(20);msg(roof?"Strecha! 🏠":"Odraz od budovy! 🏠");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500)}
+    const now=performance.now();if(!S.bldT||now-S.bldT>700){S.bldT=now;if(navigator.vibrate)navigator.vibrate(20);msg(hC.sign?(hC.sign.userData.broken?"Zlomil si tabuľu "+hC.sign.userData.rangeSign.d+" m! 💥":"Trafil si tabuľu "+hC.sign.userData.rangeSign.d+" m! 🪧"):hC.hut?"Trafil si dávkovač! 🏠":roof?"Strecha! 🏠":"Odraz od budovy! 🏠");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500)}
     return true}
   // voda: čľupnutie (kruhy na hladine + kvapky), loptička sa potopí, potom trestná rana
   // piesok: pri dopade do bunkra (a pri údere z neho) vyletí sprška zrniek v smere letu, krátky obláčik prachu a ostane jamka po dopade
@@ -3537,7 +3541,7 @@ function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0
   window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);if(STK){STK.tick(stT?Math.min(.05,(now-stT)/1000):0);stT=now}pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
-     const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
+     const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
 if(Q.has("dbg"))window.__v={SPG,camera,renderer,scene,FADE,PT,controls,loc,hL,W,H0,tunFor,TUNS,tunnelOut,hopOut,NXT,inside,WIN:[X0,X1,Y0,Y1],getFly:()=>TFLY,runFly};
 requestAnimationFrame(loop);
 // shadery pre všetko, čo sa ukáže až neskôr (steblá trávy pri zemi, efekty), sa pripravia hneď po načítaní –
