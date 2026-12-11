@@ -278,10 +278,16 @@ const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new U
     const D=g[v],k=cnt[v]++;D.M[0].instanceMatrix.array.set(D.MX.subarray(j*16,j*16+16),k*16);D.M[1].instanceColor.array.set(D.CO.subarray(j*3,j*3+3),k*3)});
    for(const v of[3,2]){const D=g[v];D.M[1].instanceMatrix.array.set(D.M[0].instanceMatrix.array.subarray(0,cnt[v]*16));for(const x of D.M){x.count=cnt[v];x.instanceMatrix.needsUpdate=true}D.M[1].instanceColor.needsUpdate=true}}}
  return{tick,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
+let STK=null,stT=0;   // v352: zlomiteľné vlajkové tyčky (lib/stickbreak.js)
 // vlajky na greenoch (18-ka červené, akadémia tmavomodré) – ako v okolí jamky (lib/areal.js)
 {const F=READY.map(h=>[...DATA.gc[h-1],0xd8262a]);if(AKD)AKD.gc.forEach(p=>F.push([...akp(p),0x16285a]));
  const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,2.1,4),new THREE.MeshLambertMaterial({color:0xf4f4f0}),F.length),cl=new THREE.InstancedMesh(new THREE.PlaneGeometry(.75,.5),new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),F.length),m=new THREE.Matrix4(),c=new THREE.Color();
- F.forEach(([e,n,col],k)=>{const z=hAt(e,n);m.makeTranslation(e,z+1.05,-n);pole.setMatrixAt(k,m);m.makeTranslation(e+.38,z+1.8,-n);cl.setMatrixAt(k,m);cl.setColorAt(k,c.setHex(col))});scene.add(pole,cl)}
+ F.forEach(([e,n,col],k)=>{const z=hAt(e,n);m.makeTranslation(e,z+1.05,-n);pole.setMatrixAt(k,m);m.makeTranslation(e+.38,z+1.8,-n);cl.setMatrixAt(k,m);cl.setColorAt(k,c.setHex(col))});scene.add(pole,cl)
+ // v352 (Martin): vozík vie zlomiť každú vlajkovú tyčku (lib/stickbreak.js) – pahýľ ostane, vrch so zástavou spadne a leží (pamätá sa v relácii)
+ import("./lib/stickbreak.js").then(M=>{const g=(e,n)=>Math.max(hAt(e,n),hMesh(e,n));STK=M.makeStickBreaker({THREE,scene,ground:g,lift:.1});const pm=new THREE.MeshLambertMaterial({color:0xf4f4f0}),Z=new THREE.Matrix4().makeScale(0,0,0);
+  F.forEach(([e,n,col],k)=>{const z=g(e,n),ak=k>=READY.length;STK.add({id:ak?"A:"+(k-READY.length+1):"18:"+READY[k],x:e,z:-n,g:z,bot:z,top:z+2.1,r:.03,mat:pm,flag:col,
+    hide:()=>{pole.setMatrixAt(k,Z);cl.setMatrixAt(k,Z);pole.instanceMatrix.needsUpdate=cl.instanceMatrix.needsUpdate=true}})});
+  if(Q.has("dbg"))window.__stk=STK}).catch(e=>console.warn(e))}
 // v319 (Martin 9.12.): kolíky na všetkých odpaliskách (zadné biele … predné červené, ako v hre jamky); vozík cez ne trochu nadskočí
 const TMK=[];{const add=(pads,G,cols)=>pads.forEach((p,j)=>{const dx=G[0]-p[0],dy=G[1]-p[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;for(const sx of[-2.3,2.3])TMK.push([p[0]+sx*uy+1.2*ux,p[1]-sx*ux+1.2*uy,cols[j]||"#ffffff"])});
  for(const h of READY){const L=DATA.line&&DATA.line[h],A=L&&L.length>2?L[1]:DATA.gc[h-1];if(DATA.pads[h]&&A)add(DATA.pads[h],A,TEE_C)}
@@ -420,7 +426,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    DRV=M.startCart({THREE,scene,camera,renderer,W,hG:(e,n)=>{const g=hMesh(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
-    trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],onBump:(L,v)=>{if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v)},bounds:[e0+6,e1-6,n0+6,n1-6],
+    trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[])],onBump:(L,v)=>{if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v)},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")})},
     start:FG||{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
     flipNote:"Nový vozík ťa čaká pri klubovni.",drownNote:"Nový vozík ti pristavia na odpalisko jamky.",home:teePose,bumps:TMK,tunnels:TUNS,
     // v323 (Martin): „pešo“ po prevrátení = späť do hry – jamka, pri ktorej sa vozík prevrátil (od odpaliska), nie na prehľad
@@ -561,7 +567,7 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
 
 // v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
 let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL){const t=performance.now();SPILL.tick(spT?Math.min(.05,(t-spT)/1000):0);spT=t}DTL.tick();TRD.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL){const t=performance.now();SPILL.tick(spT?Math.min(.05,(t-spT)/1000):0);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}DTL.tick();TRD.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}
