@@ -246,7 +246,26 @@ const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i
  let sd2=7;const r2=()=>((sd2=(sd2*16807)%2147483647)/2147483647);
  let wk=0;[...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)].forEach((P,wi)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
    for(let x=Math.min(...xs);x<Math.max(...xs);x+=8)for(let y=Math.min(...ys);y<Math.max(...ys);y+=8){const px=x+(r2()-.5)*6,py=y+(r2()-.5)*6;if(pip(P,px,py)){const[e,n]=akp([px,py]);AKTR.push([e,n,3+r2()*1.5,9+r2()*4,0,akk(wk++,wi===1)])}}})}
-const TR=[...DATA.trees,...AKTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
+// v359 (Martin 11.12.: „prečo sa nezobrazujú všetky kríky pri prenájme vozíka?“): prehľad kreslil len DATA.trees + stromy akadémie.
+// Chýbali: živé ploty z tují (18-ka DATA.hedges, akadémia AKD.hedges), kríky akadémie (AKD.shrubs) a kríky pod hájikmi (groves.shrubs).
+// Body sa počítajú rovnako ako v hre (3d/index.html: HEDGES, groves, shrubs) a idú do toho istého zoznamu stromov → rovnaké LOD/culling aj kolízie vozíka.
+const XTR=[];{let hk=0;const hedge=(H,tf)=>{const h=H.h||3,w=H.w||1.2,gap=H.gap||1.6;for(let i=1;i<H.p.length;i++){const a=H.p[i-1],b=H.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/gap));
+   for(let j=0;j<=n;j++){if(j===0&&i>1)continue;hk++;if(H.skip&&j>0&&j<n&&(hk*7919%97)/97<H.skip)continue;const sh=((hk*53)%11)/11-.5,t=Math.max(0,Math.min(1,(j+(j>0&&j<n?sh*.25:0))/n)),hs=(.9+((hk*37)%9)/40)*h/3.3;
+     const[e,nn]=tf([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);XTR.push([e,nn,w*.6,3.3*hs,0,"t"])}}};
+ (DATA.hedges||[]).forEach(H=>hedge(H,p=>p));
+ if(AKD){hk=0;(AKD.hedges||[]).forEach(H=>hedge(H,akp));
+  // kríky pod hájikmi: rovnaký náhodný generátor a podmienky ako v hre akadémie (súradnice akadémie), aby sedeli na tie isté miesta
+  const pf=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c},
+   sd=(x,y,P)=>{let m=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j][0],b=P[j][1],vx=P[i][0]-a,vy=P[i][1]-b,l=vx*vx+vy*vy;let t=l?((x-a)*vx+(y-b)*vy)/l:0;t=t<0?0:t>1?1:t;m=Math.min(m,Math.hypot(a+t*vx-x,b+t*vy-y))}return pf(P,x,y)?-m:m},
+   sg=(e,n,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],l=vx*vx+vy*vy,t=Math.max(0,Math.min(1,((e-a[0])*vx+(n-a[1])*vy)/l));return Math.hypot(e-a[0]-t*vx,n-a[1]-t*vy)},
+   nearH=(e,n,d)=>(AKD.hedges||[]).some(H=>H.p.some((q,i)=>i>0&&sg(e,n,H.p[i-1],q)<d)),padsE=Object.values(AKD.pads||{}).flat(),SH=[...(AKD.shrubs||[])];
+  (AKD.groves||[]).forEach((G,gi)=>{let s=4242+gi*977;const R=()=>((s=(s*16807)%2147483647)/2147483647);
+   const xs=G.p.map(p=>p[0]),ys=G.p.map(p=>p[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),gD=G.green||7,pD=G.pad||8,placed=[];
+   const ok=(e,n,d)=>pf(G.p,e,n)&&padsE.every(q=>Math.hypot(e-q[0],n-q[1])>pD)&&AKD.greens.every(g=>sd(e,n,g)>gD)&&!(AKD.fairways||[]).some(F=>sd(e,n,F)<2)&&placed.every(q=>Math.hypot(e-q[0],n-q[1])>d)&&!(G.hedge&&nearH(e,n,G.hedge))&&!(G.treeGap&&AKD.trees.some(t=>Math.hypot(e-t[0],n-t[1])<G.treeGap))&&!(G.camClear||[]).some(C=>pf(C,e,n));
+   for(let t=0,n=0;t<4000&&n<G.n;t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!ok(e,nn,G.gap||3.2))continue;n++;placed.push([e,nn]);R();R();R()}
+   for(let t=0,n=0;t<4000&&n<(G.shrubs||0);t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!pf(G.p,e,nn)||padsE.some(q=>Math.hypot(e-q[0],nn-q[1])<pD-2)||AKD.greens.some(g=>sd(e,nn,g)<gD-2)||(AKD.fairways||[]).some(F=>sd(e,nn,F)<1))continue;n++;SH.push([e,nn,.9+R()*1.1])}});
+  SH.forEach(([e,n,sz],i)=>{const[E,N]=akp([e,n]),S=sz||1;XTR.push([E,N,S,S*(1.15+((i*37)%7)/20),0,"k"])})}}
+const TR=[...DATA.trees,...AKTR,...XTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
 const LOWT=(await import("./lib/treeshapes.js")).lowTrees(THREE,TR,W,hAt,{lambert:true,track:true});for(const I of LOWT)scene.add(I);
 // v292: zblízka skutočné stromy podľa druhu (ten istý generátor ako v hre, lib/species.js) namiesto jednoduchých korún.
 // Blízko (telefón 70 m / počítač 150 m) plná verzia, ďalej (220 / 380 m) ľahká, ešte ďalej jednoduché koruny. Kreslia sa len stromy v zábere;
