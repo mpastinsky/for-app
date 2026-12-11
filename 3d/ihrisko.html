@@ -219,8 +219,9 @@ const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/T
   PMS.push(Math.round(performance.now()-t0));tex.onUpdate=()=>{cv.width=cv.height=1};
   const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));m.renderOrder=-1;scene.add(m);return m};
  const drop=m=>{scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose()};
- let fc=0,want=[];const PMS=[];
- function tick(){if(++fc%(PMOB?3:2))return;camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ let fc=0,want=[],bst=0;const PMS=[];
+ // v360: boost = po štarte vozíka sa dlaždice dopĺňajú každý snímok (nie každý 2.–3.), kým kamera zlieta k vozíku
+ function tick(){if(++fc%(PMOB?3:2)&&performance.now()>bst)return;camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const c=camera.position,dmax=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360))/(PPM*1.6);want=[];
   for(const t of box){if(!fr.intersectsBox(t.b))continue;t.b.clampPoint(c,cp);const d=cp.distanceTo(c);if(d<dmax)want.push([d,t])}
   want.sort((a,b)=>a[0]-b[0]);want.length=Math.min(want.length,MAXT);const W2=new Set(want.map(w=>w[1].k));
@@ -231,7 +232,11 @@ const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/T
  // v325 (Martin 9.12.: pri jazde vozíkom „občas to padne do čierna“): po strate a obnove WebGL kontextu (iPhone pri nedostatku GPU pamäte)
  // three.js nahrá textúry znova z plátna – plátna dlaždíc sú však po nahratí zmenšené na 1×1 px → zem čierna. Pri obnove dlaždice zahodíme, nakreslia sa znova.
  const reset=()=>{for(const m of tiles.values())drop(m);tiles.clear();want=[]};
- return{tick,tiles,reset,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
+ // v360: prefetch = hneď pri prenájme vozíka nakresli najbližšie dlaždice okolo miesta štartu (všetky smery), aby zem bola ostrá od prvého snímku jazdy
+ const prefetch=(e,n,k)=>{const L=box.map(t=>[Math.hypot(Math.max(t.ea-e,0,e-t.eb),Math.max(t.na-n,0,n-t.nb)),t]).sort((a,b)=>a[0]-b[0]).slice(0,Math.min(k||9,MAXT));
+  const K=new Set(L.map(x=>x[1].k));for(const[k,m]of[...tiles]){if(tiles.size+L.filter(x=>!tiles.has(x[1].k)).length<=MAXT)break;if(!K.has(k)){drop(m);tiles.delete(k)}}
+  for(const[,t]of L)if(!tiles.has(t.k)&&tiles.size<MAXT)tiles.set(t.k,make(t));bst=performance.now()+4000};
+ return{tick,tiles,reset,prefetch,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
 {let lostT=0;renderer.domElement.addEventListener("webglcontextlost",()=>{lostT=Date.now();setTimeout(()=>{if(lostT&&!window.__stopped){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}
    if(Date.now()-t>60000){try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}location.reload()}}},5000)});   // neobnovil sa do 5 s → jedno znovunačítanie (najviac raz za minútu)
  renderer.domElement.addEventListener("webglcontextrestored",()=>{lostT=0;DTL.reset()})}
@@ -273,6 +278,12 @@ const LOWT=(await import("./lib/treeshapes.js")).lowTrees(THREE,TR,W,hAt,{lamber
 const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new Uint8Array(n),items=[];let SPC=null,ld=0,fc=0,lp=new THREE.Vector3(1e9,0,0),lq=new THREE.Quaternion(),dirty=true;
  TR.forEach(([e,n2,r,h,kc],i)=>{if(kc)items.push({i,e,n:n2,r,h,kc,z:hAt(e,n2)})});
  const kinds=[...new Set(items.map(t=>t.kc))],G={},queue=[],BMS=[];
+ // v360 (Martin: „všetko hneď v prehľade“): generátor druhov sa načíta ~1,5 s po zobrazení prehľadu (aj keď je kamera vysoko), druhy sa postavia po jednom na snímok
+ // – keď si potom vezme vozík, skutočné stromy sú už pripravené (predtým sa načítali až pri zlete nízko → chvíľu len jednoduché koruny).
+ const PRE=performance.now()+1500;let LP=null;
+ const load=()=>{if(!LP){ld=1;LP=import("./lib/species.js").then(M=>{SPC=M;queue.push(...kinds)}).catch(e=>console.warn(e))}return LP};
+ // ready(): pri štarte vozíka dostaviaj všetko naraz (pár desiatok ms), aby prvý snímok jazdy mal už skutočné stromy
+ const ready=async()=>{await load();while(queue.length&&SPC)build(queue.shift());dirty=true};
  const fr=new THREE.Frustum(),pm=new THREE.Matrix4(),sp=new THREE.Sphere(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),S=new THREE.Vector3(),cc=new THREE.Color();
  const mk=(K,cap)=>{const o=new THREE.InstancedMesh(K.wg,K.wm,cap),l=new THREE.InstancedMesh(K.lg,K.lm,cap);l.setColorAt(0,cc.set(1,1,1));for(const x of[o,l]){x.frustumCulled=false;x.count=0;scene.add(x)}return[o,l]};
  function build(kc){const L=items.filter(t=>t.kc===kc),kind=SPC.KIND[kc]||"dub",g={};
@@ -285,7 +296,7 @@ const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new U
    for(let k=0;k<T.src.length;k++){if(lvl[T.src[k]])continue;A.set(T.MX.subarray(k*16,k*16+16),a*16);if(C)C.set(T.CO.subarray(k*3,k*3+3),a*3);a++}
    I.count=a;I.instanceMatrix.needsUpdate=true;if(C)I.instanceColor.needsUpdate=true}}
  function tick(){const c=camera.position,hc=c.y-hAt(c.x,-c.z);
-  if(!SPC){if(ld||hc>N2*1.5)return;ld=1;import("./lib/species.js").then(M=>{SPC=M;queue.push(...kinds)}).catch(e=>console.warn(e));return}
+  if(!SPC){if(ld||(hc>N2*1.5&&performance.now()<PRE))return;load();return}
   if(queue.length){const t0=performance.now();build(queue.shift());BMS.push(Math.round(performance.now()-t0));return}
   if(++fc%3&&!dirty&&c.distanceToSquared(lp)<1&&Math.abs(camera.quaternion.dot(lq))>.99999)return;
   dirty=false;lp.copy(c);lq.copy(camera.quaternion);camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -296,7 +307,7 @@ const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new U
    g.L.forEach((t,j)=>{const v=lvl[t.i];if(!v)return;sp.center.set(t.e,t.z+t.h*.5,-t.n);sp.radius=Math.max(t.h,2*t.r)*.6+2;if(!fr.intersectsSphere(sp))return;
     const D=g[v],k=cnt[v]++;D.M[0].instanceMatrix.array.set(D.MX.subarray(j*16,j*16+16),k*16);D.M[1].instanceColor.array.set(D.CO.subarray(j*3,j*3+3),k*3)});
    for(const v of[3,2]){const D=g[v];D.M[1].instanceMatrix.array.set(D.M[0].instanceMatrix.array.subarray(0,cnt[v]*16));for(const x of D.M){x.count=cnt[v];x.instanceMatrix.needsUpdate=true}D.M[1].instanceColor.needsUpdate=true}}}
- return{tick,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
+ return{tick,ready,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
 let STK=null,stT=0;   // v352: zlomiteľné vlajkové tyčky (lib/stickbreak.js)
 // vlajky na greenoch (18-ka červené, akadémia tmavomodré) – ako v okolí jamky (lib/areal.js)
 {const F=READY.map(h=>[...DATA.gc[h-1],0xd8262a]);if(AKD)AKD.gc.forEach(p=>F.push([...akp(p),0x16285a]));
@@ -401,6 +412,11 @@ if(RG){const R=RG,pts=[...R.fan,...R.tee,...((DATA.practice&&DATA.practice.range
 // portály tunela pod hlavnou cestou (k jamke 11)
 const TUNS=[];   // v323: podchody pre jazdu vozíkom (rovné dno, steny)
 if((DATA.objects||[]).some(O=>O.t==="tunnel")){const{buildTunnel}=await import("./lib/areal.js");for(const O of DATA.objects)if(O.t==="tunnel"){const g=buildTunnel(THREE,O,W,hAt),ar=O.a*Math.PI/180,d=[Math.cos(ar),Math.sin(ar)];scene.add(g);TUNS.push({e:O.p[0],n:O.p[1],d,r:O.r||[d[1],-d[0]],Lt:O.len||11,w:O.w||4.2,ts:O.ts||6.5,floor:g.userData.floor,road:g.userData.road,ramp:16})}}
+// v360 (Martin 11.12.: „zobraziť všetko hneď v prehľade“): kôlne/chatky, patio so stolmi a tribúna pri jamke 9, slnečník, kamene na okraji jazier a trstina
+// – tie isté objekty ako v hre (lib/courseobj.js). Diely zlúčené podľa materiálu; COBJC = neviditeľné kvádre pre kolízie vozíka.
+const COBJC=[];{const CO=await import("./lib/courseobj.js"),io={loc:p=>p,W,hL:hAt};
+ for(const g of CO.buildObjects(THREE,DATA,io)){scene.add(g);const c=CO.mergeForOverview(THREE,g);scene.add(c);COBJC.push(c)}
+ for(const m of CO.buildShores(THREE,DATA,io))scene.add(m)}
 // hlavná cesta ako 3D pás (v248, Martin: kostrbatá, zubatá) – ostré okraje a čiary, plynulý profil
 if(DATA.area&&DATA.area.roads){const{buildRoad}=await import("./lib/areal.js");const TN=(DATA.objects||[]).filter(O=>O.t==="tunnel");for(const r of DATA.area.roads)if(r.t==="main")scene.add(buildRoad(THREE,r,W,hAt,{off:.3,step:3,clip:(e,n)=>e>e0+4&&e<e1-4&&n>n0+4&&n<n1-4,tunnels:TN}))}
 // chodníky pre vozíky, príjazd a rampy ako ostrý 3D pás (v250, Martin: rozmazané a neostré)
@@ -434,7 +450,8 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     else{if(!DATA.gc[h-1])return null;G=DATA.gc[h-1];const nh=READY[READY.indexOf(h)+1];T=nh?DATA.pads[nh][tIdx]||DATA.pads[nh][0]:CL.center}
     const dx=T[0]-G[0],dy=T[1]-G[1],L=Math.hypot(dx,dy)||1;return{e:G[0]+dx/L*Math.min(22,L*.5),n:G[1]+dy/L*Math.min(22,L*.5),th:Math.atan2(dy,dx)}};
    const FG=club&&typeof club==="object"?club:club==="club"?null:fromGreen();if(FG)pc={visible:true};   // v318: po prevrátení nový vozík vždy pri klubovni
-   const M=await import("./lib/cart.js");pc.visible=false;
+   const M=await import("./lib/cart.js");await TRD.ready();pc.visible=false;
+   {const S0=FG||{e:wp.x,n:-wp.z};DTL.prefetch(S0.e,S0.n,9)}   // v360: ostrá zem okolo štartu hneď, nie postupne počas jazdy
    // v307 (Martin 9.12.): voda a greeny sa dajú prejsť (utopenie / stopy kolies v lib/cart.js), bunkre ostávajú zakázané
    const water=DATA.water,greens=[...DATA.greens.filter(Boolean),...((DATA.practice&&DATA.practice.greens)||[]),...((DATA.practice&&DATA.practice.rangeGreens)||[]),...(AKD?AKD.greens.map(P=>P.map(akp)):[])],
     sand=[...DATA.bunkers,...(DATA.clubBunkers||[]),...(DATA.rangeBunkers||[]),...(AKD?AKD.bunkers.map(B=>(B.p||B).map(akp)):[])].map(P=>P.p||P),blocks=[],   // v308: aj bunker sa dá prejsť
@@ -448,7 +465,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    DRV=M.startCart({THREE,scene,camera,renderer,W,hG:(e,n)=>{const g=hMesh(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
-    trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...(RGHUT?[RGHUT]:[]),...(RSIGN?[RSIGN]:[])],onBump:(L,v,d)=>{const cm=CHB&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v)},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")})},
+    trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...COBJC,...(RGHUT?[RGHUT]:[]),...(RSIGN?[RSIGN]:[])],onBump:(L,v,d)=>{const cm=CHB&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v)},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")})},
     start:FG||{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
     flipNote:"Nový vozík ťa čaká pri klubovni.",drownNote:"Nový vozík ti pristavia na odpalisko jamky.",home:teePose,bumps:TMK,tunnels:TUNS,
     // v323 (Martin): „pešo“ po prevrátení = späť do hry – jamka, pri ktorej sa vozík prevrátil (od odpaliska), nie na prehľad
