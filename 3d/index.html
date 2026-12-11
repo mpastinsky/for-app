@@ -530,7 +530,7 @@ const seeM=new THREE.MeshStandardMaterial({color:0x3b7d33,roughness:.95,transpar
 // stromy medzi kamerou a tým, na čo sa pozeráme, sa priebežne zprehľadnia
 const FADE=[];let PIN_V=null;const TRUNKS=[];   // kmene stromov pre kolíziu loptičky: [x,y,polomer,výška vrchu]
 // budovy a prístrešky pre kolíziu loptičky (v241, Martin: loptička preletela clubhousom): trojuholníky v súradniciach scény + obal (Box3)
-const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null;   // v351: + zlomiteľné tabule vzdialeností (lib/rangesigns.js)
+const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null;   // v353: + zlomiteľné tabule vzdialeností (lib/rangesigns.js)
    // v350: dávkovač loptičiek na range (HUTG) + vypadnuté loptičky (lib/rangeballs.js)
 
 function bldAdd(root,pre,gnd,hut,sign){root.updateMatrixWorld(true);const m=new THREE.Matrix4(),v=new THREE.Vector3();
@@ -1542,8 +1542,10 @@ const PINB=pin.position.clone(),FLAGB=flag.position.clone(),PINW={x:0,y:0,vx:0,v
 // v300: vlajka a tyčka tieň nevrhajú – na green (ten tiene neprijíma) ich tieň aj tak nebolo vidieť, a mapa tieňov sa tak nemusí stále prekresľovať
 flag.castShadow=false;pin.castShadow=false;
 // v330 (Martin): vozík vie zapichnutú tyčku zlomiť – praskne kúsok nad greenom, pahýľ ostane v jamke, horná časť s vlajkou spadne v smere jazdy na green
-let PINBRK=null;
-function pinBreak(dx,dy,sp){if(PINBRK)return;const L=Math.hypot(dx,dy)||1,yb0=PINB.y-1.088,yB=yb0+.36,yT=PINB.y-.019+1.069,Lt=yT-yB,mat=pin.material,r=pin.geometry.parameters.radiusTop;
+let PINBRK=null,STK=null,STKM=null,stT=0;   // v352: STK = zlomiteľné tyčky ostatných jamiek v okne jamky (lib/stickbreak.js); STKM = modul (pamäť zlomených v relácii)
+const PINID=(CRS==="apex"?"18:":"A:")+hNum;
+import("./lib/stickbreak.js").then(M=>{STKM=M;const v=M.brkLoad()[PINID];if(v&&!PINBRK&&!v[2]){pinBreak(v[0],v[1],9,1);const B=PINBRK;B.a=B.aE;B.done=1;B.pv.quaternion.setFromAxisAngle(B.ax3,B.a)}}).catch(e=>console.warn(e));
+function pinBreak(dx,dy,sp,quiet){if(PINBRK)return;if(STKM&&!quiet)STKM.brkSave(PINID,[dx,dy,0]);const L=Math.hypot(dx,dy)||1,yb0=PINB.y-1.088,yB=yb0+.36,yT=PINB.y-.019+1.069,Lt=yT-yB,mat=pin.material,r=pin.geometry.parameters.radiusTop;
   // v339 (Martin): pahýľ zvislo v strede jamky až na dno, lom zubatý a šikmý (vyzerá zlomene)
   const jag=(g,h,top,sg)=>{const P=g.attributes.position,U=g.attributes.uv,y0=top?h:0;for(let i=0;i<P.count;i++){if(U)U.setY(i,U.getY(i)*h/2.138);if(Math.abs(P.getY(i)-y0)>1e-4)continue;const x=P.getX(i),z=P.getZ(i),c=Math.hypot(x,z)<1e-5;
       P.setY(i,y0+sg*(.012+x/r*.009+(c?.006:(Math.sin(Math.atan2(z,x)*5+1)*.5+.5)*.016)))}P.needsUpdate=true;if(U)U.needsUpdate=true;g.computeVertexNormals();return g};
@@ -2126,7 +2128,11 @@ if(AR){try{const OK=await AR.M.buildAreal(THREE,{A:AR.A,hNum,loc,hL,H0,win:[X0,X
     x.fillStyle="#fff";x.textAlign="center";x.textBaseline="middle";x.font="900 84px system-ui,sans-serif";x.fillText(C.h,100,68);
     const fmM=new THREE.MeshStandardMaterial({map:mkTex(cv),side:THREE.DoubleSide,roughness:.7});fmM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>","diffuseColor*=texture2D(map,gl_FrontFacing?vMapUv:vec2(1.-vMapUv.x,vMapUv.y));")};   // číslo čitateľné z oboch strán
     const fm=new THREE.Mesh(new THREE.PlaneGeometry(.75,.5).translate(.375,0,0),fmM);
-    fm.position.copy(pos);fm.position.y+=2.1-.06-.25-.0015;fm.rotation.y=Math.random()*6;scene.add(fm)}
+    fm.position.copy(pos);fm.position.y+=2.1-.06-.25-.0015;fm.rotation.y=Math.random()*6;scene.add(fm);C.fm=fm}
+  // v352 (Martin): vozík zlomí aj tyčky ostatných jamiek (pahýľ v ich jamke, vrch so zástavou spadne)
+  if(OCUPS.length)import("./lib/stickbreak.js").then(M=>{STK=M.makeStickBreaker({THREE,scene,ground:(x,y)=>hL(x,y)+.08});
+    for(const C of OCUPS){const p=C.pin,y=C.pos.y;STK.add({id:(/^A/.test(C.h)?"A:"+C.h.slice(1):"18:"+C.h),x:p.position.x,z:p.position.z,g:y,bot:y-.058,top:y+2.08,r:.0095,mat:p.material,uvL:2.138,flag:C.fm,hide:()=>{p.visible=false},stub:m=>inHole(m)})}
+    if(Q.has("dbg"))window.__stk=STK}).catch(e=>console.warn(e));
   if(OK.clubhouse&&AR.A.AP.clubhouse){const C=AR.A.AP.clubhouse,o=AR.A.off,[lx,ly]=loc([OK.clubhouse.center[0]-o[0],OK.clubhouse.center[1]-o[1]]);label("🍽 "+C.name,W(lx,ly,OK.clubhouse.top-H0+3),"club");
     const el=labels[labels.length-1].el;el.style.pointerEvents="auto";el.style.cursor="pointer";el.onclick=async e=>{e.stopPropagation();(await import("./lib/clubhouse.js")).clubMenu(C)}}
 }catch(e){console.warn("okolie areálu",e)}}
@@ -2660,7 +2666,7 @@ function startPlay(){
     const vn=S.vx*nx+S.vy*ny;if(vn>=0&&!crossed)return false;S.x=cx+nx*rc*1.02;S.y=cy+ny*rc*1.02;
     if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.45*nx+tx*.8;S.vy=-vn*.45*ny+ty*.8;if(vn<-3&&!S.hop)S.vz=Math.max(S.vz||0,Math.min(1.5,-vn*.12))}
     if(-vn>1){msg("Odraz od zlomenej tyčky");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)}return true}
-  function cartPush(P){CARXY=[P.e,P.n];stkCart(P);
+  function cartPush(P){CARXY=[P.e,P.n];stkCart(P);if(STK)STK.cart(P,b=>{if(CBT)CBT(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});
     if(!PINBRK&&pin.visible){const c=Math.cos(P.th),s=Math.sin(P.th),rx=PIN[0]-P.e,ry=PIN[1]-P.n,a=rx*c+ry*s,b=-rx*s+ry*c;   // v330: tyčka v obryse vozíka
       if(Math.abs(a)<P.hL+.05&&Math.abs(b)<P.hW+.03){const sg=P.v<0?-1:1;if(Math.abs(P.v)>1.4){pinBreak(c*sg,s*sg,Math.abs(P.v));if(CBT)CBT("💥 Zlomil si tyčku")}
         else if(!PINW.on){PINW.vx+=c*sg*.25;PINW.vy+=s*sg*.25;PINW.on=1}}}
@@ -3002,7 +3008,7 @@ function startPlay(){
         if(d<best){best=d;hit=true;hC=C;bH.copy(bP);bN.subVectors(t1,t0).cross(t2.sub(t0)).normalize();if(bN.dot(bD)>0)bN.negate()}}}
     if(!hit)return false;
     if(hC.hut&&SPILL)SPILL.hit(Math.hypot(S.vx,S.vy,S.vz||0));
-    if(hC.sign&&SIGNB&&SIGNB.hit(hC.sign,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"))for(const C of BLD)if(C.sign===hC.sign)C.off=true;   // v351: tabuľa vzdialenosti sa zlomí
+    if(hC.sign&&SIGNB&&SIGNB.hit(hC.sign,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"))for(const C of BLD)if(C.sign===hC.sign)C.off=true;   // v353: tabuľa vzdialenosti sa zlomí
    // v350: trafený dávkovač → vypadnú loptičky
     let nx=bN.x,ny=-bN.z,nz=bN.y;if(hC.gnd&&nz>.45)return false;   // podchod: dno a vozovka na moste = zem (gS), nie strecha
     if(roll){if(nz>.7)return false;nz=0;const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l}
@@ -3532,7 +3538,7 @@ function shDirty(now){if(!sun.shadow.map)return true;
 function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0,dt=Math.min(.05,rdt);lastT=now;if(rdt<1)qTick(rdt);if(FPS)FPS(rdt,now);
   if(fly){const k=Math.min(1,(now-fly.t0)/9000),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     camera.position.copy(curve.getPoint(e));controls.target.copy(W(0,c,hG));if(k>=1)fly=null}
-  window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
+  window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);if(STK){STK.tick(stT?Math.min(.05,(now-stT)/1000):0);stT=now}pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
      const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}

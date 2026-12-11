@@ -400,7 +400,7 @@ export function buildRangeSigns(THREE, R, pos, ground, filter) {
     const a = pos(S.e, S.n, 0), b = pos(S.e - S.nn[0], S.n - S.nn[1], 0); g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);   // čelo (+z) k odpaliskovej línii
     const bd = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .1), [edge, edge, edge, edge, face, face]); bd.position.y = 1.2 + bh / 2; bd.castShadow = true; bd.userData.board = true; bd.userData.pad = .15; g.add(bd);
     for (const s of [-1, 1]) { const p = new THREE.Mesh(pg, post); p.position.set(s * bw * .32, .6, -.08); p.castShadow = true; p.userData.post = true; p.userData.pad = .1; g.add(p) }
-    g.userData.rangeSign = { d: S.d };   // v351: zlomiteľná (lib/rangesigns.js)
+    g.userData.rangeSign = { d: S.d };   // v353: zlomiteľná (lib/rangesigns.js)
     G.add(g) }
   return G;
 }

@@ -56,7 +56,7 @@ export function startCart(o) {
   for (const root of o.colliders || []) root.traverse(m => { if (!m.isMesh || !m.geometry || !visible(m)) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone();
     if (g.type === "LatheGeometry") { b.min.x = Math.max(b.min.x, -1); b.max.x = Math.min(b.max.x, 1); b.min.z = Math.max(b.min.z, -1); b.max.z = Math.min(b.max.z, 1) }   // „hríb“: len stĺp, pod strechou sa dá jazdiť
     tmpB.copy(b).applyMatrix4(m.matrixWorld); if (tmpB.max.y - tmpB.min.y < .3) return;
-    if (m.userData.pad) { const q = m.userData.pad; for (const a of ["x", "z"]) if (b.max[a] - b.min[a] < .5) { b.min[a] -= q; b.max[a] += q } }   // v351: tenká tabuľa – hrubší kváder
+    if (m.userData.pad) { const q = m.userData.pad; for (const a of ["x", "z"]) if (b.max[a] - b.min[a] < .5) { b.min[a] -= q; b.max[a] += q } }   // v353: tenká tabuľa – hrubší kváder
     CO.push({ m, b, inv: m.matrixWorld.clone().invert(), wb: tmpB.clone().expandByScalar(2.5) }) });
   const B0 = o.bounds, pv = new THREE.Vector3(), pl = new THREE.Vector3();
   const ghost = new Set();   // objekty, v ktorých vozík stojí na začiatku (prístrešok) – kým z nich nevyjde, nebrzdia
@@ -241,10 +241,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     const dth = air ? 0 : v * Math.tan(st) / WB * dt, nth = th + dth, ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt;
     if (v !== 0 || dth !== 0) {
       let h = hitAt(ne, nn, nth);
-      // v351: tenké objekty (tabule vzdialeností ~10 cm) – pri rýchlej jazde krok snímky (až ~1 m) by ich preskočil → medzikroky
+      // v353: tenké objekty (tabule vzdialeností ~10 cm) – pri rýchlej jazde krok snímky (až ~1 m) by ich preskočil → medzikroky
       if (!h) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .25); for (let k = 1; k < ns; k++) { const f = k / ns, H = coHit(e + (ne - e) * f, n + (nn - n) * f, th + dth * f, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; h = "🏠 Prekážka"; break } } }
       if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
-      else { const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v351: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
+      else { const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
         if (gone === true) { v *= .8; toast("💥 Zlomená tabuľa") } else {
         if (Math.abs(v) > .4) { toast(h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu

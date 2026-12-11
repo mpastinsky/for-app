@@ -1,4 +1,4 @@
-// v351 (Martin 11.12.): tabule vzdialeností na driving range (50/100/150/200, lib/areal.js buildRangeSigns) sa po náraze
+// v353 (Martin 11.12.): tabule vzdialeností na driving range (50/100/150/200, lib/areal.js buildRangeSigns) sa po náraze
 // zlomia. Slabý náraz (vozík pomaly, loptička slabšie) = tabuľa sa len zatrasie na stĺpikoch. Silný náraz = oba stĺpiky
 // sa nalomia tesne nad zemou (ostanú pahýle), horná časť (doska + zvyšok stĺpikov) sa prevráti v smere nárazu ako tuhé
 // teleso okolo miesta zlomu (gravitácia: φ'' = g·d·sin φ / (d² + k²)), zlomené konce skĺznu z pahýľov, doska dopadne
