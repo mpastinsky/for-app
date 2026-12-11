@@ -49,10 +49,10 @@ canvas{display:block;touch-action:none;position:fixed;left:0;top:0}
 try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("for.snap");const i=document.createElement("img");i.id="snapimg";i.decoding="sync";i.src=s;
  i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:50;pointer-events:none;transition:opacity .35s";document.body.appendChild(i);
  /* záber prekrýva aj lišty a tlačidlá (kým sa nenačítajú, menili sa – preblikávalo); kým sa čaká, beží „Načítavam…“ */
- const w=document.createElement("div");w.id="snappill";w.innerHTML='<i></i>Načítavam…';w.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:51;background:rgba(20,30,20,.78);color:#fff;font:600 .95rem system-ui,sans-serif;padding:9px 16px;border-radius:22px;display:flex;align-items:center;gap:9px;pointer-events:none;transition:opacity .35s";i.__pill=w;document.body.appendChild(w)}}catch(e){}</script>
+ const w=document.createElement("div");w.id="snappill";w.innerHTML='<i></i>Zametám bunkre…';w.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:51;background:rgba(20,30,20,.78);color:#fff;font:600 .95rem system-ui,sans-serif;padding:9px 16px;border-radius:22px;display:flex;align-items:center;gap:9px;pointer-events:none;transition:opacity .35s";i.__pill=w;document.body.appendChild(w)}}catch(e){}</script>
 <div id="top"><a href="../?start=1" aria-label="Späť">‹</a><div style="flex:1;min-width:0"><b>Apex Golf · 18 jamiek + akadémia</b><small>Ťukni na číslo jamky alebo A1–A3</small></div></div>
 <div id="tees"></div>
-<div id="load">Načítavam ihrisko…</div>
+<div id="load">Zametám bunkre…</div>
 <div id="note">Terén © ÚGKK SR, DMR 5.0 (CC BY 4.0)</div>
 <div id="bar"><button id="b-go" class="go">⛳ Hrať kolo</button></div>
 <script type="module">
@@ -331,7 +331,7 @@ const flyTo=(h,url,TG)=>{const t=TG?TG.t:DATA.pads[h][tIdx],gc=TG?TG.gc:DATA.gc[
   const st=()=>{const k=Math.min(1,(performance.now()-s0)/D),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(p0,p1,e);camera.position.y+=Math.sin(Math.PI*e)*60;
     controls.target.lerpVectors(t0,t1,e);camera.lookAt(controls.target);if(k<1)requestAnimationFrame(st);else{
     // koniec preletu: posledný záber ostane stáť (bez čísel jamiek, bez ďalšieho prekresľovania), kým sa nenačíta jamka – Martin 25.11.: preblikávanie
-    window.__navLock=true;const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Načítavam…';document.body.appendChild(w);forNav(url)}};requestAnimationFrame(st)};
+    window.__navLock=true;const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Zametám bunkre…';document.body.appendChild(w);forNav(url)}};requestAnimationFrame(st)};
 // návrat tlačidlom Späť (stránka z pamäte prehliadača): prehľad znova normálne funguje
 // v264: pri odchode uvoľniť 3D (iPhone pamäť), pri návrate Späť načítať znova
 addEventListener("pagehide",()=>{try{if(window.__hostStop)window.__hostStop()}catch(e){}});
