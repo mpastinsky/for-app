@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v354: „🚗 Prenajať si vozík“ – tlačidlo v hlavnom menu pod Apex Golf (3d/ihrisko.html?cart=1) a v lište prehľadu vedľa Hrať kolo (rent("club")).
 // v353: tabule vzdialeností na driving range (50/100/150/200) sa po silnom náraze vozíka alebo zásahu loptičkou zlomia – stĺpiky sa nalomia pri zemi, doska sa prevráti a ostane ležať; slabý náraz tabuľou len zatrasie (lib/rangesigns.js).
 // v352: vozík zlomí každú vlajkovú tyčku na ihrisku (prehľad aj ostatné jamky v hre) – pahýľ ostane, vrch so zástavou leží; pomalý vozík tyčku vytlačí celú (lib/stickbreak.js).
 // v351: terasa Garden roomu = ostrý pás tesne pri fasáde (predtým rozmazaná maľovaná plocha); chodník od križovatky sa na ňu plynulo rozšíri, oblúk bez čapice.
@@ -65,7 +66,7 @@
 // v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
-const CACHE = "for-v353";
+const CACHE = "for-v354";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
