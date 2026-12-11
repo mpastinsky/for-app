@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v357: hra – nápoveda „Potiahni loptičku dole“ sa skryje, kým svieti správa (prekrývali sa); v hlavičke medzera medzi „277 m“ a „úder 1“.
 // v356: text načítavania „Načítavam…“ (aj „Načítavam ihrisko/terén…“) nahradený „Zametám bunkre…“.
 // v355: prehľad ihriska – tlačidlo 📼 Kolo nahradené 🚗 Vozík (prenájom, štart pri klubovni); vozík z hlavného menu a spodnej lišty odstránený.
 // v354: „🚗 Prenajať si vozík“ – tlačidlo v hlavnom menu pod Apex Golf (3d/ihrisko.html?cart=1) a v lište prehľadu vedľa Hrať kolo (rent("club")).
@@ -68,7 +69,7 @@
 // v339: tyčka v strede jamky až na dno, zvislý pahýľ so zubatým lomom, loptička sa pri páde niekedy zatočí okolo tyčky.
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
-const CACHE = "for-v356";
+const CACHE = "for-v357";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
