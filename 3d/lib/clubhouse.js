@@ -1,6 +1,6 @@
 // Clubhouse Kaštieľ Báč + okolie (DATA.clubhouse v apex.json), zdieľané medzi 3d/index.html a 3d/ihrisko.html.
 // pos(e,n) -> THREE.Vector3 na teréne (každá stránka má svoj prevod), ground(e,n) -> výška terénu.
-// Vráti {group, hits:[meshe na klik], center:[e,n], top:výška} alebo null.
+// Vráti {group, hits:[meshe na klik], carts, chairs:[skupiny stoličiek na terase, v357 zlomiteľné], center:[e,n], top:výška} alebo null.
 export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   if (!C) return null;
   const G = new THREE.Group(), hits = [];
@@ -135,7 +135,10 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   const table = (g) => { add(g, new THREE.CylinderGeometry(.5, .5, .04, 16), mTop, 0, .74, 0); add(g, new THREE.CylinderGeometry(.04, .04, .72, 6), mSteelD, 0, .37, 0);
     for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + Math.PI / 4, cg = new THREE.Group(); cg.position.set(Math.cos(t) * .85, 0, Math.sin(t) * .85); cg.rotation.y = -t - Math.PI / 2; g.add(cg);
       add(cg, new THREE.BoxGeometry(.5, .08, .5), mRat, 0, .45, 0); add(cg, new THREE.BoxGeometry(.5, .5, .07), mRat, 0, .72, -.24);
-      for (const [x, z] of [[-.21, -.21], [.21, -.21], [-.21, .21], [.21, .21]]) add(cg, new THREE.BoxGeometry(.05, .42, .05), mRat, x, .21, z) } };
+      for (const [x, z] of [[-.21, -.21], [.21, -.21], [-.21, .21], [.21, .21]]) add(cg, new THREE.BoxGeometry(.05, .42, .05), mRat, x, .21, z);
+      // v357: zlomiteľná (lib/chairbreak.js); neviditeľný kváder = kolízia vozíka aj loptičky (nohy a sedák sú na to príliš tenké)
+      cg.userData.chair = true; const px = new THREE.Mesh(chProxyG, chProxyM); px.position.y = .48; px.userData.chairProxy = true; px.userData.noMerge = true; cg.add(px); chairs.push(cg) } };
+  const chairs = [], chProxyG = new THREE.BoxGeometry(.56, .96, .56), chProxyM = new THREE.MeshBasicMaterial({ visible: false });
   for (const [e, n] of C.tents || []) table(grp(e, n));
   for (const [a, b, k] of C.cups || []) { const [e, n] = at(a, C.L / 2 + b), g = new THREE.Group(); g.position.copy(pos(e, n, base + .06)); g.rotation.y = RU; G.add(g); sqUmb(g, 0, 0, 3.6, k ? 0xe9e3cf : 0x262524) }
   // "hríby" (foto 1–3): lievikový stĺp z čiernych rebier so žltými klinmi, 6-ramenná strecha (hore čierna, spodok okrový), oceľový stožiar s lanami; pod severným okrúhly drevený bar
@@ -217,7 +220,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     const roof = new THREE.Mesh(rg, mShedRoof); roof.position.set(p.x, p.y + eh, p.z); roof.rotation.y = R; roof.castShadow = true; G.add(roof) }
   G.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow || false } });
   const center = at(C.wing / 2, C.L / 2);
-  return { group: G, hits, carts, center, top: base + E + H };
+  return { group: G, hits, carts, chairs, center, top: base + E + H };
 }
 
 // golfový vozík: v311 podľa fotky skutočného vozíka z ihriska (Club Car, Martin 9.12.) – biela karoséria aj sedadlá, sivé nárazníky a prahy,

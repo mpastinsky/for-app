@@ -245,7 +245,8 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
       if (!h) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .25); for (let k = 1; k < ns; k++) { const f = k / ns, H = coHit(e + (ne - e) * f, n + (nn - n) * f, th + dth * f, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; h = "🏠 Prekážka"; break } } }
       if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
       else { const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
-        if (gone === true) { v *= .8; toast("💥 Zlomená tabuľa") } else {
+        if (gone) { v *= .8; toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v357: reťazec = vlastná hláška (stolička)
+       
         if (Math.abs(v) > .4) { toast(h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
     if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
@@ -320,7 +321,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     lookT.copy(W(e + Math.cos(cy) * 4, n + Math.sin(cy) * 4, yS + 1.2));
     // budova / prístrešok medzi vozíkom a kamerou → kamera bližšie k vozíku (vozík vždy vidno)
     { const from = W(e, n, yS + 1.6), dist = from.distanceTo(ct); rd.copy(ct).sub(from).normalize(); rc.set(from, rd); rc.far = dist;
-      const near = []; for (const C of CO) if (C.wb.distanceToPoint(from) < dist + 1) near.push(C.m);
+      const near = []; for (const C of CO) if (!C.m.userData.chairProxy && !C.m.userData.noColl && C.wb.distanceToPoint(from) < dist + 1) near.push(C.m);
       if (near.length) { const hit = rc.intersectObjects(near, false)[0]; if (hit) ct.copy(from).addScaledVector(rd, Math.max(1.6, hit.distance - .4)) } }
     const ks = (now - tStart) < 1800 ? 1.6 : 5; cp.lerp(ct, 1 - Math.exp(-dt * ks)); lookS.lerp(lookT, 1 - Math.exp(-dt * ks * 1.5));
     const gmin = hG(cp.x, -cp.z) + .8; if (cp.y < gmin) cp.y = gmin;

@@ -538,9 +538,12 @@ export async function buildAreal(THREE, o) {
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
-  let CLB = null;
+  let CLB = null, CH = null;
   if (!o.club && AP.clubhouse && near(AP.clubhouse.o[0], AP.clubhouse.o[1])) { const { buildClubhouse } = await import("./clubhouse.js");
-    CLB = buildClubhouse(THREE, AP.clubhouse, V, hA); if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
+    CLB = buildClubhouse(THREE, AP.clubhouse, V, hA);
+    // v357: stoličky na terase ostanú samostatné (zlomiteľné, lib/chairbreak.js) – presunú sa do vlastnej skupiny v G, nezlúčia sa
+    if (CLB && CLB.chairs && CLB.chairs.length) { CLB.group.updateMatrixWorld(true); CH = new THREE.Group(); for (const c of CLB.chairs) { const M = c.matrixWorld.clone(); c.parent.remove(c); M.decompose(c.position, c.quaternion, c.scale); CH.add(c) } G.add(CH) }
+    if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : []), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, signs: SIGNS && SIGNS.children.length ? SIGNS : null, cups };
+  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : []), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
 }
