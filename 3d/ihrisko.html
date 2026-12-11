@@ -399,7 +399,8 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    scene.updateMatrixWorld(true);let pc=null,pd=1e9;for(const c of CL.carts||[]){if(!c.visible)continue;c.getWorldPosition(wp);const d=Math.hypot(wp.x-door[0],-wp.z-door[1]);if(d<pd){pd=d;pc=c}}
    if(!pc)return;pc.getWorldPosition(wp);dir.set(-1,0,0).transformDirection(pc.matrixWorld);
    // v316 (Martin 9.12.): ?from=N / A1–A3 = jazda začína pri greene práve dohranej jamky, natočená k odpalisku ďalšej jamky (vozík na parkovisku ostáva)
-   const fromGreen=()=>{const F=Q.get("from");if(!F||!/^A?\d{1,2}$/.test(F))return null;const ak=F[0]==="A",h=parseInt(ak?F.slice(1):F);let G,T;
+   const fromGreen=()=>{const CP=(Q.get("cp")||"").split(",").map(Number);if(CP.length===3&&CP.every(Number.isFinite))return{e:CP[0],n:CP[1],th:CP[2],seek:true};   // v349: pokračovanie jazdy z okraja jamky (index.html cartEdge)
+    const F=Q.get("from");if(!F||!/^A?\d{1,2}$/.test(F))return null;const ak=F[0]==="A",h=parseInt(ak?F.slice(1):F);let G,T;
     if(ak){if(!AKD||!AKD.gc[h-1])return null;G=akp(AKD.gc[h-1]);T=akp((AKD.pads[h+1]||AKD.pads[1])[0])}
     else{if(!DATA.gc[h-1])return null;G=DATA.gc[h-1];const nh=READY[READY.indexOf(h)+1];T=nh?DATA.pads[nh][tIdx]||DATA.pads[nh][0]:CL.center}
     const dx=T[0]-G[0],dy=T[1]-G[1],L=Math.hypot(dx,dy)||1;return{e:G[0]+dx/L*Math.min(22,L*.5),n:G[1]+dy/L*Math.min(22,L*.5),th:Math.atan2(dy,dx)}};
