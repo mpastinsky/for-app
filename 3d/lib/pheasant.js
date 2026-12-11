@@ -1,4 +1,4 @@
-// Bažant (Akadémia Apex, v203 → v345): sedí schovaný v kríkoch vpravo od greenu 1. Keď loptička dopadne do kríkov / do 6 m od nich,
+// Bažant (Akadémia Apex, v203 → v345): sedí schovaný v kríkoch vpravo od greenu 1. Keď loptička dopadne do kríkov / do 2 m od nich,
 // alebo okolo prejde vozík, vzlietne a odletí preč od ihriska (Martin 10.12.: nebeží na green, nezobe). Zásah loptičkou = oblak peria.
 // Spoločný modul pre hru (3d/index.html) aj prehľad s vozíkom (3d/ihrisko.html). Súradnice: lokálne x=východ, y=sever; W(x,y,z) → THREE.
 export function makePheasant({THREE,scene,W,hL,camera,zone,out,test=false,nearP=.4,msg=null}){
@@ -74,12 +74,13 @@ export function makePheasant({THREE,scene,W,hL,camera,zone,out,test=false,nearP=
   // ball: THREE.Vector3 loptičky (alebo null), key: objekt jamky (raz za jamku „vzlietne sám“), cart: [x,y,rýchlosť m/s] vozíka (alebo null)
   function tick(dt,now,ball,key,cart){featherTick(dt);const cp=camera.position;if(Math.hypot(cp.x-zc[0],-cp.z-zc[1])>220){if(ST.s){ST.s=0;G.visible=false}return}
     if(ball){const bx=ball.x,by=-ball.z,low=ball.y-hL(bx,by)<2.5,mv=ST.last?Math.hypot(bx-ST.last[0],by-ST.last[1],ball.y-ST.last[2]):0;ST.last=[bx,by,ball.y];
-      const ed=zdist(bx,by);if(ed>6)ST.arm=true;else if(low&&ST.arm&&ST.s===0){ST.arm=false;ST.trig=.5+rn()*.5;ST.from=[bx,by]}
-      // v342: keď loptička zastane do 40 m od kríkov, raz za jamku s 40 % šancou vzlietne aj sám
-      if(!mv&&low&&ST.s===0&&ST.trig<0&&ed<40&&ST.near!==key){ST.near=key;if(test||Math.random()<nearP){ST.trig=1.5+rn()*2;ST.from=zc}}
+      const ed=zdist(bx,by);if(ed>2)ST.arm=true;else if(low&&ST.arm&&ST.s===0){ST.arm=false;ST.trig=.5+rn()*.5;ST.from=[bx,by]}
+      // v342: keď loptička zastane do 2 m od kríkov (v347, predtým 40 m), raz za jamku s 40 % šancou vzlietne aj sám
+      if(!mv&&low&&ST.s===0&&ST.trig<0&&ed<2&&ST.near!==key){ST.near=key;if(test||Math.random()<nearP){ST.trig=1.5+rn()*2;ST.from=zc}}
       if(G.visible&&mv>.004){_bp.set(G.position.x,G.position.y+.25,G.position.z);if(_bp.distanceTo(ball)<.4){hit();return}}}
-    // v345 (Martin): vyplaší ho aj vozík – prejde do 12 m od kríkov rýchlejšie ako krokom
-    if(cart){const cd=zdist(cart[0],cart[1]);if(cd>30)ST.carArm=true;else if(cd<12&&Math.abs(cart[2])>1&&ST.carArm&&ST.s===0&&ST.trig<0){ST.carArm=false;ST.trig=.15+rn()*.35;ST.from=[cart[0],cart[1]]}}
+    // v347 (Martin 11.12.): okruh vyplašenia 2 m (predtým 6 m loptička, 40 m zastavená loptička, 12 m vozík)
+    // v345 (Martin): vyplaší ho aj vozík – prejde do 2 m od kríkov rýchlejšie ako krokom
+    if(cart){const cd=zdist(cart[0],cart[1]);if(cd>30)ST.carArm=true;else if(cd<2&&Math.abs(cart[2])>1&&ST.carArm&&ST.s===0&&ST.trig<0){ST.carArm=false;ST.trig=.15+rn()*.35;ST.from=[cart[0],cart[1]]}}
     if(ST.trig>=0){ST.trig-=dt;if(ST.trig<0)start(ST.from)}
     ST.t+=dt;
     if(ST.s===0){if(test&&ST.t>ST.next){start(zc);ST.next=12+rn()*10}return}
