@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fairway Live – AirConsole obrazovka</title>
+<!-- Prototyp pre AirConsole (Martin 12.12.2026): TV/PC = 3D jamka (3d/index.html v iframe), mobil = ovládač (controller.html).
+     Hra sa nemení: ovládame ju cez jej ladiace rozhranie window.__g (&dbg=1), tlačidlá palíc a klávesy vozíka.
+     Mimo AirConsole (stránka otvorená priamo) beží lokálny režim cez BroadcastChannel – controller.html v druhej karte. -->
+<style>
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b1a10;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff}
+#g{position:fixed;inset:0;width:100%;height:100%;border:0}
+#hud{position:fixed;left:16px;top:14px;background:rgba(0,0,0,.55);padding:8px 14px;border-radius:12px;font-size:20px;pointer-events:none;z-index:5}
+#join{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.72);z-index:6;text-align:center}
+#join h1{font-size:44px;margin:0 0 10px}#join p{font-size:22px;opacity:.85;margin:6px}
+</style>
+</head>
+<body>
+<iframe id="g" allow="autoplay; fullscreen"></iframe>
+<div id="hud" hidden></div>
+<div id="join"><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><p id="jhint"></p></div>
+<script>
+"use strict";
+const LOCAL=window.top===window;            // otvorené priamo (nie v AirConsole) → lokálny test cez BroadcastChannel
+const COURSES={akademia:{n:"Akadémia",holes:[1,2,3],q:""},apex:{n:"Apex Golf Báč",holes:[...Array(18)].map((_,i)=>i+1),q:"c=apex&"}};
+const P0=new URLSearchParams(location.search);
+let crs=COURSES[P0.get("c")]?P0.get("c"):"akademia",hole=+P0.get("h")||1,master=null,last="",gw=null;
+const F=document.getElementById("g");
+
+// ---------- prenos správ: AirConsole alebo lokálny BroadcastChannel ----------
+const NET={send(to,d){},onMsg:null};
+function boot(){
+  if(LOCAL){const bc=new BroadcastChannel("fl-airconsole");
+    NET.send=(to,d)=>bc.postMessage({to:"ctl",d});
+    bc.onmessage=e=>{const m=e.data;if(m.to!=="screen")return;if(m.d.t==="hello"){master=1;joined()}NET.onMsg&&NET.onMsg(1,m.d)};
+    document.getElementById("jhint").textContent="Lokálny test: otvor controller.html v druhej karte";
+  }else{
+    const ac=new AirConsole();
+    NET.send=(to,d)=>ac.message(to,d);
+    const pickMaster=()=>{master=ac.getMasterControllerDeviceId()??null;if(master!=null)joined();last=""};
+    ac.onConnect=id=>{pickMaster();if(id!==master)NET.send(id,{t:"watch"})};ac.onDisconnect=pickMaster;
+    ac.onMessage=(from,d)=>{if(from!==master){NET.send(from,{t:"watch"});return}NET.onMsg&&NET.onMsg(from,d)};
+    document.getElementById("jhint").textContent="Na mobile otvor airconsole.com a zadaj kód z obrazovky";
+  }
+  NET.onMsg=onCtl;load();setInterval(poll,150);
+}
+function joined(){document.getElementById("join").hidden=true;last=""}
+
+// ---------- hra v iframe ----------
+function url(){return "../3d/?"+COURSES[crs].q+"h="+hole+"&play=1&one=1&dbg=1"}
+function load(){gw=null;F.src=url()}
+F.addEventListener("load",()=>{let w;try{w=F.contentWindow;w.location.href}catch(e){return}
+  // tlačidlá na výsledkovej obrazovke hry vedú bez &dbg=1 → vrátime sa na našu jamku
+  if(!/dbg=1/.test(w.location.search)){const p=new URLSearchParams(w.location.search);if(p.get("h"))hole=+p.get("h");load();return}
+  const st=w.document.createElement("style");   // na TV skryjeme dotykové ovládanie – hrá sa mobilom
+  st.textContent="#p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb{opacity:0!important;pointer-events:none!important}";
+  w.document.head.appendChild(st)});
+
+const G=()=>{try{const g=F.contentWindow.__g;return g&&g.S?g:null}catch(e){return null}};
+const D=()=>F.contentWindow.document;
+function key(code,down){const w=F.contentWindow;w.dispatchEvent(new w.KeyboardEvent(down?"keydown":"keyup",{code,key:code,bubbles:true,cancelable:true}))}
+
+function onCtl(from,m){const g=G();
+  switch(m.t){
+    case "hello":last="";break;
+    case "turn":if(g&&g.S.mode==="aim")g.turnSet(m.v);break;
+    case "club":if(g&&g.S.mode==="aim"){const b=D().getElementById(m.v>0?"p-cp":"p-cm");b&&b.click()}break;
+    case "zoom":{const b=g&&D().getElementById("p-z");b&&b.click()}break;
+    case "shot":if(g&&g.S.mode==="aim"){const cl=g.CLUBS[g.S.club];const p=Math.max(.03,Math.min(1.1,m.p));if(!cl.a)g.S.pRes=g.puttLine(p);g.shoot(p,Math.max(-1,Math.min(1,m.u)))}break;
+    case "key":try{key(m.code,m.down)}catch(e){}break;
+    case "hole":{const H=COURSES[crs].holes;hole=H[(H.indexOf(hole)+m.v+H.length)%H.length];load();last="";break}
+    case "again":load();last="";break;
+    case "course":crs=crs==="akademia"?"apex":"akademia";hole=1;load();last="";break;
+  }}
+
+// ---------- stav hry → ovládač (len pri zmene) ----------
+function poll(){const g=G();let s;
+  if(!g)s={t:"state",mode:"load",crs:COURSES[crs].n,hole};
+  else{const S=g.S,cl=g.CLUBS[S.club],res=D().getElementById("p-res"),done=res&&!res.hidden;
+    const lie=S.lie===g.SURF.sand?"sand":S.lie===g.SURF.rough?"rough":"fair";
+    let q=1;if(S.mode==="aim"&&!done){try{q=cl.a?g.tgtL()/(cl.c*S.lie.m):Math.max(.04,Math.min(1,S.pN/S.pV||q))}catch(e){}}
+    s={t:"state",mode:done?"done":S.mode,crs:COURSES[crs].n,hole,club:cl.n,full:!!cl.a,carry:Math.round(cl.c*S.lie.m),
+      pin:Math.round(Math.hypot(g.PIN[0]-S.x,g.PIN[1]-S.y)*(cl.a?1:10))/(cl.a?1:10),strokes:S.strokes,lie,q:Math.round(q*1000)/1000,
+      msg:(D().getElementById("p-msg")||{}).textContent||""}}
+  const k=JSON.stringify(s);if(k===last||master==null)return;last=k;NET.send(master,s);
+  const h=document.getElementById("hud");h.hidden=!g;if(g)h.textContent=s.crs+" · jamka "+hole+" · úder "+(s.strokes||0);
+}
+
+// AirConsole API sa načíta len v AirConsole (v lokálnom teste nie je potrebné)
+if(LOCAL)boot();else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
+  sc.onerror=()=>{document.getElementById("jhint").textContent="Nepodarilo sa načítať AirConsole API"};document.head.appendChild(sc)}
+</script>
+</body>
+</html>

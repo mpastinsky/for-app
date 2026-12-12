@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fairway Live – ovládač</title>
+<!-- Ovládač pre AirConsole: úder ťahom loptičky dole (ako v hre: sila + kyvadlo presnosti), ◀ ▶ smer, ‹ › palica; pri jazde vozíkom plyn/brzda/zatáčanie. -->
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f2a17;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+.v{position:fixed;inset:0;display:none;flex-direction:column;padding:10px;gap:10px}
+.v.on{display:flex}
+button{font:inherit;color:#fff;background:#24563a;border:0;border-radius:14px;padding:14px;font-size:20px;font-weight:600;touch-action:none}
+button:active,button.on{background:#3f8a5d}
+.row{display:flex;gap:10px}.row>*{flex:1}
+#top{display:flex;align-items:center;gap:8px}
+#top button{flex:0 0 56px;font-size:26px;padding:10px 0}
+#club{flex:1;text-align:center;font-size:22px;font-weight:700;line-height:1.15}
+#club small{display:block;font-size:15px;font-weight:500;opacity:.8}
+#info{text-align:center;font-size:17px;opacity:.9;min-height:22px}
+#pull{flex:1;position:relative;border-radius:18px;background:radial-gradient(circle at 50% 20%,#2f6e45,#173b24 70%);overflow:hidden}
+#ball{position:absolute;left:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d9d9 60%,#a9a9a9);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+#line{position:absolute;left:50%;width:4px;margin-left:-2px;background:rgba(255,255,255,.5);border-radius:2px}
+#br{position:absolute;left:50%;width:120px;margin-left:-60px;height:24px;margin-top:-12px;border:3px solid #7fe08a;border-top:0;border-bottom:0;border-radius:4px}
+#br.ok{background:rgba(127,224,138,.35)}
+#pw{position:absolute;right:12px;font-size:16px;font-weight:600;transform:translateY(-50%)}
+#meter{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:260px;height:140px}
+#hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:16px;opacity:.75}
+#rv .pad{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
+#rv .pad button{font-size:28px}
+.big{font-size:24px;padding:22px}
+.ctr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
+</style>
+</head>
+<body>
+<!-- čakanie / let loptičky -->
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p></div></div>
+
+<!-- mierenie a úder -->
+<div id="av" class="v">
+  <div id="top"><button data-c="-1">‹</button><div id="club">–<small></small></div><button data-c="1">›</button></div>
+  <div id="info"></div>
+  <div id="pull">
+    <svg id="meter" viewBox="0 0 260 140"><g id="arc"></g><line id="nd" x1="130" y1="130" x2="130" y2="26" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+    <div id="line"></div><div id="br"></div><div id="ball"></div><div id="pw"></div>
+    <div id="hint">Potiahni loptičku dole do zátvoriek a pusť</div>
+  </div>
+  <div class="row"><button id="tl">◀</button><button id="zm" style="flex:.6">🔍</button><button id="tr">▶</button></div>
+</div>
+
+<!-- jazda vozíkom -->
+<div id="rv" class="v">
+  <div class="row"><button data-k="Escape" class="tap">↩ Vrátiť vozík</button><button data-k="KeyC" class="tap" style="flex:.5">🎥</button></div>
+  <div class="pad"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="KeyS">BRZDA ▼</button><button data-k="KeyW">PLYN ▲</button></div>
+</div>
+
+<!-- jamka dohraná -->
+<div id="dv" class="v"><div class="ctr"><h2 id="dt"></h2><p id="ds"></p></div>
+  <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big" id="again">Zopakovať jamku</button>
+  <div class="row"><button data-h="-1">‹ Predošlá</button><button id="crs">Iné ihrisko</button></div>
+</div>
+
+<script>
+"use strict";
+const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
+const $=id=>document.getElementById(id);
+function boot(){
+  if(LOCAL){const bc=new BroadcastChannel("fl-airconsole");NET.send=d=>bc.postMessage({to:"screen",d});bc.onmessage=e=>{if(e.data.to==="ctl")onMsg(e.data.d)};NET.send({t:"hello"})}
+  else{const ac=new AirConsole({orientation:AirConsole.ORIENTATION_PORTRAIT});NET.send=d=>ac.message(AirConsole.SCREEN,d);ac.onMessage=(f,d)=>onMsg(d);ac.onReady=()=>NET.send({t:"hello"});NET.vib=ms=>ac.vibrate(ms)}
+}
+const vib=ms=>{try{NET.vib?NET.vib(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function show(id){for(const v of document.querySelectorAll(".v"))v.classList.toggle("on",v.id===id)}
+const sk=n=>n===1?"úder":n<5?"údery":"úderov";
+
+function onMsg(m){
+  if(m.t==="watch"){show("wv");$("wt").textContent="Hrá iný hráč";$("ws").textContent="Tento prototyp ovláda prvý pripojený mobil.";return}
+  if(m.t!=="state")return;const pm=st.mode;st=m;
+  if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent=m.full?"max "+m.carry+" m":"patovanie";
+    $("info").textContent="Jamka "+m.hole+" · do jamky "+(m.full?m.pin+" m":String(m.pin).replace(".",",")+" m")+" · úder "+(m.strokes+1)+(m.lie==="sand"?" · bunker":m.lie==="rough"?" · rough":"");
+    if(pm!=="aim")layout()}
+  else if(m.mode==="ride"){show("rv")}
+  else if(m.mode==="done"){show("dv");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs}
+  else{show("wv");$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":"…";$("ws").textContent=m.msg||(m.crs?m.crs+" · jamka "+m.hole:"")}
+}
+
+// ---------- úder: ťah loptičky dole (sila) + kyvadlo presnosti, ako v hre ----------
+let B0=0,DR=0,DX=0;
+function layout(){const h=$("pull").clientHeight;B0=Math.max(150,h*.32);DR=Math.min(h-B0-70,Math.max(110,h*.4));DX=Math.max(30,h-B0-DR-40);
+  $("br").style.top=(B0+DR)+"px";place(0,0)}
+function place(dy,p){$("ball").style.top=(B0+dy)+"px";$("line").style.top=B0+"px";$("line").style.height=dy+"px";
+  $("pw").style.top=(B0+dy)+"px";$("pw").textContent=drag&&drag.act?(st.full?Math.round(st.carry*p)+" m":Math.round(p*100)+" %"):""}
+const pTop=q=>Math.max(1,Math.min(1.1,q+.1));
+const powDy=(dy,q)=>dy<=DR?q*Math.max(0,dy)/DR:Math.min(pTop(q),q+(pTop(q)-q)*(dy-DR)/DX);
+const lieK=()=>st.lie==="sand"?[.55,1.35]:st.lie==="rough"?[.9,1.07]:[1,1];
+const perT=p=>(4.4-3*Math.pow(p,1.3))/lieK()[1];
+const zoneOf=p=>{const zp=Math.max((.26-.16*Math.pow(p,1.2))*lieK()[0],2*Math.PI*.03/perT(p));return[zp,Math.min(.75,zp*2.6)]};
+const AP=(u,r)=>{const a=(u*90-90)*Math.PI/180;return[130+Math.cos(a)*r,130+Math.sin(a)*r]};
+function arc(p){const[zp,zg]=zoneOf(p);let h="";const seg=(a,b,c)=>{const[x1,y1]=AP(a,100),[x2,y2]=AP(b,100);h+=`<path d="M${x1} ${y1}A100 100 0 0 1 ${x2} ${y2}" stroke="${c}" stroke-width="18" fill="none"/>`};
+  seg(-1,-zg,"#e0523f");seg(-zg,-zp,"#f2c94c");seg(-zp,zp,"#4cd46a");seg(zp,zg,"#f2c94c");seg(zg,1,"#e0523f");$("arc").innerHTML=h}
+function needle(u){$("nd").setAttribute("transform","rotate("+(u*90).toFixed(1)+" 130 130)")}
+arc(0);needle(0);
+
+const pull=$("pull");
+pull.addEventListener("pointerdown",e=>{if(st.mode!=="aim"||drag)return;e.preventDefault();try{pull.setPointerCapture(e.pointerId)}catch(_){}
+  drag={id:e.pointerId,y0:e.clientY,dy:0,p:0,act:0,ph:0,t:performance.now(),ok:0}});
+pull.addEventListener("pointermove",e=>{if(drag&&e.pointerId===drag.id)drag.dy=Math.max(0,Math.min(DR+DX,e.clientY-drag.y0))});
+pull.addEventListener("pointerup",e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+  if(!d.act||d.p<.03){place(0,0);needle(0);return}
+  const u=-Math.cos(2*Math.PI*d.ph);NET.send({t:"shot",p:d.p,u});vib(Math.abs(u)<zoneOf(d.p)[0]?40:15);place(0,0);needle(0);$("br").className=""});
+pull.addEventListener("pointercancel",()=>{drag=null;place(0,0);needle(0)});
+(function tick(now){requestAnimationFrame(tick);if(!drag)return;const dt=Math.min(.05,(now-drag.t)/1000);drag.t=now;const q=st.q||1;
+  drag.p=powDy(drag.dy,q);const ok=drag.act&&Math.abs(drag.dy-DR)<14;if(ok)drag.p=q;   // v zátvorkách presne sila na cieľ (ako v hre)
+  if(!drag.act&&drag.dy>=DR-43){drag.act=1;drag.ph=0}
+  if(drag.act){drag.ph+=dt/perT(drag.p);arc(drag.p);needle(-Math.cos(2*Math.PI*drag.ph))}
+  if(ok&&!drag.ok)vib(10);drag.ok=ok;$("br").className=ok?"ok":"";place(drag.dy,drag.p)})(0);
+
+// ---------- tlačidlá ----------
+function hold(el,down,up){el.addEventListener("pointerdown",e=>{e.preventDefault();el.classList.add("on");try{el.setPointerCapture(e.pointerId)}catch(_){}down()});
+  for(const ev of["pointerup","pointercancel","lostpointercapture"])el.addEventListener(ev,()=>{if(el.classList.contains("on")){el.classList.remove("on");up()}})}
+hold($("tl"),()=>NET.send({t:"turn",v:-1}),()=>NET.send({t:"turn",v:0}));
+hold($("tr"),()=>NET.send({t:"turn",v:1}),()=>NET.send({t:"turn",v:0}));
+for(const b of document.querySelectorAll("[data-c]"))b.onclick=()=>NET.send({t:"club",v:+b.dataset.c});
+$("zm").onclick=()=>NET.send({t:"zoom"});
+for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
+  if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
+  else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
+for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>NET.send({t:"hole",v:+b.dataset.h});
+$("again").onclick=()=>NET.send({t:"again"});$("crs").onclick=()=>NET.send({t:"course"});
+addEventListener("resize",()=>{if(st.mode==="aim")layout()});
+
+if(LOCAL)boot();else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
+  sc.onerror=()=>{$("wt").textContent="Nepodarilo sa načítať AirConsole API"};document.head.appendChild(sc)}
+</script>
+</body>
+</html>
