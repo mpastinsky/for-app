@@ -205,7 +205,7 @@ const GEO=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);
 // preto zblízka rozmazané. Dlaždice 24×24 buniek terénu (~96 m) sa kreslia postupne (max 1 za snímok) v 8 px/m (telefón) / 10 px/m (počítač),
 // len tie v zábere a dosť blízko, aby bolo rozdiel vidno; najbližšie prvé. Počet je obmedzený (telefón 16, počítač 30) kvôli pamäti GPU (iPhone, v264).
 const PMOB=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
-const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
+const DTL=(()=>{const TC=24,SPX=10,MAXT=30,   /* v361: telefón rovnako ako počítač (predtým 8 px/m, 16 dlaždíc) */NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
  const box=[],fr=new THREE.Frustum(),pm=new THREE.Matrix4(),B=new THREE.Box3(),cp=new THREE.Vector3();
  for(let tj=0;tj<NTJ;tj++)for(let ti=0;ti<NTI;ti++){const i0=ti*TC,i1=Math.min(NX-1,i0+TC),j0=tj*TC,j1=Math.min(NY-1,j0+TC);let lo=1e9,hi=-1e9;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const y=pos[(j*NX+i)*3+1];if(y<lo)lo=y;if(y>hi)hi=y}
@@ -221,7 +221,7 @@ const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/T
  const drop=m=>{scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose()};
  let fc=0,want=[],bst=0;const PMS=[];
  // v360: boost = po štarte vozíka sa dlaždice dopĺňajú každý snímok (nie každý 2.–3.), kým kamera zlieta k vozíku
- function tick(){if(++fc%(PMOB?3:2)&&performance.now()>bst)return;camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ function tick(){if(++fc%2&&performance.now()>bst)return;camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const c=camera.position,dmax=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360))/(PPM*1.6);want=[];
   for(const t of box){if(!fr.intersectsBox(t.b))continue;t.b.clampPoint(c,cp);const d=cp.distanceTo(c);if(d<dmax)want.push([d,t])}
   want.sort((a,b)=>a[0]-b[0]);want.length=Math.min(want.length,MAXT);const W2=new Set(want.map(w=>w[1].k));
@@ -237,6 +237,51 @@ const DTL=(()=>{const TC=24,SPX=PMOB?8:10,MAXT=PMOB?16:30,NTI=Math.ceil((NX-1)/T
   const K=new Set(L.map(x=>x[1].k));for(const[k,m]of[...tiles]){if(tiles.size+L.filter(x=>!tiles.has(x[1].k)).length<=MAXT)break;if(!K.has(k)){drop(m);tiles.delete(k)}}
   for(const[,t]of L)if(!tiles.has(t.k)&&tiles.size<MAXT)tiles.set(t.k,make(t));bst=performance.now()+4000};
  return{tick,tiles,reset,prefetch,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
+// v361 (Martin 12.12.: „dajme tam všetko, nič zjednodušené“): bunkre v prehľade a pri jazde vozíkom ako 3D jamy ako v hre (3d/index.html hBump):
+// piesok ~14 cm pod okolím (mäkká hrana 1,5 m), trávnatý val do 4 m okolo (pri greene 20 cm, inde 10 cm); × EX ako celý terén prehľadu.
+// Sieť terénu (4 m) to neunesie → každý bunker má vlastnú jemnú záplatu (0,5 m, ostrá textúra 10 px/m s tieňovaním tvaru).
+// Hrubý terén pod pieskom sa zníži o 0,6 m, aby cez jamu nepresvital; záplata siaha 8 m za bunker (dosah znížených trojuholníkov) a jej okraj ide do stratena.
+const BKR=(()=>{const seen=new Set(),L=[];
+ for(const P0 of [...DATA.bunkers,...(DATA.clubBunkers||[]),...(DATA.rangeBunkers||[]),...(AKD?AKD.bunkers.map(B=>(B.p||B).map(akp)):[])]){const P=P0.p||P0,k=P[0].join();if(seen.has(k))continue;seen.add(k);L.push(P)}
+ const sdP=(x,y,P)=>{let m=1e9,s=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j][0],b=P[j][1],d=P[i][0],e=P[i][1],vx=d-a,vy=e-b,l=vx*vx+vy*vy;
+   let t=l?((x-a)*vx+(y-b)*vy)/l:0;t=t<0?0:t>1?1:t;const qx=a+t*vx-x,qy=b+t*vy-y,q=qx*qx+qy*qy;if(q<m)m=q;if(((e>y)!==(b>y))&&(x<(d-a)*(y-b)/(e-b)+a))s=!s}m=Math.sqrt(m);return s?-m:m};
+ const ss=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+ const GR=[...DATA.greens.filter(Boolean),...((DATA.practice&&DATA.practice.greens)||[]),...((DATA.practice&&DATA.practice.rangeGreens)||[]),...(AKD?AKD.greens.map(P=>P.map(akp)):[])];
+ const BK=L.map(P=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of P){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+   const gd=Math.min(1e9,...GR.filter(G=>G.some(([x,y])=>x>a-40&&x<b+40&&y>c-40&&y<d+40)).map(G=>Math.min(...P.map(([x,y])=>sdP(x,y,G)))));return{P,bb:[a,b,c,d],gd}});
+ const CS=24,cell=new Map(),ck=(i,j)=>i*100003+j;
+ BK.forEach((B,bi)=>{const[a,b,c,d]=B.bb;for(let i=Math.floor((a-4)/CS);i<=Math.floor((b+4)/CS);i++)for(let j=Math.floor((c-4)/CS);j<=Math.floor((d+4)/CS);j++){const k=ck(i,j);if(!cell.has(k))cell.set(k,[]);cell.get(k).push(bi)}});
+ // výška tvaru bunkra (k terénu), rovnaký vzorec ako v hre
+ const bump=(x,y)=>{const C=cell.get(ck(Math.floor(x/CS),Math.floor(y/CS)));if(!C)return 0;let h=0;
+  for(const bi of C){const B=BK[bi],[a,b,c,d]=B.bb;if(x<a-4||x>b+4||y<c-4||y>d+4)continue;const s=sdP(x,y,B.P);if(s>4)continue;
+   if(s>=0)h+=.2*Math.exp(-(((s-.9)/.8)**2))*(B.gd<6?1:.5);else h-=.14*ss(-s/1.5)}return h*EX};
+ // hrubý terén pod pieskom nižšie
+ {const p=GEO.attributes.position.array;let ch=0;for(const B of BK){const[a,b,c,d]=B.bb;
+   for(let j=Math.max(0,Math.floor((n1-d-1)/GDY));j<=Math.min(NY-1,Math.ceil((n1-c+1)/GDY));j++)for(let i=Math.max(0,Math.floor((a-1-e0)/GDX));i<=Math.min(NX-1,Math.ceil((b+1-e0)/GDX));i++){
+    const e=e0+i*GDX,n=n1-j*GDY;if(sdP(e,n,B.P)<1.2){const k=(j*NX+i)*3+1;if(!B.lw)B.lw=new Set();const key=j*NX+i;if(!B.lw.has(key)){p[k]-=.6;B.lw.add(key);ch=1}}}}
+  if(ch){GEO.attributes.position.needsUpdate=true;GEO.computeVertexNormals()}}
+ const ST2=.5,SPX=10,MG=8,meshes=[],q=[];
+ function make(B){const[a,b,c,d]=B.bb,ea=Math.floor(a-MG),eb=Math.ceil(b+MG),na=Math.floor(c-MG),nb=Math.ceil(d+MG),w=eb-ea,h=nb-na,ni=Math.round(w/ST2),nj=Math.round(h/ST2);
+  const geo=new THREE.PlaneGeometry(w,h,ni,nj);geo.rotateX(-Math.PI/2);const p=geo.attributes.position,uv=geo.attributes.uv;
+  for(let k=0;k<p.count;k++){const e=p.getX(k)+(ea+eb)/2,n=-p.getZ(k)+(na+nb)/2;p.setXYZ(k,e,hMesh(e,n)+bump(e,n),-n);uv.setXY(k,(e-ea)/w,(n-na)/h)}geo.computeVertexNormals();
+  const cv=document.createElement("canvas");cv.width=Math.round(w*SPX);cv.height=Math.round(h*SPX);const g=cv.getContext("2d");paintMap(g,ea,eb,na,nb,true,1+((ea*7919+na*104729)>>>0)%2147483646);
+  // tieňovanie tvaru (piesok a val), 4 px/m – ako v hre
+  {const sw=w*4,sh=h*4,hc=document.createElement("canvas");hc.width=sw;hc.height=sh;const hx=hc.getContext("2d"),im=hx.createImageData(sw,sh),L0=[-.5,.55,.67],ee=.25;
+   for(let j=0;j<sh;j++){const y=nb-(j+.5)/4;for(let i=0;i<sw;i++){const x=ea+(i+.5)/4,dx=(bump(x+ee,y)-bump(x-ee,y))/(2*ee)*2,dy=(bump(x,y+ee)-bump(x,y-ee))/(2*ee)*2,nn=Math.hypot(dx,dy,1);
+     const v=Math.max(0,(-dx*L0[0]-dy*L0[1]+L0[2])/nn)/L0[2],k=(j*sw+i)*4,val=Math.max(0,Math.min(255,128+(v-1)*240));im.data[k]=im.data[k+1]=im.data[k+2]=val;im.data[k+3]=255}}
+   hx.putImageData(im,0,0);g.save();g.globalCompositeOperation="soft-light";g.globalAlpha=.6;g.drawImage(hc,0,0,cv.width,cv.height);g.restore()}
+  // okraj záplaty do stratena (2 m)
+  {const fw=Math.round(2*SPX),mk=document.createElement("canvas");mk.width=cv.width;mk.height=cv.height;const m2=mk.getContext("2d");m2.fillStyle="#000";m2.fillRect(0,0,mk.width,mk.height);m2.globalCompositeOperation="destination-out";
+   for(let k=0;k<fw;k++){const al=1-k/fw;m2.globalAlpha=al*al;m2.strokeStyle="#000";m2.lineWidth=2;m2.strokeRect(k,k,mk.width-2*k,mk.height-2*k)}
+   g.globalCompositeOperation="destination-in";g.drawImage(mk,0,0);g.globalCompositeOperation="source-over"}
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.renderOrder=1;scene.add(m);meshes.push(m);return m}
+ // stavia sa po pár bunkroch za snímok (najbližšie ku kamere prvé), aby sa prehľad otvoril hneď; do jazdy vozíkom (ready) sú hotové všetky
+ BK.forEach(B=>q.push(B));let sorted=false;const MS=[];
+ const tick=()=>{if(!q.length)return;if(!sorted){const c=camera.position;q.sort((A,B)=>Math.hypot(A.bb[0]-c.x,A.bb[2]+c.z)-Math.hypot(B.bb[0]-c.x,B.bb[2]+c.z));sorted=true}
+  const t0=performance.now();while(q.length&&performance.now()-t0<8)make(q.shift());MS.push(Math.round(performance.now()-t0))};
+ const ready=()=>{while(q.length)make(q.shift())};
+ return{bump,tick,ready,info:()=>({n:BK.length,built:meshes.length,ms:MS.slice(-6)})}})();
 {let lostT=0;renderer.domElement.addEventListener("webglcontextlost",()=>{lostT=Date.now();setTimeout(()=>{if(lostT&&!window.__stopped){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}
    if(Date.now()-t>60000){try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}location.reload()}}},5000)});   // neobnovil sa do 5 s → jedno znovunačítanie (najviac raz za minútu)
  renderer.domElement.addEventListener("webglcontextrestored",()=>{lostT=0;DTL.reset()})}
@@ -249,8 +294,10 @@ const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i
  (AKD.trees||[]).forEach((t,i)=>{const[e,n]=akp(t);AKTR.push([e,n,t[2],t[3],0,akk(i*7+3,false)])});
  (AKD.row||[]).forEach((t,i)=>{const[e,n]=akp(t);AKTR.push([e,n,2.6,8,0,i%3?"j":"l"])});
  let sd2=7;const r2=()=>((sd2=(sd2*16807)%2147483647)/2147483647);
- let wk=0;[...(AKD.woods||[]),...(AKD.groves||[]).map(G=>G.p)].forEach((P,wi)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
-   for(let x=Math.min(...xs);x<Math.max(...xs);x+=8)for(let y=Math.min(...ys);y<Math.max(...ys);y+=8){const px=x+(r2()-.5)*6,py=y+(r2()-.5)*6;if(pip(P,px,py)){const[e,n]=akp([px,py]);AKTR.push([e,n,3+r2()*1.5,9+r2()*4,0,akk(wk++,wi===1)])}}})}
+ // v361 (Martin 12.12.: „nedávajme nič zjednodušené“): pás stromov (woods) hustý ako v hre – 130 stromov na pás (predtým mriežka 8 m = 4–88 stromov);
+ // hájiky (groves) majú vlastné stromy nižšie (rovnaký generátor ako v hre)
+ let wk=0;(AKD.woods||[]).forEach((P,wi)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+   for(let k=0,n=0;k<3000&&n<130;k++){const px=x0+r2()*(x1-x0),py=y0+r2()*(y1-y0),br=3+r2()*2.5,bh=10+r2()*7;if(!pip(P,px,py))continue;n++;const[e,nn]=akp([px,py]);AKTR.push([e,nn,br*.8,bh,0,akk(wk++,wi===1)])}})}
 // v359 (Martin 11.12.: „prečo sa nezobrazujú všetky kríky pri prenájme vozíka?“): prehľad kreslil len DATA.trees + stromy akadémie.
 // Chýbali: živé ploty z tují (18-ka DATA.hedges, akadémia AKD.hedges), kríky akadémie (AKD.shrubs) a kríky pod hájikmi (groves.shrubs).
 // Body sa počítajú rovnako ako v hre (3d/index.html: HEDGES, groves, shrubs) a idú do toho istého zoznamu stromov → rovnaké LOD/culling aj kolízie vozíka.
@@ -267,15 +314,16 @@ const XTR=[];{let hk=0;const hedge=(H,tf)=>{const h=H.h||3,w=H.w||1.2,gap=H.gap|
   (AKD.groves||[]).forEach((G,gi)=>{let s=4242+gi*977;const R=()=>((s=(s*16807)%2147483647)/2147483647);
    const xs=G.p.map(p=>p[0]),ys=G.p.map(p=>p[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),gD=G.green||7,pD=G.pad||8,placed=[];
    const ok=(e,n,d)=>pf(G.p,e,n)&&padsE.every(q=>Math.hypot(e-q[0],n-q[1])>pD)&&AKD.greens.every(g=>sd(e,n,g)>gD)&&!(AKD.fairways||[]).some(F=>sd(e,n,F)<2)&&placed.every(q=>Math.hypot(e-q[0],n-q[1])>d)&&!(G.hedge&&nearH(e,n,G.hedge))&&!(G.treeGap&&AKD.trees.some(t=>Math.hypot(e-t[0],n-t[1])<G.treeGap))&&!(G.camClear||[]).some(C=>pf(C,e,n));
-   for(let t=0,n=0;t<4000&&n<G.n;t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!ok(e,nn,G.gap||3.2))continue;n++;placed.push([e,nn]);R();R();R()}
+   // v361 (Martin: „nič nezjednodušovať“): stromy hájika na tých istých miestach a v tom istom počte ako v hre (predtým len riedka výplň 8 m)
+   for(let t=0,n=0;t<4000&&n<G.n;t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!ok(e,nn,G.gap||3.2))continue;n++;placed.push([e,nn]);R();const Hh=G.h||[7,12],th=Hh[0]+R()*(Hh[1]-Hh[0]);R();const[E,N]=akp([e,nn]);XTR.push([E,N,th*.32,th,0,["l","j","d","a","l","j"][(gi*31+n)%6]])}
    for(let t=0,n=0;t<4000&&n<(G.shrubs||0);t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!pf(G.p,e,nn)||padsE.some(q=>Math.hypot(e-q[0],nn-q[1])<pD-2)||AKD.greens.some(g=>sd(e,nn,g)<gD-2)||(AKD.fairways||[]).some(F=>sd(e,nn,F)<1))continue;n++;SH.push([e,nn,.9+R()*1.1])}});
   SH.forEach(([e,n,sz],i)=>{const[E,N]=akp([e,n]),S=sz||1;XTR.push([E,N,S,S*(1.15+((i*37)%7)/20),0,"k"])})}}
 const TR=[...DATA.trees,...AKTR,...XTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
 const LOWT=(await import("./lib/treeshapes.js")).lowTrees(THREE,TR,W,hAt,{lambert:true,track:true});for(const I of LOWT)scene.add(I);
 // v292: zblízka skutočné stromy podľa druhu (ten istý generátor ako v hre, lib/species.js) namiesto jednoduchých korún.
-// Blízko (telefón 70 m / počítač 150 m) plná verzia, ďalej (220 / 380 m) ľahká, ešte ďalej jednoduché koruny. Kreslia sa len stromy v zábere;
+// v361 (Martin 12.12.: „dajme tam všetko, nič zjednodušené“): všetky stromy vždy v plnej verzii (predtým telefón 70/220 m, počítač 150/380 m ľahšie verzie). Kreslia sa len stromy v zábere;
 // generátor sa načíta až keď kamera klesne nízko, druhy sa stavajú postupne (jeden za snímok), aby prehľad nezamrzol.
-const TRD=(()=>{const N3=PMOB?70:150,N2=PMOB?220:380,HY=10,n=TR.length,lvl=new Uint8Array(n),items=[];let SPC=null,ld=0,fc=0,lp=new THREE.Vector3(1e9,0,0),lq=new THREE.Quaternion(),dirty=true;
+const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Array(n),items=[];let SPC=null,ld=0,fc=0,lp=new THREE.Vector3(1e9,0,0),lq=new THREE.Quaternion(),dirty=true;
  TR.forEach(([e,n2,r,h,kc],i)=>{if(kc)items.push({i,e,n:n2,r,h,kc,z:hAt(e,n2)})});
  const kinds=[...new Set(items.map(t=>t.kc))],G={},queue=[],BMS=[];
  // v360 (Martin: „všetko hneď v prehľade“): generátor druhov sa načíta ~1,5 s po zobrazení prehľadu (aj keď je kamera vysoko), druhy sa postavia po jednom na snímok
@@ -350,7 +398,7 @@ controls.maxDistance=dist*1.6;
 // rovnaké ovládanie kamery ako na Akadémii (koliesko ku kurzoru, rýchlosť, tlačidlá ＋ − vľavo dole)
 pcNav(controls,camera,renderer.domElement);controls.update();
 
-if(Q.has("dbg"))window.__ovInfo=()=>({...DTL.info(),...TRD.info(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,mem:renderer.info.memory});
+if(Q.has("dbg"))window.__ovInfo=()=>({...DTL.info(),...TRD.info(),bkr:BKR.info(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,mem:renderer.info.memory});
 if(Q.has("dbg"))window.__setCam=v=>{const[pe,pn,ph]=v.p,[te,tn]=v.t;controls.target.copy(W(te,tn,hAt(te,tn)));camera.position.copy(W(pe,pn,hAt(pe,pn)+ph));controls.update()};
 document.getElementById("load").remove();
 // ⛳ Hrať kolo: prelet nadol na odpalisko jamky 1, potom hra
@@ -450,7 +498,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     else{if(!DATA.gc[h-1])return null;G=DATA.gc[h-1];const nh=READY[READY.indexOf(h)+1];T=nh?DATA.pads[nh][tIdx]||DATA.pads[nh][0]:CL.center}
     const dx=T[0]-G[0],dy=T[1]-G[1],L=Math.hypot(dx,dy)||1;return{e:G[0]+dx/L*Math.min(22,L*.5),n:G[1]+dy/L*Math.min(22,L*.5),th:Math.atan2(dy,dx)}};
    const FG=club&&typeof club==="object"?club:club==="club"?null:fromGreen();if(FG)pc={visible:true};   // v318: po prevrátení nový vozík vždy pri klubovni
-   const M=await import("./lib/cart.js");await TRD.ready();pc.visible=false;
+   const M=await import("./lib/cart.js");await TRD.ready();BKR.ready();pc.visible=false;
    {const S0=FG||{e:wp.x,n:-wp.z};DTL.prefetch(S0.e,S0.n,9)}   // v360: ostrá zem okolo štartu hneď, nie postupne počas jazdy
    // v307 (Martin 9.12.): voda a greeny sa dajú prejsť (utopenie / stopy kolies v lib/cart.js), bunkre ostávajú zakázané
    const water=DATA.water,greens=[...DATA.greens.filter(Boolean),...((DATA.practice&&DATA.practice.greens)||[]),...((DATA.practice&&DATA.practice.rangeGreens)||[]),...(AKD?AKD.greens.map(P=>P.map(akp)):[])],
@@ -464,7 +512,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    const nearHole=(e,n)=>{let bh=READY[0],bd=1e9;for(const h of READY){const T=DATA.pads[h][tIdx]||DATA.pads[h][0],G=DATA.gc[h-1],vx=G[0]-T[0],vy=G[1]-T[1],L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-T[0])*vx+(n-T[1])*vy)/L2)),d=Math.hypot(e-T[0]-vx*k,n-T[1]-vy*k);if(d<bd){bd=d;bh=h}}
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
-   DRV=M.startCart({THREE,scene,camera,renderer,W,hG:(e,n)=>{const g=hMesh(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
+   DRV=M.startCart({THREE,scene,camera,renderer,W,hG:(e,n)=>{const g=hMesh(e,n)+BKR.bump(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
     trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...COBJC,...(RGHUT?[RGHUT]:[]),...(RSIGN?[RSIGN]:[])],onBump:(L,v,d)=>{const cm=CHB&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v)},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")})},
     start:FG||{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
     flipNote:"Nový vozík ťa čaká pri klubovni.",drownNote:"Nový vozík ti pristavia na odpalisko jamky.",home:teePose,bumps:TMK,tunnels:TUNS,
@@ -588,7 +636,7 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
 
 // v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
 let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}DTL.tick();TRD.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}DTL.tick();TRD.tick();BKR.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}

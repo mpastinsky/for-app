@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v361: prehľad/vozík bez zjednodušení – všetky stromy vždy v plnej verzii (bez LOD), bunkre ako 3D jamy s valom ako v hre, hustý pás stromov a hájiky akadémie ako v hre, ostrá zem na telefóne rovnako ako na počítači.
 // v360: prehľad/vozík – všetko hneď: kôlne, patio a tribúna pri jamke 9, slnečník, kamene pri jazerách a trstina (lib/courseobj.js, spoločné s hrou); skutočné stromy sa pripravia hneď po otvorení prehľadu a ostrá zem okolo vozíka pri prenájme.
 // v358: stoličky na terase pri klubovni sa dajú vozíkom alebo loptičkou prevrátiť a rozbiť – slabý náraz ju len zakníše/odsunie, stredný prevráti, silný rozbije na sedák, operadlo a nohy (lib/chairbreak.js; prehľad aj hra).
 // v357: hra – nápoveda „Potiahni loptičku dole“ sa skryje, kým svieti správa (prekrývali sa); v hlavičke medzera medzi „277 m“ a „úder 1“.
@@ -72,7 +73,7 @@
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
-const CACHE = "for-v360";
+const CACHE = "for-v361";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
