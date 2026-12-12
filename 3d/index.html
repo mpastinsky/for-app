@@ -46,9 +46,10 @@ body.allv .lab.hole{display:block!important}.lab.hole.cur{background:#ffd400;col
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
+<script>/* v368: ?fpsmax=30 – strop snímok (TV/projektor): rovnomerných 30 fps namiesto trhaných 40–60 */(()=>{const m=+new URLSearchParams(location.search).get("fpsmax");if(!m)return;const R=window.requestAnimationFrame.bind(window),iv=1000/m;let last=-1e9,gate=-1;window.requestAnimationFrame=cb=>R(function f(t){if(t===gate||t-last>=iv-3){if(t!==gate){gate=t;last=t}cb(t)}else R(f)})})();</script>
 <script>/* ak 3D skript spadne, ukáž chybu na obrazovke (aby ju bolo možné poslať), namiesto prázdnej zelenej plochy */
 addEventListener("error",e=>{try{if(window.__3dok)return;let d=document.getElementById("err3");if(!d){d=document.createElement("div");d.id="err3";d.style.cssText="position:fixed;left:10px;right:10px;bottom:120px;z-index:99;background:#b71c1c;color:#fff;font:600 13px system-ui;padding:10px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word";(document.body||document.documentElement).appendChild(d)}
- d.textContent=(d.textContent?d.textContent+"\n":"⚠️ Chyba 3D – pošli prosím tento text:\n")+(e.message||"?")+" @ "+String(e.filename||"").split("/").pop()+":"+(e.lineno||"?")+":"+(e.colno||"?")}catch(_){}},true);</script>
+ d.textContent=(d.textContent?d.textContent+"\n":"⚠️ Chyba 3D – pošli prosím tento text:\n")+(e.message||(e.target&&e.target!==window?"nenačítaný súbor "+(e.target.src||e.target.href||e.target.tagName):"?"))+" @ "+String(e.filename||"").split("/").pop()+":"+(e.lineno||"?")+":"+(e.colno||"?")}catch(_){}},true);</script>
 <script>/* prechody bez preblikntia: nová obrazovka (jamka / prehľad) sa načíta v rámci nad tou súčasnou
    a ukáže sa až keď má vykreslený prvý záber; stará sa potom zahodí. Odkazy mimo 3D (späť do appky) idú normálne. */
 (function(){const EMB=window.parent!==window;window.__EMB=EMB;let frames=[];
@@ -3517,8 +3518,8 @@ setTimeout(()=>preAll(true),400);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // kvalita grafiky podľa výkonu: na telefóne začína strednou (menšie rozlíšenie, menej stebiel); ak je stále pod ~40 fps, zníži sa ešte o stupeň
 // (rozlíšenie 1×, ešte menej stebiel, menšia mapa tieňov). Počas hry sa späť nezvyšuje, aby obraz neskákal. ?q=0/1/2 vynúti stupeň.
-const QLV=[{pr:2,bl:1},{pr:1.5,bl:.55},{pr:1,bl:.3,sh:1024}],QF={l:-1,n:0,t:0,warm:0};
-function setQL(l){l=Math.max(0,Math.min(2,l));if(l===QF.l)return;QF.l=l;const q=QLV[l];renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr));renderer.setSize(innerWidth,innerHeight);
+const QLV=[{pr:2,bl:1},{pr:1.5,bl:.55},{pr:1,bl:.3,sh:1024},{pr:-1,bl:.3,sh:1024,ns:1}],QF={l:-1,n:0,t:0,warm:0};
+function setQL(l){l=Math.max(0,Math.min(3,l));if(l===QF.l)return;QF.l=l;const q=QLV[l];renderer.setPixelRatio(q.pr<0?Math.min(1,540/Math.max(1,innerHeight)):Math.min(devicePixelRatio,q.pr));if(q.ns)renderer.shadowMap.enabled=false;renderer.setSize(innerWidth,innerHeight);
   if(BLADES)BLADES.setQ(q.bl);if(q.sh&&sun.shadow.mapSize.x>q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
 const MOBILE=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
 setQL(Q.has("q")?+Q.get("q"):MOBILE?1:0);

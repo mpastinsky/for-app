@@ -48,7 +48,7 @@ button:active,button.on{background:#3f8a5d}
     <div id="line"></div><div id="br"></div><div id="ball"></div><div id="pw"></div>
     <div id="hint">Potiahni loptičku dole do zátvoriek a pusť</div>
   </div>
-  <div class="row"><button id="tl">◀</button><button id="zm" style="flex:.6">🔍</button><button id="tr">▶</button></div>
+  <div class="row"><button id="tl">◀</button><button id="zm" style="flex:.5">🔍</button><button class="qq" style="flex:.5">⚙</button><button id="tr">▶</button></div>
 </div>
 
 <!-- jazda vozíkom -->
@@ -60,7 +60,7 @@ button:active,button.on{background:#3f8a5d}
 <!-- jamka dohraná -->
 <div id="dv" class="v"><div class="ctr"><h2 id="dt"></h2><p id="ds"></p></div>
   <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big" id="again">Zopakovať jamku</button>
-  <div class="row"><button data-h="-1">‹ Predošlá</button><button id="crs">Iné ihrisko</button></div>
+  <div class="row"><button data-h="-1">‹ Predošlá</button><button id="crs">Iné ihrisko</button></div><button class="qq" id="qd">⚙ Kvalita TV</button>
 </div>
 
 <script>
@@ -92,7 +92,7 @@ function onMsg(m){
     $("info").textContent="Jamka "+m.hole+" · do jamky "+(m.full?m.pin+" m":String(m.pin).replace(".",",")+" m")+" · úder "+(m.strokes+1)+(m.lie==="sand"?" · bunker":m.lie==="rough"?" · rough":"");
     if(pm!=="aim")layout()}
   else if(m.mode==="ride"){show("rv")}
-  else if(m.mode==="done"){show("dv");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs}
+  else if(m.mode==="done"){show("dv");$("qd").textContent="⚙ Kvalita TV: "+(m.ql||"");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs}
   else{show("wv");$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":"…";$("ws").textContent=m.msg||(m.crs?m.crs+" · jamka "+m.hole:"")}
 }
 
@@ -138,6 +138,7 @@ for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
   if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
   else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
 for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>NET.send({t:"hole",v:+b.dataset.h});
+for(const b of document.querySelectorAll(".qq"))b.onclick=()=>NET.send({t:"quality"});
 $("again").onclick=()=>NET.send({t:"again"});$("crs").onclick=()=>NET.send({t:"course"});
 addEventListener("resize",()=>{if(st.mode==="aim")layout()});
 
