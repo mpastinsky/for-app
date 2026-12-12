@@ -18,9 +18,9 @@ canvas{display:block;touch-action:none;position:fixed;left:0;top:0}
 #bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:8px;z-index:5}
 #bar button{flex:1;font:600 .95rem var(--font);min-height:48px;border:0;border-radius:12px;background:#fff;color:#14211a;box-shadow:0 3px 12px rgba(0,0,0,.25)}
 #bar button.go{background:#0f6b4a;color:#fff}
-.hole.ak{background:#b8741a;width:auto;min-width:24px;height:24px;line-height:24px;padding:0 4px;border-radius:12px;font-size:12px}
+.hole.ak{background:#b8741a;width:auto;min-width:28px;height:28px;line-height:1;padding:0 6px;border-radius:14px;font-size:12px}
 .akl{position:fixed;transform:translate(-50%,0);background:#fff;color:#14211a;font:700 13px var(--font);padding:4px 8px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.4);text-decoration:none;z-index:3}
-.hole{position:fixed;transform:translate(-50%,-50%);width:30px;height:30px;line-height:30px;border-radius:50%;background:#0f6b4a;color:#fff;border:2px solid #fff;text-align:center;font:800 15px var(--font);text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:3}
+.hole{position:fixed;transform:translate(-50%,-50%);width:34px;height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;border-radius:50%;font-variant-numeric:tabular-nums;background:#0f6b4a;color:#fff;border:2px solid #fff;text-align:center;font:800 15px var(--font);text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:3}
 #note{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);color:#fff;font-size:11px;text-shadow:0 1px 2px #000;opacity:.9;z-index:4}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 1rem var(--font);text-shadow:0 1px 3px #000}
 #top,#bar,#tees,#note{z-index:3}
@@ -194,11 +194,12 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(rendere
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4dbee);scene.fog=new THREE.Fog(0xc4dbee,2500,5000);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,5,8000);
 scene.add(new THREE.HemisphereLight(0xdff1ff,0x3a5a2a,1.2));const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.position.set(-400,700,-300);scene.add(sun);
+const GD=(await import("./lib/grounddetail.js")).makeGroundDetail(THREE);   // v362: ostrý detail trávy/piesku zblízka (ako v hre)
 const GEO=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);
 {const geo=GEO;geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
  for(let k=0;k<p.count;k++){const e=p.getX(k)+(e0+e1)/2,n=-p.getZ(k)+(n0+n1)/2;p.setXYZ(k,e,hAt(e,n),-n)}geo.computeVertexNormals();
  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
- const ground=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex}));scene.add(ground);
+ const ground=new THREE.Mesh(geo,GD.grassDetail(new THREE.MeshLambertMaterial({map:tex}),.2));scene.add(ground);
  // okolie (polia) – plochý okraj, aby ihrisko neviselo vo vzduchu
  const out=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshLambertMaterial({color:0x7d9a55}));out.rotation.x=-Math.PI/2;out.position.set((e0+e1)/2,Math.min(...HS)-1,-(n0+n1)/2);scene.add(out)}
 // v292 (Martin 7.12.: „aj pri náhľade nech je všetko ostré“): ostré dlaždice podkladu zblízka. Celé ihrisko je jedna textúra ~1,5 px/m,
@@ -217,7 +218,7 @@ const DTL=(()=>{const TC=24,SPX=10,MAXT=30,   /* v361: telefón rovnako ako poč
   const t0=performance.now(),cv=document.createElement("canvas");cv.width=Math.round((eb-ea)*SPX);cv.height=Math.round((nb-na)*SPX);paintMap(cv.getContext("2d"),ea,eb,na,nb,true,1+t.k*7919%2147483646);
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   PMS.push(Math.round(performance.now()-t0));tex.onUpdate=()=>{cv.width=cv.height=1};
-  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));m.renderOrder=-1;scene.add(m);return m};
+  const m=new THREE.Mesh(geo,GD.grassDetail(new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),.2));m.renderOrder=-1;scene.add(m);return m};
  const drop=m=>{scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose()};
  let fc=0,want=[],bst=0;const PMS=[];
  // v360: boost = po štarte vozíka sa dlaždice dopĺňajú každý snímok (nie každý 2.–3.), kým kamera zlieta k vozíku
@@ -275,7 +276,7 @@ const BKR=(()=>{const seen=new Set(),L=[];
    for(let k=0;k<fw;k++){const al=1-k/fw;m2.globalAlpha=al*al;m2.strokeStyle="#000";m2.lineWidth=2;m2.strokeRect(k,k,mk.width-2*k,mk.height-2*k)}
    g.globalCompositeOperation="destination-in";g.drawImage(mk,0,0);g.globalCompositeOperation="source-over"}
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.renderOrder=1;scene.add(m);meshes.push(m);return m}
+  const m=new THREE.Mesh(geo,GD.grassDetail(new THREE.MeshLambertMaterial({map:tex,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),.12));m.renderOrder=1;scene.add(m);meshes.push(m);return m}
  // stavia sa po pár bunkroch za snímok (najbližšie ku kamere prvé), aby sa prehľad otvoril hneď; do jazdy vozíkom (ready) sú hotové všetky
  BK.forEach(B=>q.push(B));let sorted=false;const MS=[];
  const tick=()=>{if(!q.length)return;if(!sorted){const c=camera.position;q.sort((A,B)=>Math.hypot(A.bb[0]-c.x,A.bb[2]+c.z)-Math.hypot(B.bb[0]-c.x,B.bb[2]+c.z));sorted=true}
