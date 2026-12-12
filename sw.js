@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v364: vozík – predné sklo cez celú prednú konštrukciu (stĺpik po stĺpik, kapota po strechu), z pohľadu od volantu bez hrany.
 // v363: vozík – predné sklo rovné (obdĺžnik naklonený ako stĺpiky, nie pootočený šikmo).
 // v362: vozík – tretí pohľad od volantu (🎥 / C dokola: za vozíkom → z diaľky → od volantu, volant sa točí); prehľad/vozík – ostrý detail trávy a piesku zblízka (lib/grounddetail.js, ako v hre); čísla jamiek presne v strede krúžku.
 // v361: prehľad/vozík bez zjednodušení – všetky stromy vždy v plnej verzii (bez LOD), bunkre ako 3D jamy s valom ako v hre, hustý pás stromov a hájiky akadémie ako v hre, ostrá zem na telefóne rovnako ako na počítači.
@@ -75,7 +76,7 @@
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
-const CACHE = "for-v363";
+const CACHE = "for-v364";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
