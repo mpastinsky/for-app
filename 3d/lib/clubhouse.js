@@ -275,7 +275,7 @@ export function cartModel(THREE, o = {}) {
   rod(K.silver, [-.66, 1.25, -.5], [-.66, 1.25, .5], .018);
   // volant
   rod(K.dark, [-.5, .85, -.27], [-.36, 1.22, -.27], .02);
-  { const g = new THREE.TorusGeometry(.17, .025, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
+  if (!o.steer) { const g = new THREE.TorusGeometry(.17, .025, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
   // zadný nosič
   box(K.grey, 1.2, 1.5, .34, .4, .9); box(K.grey, 1.2, 1.3, .3, .5, 1.12); rod(K.silver, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.silver, [1.5, .4, .42], [1.5, .95, .42]); rod(K.silver, [1.5, .95, -.42], [1.5, .95, .42]);
   if (o.rental) for (const [z, mb] of [[-.24, K.bagA], [.24, K.bagB]]) {   // dva bagy s palicami
@@ -305,6 +305,12 @@ export function cartModel(THREE, o = {}) {
     const sub = front.filter(w => w.z === z || Math.abs(w.z - z) < .01).map(w => { tmp.position.set(0, 0, w.z - z); tmp.rotation.set(Math.PI / 2, 0, 0); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); return { g: w.g, m: w.m, M: tmp.matrix.clone() } });
     for (const m of mergeParts(THREE, sub)) pv.add(m) }
   c.userData.front = pivots;
+  // v362: volant vozíka, ktorý sa dá riadiť, je samostatný a otáča sa (vidno ho z pohľadu od volantu); os stĺpika = lokálna os Z prstenca
+  if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, -.27); hub.rotation.set(0, Math.PI / 2, .5); c.add(hub);
+    const sw = new THREE.Group(); hub.add(sw); sw.add(new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 8, 24), K.dark));
+    sw.add(new THREE.Mesh(new THREE.BoxGeometry(.32, .035, .02), K.dark)); { const sp = new THREE.Mesh(new THREE.BoxGeometry(.035, .16, .02), K.dark); sp.position.y = -.08; sw.add(sp) }
+    { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .04, 12), K.grey); cap.rotation.x = Math.PI / 2; sw.add(cap) }
+    c.userData.wheel = sw }
   return c;
 }
 
