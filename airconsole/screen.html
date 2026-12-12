@@ -13,15 +13,17 @@ html,body{margin:0;height:100%;background:#0b1a10;overflow:hidden;font-family:sy
 #g{position:fixed;inset:0;width:100%;height:100%;border:0}
 #hud{position:fixed;left:16px;top:14px;background:rgba(0,0,0,.55);padding:8px 14px;border-radius:12px;font-size:20px;pointer-events:none;z-index:5}
 #join{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.72);z-index:6;text-align:center}
+#qr{width:260px;height:260px;background:#fff;border-radius:12px;margin:14px}#qr svg{width:100%;height:100%}#qr:empty{display:none}#kc{position:fixed;right:14px;bottom:10px;font-size:16px;opacity:.6;z-index:5}
 #join h1{font-size:44px;margin:0 0 10px}#join p{font-size:22px;opacity:.85;margin:6px}
 </style>
 </head>
 <body>
 <iframe id="g" allow="autoplay; fullscreen"></iframe>
 <div id="hud" hidden></div>
-<div id="join"><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><p id="jhint"></p></div>
+<div id="join"><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="qr"></div><p id="jhint"></p></div><div id="kc"></div>
 <script>
 "use strict";
+const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;            // otvorené priamo (nie v AirConsole) → lokálny test cez BroadcastChannel
 const COURSES={akademia:{n:"Akadémia",holes:[1,2,3],q:""},apex:{n:"Apex Golf Báč",holes:[...Array(18)].map((_,i)=>i+1),q:"c=apex&"}};
 const P0=new URLSearchParams(location.search);
@@ -31,10 +33,20 @@ const F=document.getElementById("g");
 // ---------- prenos správ: AirConsole alebo lokálny BroadcastChannel ----------
 const NET={send(to,d){},onMsg:null};
 function boot(){
-  if(LOCAL){const bc=new BroadcastChannel("fl-airconsole");
-    NET.send=(to,d)=>bc.postMessage({to:"ctl",d});
-    bc.onmessage=e=>{const m=e.data;if(m.to!=="screen")return;if(m.d.t==="hello"){master=1;joined()}NET.onMsg&&NET.onMsg(1,m.d)};
-    document.getElementById("jhint").textContent="Lokálny test: otvor controller.html v druhej karte";
+  if(LOCAL){   // mimo AirConsole: mobil sa spáruje cez QR kód (PeerJS/WebRTC, verejný signalizačný server 0.peerjs.com); v tom istom prehliadači aj BroadcastChannel
+    const bc=new BroadcastChannel("fl-airconsole"),OUT={};
+    OUT.bc=d=>bc.postMessage({to:"ctl",d});
+    const inMsg=(id,d)=>{if(master==null||!OUT[master]){master=id;joined()}if(id!==master){OUT[id]&&OUT[id]({t:"watch"});return}NET.onMsg&&NET.onMsg(id,d)};
+    NET.send=(to,d)=>{const f=OUT[to];if(f)try{f(d)}catch(e){}};
+    bc.onmessage=e=>{const m=e.data;if(m.to==="screen")inMsg("bc",m.d)};
+    let code="",peer=null;
+    const start=()=>{code=String(1000+Math.floor(Math.random()*9000));peer=new Peer("fwlive-"+code,PSO());
+      peer.on("open",()=>showCode(code));
+      peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();start()}else document.getElementById("jhint").textContent="Spojenie: "+e.type+" – obnov stránku"});
+      peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+      peer.on("connection",c=>{c.on("open",()=>{OUT[c.peer]=d=>c.send(d)});c.on("data",d=>inMsg(c.peer,d));
+        c.on("close",()=>{delete OUT[c.peer];if(master===c.peer){master=Object.keys(OUT).find(k=>k!=="bc")||null;if(master==null)document.getElementById("join").hidden=false;last=""}})})};
+    if(window.Peer)start();else document.getElementById("jhint").textContent="Nepodarilo sa načítať PeerJS";
   }else{
     const ac=new AirConsole();
     NET.send=(to,d)=>ac.message(to,d);
@@ -46,6 +58,11 @@ function boot(){
   NET.onMsg=onCtl;load();setInterval(poll,150);
 }
 function joined(){document.getElementById("join").hidden=true;last=""}
+const CTLURL="https://mpastinsky.github.io/for-app/m/?k=";
+function showCode(code){const q=qrcode(0,"M");q.addData(CTLURL+code);q.make();
+  document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:7,margin:2,scalable:true});
+  document.getElementById("jhint").innerHTML="Naskenuj QR mobilom<br>alebo otvor <b>mpastinsky.github.io/for-app/m</b> a zadaj kód <b style=\"font-size:44px;letter-spacing:6px\">"+code+"</b>";
+  document.getElementById("kc").textContent="kód "+code}
 
 // ---------- hra v iframe ----------
 function url(){return "../3d/?"+COURSES[crs].q+"h="+hole+"&play=1&one=1&dbg=1"}
@@ -88,7 +105,7 @@ function poll(){const g=G();let s;
 }
 
 // AirConsole API sa načíta len v AirConsole (v lokálnom teste nie je potrebné)
-if(LOCAL)boot();else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
+if(LOCAL){const a=document.createElement("script");a.src="lib/qrcode.js";document.head.appendChild(a);const b=document.createElement("script");b.src="lib/peerjs.min.js";b.onload=boot;b.onerror=boot;document.head.appendChild(b)}else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
   sc.onerror=()=>{document.getElementById("jhint").textContent="Nepodarilo sa načítať AirConsole API"};document.head.appendChild(sc)}
 </script>
 </body>

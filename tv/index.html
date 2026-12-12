@@ -14,17 +14,18 @@ a.alt{background:#24563a;font-size:20px}#warn{background:#7a3b12;padding:12px 16
 </head>
 <body>
 <h1>⛳ Fairway Live na TV</h1>
-<p id="st">Otváram AirConsole…</p>
-<p id="warn" hidden>Tento prehliadač sa hlási ako mobil – AirConsole ho preto berie ako ovládač. V menu prehliadača zapni <b>„Verzia pre počítač“ / „Desktop site“</b> a otvor odkaz znova.</p>
-<a id="go" href="#">▶ Spustiť hru</a>
+<p id="st">Otváram hru…</p>
+<p id="warn" hidden>Tento prehliadač sa hlási ako mobil, AirConsole tu nefunguje – použi „Hrať (mobil cez QR kód)“.</p>
+<a id="own" href="../airconsole/screen.html">▶ Hrať (mobil cez QR kód)</a>
+<a class="alt" id="go" href="#">Spustiť cez AirConsole</a>
 <a class="alt" id="sim" href="#">Simulátor (TV + 2 ovládače na jednej obrazovke)</a>
 <script>
 const GAME="https://mpastinsky.github.io/for-app/airconsole/";
 const AC="https://www.airconsole.com/#"+GAME, SIM="https://www.airconsole.com/simulator/#"+GAME;
 document.getElementById("go").href=AC;document.getElementById("sim").href=SIM;
 const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)&&!/TV|SMART-TV|SmartTV|AFT|BRAVIA|Tizen|Web0S|CrKey/i.test(navigator.userAgent);
-if(mob){document.getElementById("warn").hidden=false;document.getElementById("st").textContent="Klikni na Spustiť hru, keď zapneš verziu pre počítač."}
-else if(!new URLSearchParams(location.search).has("stay"))setTimeout(()=>location.href=AC,1200);
+if(mob)document.getElementById("warn").hidden=false;
+if(!new URLSearchParams(location.search).has("stay"))setTimeout(()=>location.href="../airconsole/screen.html",1500);   // predvolene vlastné párovanie cez QR (funguje v každom prehliadači)
 </script>
 </body>
 </html>

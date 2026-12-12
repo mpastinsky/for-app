@@ -31,12 +31,13 @@ button:active,button.on{background:#3f8a5d}
 #rv .pad button{font-size:28px}
 .big{font-size:24px;padding:22px}
 .ctr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+#kf{display:flex;gap:10px}#kf[hidden]{display:none}#ki{width:140px;font-size:30px;text-align:center;border-radius:12px;border:0;padding:10px;letter-spacing:4px;-webkit-user-select:text;user-select:text}
 .ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
 </style>
 </head>
 <body>
 <!-- čakanie / let loptičky -->
-<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p></div></div>
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -64,10 +65,20 @@ button:active,button.on{background:#3f8a5d}
 
 <script>
 "use strict";
+const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
 const $=id=>document.getElementById(id);
+function peerGo(k){$("kf").hidden=true;$("wt").textContent="Pripájam sa k TV "+k+"…";$("ws").textContent="";
+  const peer=new Peer(PSO());peer.on("error",e=>{$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent=e.type==="peer-unavailable"?"Kód "+k+" nesedí – skontroluj kód na TV":e.type;$("kf").hidden=false});
+  peer.on("open",()=>{const c=peer.connect("fwlive-"+k,{reliable:true});
+    c.on("open",()=>{NET.send=d=>{try{c.send(d)}catch(e){}};NET.send({t:"hello"});$("wt").textContent="Pripojené ✓"});
+    c.on("data",onMsg);c.on("close",()=>{show("wv");$("wt").textContent="Spojenie s TV prerušené";$("ws").textContent="";$("kf").hidden=false})})}
 function boot(){
-  if(LOCAL){const bc=new BroadcastChannel("fl-airconsole");NET.send=d=>bc.postMessage({to:"screen",d});bc.onmessage=e=>{if(e.data.to==="ctl")onMsg(e.data.d)};NET.send({t:"hello"})}
+  if(LOCAL){   // mimo AirConsole: kód z TV (?k=1234 z QR) → PeerJS; bez kódu lokálny test cez BroadcastChannel
+    const k=new URLSearchParams(location.search).get("k");
+    if(k&&window.Peer)peerGo(k);
+    else{const bc=new BroadcastChannel("fl-airconsole");NET.send=d=>bc.postMessage({to:"screen",d});bc.onmessage=e=>{if(e.data.to==="ctl")onMsg(e.data.d)};NET.send({t:"hello"});
+      $("wt").textContent="Zadaj kód z TV";$("kf").hidden=false}}
   else{const ac=new AirConsole({orientation:AirConsole.ORIENTATION_PORTRAIT});NET.send=d=>ac.message(AirConsole.SCREEN,d);ac.onMessage=(f,d)=>onMsg(d);ac.onReady=()=>NET.send({t:"hello"});NET.vib=ms=>ac.vibrate(ms)}
 }
 const vib=ms=>{try{NET.vib?NET.vib(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
@@ -130,7 +141,8 @@ for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>NET.send({t:"
 $("again").onclick=()=>NET.send({t:"again"});$("crs").onclick=()=>NET.send({t:"course"});
 addEventListener("resize",()=>{if(st.mode==="aim")layout()});
 
-if(LOCAL)boot();else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
+$("kf").onsubmit=e=>{e.preventDefault();const k=$("ki").value.trim();if(/^\d{4}$/.test(k)){{const u=new URLSearchParams(location.search);u.set("k",k);history.replaceState(null,"","?"+u)}peerGo(k)}};
+if(LOCAL){const b=document.createElement("script");b.src="lib/peerjs.min.js";b.onload=boot;b.onerror=boot;document.head.appendChild(b)}else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
   sc.onerror=()=>{$("wt").textContent="Nepodarilo sa načítať AirConsole API"};document.head.appendChild(sc)}
 </script>
 </body>
