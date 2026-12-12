@@ -298,7 +298,7 @@ export function cartModel(THREE, o = {}) {
   for (const w of fixed) put(w.g, w.m, w.x, R, w.z, Math.PI / 2);
   for (const m of mergeParts(THREE, parts)) c.add(m);
   // sklo a svetlá (vlastné materiály)
-  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.02), K.glass); gl.position.set(-.69, 1.42, 0); gl.rotation.set(0, Math.PI / 2, .23); c.add(gl) }
+  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.02), K.glass); gl.position.set(-.69, 1.42, 0); gl.rotation.set(0, Math.PI / 2, .23, "ZYX");   /* v363 (Martin: „daj sklo rovno“): najprv otočiť čelom dopredu, potom nakloniť ako stĺpiky – predtým sa obdĺžnik pootočil vo svojej rovine a hrany šli šikmo */ c.add(gl) }
   for (const z of [-.4, .4]) { const l = new THREE.Mesh(new THREE.CircleGeometry(.065, 12), K.lamp); l.position.set(-1.235, .66, z); l.rotation.y = -Math.PI / 2; c.add(l) }
   const pivots = [];
   if (o.steer) for (const z of [-.56, .56]) { const pv = new THREE.Group(); pv.position.set(WF, R, z); c.add(pv); pivots.push(pv);
