@@ -32,12 +32,21 @@ button:active,button.on{background:#3f8a5d}
 .big{font-size:24px;padding:22px}
 .ctr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
 #kf{display:flex;gap:10px}#kf[hidden]{display:none}#ki{width:140px;font-size:30px;text-align:center;border-radius:12px;border:0;padding:10px;letter-spacing:4px;-webkit-user-select:text;user-select:text}
+#rx.hot{background:#2f9a55;box-shadow:0 0 0 3px #9ff0b4 inset}#ob button{font-size:22px;padding:20px}
 .ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
 </style>
 </head>
 <body>
 <!-- čakanie / let loptičky -->
-<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div></div>
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
+
+<!-- voľba z panelu v hre (voda, prevrátený/utopený vozík) -->
+<div id="ov" class="v"><div class="ctr"><h2 id="ot"></h2></div><div id="ob" style="display:flex;flex-direction:column;gap:10px"></div><button class="mn">☰ Menu</button></div>
+
+<!-- menu: kedykoľvek ďalšia jamka / znova / iné ihrisko -->
+<div id="mv" class="v"><div class="ctr"><h2>Menu</h2><p id="ms"></p></div>
+  <button class="big" id="mback">▶ Pokračovať v hre</button><button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">↺ Hrať jamku odznova</button>
+  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq">⚙ Kvalita TV</button></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -48,19 +57,20 @@ button:active,button.on{background:#3f8a5d}
     <div id="line"></div><div id="br"></div><div id="ball"></div><div id="pw"></div>
     <div id="hint">Potiahni loptičku dole do zátvoriek a pusť</div>
   </div>
-  <div class="row"><button id="tl">◀</button><button id="zm" style="flex:.5">🔍</button><button class="qq" style="flex:.5">⚙</button><button id="tr">▶</button></div>
+  <div class="row"><button id="tl">◀</button><button id="zm" style="flex:.5">🔍</button><button class="mn" style="flex:.5">☰</button><button id="tr">▶</button></div>
 </div>
 
 <!-- jazda vozíkom -->
 <div id="rv" class="v">
-  <div class="row"><button data-k="Escape" class="tap">↩ Vrátiť vozík</button><button data-k="KeyC" class="tap" style="flex:.5">🎥</button></div>
+  <button class="big" id="rx">🏌️ Vystúpiť a hrať ďalší úder</button>
+  <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button class="mn" style="flex:0 0 64px">☰</button></div>
   <div class="pad"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="KeyS">BRZDA ▼</button><button data-k="KeyW">PLYN ▲</button></div>
 </div>
 
 <!-- jamka dohraná -->
 <div id="dv" class="v"><div class="ctr"><h2 id="dt"></h2><p id="ds"></p></div>
-  <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big" id="again">Zopakovať jamku</button>
-  <div class="row"><button data-h="-1">‹ Predošlá</button><button id="crs">Iné ihrisko</button></div><button class="qq" id="qd">⚙ Kvalita TV</button>
+  <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">Zopakovať jamku</button>
+  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq" id="qd">⚙ Kvalita TV</button>
 </div>
 
 <script>
@@ -85,15 +95,22 @@ const vib=ms=>{try{NET.vib?NET.vib(ms):navigator.vibrate&&navigator.vibrate(ms)}
 function show(id){for(const v of document.querySelectorAll(".v"))v.classList.toggle("on",v.id===id)}
 const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
+let menu=0;
 function onMsg(m){
   if(m.t==="watch"){show("wv");$("wt").textContent="Hrá iný hráč";$("ws").textContent="Tento prototyp ovláda prvý pripojený mobil.";return}
-  if(m.t!=="state")return;const pm=st.mode;st=m;
+  if(m.t!=="state")return;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
+function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=true;
+  if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
+  if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
+    show("ov");$("ot").textContent=m.ot||"Vyber";const k=JSON.stringify(m.opts);if($("ob").dataset.k!==k){$("ob").dataset.k=k;$("ob").innerHTML="";
+      m.opts.forEach((l,i)=>{const b=document.createElement("button");b.className="big";b.dataset.i=i;b.dataset.l=l;b.textContent=l;$("ob").appendChild(b)});vib(30)}
+    return}
   if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent=m.full?"max "+m.carry+" m":"patovanie";
     $("info").textContent="Jamka "+m.hole+" · do jamky "+(m.full?m.pin+" m":String(m.pin).replace(".",",")+" m")+" · úder "+(m.strokes+1)+(m.lie==="sand"?" · bunker":m.lie==="rough"?" · rough":"");
     if(pm!=="aim")layout()}
-  else if(m.mode==="ride"){show("rv")}
+  else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot)}
   else if(m.mode==="done"){show("dv");$("qd").textContent="⚙ Kvalita TV: "+(m.ql||"");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs}
-  else{show("wv");$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":"…";$("ws").textContent=m.msg||(m.crs?m.crs+" · jamka "+m.hole:"")}
+  else{show("wv");$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=m.msg||(m.crs?m.crs+" · jamka "+m.hole:"")}
 }
 
 // ---------- úder: ťah loptičky dole (sila) + kyvadlo presnosti, ako v hre ----------
@@ -137,9 +154,12 @@ $("zm").onclick=()=>NET.send({t:"zoom"});
 for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
   if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
   else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
-for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>NET.send({t:"hole",v:+b.dataset.h});
+for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>{menu=0;NET.send({t:"hole",v:+b.dataset.h})};
 for(const b of document.querySelectorAll(".qq"))b.onclick=()=>NET.send({t:"quality"});
-$("again").onclick=()=>NET.send({t:"again"});$("crs").onclick=()=>NET.send({t:"course"});
+for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
+for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;render()};$("mback").onclick=()=>{menu=0;render()};
+$("rx").onclick=()=>NET.send({t:"exit"});
+$("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
 addEventListener("resize",()=>{if(st.mode==="aim")layout()});
 
 $("kf").onsubmit=e=>{e.preventDefault();const k=$("ki").value.trim();if(/^\d{4}$/.test(k)){{const u=new URLSearchParams(location.search);u.set("k",k);history.replaceState(null,"","?"+u)}peerGo(k)}};
