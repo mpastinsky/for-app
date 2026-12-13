@@ -14,7 +14,7 @@ const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
 const OVP = /ihrisko\.html$/.test(location.pathname);
 window.__tvSuffix = () => "&dbg=1&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q + "&fpsmax=30" : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
-window.__tvLeave = () => { if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
+window.__tvLeave = () => { ss("fl.tvgo", String(Date.now())); if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
   const a = document.querySelector('#p-res a[href*="cart=1"]'), t = P.get("t");
   let u = a ? a.getAttribute("href") : "ihrisko.html?t=" + (crs === "apex" ? (t || 0) : 2) + "&cart=1&from=" + (crs === "apex" ? "" : "A") + hole;
@@ -55,8 +55,9 @@ function showCode() {
 let joinT = 0;
 function waiting() {
   if (master != null) return;
-  if (ss("fl.tvpaired") && !joinT) { WT.textContent = "📱 Čakám na mobil… (kód " + code + ")"; WT.hidden = false; joinT = setTimeout(() => { if (master == null) { WT.hidden = true; J.hidden = false } }, 25000) }
-  else if (!ss("fl.tvpaired")) J.hidden = false;
+  const rl = Date.now() - (+ss("fl.tvgo") || 0) < 60000;   // v381: malý nápis len tesne po zmene jamky z hry; po obnovení/otvorení stránky hneď QR
+  if (rl && !joinT) { WT.textContent = "📱 Čakám na mobil… (kód " + code + ")"; WT.hidden = false; joinT = setTimeout(() => { if (master == null) { WT.hidden = true; J.hidden = false } }, 25000) }
+  else if (!rl) J.hidden = false;
 }
 function joined() { J.hidden = true; WT.hidden = true; clearTimeout(joinT); joinT = 0; ss("fl.tvpaired", "1"); last = "" }
 
