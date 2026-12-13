@@ -26,6 +26,9 @@ html,body{margin:0;height:100%;background:#0b1a10;overflow:hidden;font-family:sy
 "use strict";
 const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;            // otvorené priamo (nie v AirConsole) → lokálny test cez BroadcastChannel
+// v375: mimo AirConsole hra beží priamo na stránke (v iframe na projektore sekala) – párovanie mobilu robí airconsole/tvbridge.js v hre
+if(LOCAL&&!new URLSearchParams(location.search).has("iframe")){const P=new URLSearchParams(location.search),Qs=["3","2","",  "4"];let q=0;try{q=+(P.get("kv")??localStorage.getItem("fl.tvq")??0)||0}catch(e){}q=Qs[q]===undefined?"3":Qs[q];
+  location.replace("../3d/?"+(P.get("c")==="apex"?"c=apex&":"")+"h="+(+P.get("h")||1)+"&play=1&one=1&dbg=1&tv=1"+(q?"&q="+q+"&fpsmax=30":"")+(P.get("ps")?"&ps="+P.get("ps"):""))}
 const COURSES={akademia:{n:"Akadémia",holes:[1,2,3],q:""},apex:{n:"Apex Golf Báč",holes:[...Array(18)].map((_,i)=>i+1),q:"c=apex&"}};
 const P0=new URLSearchParams(location.search);
 let crs=COURSES[P0.get("c")]?P0.get("c"):"akademia",hole=+P0.get("h")||1,master=null,last="",gw=null;

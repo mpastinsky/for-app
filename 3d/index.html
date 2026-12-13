@@ -114,7 +114,8 @@ window.__st="3D modul spustený, načítavam dáta ihriska";
 // Akadémia Apex Golf, Báč. Terén z DMR 5.0 (ÚGKK SR, CC BY 4.0), greeny/bunkre/stromy obkreslené zo satelitu
 // a zarovnané na terén. Dáta: akademia.json (ENU metre od greenu 1, x = východ, y = sever).
 const Q=new URLSearchParams(location.search);
-const TVM=Q.has("tv"),TVL=TVM&&Q.has("q");   // v373: TV/projektor (airconsole/screen.html): vozík neodíde z okna jamky; TVL (kvalita Nízka/Stredná) = bez MSAA, ľahší živý plot, ľahšie stromy už od 25 m
+const TVM=Q.has("tv"),TVL=TVM&&Q.has("q");
+if(TVM&&window.top===window){const s=document.createElement("script");s.src="../airconsole/tvbridge.js";document.head.appendChild(s)}   // v375: TV ovládanie mobilom priamo v hre (bez iframe – v ňom hra na projektore sekala)   // v373: TV/projektor (airconsole/screen.html): vozík neodíde z okna jamky; TVL (kvalita Nízka/Stredná) = bez MSAA, ľahší živý plot, ľahšie stromy už od 25 m
 // ihrisko: ?c=apex = 18-jamkové Apex Báč (apex.json), inak akadémia
 const CRS=Q.get("c")==="apex"?"apex":"akademia",CQ=CRS==="apex"?"c=apex&":"";
 const HQ=CRS!=="apex",OTHL=[];   // vylepšená grafika (zatiaľ akadémia)
