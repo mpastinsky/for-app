@@ -63,8 +63,10 @@ const CTLURL="https://mpastinsky.github.io/for-app/m/?k=";
 function showCode(code){const q=qrcode(0,"M");q.addData(CTLURL+code);q.make();
   document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:7,margin:2,scalable:true});
   document.getElementById("jhint").innerHTML="Naskenuj QR mobilom<br>alebo otvor <b>mpastinsky.github.io/for-app/m</b> a zadaj kód <b style=\"font-size:44px;letter-spacing:6px\">"+code+"</b>";
-  document.getElementById("kc").textContent="kód "+code}
+  document.getElementById("kc").textContent="kód "+code+" · "+VER}
 
+// verzia appky (názov cache service workera) – aby sa na TV dalo overiť, či beží nová verzia
+let VER="v?";try{caches.keys().then(k=>{const v=k.filter(x=>/^for-v/.test(x)).sort().pop();if(v){VER=v.slice(4);const e=document.getElementById("kc");if(e&&e.textContent)e.textContent=e.textContent.replace(/ · v.*$|$/," · "+VER)}}).catch(()=>{})}catch(e){}
 // ---------- hra v iframe ----------
 // kvalita pre TV/projektor (slabší prehliadač): Nízka = ~540 riadkov, bez tieňov, 30 fps; Stredná = rozlíšenie 1×, 30 fps; Vysoká = ako v appke
 const QUAL=[{n:"Nízka",q:"&q=3&fpsmax=30"},{n:"Stredná",q:"&q=2&fpsmax=30"},{n:"Vysoká",q:""}];
