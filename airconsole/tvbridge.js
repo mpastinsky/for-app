@@ -26,6 +26,10 @@ function tvUrl(u) {
   } catch (e) { return u }
 }
 if (typeof window.forNav === "function") { const f0 = window.forNav; window.forNav = u => { const v = tvUrl(u); if (v !== u) window.__tvLeave(); return f0(v) } }
+// v386 (Martin 13.12.: „daj tam možnosť prehľad ihriska, požičanie vozíka, všetko ako v apke“)
+const ovT = () => crs === "apex" ? (P.get("t") || 0) : (P.get("ov") || 2);
+const tvQ = () => "&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
+function ovGo(cart) { try { localStorage.setItem("fl.tvq", qi); if (cart) sessionStorage.setItem("for.cart", "1") } catch (e) {} window.__tvLeave(); location.href = "ihrisko.html?t=" + ovT() + (cart ? "&cart=1" : "") + tvQ() }
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
   const a = document.querySelector('#p-res a[href*="cart=1"]'), t = P.get("t");
   let u = a ? a.getAttribute("href") : "ihrisko.html?t=" + (crs === "apex" ? (t || 0) : 2) + "&cart=1&from=" + (crs === "apex" ? "" : "A") + hole;
@@ -33,7 +37,8 @@ function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke 
   try { localStorage.setItem("fl.tvq", qi); sessionStorage.setItem("for.cart", "1") } catch (e) {}
   window.__tvLeave(); location.href = u;
 }
-function go(c, h, q) {   // nová jamka / kvalita = nové načítanie stránky (rovnaký kód TV)
+function go(c, h, q) {
+  if (q !== qi) ss("fl.tvqmsg", "1");   // nová jamka / kvalita = nové načítanie stránky (rovnaký kód TV)
   try { localStorage.setItem("fl.tvq", q) } catch (e) {}
   const ps = P.get("ps"), u = "./?" + (c === "apex" ? "c=apex&" : "") + "h=" + h + "&play=1&one=1&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
   window.__tvLeave(); location.href = u;
@@ -178,11 +183,14 @@ function onCtl(m, who) {
     case "shot": if (g && g.S.mode === "aim") { const cl = g.CLUBS[g.S.club]; const p = Math.max(.03, Math.min(1.1, m.p)); if (m.dx) { g.S.aim -= Math.max(-18, Math.min(18, +m.dx || 0)) / 18 * (cl.a ? .035 : .017); try { cl.a ? g.drawAim && g.drawAim() : 0 } catch (e) {} } /* v385: naklonenie ťahu do strany ako v hre */ if (!cl.a) g.S.pRes = g.puttLine(p); g.shoot(p, Math.max(-1, Math.min(1, m.u))) } break;
     case "key": try { key(m.code, m.down) } catch (e) {} break;
     case "opt": { const b = OPTS()[m.i]; if (b && b.textContent.trim() === m.l) b.click(); last = ""; break }
-    case "exit": if (OVP) break; if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
+    case "exit": if (OVP) { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); break } if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
     case "prof": setProf(who, m.p); break;
     case "pull": if (who === MP.cur) MP.busy = performance.now(); break;   // hráč na TV práve ťahá loptičku – nikto mu TV nezoberie
     case "take": take(who); break;
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
+    case "ov": ovGo(0); break;
+    case "rent": if (OVP && window.__rent) { if (!document.getElementById("cartui")) window.__rent("club") } else ovGo(1); break;
+    case "play": go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": cartGo(); break;
     case "hole": { const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
@@ -200,7 +208,8 @@ function poll() {
   if (!g && cu) {   // v379: prehľad ihriska – jazda vozíkom k inej jamke
     const hd = cu.querySelector(".hud"), ab = cu.querySelector(".act");
     s = { t: "state", mode: "ride", ov: 1, crs: COURSES[crs].n, hole, ql: QUAL[qi].n, hud: hd ? hd.textContent : "", act: ab && !ab.hidden ? ab.textContent : "" };
-  } else if (!g) s = { t: "state", mode: "load", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };
+  } else if (!g && OVP && window.__rent) s = { t: "state", mode: "ov", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };   // prehľad ihriska bez vozíka
+  else if (!g) s = { t: "state", mode: "load", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };
   else {
     const S = g.S, cl = g.CLUBS[S.club], res = $("p-res"), done = res && !res.hidden;
     const lie = S.lie === g.SURF.sand ? "sand" : S.lie === g.SURF.rough ? "rough" : "fair";
@@ -404,6 +413,8 @@ function mpHud() {
     return `<div class="on"><i style="background:${PCOL[i]}"></i>${pname(i)} · ${p && p.done ? "✓ " + n : n} ${!one && i === MP.cur && !(p && p.done) ? "◀ na rade" : ""}</div>` }).join("") + (VER ? `<div style="font-size:12px;opacity:.6">${VER}</div>` : "");
 }
 setInterval(mpHud, 1000);
+// v386: po zmene kvality jasné oznámenie na TV (rozdiel je inak na veľkom displeji ťažko viditeľný)
+if (ss("fl.tvqmsg") === "1") { ss("fl.tvqmsg", "0"); setTimeout(() => { const g = G(), r = g ? g.renderer.domElement.height : 0; toast("⚙ Kvalita TV: " + QUAL[qi].n + (r ? " · " + r + " riadkov" : "")) }, 2500) }
 
 const lib = (src, cb) => { const s = document.createElement("script"); s.src = src; s.onload = cb; s.onerror = cb; document.head.appendChild(s) };
 lib("../airconsole/lib/qrcode.js", () => lib("../airconsole/lib/peerjs.min.js", start));
