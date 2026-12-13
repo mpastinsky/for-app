@@ -27,7 +27,7 @@ export function startCart(o) {
   // ---------- prekážky ----------
   // stromy do mriežky 10 m: [e, n, polomer kolízie] – kmeň listnáča/borovice ~0,35–0,6 m, ker a tuja skoro celou korunou
   const TG = new Map(), TC = 10, tk = (i, j) => i * 100003 + j;
-  // v384 (Martin): malými kríkmi vozík vždy prejde – len pribrzdí (odpor prútov) a lístie odletí; stromy a tuje ostávajú prekážkou
+  // v385 (Martin): malými kríkmi vozík vždy prejde – len pribrzdí (odpor prútov) a lístie odletí; stromy a tuje ostávajú prekážkou
   const SOFT_H = 4.5, SG = new Map(), soft = (kd, h) => kd === "k" && (h || 0) <= SOFT_H;
   const softAdd = (e, n, r, h) => { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = SG.get(key); if (!L) SG.set(key, L = []); L.push([e, n, Math.max(.4, r), h || 1.5]) };
   for (const [e, n, rad, , kd, h, r] of o.trunks || []) { if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
@@ -245,7 +245,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     else a += -Math.sign(v) * 1.6;   // motorová brzda
     if (wz) a -= v * .9;   // voda brzdí
     if (sz) a -= v * .7;   // piesok brzdí
-    const bz = air ? null : softAt(e, n, th);   // v384: krík – odpor prútov úmerný veľkosti kríka a hĺbke v ňom (~rýchlosť²), nikdy nezastaví úplne pri plyne
+    const bz = air ? null : softAt(e, n, th);   // v385: krík – odpor prútov úmerný veľkosti kríka a hĺbke v ňom (~rýchlosť²), nikdy nezastaví úplne pri plyne
     if (bz) { const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
       if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast("🌿 Cez krík") } } }
     else inBush = null;
