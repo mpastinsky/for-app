@@ -262,8 +262,8 @@ const LASTS = {};
 const MP = { on: false, P: [], cur: 0, T0: null, res: null, free: ss("fl.tvfree") === "1", want: null, busy: 0 }, GH = [];
 window.__mpBalls = () => { const g = G(); if (!MP.on || !g) return null; return MP.P.map((p, i) => p && !p.done && online(i) ? (i === MP.cur ? { x: g.S.x, y: g.S.y, c: PCOL[i] } : p.s ? { x: p.s.x, y: p.s.y, c: PCOL[i] } : null) : null).filter(Boolean) };   // v390: minimapa
 const KEYS = ["x", "y", "z", "strokes", "tee", "sinkF", "lastPutt", "club", "rideDone"];
-function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }
-function put(S, o) { for (const k of KEYS) S[k] = o[k]; S.prev = o.prev ? o.prev.slice() : null; S.sink = 0; S.oc = null; S.vx = S.vy = S.vz = 0 }
+function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; if (window.__cartMP) o.cart = window.__cartMP.get(); /* v393: každý hráč svoj vozík */ o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }
+function put(S, o) { for (const k of KEYS) S[k] = o[k]; if (window.__cartMP) { window.__cartMP.set(o.cart || null); carts() } S.prev = o.prev ? o.prev.slice() : null; S.sink = 0; S.oc = null; S.vx = S.vy = S.vz = 0 }
 const jget = (k, d) => { try { return JSON.parse(ss(k) || "null") ?? d } catch (e) { return d } };
 // v379 (Martin 13.12.): meno a pohlavie hráča z mobilu (PROF podľa cid); žena = červené odpalisko, muž = žlté (dolet palíc podľa odpaliska ako v hre)
 let PROF = jget("fl.tvprof", {});
@@ -303,8 +303,10 @@ function pick() {
   }
   return C[0];
 }
+// v393: zaparkované vozíky ostatných hráčov (každý hráč má na jamke svoj vozík)
+function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && p && p.s && p.s.cart && p.s.cart[0]).filter(Boolean)) }
 window.__mp = {
-  get on() { return MP.on },
+  get on() { return MP.on }, get idx() { return MP.cur },
   next(S) {
     const g = G();
     if (!MP.T0) { MP.T0 = snap(S); if (g && PL.length === 1 && S.strokes === 0) { put(S, teeSnap(0)); clubsFor(0) } }   // prvé prepare jamky = odpalisko (jeden hráč: jeho odpalisko podľa pohlavia)

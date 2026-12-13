@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v393: TV hra viacerých hráčov – každý hráč má na jamke svoj vozík a jazdí k loptičke ako pri hre jedného (vozíky ostatných zaparkované, dá sa do nich naraziť).
 // v392: delená TV – stromy už neblikajú (viditeľnosť stromov pre oba pohľady naraz).
 // v391: delená TV pre 2 hráčov – každý svoj vozík a polovica obrazovky (jedna scéna, dve kamery), vozíky do seba fyzikálne narážajú (lib/cartduo.js); PC test ?cart=2 (WASD / šípky).
 // v368: TV/projektor – prepínač kvality (Nízka = ~540 riadkov, bez tieňov, 30 fps; Stredná; Vysoká), na TV aj z mobilu (⚙); hlásenie „Chyba 3D“ ukáže, ktorý súbor sa nenačítal.
@@ -83,7 +84,7 @@
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
-const CACHE = "for-v392";
+const CACHE = "for-v393";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
