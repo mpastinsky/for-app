@@ -1326,7 +1326,7 @@ function procClone(x,y,kind,h,rot,lv){if(!inside(x,y))return null;const P=PT.PAR
    for(const o of g.children)o.userData.noSig=1;fm.push(ll);PLOD.push({p:g.position,hi:[hw,hl],lo:[lw,ll],far:0,fd:(lv||1)===1?PCFAR:SPFAR})}
   FADE.push({m:fm,c:g.localToWorld(new THREE.Vector3(P.cx,P.cy,P.cz)),b:W(x,y,z+P.len[0]*.6*s),r:Math.max(P.rx,P.rz)*s,op:1});return s}
 // blízke stromy (samostatné kópie): zďaleka sa namiesto plnej verzie ukáže ľahšia (rovnaký tvar, menej vetvičiek/listov); rezerva 10 m proti blikaniu
-const PLOD=[];function pcLod(){const p=camera.position;for(const L of PLOD){const d=Math.hypot(p.x-L.p.x,p.z-L.p.z),f=L.far?(d>L.fd-10?1:0):(d>L.fd+10?1:0);if(f===L.far)continue;L.far=f;for(const o of L.hi)o.visible=!f;for(const o of L.lo)o.visible=!!f}}
+const PLOD=[];function pcLod(){const SC=window.__split&&window.__split.on&&window.__split.cams,p=camera.position;for(const L of PLOD){const d=SC?Math.min(...SC.map(c=>Math.hypot(c.position.x-L.p.x,c.position.z-L.p.z))):Math.hypot(p.x-L.p.x,p.z-L.p.z),f=L.far?(d>L.fd-10?1:0):(d>L.fd+10?1:0);if(f===L.far)continue;L.far=f;for(const o of L.hi)o.visible=!f;for(const o of L.lo)o.visible=!!f}}
 // druhy (18-ka): stromy v ploche hrania = samostatné kópie (môžu sa zprehľadniť pred loptičkou), ostatné = inštancie (2 objekty na druh → málo draw callov, iPhone)
 const SPI={};
 function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPC.KIND[kc]||"dub",z=hL(x,y),near=inPlay(x,y,r+4),lv=PMOB?(near||inPlay(x,y,r+40)?3:2):3,K=SPC.kit(kind,lv);
@@ -1355,11 +1355,12 @@ function spBuild(){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new TH
   for(const k in SPI)delete SPI[k];   // dá sa zavolať znova (stromy okolia pridané neskôr)
   spCull(true)}
 // výber stromov v zábere (každý snímok; prepočíta sa len keď sa zmení množina viditeľných stromov). Hranica blízko/ďaleko má rezervu 15 m, aby strom neblikal.
-function spCull(force){camera.updateMatrixWorld();_spF.setFromProjectionMatrix(_spM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));const p=camera.position;
+const _spF2=[];function spCull(force){const SC=window.__split&&window.__split.on&&window.__split.cams;   // v396: delená TV – strom viditeľný v ktoromkoľvek pohľade, vzdialenosť od bližšej kamery
+  const FS=SC?SC.map((c,k)=>{c.updateMatrixWorld();return(_spF2[k]||(_spF2[k]=new THREE.Frustum())).setFromProjectionMatrix(_spM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))}):(camera.updateMatrixWorld(),[_spF.setFromProjectionMatrix(_spM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))]);const p=camera.position;
   for(const G of SPG){const{n,MX,CO,SP}=G;let a=0,b=0,key="";const H=G.hi,Lo=G.lo,A=H[0].instanceMatrix.array,AC=H[1].instanceColor.array,B=Lo&&Lo[0].instanceMatrix.array,BC=Lo&&Lo[1].instanceColor.array;
     const far=G.far||(G.far=new Uint8Array(n)),vis=G.vis||(G.vis=new Uint8Array(n));let ch=force;
-    for(let i=0;i<n;i++){_spS.center.set(SP[i*4],SP[i*4+1],SP[i*4+2]);_spS.radius=SP[i*4+3];const v=_spF.intersectsSphere(_spS)?1:0;
-      let f=0;if(Lo){const d=Math.hypot(p.x-SP[i*4],p.z-SP[i*4+2]);const FD=G.fd||SPFAR;f=far[i]?(d>FD-15?1:0):(d>FD+15?1:0)}
+    for(let i=0;i<n;i++){_spS.center.set(SP[i*4],SP[i*4+1],SP[i*4+2]);_spS.radius=SP[i*4+3];const v=FS.some(F=>F.intersectsSphere(_spS))?1:0;
+      let f=0;if(Lo){const d=SC?Math.min(...SC.map(c=>Math.hypot(c.position.x-SP[i*4],c.position.z-SP[i*4+2]))):Math.hypot(p.x-SP[i*4],p.z-SP[i*4+2]);const FD=G.fd||SPFAR;f=far[i]?(d>FD-15?1:0):(d>FD+15?1:0)}
       if(v!==vis[i]||f!==far[i]){ch=true;vis[i]=v;far[i]=f}}
     if(!ch)continue;
     for(let i=0;i<n;i++){if(!vis[i])continue;if(far[i]){B.set(MX.subarray(i*16,i*16+16),b*16);BC.set(CO.subarray(i*3,i*3+3),b*3);b++}else{A.set(MX.subarray(i*16,i*16+16),a*16);AC.set(CO.subarray(i*3,i*3+3),a*3);a++}}
@@ -2596,6 +2597,39 @@ function startPlay(){
     const cp=S.mode==="ride"&&window.__cartPos;let f=L(S.x,S.y);
     if(cp){const q=L(cp[0],cp[1]);m.push({e:q[0],n:q[1],t:"cart",th:H(cp[3]||0)});f=q}else if(CARTPOSE&&CARTP&&CARTP.visible){const q=L(CARTPOSE[0],CARTPOSE[1]);m.push({e:q[0],n:q[1],t:"cart",th:H(CARTPOSE[2]||0)})}
     return{f,m}}})).catch(e=>console.warn(e));
+  // ===== v396 (Martin 13.12.: „po odpálení chceme obaja naraz šoférovať vozíky“): spoločná jazda k loptičkám – delená TV, jedna scéna, kamera na hráča =====
+  // RL = [{slot,n,c,ball:[x,y],cart:[x,y,th],c0}] z tvbridge (__mp.rideList); po vystúpení všetkých __mp.rideEnd(výsledky) a hra pokračuje golfovým poradím
+  function startRide2(RL){S.mode="ride";const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
+    const ridOth=CARTX.filter(m=>m.visible&&RL.some(r=>r.cart&&m.userData.pose&&Math.hypot(m.userData.pose[0]-r.cart[0],m.userData.pose[1]-r.cart[1])<.5));for(const m of ridOth)m.visible=false;
+    Promise.all([import("./lib/cart.js"),import("./lib/cartduo.js")]).then(([M,M2])=>{
+      const SP2={on:true,d:[],cams:[],pl:RL.map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1};window.__split=SP2;
+      const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"}];
+      const dv=document.createElement("div");dv.id="splitdiv";dv.style.cssText="position:fixed;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;z-index:29;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.4)";document.body.appendChild(dv);document.body.classList.add("split2");
+      const lay=()=>{const live=SP2.d.map((d,i)=>d?i:-1).filter(i=>i>=0);SP2.solo=live.length===1?live[0]:-1;SP2.d.forEach((d,i)=>{if(d&&d.ui)Object.assign(d.ui.style,SP2.solo===i?{left:"0",width:"100%"}:{left:i?"50%":"0",width:"50%"})});dv.style.display=SP2.solo>=0?"none":""};
+      const end=()=>{if(!SP2.on)return;SP2.on=false;window.__cartTick=null;window.__splitR=null;dv.remove();document.body.classList.remove("split2");controls.enabled=ctl0;cbEnd();CBT=null;
+        try{window.__mp.rideEnd(SP2.res)}catch(e){console.warn(e)}S.mode="wait";prepare()};
+      RL.slice(0,2).forEach((r,k)=>{const cam=new THREE.PerspectiveCamera(camera.fov,innerWidth/2/innerHeight,.3,camera.far);cam.position.copy(camera.position);cam.quaternion.copy(camera.quaternion);SP2.cams[k]=cam;
+        const toBall=(x,y)=>Math.hypot(x-r.ball[0],y-r.ball[1]);
+        SP2.d[k]=M.startCart({THREE,scene,camera:cam,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
+          tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,q)=>[px+4.5*Math.cos(q*Math.PI/6),py+4.5*Math.sin(q*Math.PI/6)]))],
+          bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:r.cart[0],n:r.cart[1],th:r.cart[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť",bumps:TEEMK,
+          colliders:[...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS,...CARTX.filter(m=>m.visible)],
+          split:k+1,name:r.n,color:r.c,keyMap:KMAP[k],uiBox:{left:k?"50%":"0",right:"auto",width:"50%"},
+          hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
+          hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
+          onEdge:null,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>r.c0&&{e:r.c0[0],n:r.c0[1],th:r.c0[2]},
+          onExit:({e,n,th,drowned,flipped,again})=>{const R2=SP2.res[k];if(drowned&&again)flipped=true;R2.cart=flipped?(again?r.c0:null):drowned?null:[e,n,th];
+            SP2.d[k]=null;if(!SP2.on)return;if(R2.cart){const m=CARTX.find(x=>!x.visible);if(m){m.visible=true;m.position.copy(W(R2.cart[0],R2.cart[1],gS(R2.cart[0],R2.cart[1])));m.rotation.set(0,R2.cart[2]+Math.PI,0);m.userData.pose=R2.cart}}
+            lay();if(!SP2.d.some(Boolean))end()}})});
+      const RC=M2.resolveCarts;window.__cartTick=()=>{if(!SP2.on)return;for(const d of SP2.d)if(d)d.tick();const L=SP2.d.filter(Boolean);if(L.length>1)RC(L)};
+      window.__splitR=()=>{if(!SP2.on)return false;const w=innerWidth,h=innerHeight;
+        if(SP2.solo>=0){const c=SP2.cams[SP2.solo];if(Math.abs(c.aspect-w/h)>1e-3){c.aspect=w/h;c.updateProjectionMatrix()}renderer.render(scene,c);return true}
+        renderer.setScissorTest(true);for(let k=0;k<SP2.cams.length;k++){const c=SP2.cams[k];if(Math.abs(c.aspect-w/2/h)>1e-3){c.aspect=w/2/h;c.updateProjectionMatrix()}renderer.setViewport(k*w/2,0,w/2,h);renderer.setScissor(k*w/2,0,w/2,h);renderer.render(scene,c)}
+        renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return true};
+      window.__splitHud=k=>{const d=SP2.on&&SP2.d[k];if(!d)return null;const u=d.ui,hd=u.querySelector(".hud"),dr=u.querySelector(".drn");return{act:"",hud:hd?hd.textContent:"",opts:dr?[...dr.querySelectorAll("button")].map(b=>b.textContent.trim()):null,ot:dr?dr.firstChild.textContent.trim():""}};
+      window.__splitOpt=(k,i,l)=>{const d=SP2.on&&SP2.d[k];if(!d)return;const b=[...d.ui.querySelectorAll(".drn button")][i];if(b&&b.textContent.trim()===l)b.click()};
+      window.__splitExit=k=>{const d=SP2.on&&SP2.d[k];if(d){const rb=d.ui.querySelector(".ret");if(rb)rb.click()}};window.__splitAct=()=>{};window.__splitJoin=null;
+      lay();if(Q.has("dbg"))window.__drv2=SP2}).catch(e=>{console.warn(e);for(const m of ridOth)m.visible=true;S.rideDone=1;S.mode="wait";controls.enabled=ctl0;prepare()})}
   function startRide(){S.mode="ride";const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
       const D=M.startCart({THREE,scene,camera,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
@@ -2792,6 +2826,7 @@ function startPlay(){
   function prepare(){if(S.wPend)return;if(!S.tee&&S.prev&&waterL.some(P=>inPoly([S.x,S.y],P))){S.vx=S.vy=S.vz=0;waterChoice(waterDrop(S.x,S.y));return}
     const MPON=!!(window.__mp&&window.__mp.next&&window.__mp.next(S));   // v378: TV hra viacerých hráčov (airconsole/tvbridge.js) – pred úderom prepne S na loptičku hráča, ktorý je na rade
     if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){const mi=MPON&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];cartPark()}   // v393: pri viacerých hráčoch vozíky vedľa seba   // v310: vozík pristavený vľavo vedľa odpaliska
+    if(CARTON&&MPON&&window.__mp.rideList){const RL=window.__mp.rideList(S);if(RL.length>1){startRide2(RL);return}}   // v396 (Martin): po odpale oboch jazdia všetci naraz (delená TV)
     if(CARTON&&CARTPOSE&&!S.rideDone&&!S.tee&&S.mode!=="ride"&&Math.hypot(S.x-CARTPOSE[0],S.y-CARTPOSE[1])>35&&!(S.prev&&Math.hypot(S.x-S.prev[0],S.y-S.prev[1])<30)&&!S.lastPutt){startRide();return}
     // v330 (Martin): loptička blízko vozíka (≤ 35 m), krátky úder (< 30 m) alebo pat = hráš ďalej pešo, vozík ostane stáť
     S.view=0;   // v298 (Martin): pred každým úderom vždy pohľad od loptičky; zhora len cez 👁
@@ -3547,7 +3582,7 @@ function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0
   if(!window.__3dok){window.__3dok=1;window.__3dshown&&window.__3dshown();if(Q.has("dbg"))console.log("3D prvý snímok po "+Math.round(performance.now())+" ms")}waveFlag(now/1000);pinWobble(now/1000);if(STK){STK.tick(stT?Math.min(.05,(now-stT)/1000):0);stT=now}pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
-     const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB&&CHB.tick)CHB.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
+     const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB&&CHB.tick)CHB.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
 if(Q.has("dbg"))window.__v={SPG,camera,renderer,scene,FADE,PT,controls,loc,hL,W,H0,tunFor,TUNS,tunnelOut,hopOut,NXT,inside,WIN:[X0,X1,Y0,Y1],getFly:()=>TFLY,runFly};
 window.__st="scéna postavená, čakám na prvý snímok (requestAnimationFrame)";const RAF0=requestAnimationFrame(loop);
 // v369: niektoré TV/projektorové prehliadače v rámci (iframe) nevolajú requestAnimationFrame → zelená plocha bez chyby; náhradný časovač ~30 fps
