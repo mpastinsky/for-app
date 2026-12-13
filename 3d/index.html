@@ -47,9 +47,29 @@ body.allv .lab.hole{display:block!important}.lab.hole.cur{background:#ffd400;col
 </head>
 <body>
 <script>/* v368: ?fpsmax=30 – strop snímok (TV/projektor): rovnomerných 30 fps namiesto trhaných 40–60 */(()=>{const m=+new URLSearchParams(location.search).get("fpsmax");if(!m)return;const R=window.requestAnimationFrame.bind(window),iv=1000/m;let last=-1e9,gate=-1;window.requestAnimationFrame=cb=>R(function f(t){if(t===gate||t-last>=iv-3){if(t!==gate){gate=t;last=t}cb(t)}else R(f)})})();</script>
-<script>/* ak 3D skript spadne, ukáž chybu na obrazovke (aby ju bolo možné poslať), namiesto prázdnej zelenej plochy */
-addEventListener("error",e=>{try{if(window.__3dok)return;let d=document.getElementById("err3");if(!d){d=document.createElement("div");d.id="err3";d.style.cssText="position:fixed;left:10px;right:10px;bottom:120px;z-index:99;background:#b71c1c;color:#fff;font:600 13px system-ui;padding:10px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word";(document.body||document.documentElement).appendChild(d)}
- d.textContent=(d.textContent?d.textContent+"\n":"⚠️ Chyba 3D – pošli prosím tento text:\n")+(e.message||(e.target&&e.target!==window?"nenačítaný súbor "+(e.target.src||e.target.href||e.target.tagName):"?"))+" @ "+String(e.filename||"").split("/").pop()+":"+(e.lineno||"?")+":"+(e.colno||"?")}catch(_){}},true);</script>
+<script>/* ak 3D skript spadne, ukáž chybu na obrazovke (aby ju bolo možné poslať), namiesto prázdnej zelenej plochy.
+   v369: cudzie zdroje (blokovač reklám „adb_*“, rozšírenia prehliadača) sa ignorujú; ak sa 3D do 15 s nespustí, ukáže sa diagnostika
+   (prehliadač, WebGL, kde sa načítanie zastavilo) – projektor/TV (Martin 13.12.) ostal zelený bez chyby */
+(()=>{const BASE=location.origin+location.pathname.replace(/\/3d\/.*$/,"/");
+ const own=u=>!!u&&String(u).indexOf(BASE)===0&&!/\/adb_|[?&]adb_/.test(u);
+ const box=()=>{let d=document.getElementById("err3");if(!d){d=document.createElement("div");d.id="err3";d.style.cssText="position:fixed;left:10px;right:10px;bottom:120px;z-index:99;background:#b71c1c;color:#fff;font:600 13px system-ui;padding:10px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto";(document.body||document.documentElement).appendChild(d)}return d};
+ const say=t=>{try{const d=box();d.textContent=(d.textContent?d.textContent+"\n":"⚠️ Chyba 3D – pošli prosím tento text:\n")+t}catch(_){}};
+ window.__3derr=[];
+ addEventListener("error",e=>{try{if(window.__3dok)return;
+  if(e.target&&e.target!==window){const u=e.target.src||e.target.href||"";if(!own(u))return;   // nenačítaný súbor mimo appky (blokovač reklám) – nevadí
+   say("nenačítaný súbor "+(u||e.target.tagName));return}
+  if(e.filename&&!own(e.filename)&&!/^blob:|^$/.test(e.filename)&&!/Script error/i.test(e.message||""))return;   // skript rozšírenia prehliadača
+  window.__3derr.push(e.message);say((e.message||"?")+" @ "+String(e.filename||"").split("/").pop()+":"+(e.lineno||"?")+":"+(e.colno||"?"))}catch(_){}},true);
+ addEventListener("unhandledrejection",e=>{try{if(window.__3dok)return;const r=e.reason;window.__3derr.push(String(r));say("(async) "+(r&&r.message||r)+(r&&r.stack?" @ "+String(r.stack).split("\n").slice(0,2).join(" | ").replace(/https?:\/\/[^ )]*\//g,""):""))}catch(_){}});
+ window.__3ddiag=()=>{const o=[];o.push("Prehliadač: "+navigator.userAgent);
+  try{const s=document.createElement("script");o.push("Moduly: "+("noModule" in s?"áno":"NIE")+" · importmap: "+(HTMLScriptElement.supports?(HTMLScriptElement.supports("importmap")?"áno":"NIE"):"? (starý prehliadač)"))}catch(_){}
+  try{const c=document.createElement("canvas");let g=c.getContext("webgl2"),v="WebGL2";if(!g){g=c.getContext("webgl")||c.getContext("experimental-webgl");v=g?"WebGL1 (bez WebGL2)":"WebGL NEDOSTUPNÉ"}
+   let r="";if(g){const x=g.getExtension("WEBGL_debug_renderer_info");r=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER);r+=" · max textúra "+g.getParameter(g.MAX_TEXTURE_SIZE);const l=g.getExtension("WEBGL_lose_context");l&&l.loseContext()}
+   o.push("Grafika: "+v+(r?" · "+r:""))}catch(e){o.push("Grafika: chyba "+e.message)}
+  o.push("Obrazovka: "+innerWidth+"×"+innerHeight+" @"+(devicePixelRatio||1)+" · v rámci: "+(window.parent!==window?"áno":"nie"));
+  o.push("Načítanie skončilo pri: "+(window.__st||"3D skript sa vôbec nespustil (prehliadač asi nepodporuje moduly / importmap / top-level await – treba novší Chrome 89+)"));
+  return o.join("\n")};
+ setTimeout(()=>{if(window.__3dok||window.__stopped)return;try{const d=box();d.textContent=(d.textContent?d.textContent+"\n\n":"⚠️ 3D sa nespustilo – pošli prosím fotku tohto textu:\n")+window.__3ddiag()}catch(_){}},15000)})();</script>
 <script>/* prechody bez preblikntia: nová obrazovka (jamka / prehľad) sa načíta v rámci nad tou súčasnou
    a ukáže sa až keď má vykreslený prvý záber; stará sa potom zahodí. Odkazy mimo 3D (späť do appky) idú normálne. */
 (function(){const EMB=window.parent!==window;window.__EMB=EMB;let frames=[];
@@ -86,6 +106,7 @@ import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav,nav3} from "./lib/pcnav.js";
 import {makePheasant} from "./lib/pheasant.js";
 import {buildObjects,buildShores} from "./lib/courseobj.js";
+window.__st="3D modul spustený, načítavam dáta ihriska";
 
 // Akadémia Apex Golf, Báč. Terén z DMR 5.0 (ÚGKK SR, CC BY 4.0), greeny/bunkre/stromy obkreslené zo satelitu
 // a zarovnané na terén. Dáta: akademia.json (ENU metre od greenu 1, x = východ, y = sever).
@@ -95,7 +116,7 @@ const CRS=Q.get("c")==="apex"?"apex":"akademia",CQ=CRS==="apex"?"c=apex&":"";
 const HQ=CRS!=="apex",OTHL=[];   // vylepšená grafika (zatiaľ akadémia)
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
-const DATA=await (await fetch(CRS+".json")).json();
+const DATA=await (await fetch(CRS+".json")).json();window.__st="dáta ihriska načítané, staviam scénu";
 // okolie areálu (Martin 24.11.): dáta druhého ihriska + nízky terén celého areálu; akadémii pridáme plochy 18-ky, ktoré zasahujú do jej okna
 // 18-ka: stromy podľa druhov (apex.json trees[k][5]; borovica, tuja, agát, javor, dub, lipa, ker) – lib/species.js, akadémia ho nepoužíva
 const SPC=!HQ&&DATA.trees.some(t=>t[5])?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null;
@@ -253,7 +274,7 @@ scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(HQ?0xa6b9a6:sky,Ma
  const dome=new THREE.Mesh(new THREE.SphereGeometry(1300,48,24),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,depthWrite:false}));dome.renderOrder=-1;dome.frustumCulled=false;
  dome.onBeforeRender=(r,sc,cam)=>dome.position.copy(cam.position);scene.add(dome)}
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1500);
-const renderer=new THREE.WebGLRenderer({antialias:true,stencil:true});
+window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:true,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
 const W=(x,y,h)=>new THREE.Vector3(x,h,-y);
@@ -3505,7 +3526,10 @@ function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
      const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB&&CHB.tick)CHB.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
 if(Q.has("dbg"))window.__v={SPG,camera,renderer,scene,FADE,PT,controls,loc,hL,W,H0,tunFor,TUNS,tunnelOut,hopOut,NXT,inside,WIN:[X0,X1,Y0,Y1],getFly:()=>TFLY,runFly};
-requestAnimationFrame(loop);
+window.__st="scéna postavená, čakám na prvý snímok (requestAnimationFrame)";const RAF0=requestAnimationFrame(loop);
+// v369: niektoré TV/projektorové prehliadače v rámci (iframe) nevolajú requestAnimationFrame → zelená plocha bez chyby; náhradný časovač ~30 fps
+setTimeout(()=>{if(window.__3dok||window.__stopped)return;window.__st="requestAnimationFrame nebeží – náhradný časovač";const t0=performance.now();try{cancelAnimationFrame(RAF0)}catch(e){}
+  window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),33);loop(t0)},3000);
 // shadery pre všetko, čo sa ukáže až neskôr (steblá trávy pri zemi, efekty), sa pripravia hneď po načítaní –
 // inak sa kompilovali uprostred preletu ku jamke a obraz sa na chvíľu zasekol
 function preAll(fade){if(window.__stopped)return null;const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});
