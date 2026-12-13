@@ -81,7 +81,7 @@
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
-const CACHE = "for-v382";
+const CACHE = "for-v383";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
@@ -112,6 +112,12 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || u.hostname.includes("arcgisonline")) return;
   if (u.origin !== location.origin) {   // cudzie zdroje: sieť, pri výpadku cache
     e.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
+  // v383: TV režim (ovládač mobilu, most TV↔mobil, krátke odkazy) vždy najprv zo siete – inak po nasadení bežala na TV a na mobile rôzna verzia
+  if (/\/(airconsole|m|tv)\//.test(u.pathname) && !/\/lib\//.test(u.pathname)) {
+    e.respondWith(fetch(new Request(req.url, { cache: "no-cache" })).then(r => { if (r.ok && !r.redirected) { const rc = r.clone(); caches.open(CACHE).then(c => c.put(key(req.url), rc)).catch(() => {}) } return r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r })
+      .catch(() => caches.match(key(req.url)).then(r => r || Response.error())));
     return;
   }
   // vlastné súbory: hneď z cache, zároveň na pozadí overiť novú verziu (stale-while-revalidate); prvýkrát zo siete
