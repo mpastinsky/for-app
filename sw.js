@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v399: vozík sa ničí pomalšie; viac sa poškodí ten, do ktorého niekto narazí (útočník ~3× menej).
 // v398: poškodenie vozíka nárazmi do iného vozíka – dym, zničenie, nový vozík na začiatku jamky; tvrdý bočný náraz ľahšie prevráti.
 // v397: prevrátený/utopený vozík na TV – „Nový vozík / Hrať pešo“ ako tlačidlá na mobile (aj v delenej TV).
 // v396: TV hra viacerých hráčov – po odpale oboch jazdia naraz každý svojím vozíkom k svojej loptičke (delená TV v hre jamky).
@@ -89,7 +90,7 @@
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
-const CACHE = "for-v398";
+const CACHE = "for-v399";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

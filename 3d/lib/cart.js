@@ -406,14 +406,14 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   const press = (code, down) => { const k = KM0[code]; if (k) key[k] = down ? 1 : 0; else if (down && code === "KeyC") nextCam(); else if (down && code === "Escape" && !drownT && !flipT) stop() };
   const state = () => ({ e, n, th, v, w: air ? wy : v * Math.tan(st) / WB + wy, ex, ey, air, out: stopped || !!drownT || !!flipT, y: yS, hl: HL, hw: HW });
   // dv = zmena rýchlosti [e, n] (m/s), dw = zmena točenia, de/dn = vytlačenie z prekryvu
-  const kick = (dvE, dvN, dw, de, dn) => { if (stopped || drownT || flipT) return; const c = Math.cos(th), s = Math.sin(th), lon = dvE * c + dvN * s, lat = -dvE * s + dvN * c;
+  const kick = (dvE, dvN, dw, de, dn, df = 1) => {   // df: podiel poškodenia (v399: kto narazil, poškodí sa menej) if (stopped || drownT || flipT) return; const c = Math.cos(th), s = Math.sin(th), lon = dvE * c + dvN * s, lat = -dvE * s + dvN * c;
     v += lon; ex += -s * lat; ey += c * lat; wy += dw;
     if (de || dn) { const pe = e + de, pn = n + dn; if (!hitAt(pe, pn, th)) { e = pe; n = pn } }
     if (Math.abs(lat) > 2.5) tip += Math.sign(-lat) * (Math.abs(lat) - 2.5) * .3;   // tvrdý náraz z boku nakloní vozík – pri veľkej rýchlosti sa prevráti (v398 citlivejšie)
     const J = Math.hypot(dvE, dvN), now = performance.now();
     // v398: poškodenie ~ sila nárazu (impulz nad 1,5 m/s); pár stredných nárazov = dym, viac alebo tvrdé = zničený
     let tm = J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka";
-    if (J > 1.5 && now - (kick.t || 0) > 250) { kick.t = now; const d0 = dmg; dmg += (J - 1.5) * 1.2; if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol"; hitMsg = 0 } else if (dmg >= 4 && d0 < 4) { tm = "💨 Vozík dymí – ďalšie nárazy ho zničia"; hitMsg = 0 } else if (dmg >= 7 && d0 < 7) { tm = "💨 Vozík silno dymí!"; hitMsg = 0 } }
+    if (J > 1.5 && now - (kick.t || 0) > 250) { kick.t = now; const d0 = dmg; dmg += (J - 1.5) * .7 * df; if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol"; hitMsg = 0 } else if (dmg >= 4 && d0 < 4) { tm = "💨 Vozík dymí – ďalšie nárazy ho zničia"; hitMsg = 0 } else if (dmg >= 7 && d0 < 7) { tm = "💨 Vozík silno dymí!"; hitMsg = 0 } }
     if (J > .8 && now - hitMsg > 900 && (!dead || dead === now)) { hitMsg = now; toast(tm) } return J };
   return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
 }

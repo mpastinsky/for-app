@@ -26,8 +26,10 @@ export function resolveCarts(list) {
       const cA = rAx * ny - rAy * nx, cB = rBx * ny - rBy * nx, den = 2 + cA * cA / K2 + cB * cB / K2, J = -(1 + RESTIT) * vn / den;
       jx = J * nx; jy = J * ny }
     const crA = rAx * -jy - rAy * -jx, crB = rBx * jy - rBy * jx;   // (r × J) / K2 = zmena točenia
-    list[i].kick(-jx, -jy, crA / K2, -nx * sep, -ny * sep);
-    list[j].kick(jx, jy, crB / K2, nx * sep, ny * sep);
+    // v399 (Martin): viac sa poškodí vozík, do ktorého niekto narazil; ten, kto narážal (rýchlejšie sa približoval), menej
+    const apA = va[0] * nx + va[1] * ny, apB = -(vb[0] * nx + vb[1] * ny), agg = apA > apB + .3 ? 0 : apB > apA + .3 ? 1 : -1;
+    list[i].kick(-jx, -jy, crA / K2, -nx * sep, -ny * sep, agg === 0 ? .3 : 1);
+    list[j].kick(jx, jy, crB / K2, nx * sep, ny * sep, agg === 1 ? .3 : 1);
   }
   return hits;
 }
