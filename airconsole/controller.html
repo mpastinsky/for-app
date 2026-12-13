@@ -79,7 +79,7 @@ button:active,button.on{background:#3f8a5d}
 "use strict";
 const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
-// v376: identita ovládača (viac hráčov na jednej TV) – rovnaká po znovupripojení v tej istej karte
+// v378: identita ovládača (viac hráčov na jednej TV) – rovnaká po znovupripojení v tej istej karte
 let CIDV="";try{CIDV=sessionStorage.getItem("fl.cid")||"";if(!CIDV){CIDV=Math.random().toString(36).slice(2,10);sessionStorage.setItem("fl.cid",CIDV)}}catch(e){CIDV=Math.random().toString(36).slice(2,10)}
 const $=id=>document.getElementById(id);
 // v375: TV pri každej jamke načíta stránku znova → spojenie sa preruší; ovládač sa sám pripája znova (rovnaký kód) až ~90 s
@@ -109,7 +109,7 @@ function onMsg(m){
   if(m.t!=="state")return;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
 const MPD=["🔵","🔴","🟡","🟣"];let PCUR=-1;
 function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=true;
-  // v376: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
+  // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);$("me").hidden=!mp;
   if(mp){const P=m.pl[m.me]||{};$("me").style.background=P.c||"#555";$("me").textContent="Si Hráč "+(m.me+1)+" ("+(P.cn||"")+")"+(m.cur===m.me&&m.mode==="aim"?" · si na rade":"")}
   const sc=()=>m.pl.map((p,i)=>MPD[i]+" Hráč "+(i+1)+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");

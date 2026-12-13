@@ -52,7 +52,7 @@ function joined() { J.hidden = true; WT.hidden = true; clearTimeout(joinT); join
 
 // ---------- prenos: PeerJS (mobil cez kód) + BroadcastChannel (lokálny test v druhej karte) ----------
 const OUT = {}, NET = { send(to, d) { const f = OUT[to]; if (f) try { f(d) } catch (e) {} }, bye() {} };
-// v376 (Martin 13.12.: „dvaja hráči sa pripoja súčasne a hrajú proti sebe“): každý mobil = hráč (max. MAXP), identita ovládača cid (posiela v hello);
+// v378 (Martin 13.12.: „dvaja hráči sa pripoja súčasne a hrajú proti sebe“): každý mobil = hráč (max. MAXP), identita ovládača cid (posiela v hello);
 // sloty hráčov PL (zoznam cid) ostanú cez jamky (sessionStorage). Jeden hráč = presne ako predtým.
 const MAXP = 4, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0"], PCN = ["modrý", "červený", "žltý", "fialový"];
 let PL = []; try { PL = JSON.parse(ss("fl.tvpl") || "[]") || [] } catch (e) { PL = [] }
@@ -141,7 +141,7 @@ const LASTS = {};
 { let f0 = -1, t0 = 0; setInterval(() => { const g = G(); if (!g) return; const f = g.renderer.info.render.frame, t = performance.now();
   if (f0 >= 0) { FPSV = Math.round((f - f0) * 1000 / (t - t0)) + " fps"; kc() } f0 = f; t0 = t }, 2000) }
 
-// ---------- v376: hra viacerých hráčov (striedanie úderov, každý vlastná loptička a skóre) ----------
+// ---------- v378: hra viacerých hráčov (striedanie úderov, každý vlastná loptička a skóre) ----------
 // Hra volá window.__mp.next(S) na začiatku každej prípravy úderu (prepare) a __mp.holed(n) po dohraní jamky.
 // Na rade je ten, kto je najďalej od jamky (ako v golfe); na odpalisku podľa cti (lepší výsledok na predošlej jamke), inak hráč 1.
 const MP = { on: false, P: [], cur: 0, T0: null, res: null }, GH = [];
