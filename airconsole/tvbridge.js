@@ -20,16 +20,19 @@ function go(c, h, q) {   // nová jamka / kvalita = nové načítanie stránky (
 
 // ---------- obrazovka párovania + kód ----------
 const css = document.createElement("style");
-css.textContent = `#tvj{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.78);z-index:5000;text-align:center;color:#fff;font-family:system-ui,sans-serif}
+css.textContent = `#tvj[hidden],#tvw[hidden]{display:none!important}
+#tvx{position:absolute;right:18px;top:14px;font:600 26px system-ui;color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:50%;width:48px;height:48px;cursor:pointer}
+#tvj{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.78);z-index:5000;text-align:center;color:#fff;font-family:system-ui,sans-serif}
 #tvj h1{font-size:44px;margin:0 0 10px}#tvj p{font-size:22px;opacity:.9;margin:6px}#tvqr{width:250px;height:250px;background:#fff;border-radius:12px;margin:12px}#tvqr svg{width:100%;height:100%}#tvqr:empty{display:none}
 #tvk{position:fixed;right:12px;bottom:8px;z-index:5001;font:15px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:9px;pointer-events:none}
 #tvw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5001;font:600 18px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:12px;pointer-events:none}
 #p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb,#cartui .ret,#cartui .home,#cartui .cam{opacity:0!important;pointer-events:none!important}`;
 document.head.appendChild(css);
-const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p>`;
+const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<button id="tvx" title="Skryť">✕</button><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p>`;
 const K = document.createElement("div"); K.id = "tvk"; const WT = document.createElement("div"); WT.id = "tvw"; WT.hidden = true;
 document.body.append(J, K, WT);
 const $ = id => document.getElementById(id);
+$("tvx").onclick = () => { J.hidden = true; WT.textContent = "📱 Pripoj mobil: mpastinsky.github.io/for-app/m · kód " + code; WT.hidden = false };   // QR sa dá zavrieť – kód ostane malý dole
 let code = "", VER = "", FPSV = "";
 const kc = () => { K.textContent = [code && "kód " + code, VER, FPSV, QUAL[qi].n].filter(Boolean).join(" · ") };
 try { caches.keys().then(k => { const v = k.filter(x => /^for-v/.test(x)).sort().pop(); if (v) { VER = v.slice(4); kc() } }).catch(() => {}) } catch (e) {}
