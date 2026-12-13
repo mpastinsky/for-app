@@ -49,12 +49,12 @@ const css = document.createElement("style");
 css.textContent = `#tvj[hidden],#tvw[hidden]{display:none!important}
 #tvx{position:absolute;right:18px;top:14px;font:600 26px system-ui;color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:50%;width:48px;height:48px;cursor:pointer}
 #tvj{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.78);z-index:5000;text-align:center;color:#fff;font-family:system-ui,sans-serif}
-#tvj h1{font-size:44px;margin:0 0 10px}#tvj p{font-size:22px;opacity:.9;margin:6px}#tvqr{width:250px;height:250px;background:#fff;border-radius:12px;margin:12px}#tvqr svg{width:100%;height:100%}#tvqr:empty{display:none}
+#tvj h1{font-size:44px;margin:0 0 10px}#tvj p{font-size:22px;opacity:.9;margin:6px}#tvqr{width:250px;height:250px;background:#fff;border-radius:12px;margin:12px}#tvqr svg{width:100%;height:100%}#tvqr:empty{display:none}#tvpl{font-size:26px;margin-top:10px;line-height:1.5}#tvpl:empty{display:none}#tvpl b{display:inline-block;margin:0 10px;padding:2px 14px;border-radius:20px;color:#fff}
 #tvk{position:fixed;right:12px;bottom:8px;z-index:5001;font:15px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:9px;pointer-events:none}
 #tvw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5001;font:600 18px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:12px;pointer-events:none}
 #p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb,#cartui .ret,#cartui .home,#cartui .cam{opacity:0!important;pointer-events:none!important}`;
 document.head.appendChild(css);
-const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<button id="tvx" title="Skryť">✕</button><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p>`;
+const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<button id="tvx" title="Skryť">✕</button><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p><div id="tvpl"></div>`;
 const K = document.createElement("div"); K.id = "tvk"; const WT = document.createElement("div"); WT.id = "tvw"; WT.hidden = true;
 document.body.append(J, K, WT);
 const $ = id => document.getElementById(id);
@@ -69,13 +69,19 @@ function showCode() {
 }
 // po načítaní ďalšej jamky mobil čaká na pripojenie – namiesto celej obrazovky s QR len malý nápis (celá až po 25 s)
 let joinT = 0;
+// v387: lobby – po otvorení TV ostane QR, kým sa nepripoja všetci hráči a niekto na mobile nestlačí ▶ Štart (po zmene jamky z hry sa nečaká)
+let LOBBY = Date.now() - (+ss("fl.tvgo") || 0) >= 60000;
+function lobbyUI() { const e = $("tvpl"); if (!e) return; if (!LOBBY || !PL.length) { e.innerHTML = ""; return }
+  e.innerHTML = "Pripojení: " + PL.map((c, i) => online(i) ? "<b style=\"background:" + PCOL[i] + "\">" + (pname(i) || "Hráč " + (i + 1)).replace(/</g, "&lt;") + "</b>" : "").join("") + "<br>Keď sú všetci, stlač <b style=\"background:#2f9a55\">▶ Štart hry</b> na mobile" }
+function lobbyGo() { if (!LOBBY) return; LOBBY = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
+window.addEventListener("keydown", e => { if (LOBBY && e.code === "Enter" && PL.length) lobbyGo() });
 function waiting() {
   if (master != null) return;
   const rl = Date.now() - (+ss("fl.tvgo") || 0) < 60000;   // v381: malý nápis len tesne po zmene jamky z hry; po obnovení/otvorení stránky hneď QR
   if (rl && !joinT) { WT.textContent = "📱 Čakám na mobil… (kód " + code + ")"; WT.hidden = false; joinT = setTimeout(() => { if (master == null) { WT.hidden = true; J.hidden = false } }, 25000) }
   else if (!rl) J.hidden = false;
 }
-function joined() { J.hidden = true; WT.hidden = true; clearTimeout(joinT); joinT = 0; ss("fl.tvpaired", "1"); last = "" }
+function joined() { if (!LOBBY) J.hidden = true; WT.hidden = true; clearTimeout(joinT); joinT = 0; ss("fl.tvpaired", "1"); last = "" }
 
 // ---------- prenos: PeerJS (mobil cez kód) + BroadcastChannel (lokálny test v druhej karte) ----------
 const OUT = {}, NET = { send(to, d) { const f = OUT[to]; if (f) try { f(d) } catch (e) {} }, bye() {} };
@@ -175,7 +181,9 @@ function OPTS() { return [...document.querySelectorAll("#p-wch:not(.mini) button
 function onCtl(m, who) {
   const g = G();
   if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
+  if (LOBBY && !/^(hello|prof|start|ping)$/.test(m.t)) return;   // v387: v lobby len meno a štart
   switch (m.t) {
+    case "start": lobbyGo(); break;
     case "hello": last = ""; for (const k in LASTS) delete LASTS[k]; break;
     case "turn": if (g && g.S.mode === "aim") g.turnSet(m.v); break;
     case "club": if (g && g.S.mode === "aim") { const b = $(m.v > 0 ? "p-cp" : "p-cm"); b && b.click() } break;
@@ -221,7 +229,8 @@ function poll() {
       s.ot = pn && pn.firstChild && pn.firstChild.nodeType === 3 ? pn.firstChild.textContent.trim() : (pn && pn.firstElementChild && pn.firstElementChild.tagName === "DIV" ? pn.firstElementChild.textContent.trim() : "") }
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")) } }
   }
-  if (MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
+  if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
+  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() }), k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
