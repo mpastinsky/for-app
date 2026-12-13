@@ -3613,7 +3613,7 @@ const FPS=Q.has("fps")?(()=>{const d=document.createElement("div");d.style.cssTe
   d.textContent=`${(n/t).toFixed(0)} fps · max ${(mx*1000|0)} ms\n${I.calls} draw · ${(I.triangles/1000|0)}k tri\n${renderer.domElement.width}×${renderer.domElement.height} pr ${renderer.getPixelRatio()} q${QF.l}\nnačítanie ${ld} s`;n=0;t=0;mx=0}})():null;
 // nová verzia appky: service worker sa hneď aktualizuje a stránka sa raz obnoví
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("../sw.js",{scope:"../"}).then(r=>r.update()).catch(()=>{});
-  let rl=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(rl)return;rl=true;location.reload()})}
+  let rl=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(rl)return;rl=true;if(Q.has("tv"))return;location.reload()})}   /* v400 (Martin: „občas sa ocitnem vozíkom na začiatku“): na TV sa hra uprostred jamky neobnoví – nová verzia sa načíta pri ďalšej jamke */
 </script>
 </body>
 </html>
