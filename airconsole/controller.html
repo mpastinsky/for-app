@@ -86,7 +86,8 @@ const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)retu
 const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
 // v378: identita ovládača (viac hráčov na jednej TV) – rovnaká po znovupripojení v tej istej karte
 let PROF=null,PED=0;try{PROF=JSON.parse(localStorage.getItem("fl.prof")||"null")}catch(e){}
-let CIDV="";try{CIDV=sessionStorage.getItem("fl.cid")||"";if(!CIDV){CIDV=Math.random().toString(36).slice(2,10);sessionStorage.setItem("fl.cid",CIDV)}}catch(e){CIDV=Math.random().toString(36).slice(2,10)}
+// v382: id hráča = zariadenie (localStorage) – nové otvorenie odkazu / QR na tom istom mobile = ten istý hráč, nie nový slot (?cid= len na test)
+let CIDV="";try{CIDV=new URLSearchParams(location.search).get("cid")||localStorage.getItem("fl.cid")||sessionStorage.getItem("fl.cid")||"";if(!CIDV)CIDV=Math.random().toString(36).slice(2,10);if(!new URLSearchParams(location.search).get("cid"))localStorage.setItem("fl.cid",CIDV)}catch(e){CIDV=CIDV||Math.random().toString(36).slice(2,10)}
 const $=id=>document.getElementById(id);
 // v375: TV pri každej jamke načíta stránku znova → spojenie sa preruší; ovládač sa sám pripája znova (rovnaký kód) až ~90 s
 let PEER=null,WAS=0,RT=0,NX="";   // v379: NX = identifikátor nasledujúcej stránky TV (posiela TV v stave) – po prechode na ďalšiu jamku sa pripojíme rovno naň
@@ -191,6 +192,7 @@ $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"})
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
 addEventListener("resize",()=>{if(st.mode==="aim")layout()});
 
+setInterval(()=>{if(st.mode)NET.send({t:"ping"})},3000);   // v382: TV vie, že mobil je stále pripojený
 $("kf").onsubmit=e=>{e.preventDefault();const k=$("ki").value.trim();if(/^\d{4}$/.test(k)){{const u=new URLSearchParams(location.search);u.set("k",k);history.replaceState(null,"","?"+u)}peerGo(k)}};
 if(LOCAL){const b=document.createElement("script");b.src="lib/peerjs.min.js";b.onload=boot;b.onerror=boot;document.head.appendChild(b)}else{const sc=document.createElement("script");sc.src="https://www.airconsole.com/api/airconsole-1.11.0.js";sc.onload=boot;
   sc.onerror=()=>{$("wt").textContent="Nepodarilo sa načítať AirConsole API"};document.head.appendChild(sc)}

@@ -70,7 +70,8 @@ let PL = []; try { PL = JSON.parse(ss("fl.tvpl") || "[]") || [] } catch (e) { PL
 const CID = {};   // id spojenia → cid ovládača
 const cidOf = id => CID[id] || id;
 const slotOf = id => PL.indexOf(cidOf(id));
-const online = i => Object.keys(OUT).some(id => slotOf(id) === i);
+const LASTM = {};   // v382: čas poslednej správy od spojenia – PeerJS zatvorenie spojenia (zatvorená karta, uzamknutý mobil) často nehlási, preto mobil posiela každé 3 s „ping“
+const online = i => Object.keys(OUT).some(id => slotOf(id) === i && (id === "bc" || id.startsWith("bc:") || Date.now() - (LASTM[id] || 0) < 12000));
 function addPlayer(id) {   // nový mobil: voľný slot, alebo slot hráča, ktorého mobil už nie je pripojený
   const c = cidOf(id); if (PL.includes(c)) return PL.indexOf(c);
   if (PL.length < MAXP) PL.push(c); else { const i = PL.findIndex((_, k) => !online(k)); if (i < 0) return -1; PL[i] = c }
@@ -78,7 +79,31 @@ function addPlayer(id) {   // nový mobil: voľný slot, alebo slot hráča, kto
   { const g = G(); if (g && MP.T0 && !MP.on && PL.length > 1 && g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) setTimeout(() => { try { g.prepare() } catch (e) {} }, 0) }   // druhý hráč pred prvým úderom → hneď hra viacerých
   return PL.indexOf(c);
 }
+// v382 (Martin 13.12.: „ukazuje 4 hráčov, pritom som sa pripojil sám“): sloty prežili obnovenie stránky a znovuotvorenie odkazu na mobile dalo nový slot.
+// Teraz: id hráča = zariadenie (controller.html, localStorage); hráč, ktorý sa po načítaní stránky nepripojí do 20 s (alebo počas hry zmizne na 60 s), z hry vypadne (aj jeho loptička).
+const T_START = Date.now(), SEEN = {};
+function dropPlayer(i) {
+  const g = G(), wasCur = i === MP.cur;
+  PL.splice(i, 1); ss("fl.tvpl", JSON.stringify(PL));
+  if (GH[i]) { try { g && g.scene.remove(GH[i].m, GH[i].sp) } catch (e) {} } GH.splice(i, 1);
+  if (MP.on) {
+    MP.P.splice(i, 1); if (MP.cur > i) MP.cur--; if (MP.want === i) MP.want = null; else if (MP.want > i) MP.want--;
+    if (PL.length < 2) {   // ostal jeden hráč → normálna hra jedného hráča (jeho loptička, bez cudzích loptičiek a zrážok)
+      const keep = MP.P[0]; MP.on = false; MP.cur = 0;
+      if (g && keep && wasCur && keep.s && !keep.done && g.S.mode === "aim") { put(g.S, keep.s); clubsFor(0); MP.P = []; ghosts(); try { g.prepare() } catch (e) {} }
+      else { MP.P = []; ghosts() }
+      if (g && g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) { put(g.S, teeSnap(0)); clubsFor(0); try { g.prepare() } catch (e) {} }   // na odpalisku: odpalisko podľa pohlavia zvyšného hráča
+    } else if (wasCur) { MP.cur = Math.min(MP.cur, PL.length - 1); MP.drop = 1; if (g && g.S.mode === "aim") try { g.prepare() } catch (e) {} }
+  } else { MP.cur = 0; const g2 = G(); if (PL.length === 1 && g2 && MP.T0 && g2.S.mode === "aim" && g2.S.strokes === 0 && g2.S.tee) { put(g2.S, teeSnap(0)); clubsFor(0); try { g2.prepare() } catch (e) {} } }
+  last = ""; mpHud();
+}
+// hra mohla prvý úder pripraviť skôr, ako sa tento skript načítal → zachytiť odpalisko teraz a znova pripraviť (odpalisko podľa pohlavia, hra viacerých)
+function ensureT0() { const g = G(); if (!g || MP.T0 || g.S.mode !== "aim" || g.S.strokes !== 0 || !g.S.tee) return; try { g.prepare() } catch (e) {} }
+setInterval(() => { const now = Date.now(); ensureT0();
+  { const g = G(); if (g && MP.on && !online(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
+  for (let i = PL.length - 1; i >= 0; i--) { if (online(i)) { SEEN[PL[i]] = now; continue } if (SEEN[PL[i]] ? now - SEEN[PL[i]] > 60000 : now - T_START > 20000) dropPlayer(i) } }, 2000);   // starý slot z predošlej stránky: 20 s; hráč, ktorý tu už hral (napr. uzamknutý mobil): 60 s – medzitým sa jeho ťah preskočí
 const inMsg = (id, d) => {
+  LASTM[id] = Date.now(); if (d && d.t === "ping") { if (CID[id] && PL.includes(CID[id])) return }
   if (d && d.t === "hello" && d.cid) CID[id] = String(d.cid);
   const i = addPlayer(id); if (i < 0) { OUT[id] && OUT[id]({ t: "watch" }); return }
   if (d && d.t === "hello" && d.p) setProf(i, d.p);
@@ -207,7 +232,8 @@ function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
 function setProf(i, m) {
   const c = PL[i]; if (!c || !m) return; const n = String(m.n || "").trim().slice(0, 14), gg = m.g === "f" ? "f" : m.g === "m" ? "m" : "";
   const o = PROF[c]; if (o && o.n === n && o.g === gg) return; PROF[c] = { n, g: gg }; ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud();
-  const g = G(); if (!g || !MP.T0) return;
+  const g = G(); if (g && !MP.T0) { ensureT0(); return }   // prepare použije už nový profil
+  if (!g) return;
   // ešte neodpálil na tejto jamke → hneď na svoje odpalisko
   if (MP.on) { const P = MP.P[i]; if (P && !P.done && P.s.strokes === 0) { P.s = teeSnap(i); if (i === MP.cur && g.S.mode === "aim" && g.S.strokes === 0) { put(g.S, P.s); clubsFor(i); g.prepare() } else ghosts() } }
   else if (g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) { if (i === 0) { put(g.S, teeSnap(0)); clubsFor(0) } g.prepare() }   // pred prvým úderom jamky (pri 2+ hráčoch prepare zapne hru viacerých)
@@ -215,7 +241,8 @@ function setProf(i, m) {
 const dot = i => ["🔵", "🔴", "🟡", "🟣"][i] || "⚪";
 function pick() {
   const g = G(), H = jget("fl.tvhon", []), rk = i => { const r = H.indexOf(PL[i]); return r < 0 ? 50 + i : r };
-  const C = MP.P.map((p, i) => i).filter(i => MP.P[i] && !MP.P[i].done);
+  let C = MP.P.map((p, i) => i).filter(i => MP.P[i] && !MP.P[i].done);
+  { const on = C.filter(online); if (on.length) C = on }   // v382: na rade len pripojený hráč (odpojený čaká, kým sa nepripojí alebo nevypadne)
   const d = i => { const s = MP.P[i].s; return Math.hypot(s.x - g.PIN[0], s.y - g.PIN[1]) };
   C.sort((a, b) => Math.abs(d(a) - d(b)) > .5 ? d(b) - d(a) : MP.P[a].s.strokes !== MP.P[b].s.strokes ? MP.P[a].s.strokes - MP.P[b].s.strokes : rk(a) - rk(b));
   if (MP.free) {   // v380 voľné poradie: kto si vzal TV („Hrám ja“), inak ostáva ten istý hráč, kým nedohrá
@@ -233,7 +260,7 @@ window.__mp = {
     if (ROLL.length) { for (const r of ROLL) r.t0 = -1e9; rollTick() }   // odrazená loptička ešte dobieha → hneď na koniec dráhy
     if (!MP.on) { MP.on = true; MP.cur = 0; MP.P = [] }
     for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur && S.strokes > 0 ? snap(S) : teeSnap(i), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
-    const cp = MP.P[MP.cur]; if (cp && !cp.done) cp.s = snap(S);
+    const cp = MP.P[MP.cur]; if (cp && !cp.done && !MP.drop) cp.s = snap(S); MP.drop = 0;   // po vypadnutí hráča na rade patrí S jemu, nie ďalšiemu
     const nx = pick(); if (nx == null) return true;
     const ch = nx !== MP.cur; MP.cur = nx; put(S, MP.P[nx].s); clubsFor(nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
@@ -243,7 +270,7 @@ window.__mp = {
   holed(n) {
     if (!MP.on) return false;
     const g = G(), p = MP.P[MP.cur]; p.done = true; p.n = n; ghosts();
-    if (MP.P.some(q => q && !q.done)) {   // ďalší hráč dohráva
+    if (MP.P.some((q, i) => q && !q.done && online(i))) {   // ďalší (pripojený) hráč dohráva
       document.body.classList.remove("done"); g.S.mode = "wait"; g.S.sink = 0;
       setTimeout(() => { try { g.prepare() } catch (e) { console.warn(e) } }, 50); return true;
     }
@@ -251,13 +278,13 @@ window.__mp = {
   }
 };
 function finish() {
-  const N = MP.P.map(p => p ? p.n : 99), best = Math.min(...N), W = N.map((n, i) => n === best ? i : -1).filter(i => i >= 0);
+  const N = MP.P.map(p => p && p.done ? p.n : 99), best = Math.min(...N), W = N.map((n, i) => n === best ? i : -1).filter(i => i >= 0);
   const sum = jget("fl.tvsum", {});   // súčet úderov a vyhraté jamky podľa cid (počas celej hry na TV)
-  N.forEach((n, i) => { const c = PL[i], o = sum[c] || [0, 0, 0]; o[0] += n; o[1] += W.length === 1 && W[0] === i ? 1 : 0; o[2]++; sum[c] = o }); ss("fl.tvsum", JSON.stringify(sum));
+  N.forEach((n, i) => { if (n === 99) return; const c = PL[i], o = sum[c] || [0, 0, 0]; o[0] += n; o[1] += W.length === 1 && W[0] === i ? 1 : 0; o[2]++; sum[c] = o }); ss("fl.tvsum", JSON.stringify(sum));
   ss("fl.tvhon", JSON.stringify(N.map((n, i) => [n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => PL[x[1]])));
   const sk = n => n + " " + (n === 1 ? "úder" : n < 5 ? "údery" : "úderov");
   MP.res = { w: W.length === 1 ? dot(W[0]) + " Jamku vyhral " + pname(W[0]) : "🤝 Remíza (" + W.map(pname).join(" a ") + ")",
-    l: N.map((n, i) => dot(i) + " " + pname(i) + ": " + sk(n)),
+    l: N.map((n, i) => dot(i) + " " + pname(i) + ": " + (n === 99 ? "nedohral" : sk(n))),
     t: PL.map((c, i) => { const o = sum[c] || [0, 0, 0]; return dot(i) + " " + o[0] + (o[2] > 1 ? " (" + o[2] + " j., vyhral " + o[1] + ")" : "") }).join(" · ") };
   last = ""; mpHud();
 }
@@ -283,7 +310,7 @@ function hitCheck() {
   if (S.z - g.R - g.gS(S.x, S.y) > .06) return;   // vo vzduchu nad loptičkou
   const dx = S.x - ox, dy = S.y - oy, L2 = dx * dx + dy * dy;
   MP.P.forEach((p, i) => {
-    if (!p || p.done || i === MP.cur || !p.s || ROLL.some(r => r.i === i)) return;
+    if (!p || p.done || i === MP.cur || !p.s || !online(i) || p.s.strokes === 0 || ROLL.some(r => r.i === i)) return;   // loptičky na odpalisku (ešte neodpálené) a odpojených hráčov sa nezrážajú
     // bod dotyku: prvé t na úseku pohybu, kde je vzdialenosť stredov 2 polomery (|O + t·D − G| = 2R)
     const fx = ox - p.s.x, fy = oy - p.s.y, c0 = fx * fx + fy * fy - 4 * BR * BR; let t;
     if (c0 <= 0) t = 0; else { if (L2 <= 0) return; const b2 = fx * dx + fy * dy, disc = b2 * b2 - L2 * c0; if (disc < 0) return; t = (-b2 - Math.sqrt(disc)) / L2; if (t < 0 || t > 1) return }
