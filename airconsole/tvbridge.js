@@ -175,12 +175,16 @@ NET.bye = () => { try { peer && peer.destroy() } catch (e) {} try { peerK && pee
 addEventListener("pagehide", NET.bye);
 
 // ---------- ovládač → hra ----------
+// v389: posun kruhu dopadu ďalej/bližšie z mobilu – plynulo, kým je tlačidlo stlačené (ako ťah kruhu v hre)
+let DIST = 0, distT = 0; setInterval(() => { const tn = performance.now(), dt = Math.min(.2, (tn - distT) / 1000); distT = tn; if (!DIST) return; const g = G(); if (!g || g.S.mode !== "aim") return; const cl = g.CLUBS[g.S.club]; if (!cl.a) return;
+  const L = g.tgtL(), nL = Math.max(3, Math.min(g.S.man ? cl.c * g.S.lie.m : 330, L + DIST * Math.max(6, L * .15) * dt)); if (Math.abs(nL - L) < .01) return;
+  g.setTarget(g.S.x + Math.sin(g.S.aim) * nL, g.S.y + Math.cos(g.S.aim) * nL) }, 50);
 const G = () => { const g = window.__g; return g && g.S ? g : null };
 function key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true, cancelable: true })) }
 function OPTS() { return [...document.querySelectorAll("#p-wch:not(.mini) button,#cartui .drn button")].filter(b => b.offsetParent !== null && b.getClientRects().length) }
 function onCtl(m, who) {
   const g = G();
-  if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
+  if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer|dist)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
   if (LOBBY && !/^(hello|prof|start|ping)$/.test(m.t)) return;   // v387: v lobby len meno a štart
   switch (m.t) {
     case "start": lobbyGo(); break;
@@ -189,6 +193,7 @@ function onCtl(m, who) {
     case "club": if (g && g.S.mode === "aim") { const b = $(m.v > 0 ? "p-cp" : "p-cm"); b && b.click() } break;
     case "zoom": { const b = g && $("p-z"); b && b.click() } break;
     case "shot": if (g && g.S.mode === "aim") { const cl = g.CLUBS[g.S.club]; const p = Math.max(.03, Math.min(1.1, m.p)); if (m.dx) { g.S.aim -= Math.max(-18, Math.min(18, +m.dx || 0)) / 18 * (cl.a ? .035 : .017); try { cl.a ? g.drawAim && g.drawAim() : 0 } catch (e) {} } /* v385: naklonenie ťahu do strany ako v hre */ if (!cl.a) g.S.pRes = g.puttLine(p); g.shoot(p, Math.max(-1, Math.min(1, m.u))) } break;
+    case "dist": DIST = +m.v || 0; break;   // v389: kruh dopadu ďalej/bližšie (drží sa tlačidlo)
     case "steer": window.__cartAx = typeof m.v === "number" ? Math.max(-1, Math.min(1, m.v)) : null; break;   // v388: joystick na mobile
     case "key": try { key(m.code, m.down) } catch (e) {} break;
     case "opt": { const b = OPTS()[m.i]; if (b && b.textContent.trim() === m.l) b.click(); last = ""; break }
