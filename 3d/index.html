@@ -1269,7 +1269,8 @@ function makeLeaves(kind,sites,seed,maxL){const L=LEAF[kind],R=rng(seed+101);
     col.setHSL(L.hue+(R()-.5)*L.hueVar,L.sat+(R()-.5)*0.1,(L.lum+(R()-.5)*L.lumVar)*(.62+.3*ed+.28*upk));mesh.setColorAt(k,col)}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere&&mesh.computeBoundingSphere();return mesh}
-function build(kind,lite){const P=Object.assign({},PARAMS[kind],PMOB?{lowPoly:1,skipTube:lite===2?2:lite===3?3:lite?4:5}:{lowPoly:1,skipTube:lite===2?3:lite===3?4:lite?5:0}),seed=1234+({t1:0,t2:77,t3:31,t4:58,t5:12,t6:91,t7:44,t8:63,t9:19,t10:7,t10b:83,t11:26,t12:52,h1:5,h2:39,h3:71,n1:17,n2:48,n3:66,n4:9,n5:35,n6:88}[kind]||0),g=generate(P,seed);
+function build(kind,lite){if(TVL)lite=2;   // v376: TV/projektor (slabé GPU) – všetky stromy v najľahšej verzii
+  const P=Object.assign({},PARAMS[kind],TVL?{lowPoly:1,skipTube:2}:PMOB?{lowPoly:1,skipTube:lite===2?2:lite===3?3:lite?4:5}:{lowPoly:1,skipTube:lite===2?3:lite===3?4:lite?5:0}),seed=1234+({t1:0,t2:77,t3:31,t4:58,t5:12,t6:91,t7:44,t8:63,t9:19,t10:7,t10b:83,t11:26,t12:52,h1:5,h2:39,h3:71,n1:17,n2:48,n3:66,n4:9,n5:35,n6:88}[kind]||0),g=generate(P,seed);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(g.pos,3));geo.setAttribute("normal",new THREE.Float32BufferAttribute(g.nor,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(g.uv,2));geo.setAttribute("color",new THREE.Float32BufferAttribute(g.col,3));geo.setIndex(g.idx);
@@ -1339,7 +1340,7 @@ function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPC.KIND[kc]||"du
 // Teraz sa v každom snímku vyberú len stromy v zábere kamery (rovnaký počet objektov = draw callov ako predtým); stromy ďalej než SPFAR m
 // sa kreslia ľahšou verziou (menej konárov a listov; zďaleka vyzerá rovnako). Tieň (len počítač) vrhá vždy ľahká verzia všetkých stromov
 // (tieňové kópie: kamera ich nekreslí – tesne pred kreslením im spNoCam nastaví počet 0, mapa tieňov ich kreslí celé); tieň vyzerá rovnako a GPU ho kreslí ~3× rýchlejšie.
-const SPFAR=TVL?90:PMOB?150:190,SPG=[],_spF=new THREE.Frustum(),_spM=new THREE.Matrix4(),_spS=new THREE.Sphere();
+const SPFAR=TVL?35:PMOB?150:190,SPG=[],_spF=new THREE.Frustum(),_spM=new THREE.Matrix4(),_spS=new THREE.Sphere();
 function spNoCam(){this._n=this.count;this.count=0}function spNoCamEnd(){this.count=this._n}
 function spBuild(){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),S=new THREE.Vector3(),c=new THREE.Color();
   const mk=(K,n,col)=>{const o=new THREE.InstancedMesh(K.wg,K.wm,n),l=new THREE.InstancedMesh(K.lg,K.lm,n);o.name="sp-w-"+K.kind;l.name="sp-l-"+K.kind;
