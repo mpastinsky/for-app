@@ -391,7 +391,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   function stop(drowned) {
     if (stopped) return; stopped = true;
     window.__cartPos = null;
-    scene.remove(car); car.traverse(m => { if (m.isMesh) m.geometry.dispose() });
+    scene.remove(car); car.visible = false;   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
     for (const x of [LVm, sPts, mPts]) { if (x.material.map) x.material.map.dispose(); scene.remove(x); x.geometry.dispose(); x.material.dispose() }
     for (const r of rings) { scene.remove(r); r.geometry.dispose(); r.material.dispose() }
     for (const x of hidLines) x.visible = true;
