@@ -114,6 +114,7 @@ window.__st="3D modul spustený, načítavam dáta ihriska";
 // Akadémia Apex Golf, Báč. Terén z DMR 5.0 (ÚGKK SR, CC BY 4.0), greeny/bunkre/stromy obkreslené zo satelitu
 // a zarovnané na terén. Dáta: akademia.json (ENU metre od greenu 1, x = východ, y = sever).
 const Q=new URLSearchParams(location.search);
+const TVM=Q.has("tv"),TVL=TVM&&Q.has("q");   // v373: TV/projektor (airconsole/screen.html): vozík neodíde z okna jamky; TVL (kvalita Nízka/Stredná) = bez MSAA, ľahší živý plot, ľahšie stromy už od 25 m
 // ihrisko: ?c=apex = 18-jamkové Apex Báč (apex.json), inak akadémia
 const CRS=Q.get("c")==="apex"?"apex":"akademia",CQ=CRS==="apex"?"c=apex&":"";
 const HQ=CRS!=="apex",OTHL=[];   // vylepšená grafika (zatiaľ akadémia)
@@ -277,7 +278,7 @@ scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(HQ?0xa6b9a6:sky,Ma
  const dome=new THREE.Mesh(new THREE.SphereGeometry(1300,48,24),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,depthWrite:false}));dome.renderOrder=-1;dome.frustumCulled=false;
  dome.onBeforeRender=(r,sc,cam)=>dome.position.copy(cam.position);scene.add(dome)}
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1500);
-window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:true,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
+window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:!TVL,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
 const W=(x,y,h)=>new THREE.Vector3(x,h,-y);
@@ -1289,7 +1290,7 @@ const NKINDS=["n1","n2","n3","n4","n5","n6"],NROW=["n1","n4","n6","n2"],NP={},NC
 function nPick(k,list){let a=(k+1)*2654435761>>>0;a^=a>>>13;a=Math.imul(a,1274126177)>>>0;return list[a%list.length]}
 // v300: stromy ďalej od hry (nemôžu zakryť loptičku) = inštancie – 2 objekty na typ namiesto 2 na strom (Akadémia mala ~300 draw callov);
 // zďaleka (nad PCFAR m) ľahšia verzia toho istého typu; tieň vrhá ľahká kópia všetkých stromov (mapa tieňov sa kreslí len raz, viď shDirty)
-const PCI={},PCFAR=PMOB?55:90;
+const PCI={},PCFAR=TVL?25:PMOB?55:90;
 const nearPlay=(x,y,r)=>inPlay(x,y,r)||Math.hypot(x,y)<r+20||Math.hypot(x,y-c)<r+15;
 function bakeLeaves(t){if(t.lg)return t;const Lv=t.leaves,n=Lv.count,bg=Lv.geometry,bp=bg.attributes.position,bn=bg.attributes.normal,bu=bg.attributes.uv,bi=bg.index.array;
   const m=new THREE.Matrix4(),pos=[],nor=[],uv=[],col=[],idx=[],nm=new THREE.Matrix3(),v=new THREE.Vector3(),cl=new THREE.Color();
@@ -1337,7 +1338,7 @@ function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPC.KIND[kc]||"du
 // Teraz sa v každom snímku vyberú len stromy v zábere kamery (rovnaký počet objektov = draw callov ako predtým); stromy ďalej než SPFAR m
 // sa kreslia ľahšou verziou (menej konárov a listov; zďaleka vyzerá rovnako). Tieň (len počítač) vrhá vždy ľahká verzia všetkých stromov
 // (tieňové kópie: kamera ich nekreslí – tesne pred kreslením im spNoCam nastaví počet 0, mapa tieňov ich kreslí celé); tieň vyzerá rovnako a GPU ho kreslí ~3× rýchlejšie.
-const SPFAR=PMOB?150:190,SPG=[],_spF=new THREE.Frustum(),_spM=new THREE.Matrix4(),_spS=new THREE.Sphere();
+const SPFAR=TVL?90:PMOB?150:190,SPG=[],_spF=new THREE.Frustum(),_spM=new THREE.Matrix4(),_spS=new THREE.Sphere();
 function spNoCam(){this._n=this.count;this.count=0}function spNoCamEnd(){this.count=this._n}
 function spBuild(){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),S=new THREE.Vector3(),c=new THREE.Color();
   const mk=(K,n,col)=>{const o=new THREE.InstancedMesh(K.wg,K.wm,n),l=new THREE.InstancedMesh(K.lg,K.lm,n);o.name="sp-w-"+K.kind;l.name="sp-l-"+K.kind;
@@ -1373,7 +1374,7 @@ function hSegD(e,n,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],l=vx*vx+vy*vy,t=Math.max
 function nearHedge(e,n,d){return HEDGES.some(H=>H.p.some((q,i)=>i>0&&hSegD(e,n,H.p[i-1],q)<d))}
 const HEDGE_PTS=[];   // body pozdĺž plotu (miestne x,y) – pre kolíziu loptičky
 // plot = rad samostatných vysokých úzkych kríkov s medzerami (Martinov vzor): viac tenkých kmeňov od zeme, riedke lístie; 3 varianty z generátora, ďalšie sú kópie
-{const VAR=HQ&&PT?["h1","h2","h3"].map(kd=>PT.build(kd)):null;
+{const VAR=HQ&&PT?["h1","h2","h3"].map(kd=>PT.build(kd,TVL?3:undefined)):null;
  const hm=HQ?null:leafV.clone();
  let k=0;HEDGES.forEach(H=>{const h=H.h||3,w=H.w||1.2,gap=H.gap||1.6;for(let i=1;i<H.p.length;i++){const a=H.p[i-1],b=H.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/gap));
    for(let j=0;j<=n;j++){if(j===0&&i>1)continue;k++;if(H.skip&&j>0&&j<n&&(k*7919%97)/97<H.skip)continue;/* občas medzera v plote (Martin 22.11.) */const sh=((k*53)%11)/11-.5,t=Math.max(0,Math.min(1,(j+(j>0&&j<n?sh*.25:0))/n)),e=a[0]+(b[0]-a[0])*t,nn=a[1]+(b[1]-a[1])*t,[x,y]=loc([e,nn]);if(!inside(x,y))continue;
@@ -2586,7 +2587,7 @@ function startPlay(){
         bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,colliders:[...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],onBump:(L,v,d)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8)SPILL.hit(v)},
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
-        onEdge:cartEdge,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>CART0&&{e:CART0[0],n:CART0[1],th:CART0[2]},
+        onEdge:TVM?null:cartEdge,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>CART0&&{e:CART0[0],n:CART0[1],th:CART0[2]},
         onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;if(BARR)BARR.style.display="none";controls.enabled=ctl0;cbEnd();CBT=null;
           if(drowned&&again)flipped=true;   // v330 (Martin): po utopení nový vozík na odpalisku jamky
           if(flipped){CARTPOSE=again?CART0:null;if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false;S.rideDone=again?0:1;S.mode="wait";

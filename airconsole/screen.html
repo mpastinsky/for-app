@@ -72,13 +72,13 @@ let VER="v?";try{caches.keys().then(k=>{const v=k.filter(x=>/^for-v/.test(x)).so
 const QUAL=[{n:"Nízka",q:"&q=3&fpsmax=30"},{n:"Stredná",q:"&q=2&fpsmax=30"},{n:"Vysoká",q:""}];
 let qi=0;try{qi=Math.max(0,Math.min(2,+(P0.get("kv")??localStorage.getItem("fl.tvq")??0)))}catch(e){}
 function setQ(i){qi=(i+3)%3;try{localStorage.setItem("fl.tvq",qi)}catch(e){}document.getElementById("qb").textContent="⚙ Kvalita: "+QUAL[qi].n;load();last=""}
-function url(){return "../3d/?"+COURSES[crs].q+"h="+hole+"&play=1&one=1&dbg=1"+QUAL[qi].q}
+function url(){return "../3d/?"+COURSES[crs].q+"h="+hole+"&play=1&one=1&dbg=1&tv=1"+QUAL[qi].q}   // tv=1: vozík ostane v okne jamky (inak by odišiel do prehľadu celého ihriska)
 function load(){gw=null;F.src=url()}
 F.addEventListener("load",()=>{let w;try{w=F.contentWindow;w.location.href}catch(e){return}
   // tlačidlá na výsledkovej obrazovke hry vedú bez &dbg=1 → vrátime sa na našu jamku
   if(!/dbg=1/.test(w.location.search)){const p=new URLSearchParams(w.location.search);if(p.get("h"))hole=+p.get("h");load();return}
   const st=w.document.createElement("style");   // na TV skryjeme dotykové ovládanie – hrá sa mobilom
-  st.textContent="#p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb{opacity:0!important;pointer-events:none!important}";
+  st.textContent="#p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb,#cartui .ret,#cartui .home,#cartui .cam{opacity:0!important;pointer-events:none!important}";
   w.document.head.appendChild(st)});
 
 const G=()=>{try{const g=F.contentWindow.__g;return g&&g.S?g:null}catch(e){return null}};
@@ -93,6 +93,8 @@ function onCtl(from,m){const g=G();
     case "zoom":{const b=g&&D().getElementById("p-z");b&&b.click()}break;
     case "shot":if(g&&g.S.mode==="aim"){const cl=g.CLUBS[g.S.club];const p=Math.max(.03,Math.min(1.1,m.p));if(!cl.a)g.S.pRes=g.puttLine(p);g.shoot(p,Math.max(-1,Math.min(1,m.u)))}break;
     case "key":try{key(m.code,m.down)}catch(e){}break;
+    case "opt":{const b=OPTS()[m.i];if(b&&b.textContent.trim()===m.l)b.click();last="";break}   // voľba z panelu v hre (voda, prevrátený/utopený vozík)
+    case "exit":if(g&&g.S.mode==="ride")key("Escape",1),key("Escape",0);break;   // vystúpiť z vozíka a hrať ďalší úder
     case "hole":{const H=COURSES[crs].holes;hole=H[(H.indexOf(hole)+m.v+H.length)%H.length];load();last="";break}
     case "again":load();last="";break;
     case "quality":setQ(qi+1);break;
@@ -100,6 +102,8 @@ function onCtl(from,m){const g=G();
   }}
 
 // ---------- stav hry → ovládač (len pri zmene) ----------
+// panely s tlačidlami v hre, na ktoré sa na TV nedá kliknúť – ovládač ich ukáže ako veľké tlačidlá (v373)
+function OPTS(){try{return[...D().querySelectorAll("#p-wch:not(.mini) button,#cartui .drn button")].filter(b=>b.offsetParent!==null&&b.getClientRects().length)}catch(e){return[]}}
 function poll(){const g=G();let s;
   if(!g)s={t:"state",mode:"load",crs:COURSES[crs].n,hole,ql:QUAL[qi].n};
   else{const S=g.S,cl=g.CLUBS[S.club],res=D().getElementById("p-res"),done=res&&!res.hidden;
@@ -107,7 +111,9 @@ function poll(){const g=G();let s;
     let q=1;if(S.mode==="aim"&&!done){try{q=cl.a?g.tgtL()/(cl.c*S.lie.m):Math.max(.04,Math.min(1,S.pN/S.pV||q))}catch(e){}}
     s={t:"state",mode:done?"done":S.mode,crs:COURSES[crs].n,hole,club:cl.n,full:!!cl.a,carry:Math.round(cl.c*S.lie.m),
       pin:Math.round(Math.hypot(g.PIN[0]-S.x,g.PIN[1]-S.y)*(cl.a?1:10))/(cl.a?1:10),strokes:S.strokes,lie,q:Math.round(q*1000)/1000,
-      msg:(D().getElementById("p-msg")||{}).textContent||"",ql:QUAL[qi].n}}
+      msg:(D().getElementById("p-msg")||{}).textContent||"",ql:QUAL[qi].n};
+    const O=OPTS();if(O.length){s.opts=O.map(b=>b.textContent.trim());const pn=O[0].closest("#p-wch,.drn");s.ot=pn&&pn.firstChild&&pn.firstChild.nodeType===3?pn.firstChild.textContent.trim():(pn&&pn.firstElementChild&&pn.firstElementChild.tagName==="DIV"?pn.firstElementChild.textContent.trim():"")}
+    if(S.mode==="ride"){const u=D().getElementById("cartui");if(u){const hd=u.querySelector(".hud"),rb=u.querySelector(".ret");s.hud=hd?hd.textContent:"";s.hot=!!(rb&&rb.classList.contains("hot"))}}}
   const k=JSON.stringify(s);if(k===last||master==null)return;last=k;NET.send(master,s);
   const h=document.getElementById("hud");h.hidden=!g;if(g)h.textContent=s.crs+" · jamka "+hole+" · úder "+(s.strokes||0);
 }
