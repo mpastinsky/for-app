@@ -15,6 +15,17 @@ const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(
 const OVP = /ihrisko\.html$/.test(location.pathname);
 window.__tvSuffix = () => "&dbg=1&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q + "&fpsmax=30" : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
 window.__tvLeave = () => { ss("fl.tvgo", String(Date.now())); if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
+// v384 (Martin 13.12.: „po dohraní jamky to preskočilo na pôvodné zobrazenie“): každý odkaz v 3D (tlačidlá výsledku jamky, späť na prehľad,
+// vozík, ↺) na TV ponechá TV režim – inak sa otvorila bežná hra/prehľad bez ovládania mobilom. Odchod z 3D (napr. ../) ostane bez zmeny.
+function tvUrl(u) {
+  try {
+    const x = new URL(u, location.href); if (x.origin !== location.origin || !/\/3d\/(index\.html|ihrisko\.html)?$/.test(x.pathname) || x.searchParams.get("tv") === "1") return u;
+    const q = x.searchParams; q.set("tv", "1"); if (QUAL[qi].q) q.set("q", QUAL[qi].q); else q.delete("q"); if (P.get("ps")) q.set("ps", P.get("ps"));
+    if (!/ihrisko\.html$/.test(x.pathname)) { q.set("dbg", "1"); if (QUAL[qi].q) q.set("fpsmax", "30"); if (q.get("play") && !q.get("one")) q.set("one", "1") }
+    return x.pathname + "?" + q.toString();
+  } catch (e) { return u }
+}
+if (typeof window.forNav === "function") { const f0 = window.forNav; window.forNav = u => { const v = tvUrl(u); if (v !== u) window.__tvLeave(); return f0(v) } }
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
   const a = document.querySelector('#p-res a[href*="cart=1"]'), t = P.get("t");
   let u = a ? a.getAttribute("href") : "ihrisko.html?t=" + (crs === "apex" ? (t || 0) : 2) + "&cart=1&from=" + (crs === "apex" ? "" : "A") + hole;
