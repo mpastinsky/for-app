@@ -69,9 +69,9 @@ function showCode(code){const q=qrcode(0,"M");q.addData(CTLURL+code);q.make();
 let VER="v?";try{caches.keys().then(k=>{const v=k.filter(x=>/^for-v/.test(x)).sort().pop();if(v){VER=v.slice(4);const e=document.getElementById("kc");if(e&&e.textContent)e.textContent=e.textContent.replace(/ · v.*$|$/," · "+VER)}}).catch(()=>{})}catch(e){}
 // ---------- hra v iframe ----------
 // kvalita pre TV/projektor (slabší prehliadač): Nízka = ~540 riadkov, bez tieňov, 30 fps; Stredná = rozlíšenie 1×, 30 fps; Vysoká = ako v appke
-const QUAL=[{n:"Nízka",q:"&q=3&fpsmax=30"},{n:"Stredná",q:"&q=2&fpsmax=30"},{n:"Vysoká",q:""}];
-let qi=0;try{qi=Math.max(0,Math.min(2,+(P0.get("kv")??localStorage.getItem("fl.tvq")??0)))}catch(e){}
-function setQ(i){qi=(i+3)%3;try{localStorage.setItem("fl.tvq",qi)}catch(e){}document.getElementById("qb").textContent="⚙ Kvalita: "+QUAL[qi].n;load();last=""}
+const QUAL=[{n:"Nízka",q:"&q=3&fpsmax=30"},{n:"Stredná",q:"&q=2&fpsmax=30"},{n:"Vysoká",q:""},{n:"Minimálna",q:"&q=4&fpsmax=30"}];   // v374: Minimálna = 360 riadkov
+let qi=0;try{qi=Math.max(0,Math.min(QUAL.length-1,+(P0.get("kv")??localStorage.getItem("fl.tvq")??0)))}catch(e){}
+function setQ(i){qi=(i+QUAL.length)%QUAL.length;try{localStorage.setItem("fl.tvq",qi)}catch(e){}document.getElementById("qb").textContent="⚙ Kvalita: "+QUAL[qi].n;load();last=""}
 function url(){return "../3d/?"+COURSES[crs].q+"h="+hole+"&play=1&one=1&dbg=1&tv=1"+QUAL[qi].q}   // tv=1: vozík ostane v okne jamky (inak by odišiel do prehľadu celého ihriska)
 function load(){gw=null;F.src=url()}
 F.addEventListener("load",()=>{let w;try{w=F.contentWindow;w.location.href}catch(e){return}
@@ -101,6 +101,9 @@ function onCtl(from,m){const g=G();
     case "course":crs=crs==="akademia"?"apex":"akademia";hole=1;load();last="";break;
   }}
 
+// v374: počítadlo snímok hry na TV (vpravo dole pri kóde) – aby bolo vidieť, koľko projektor zvláda
+let FPSV="";{let f0=-1,t0=0;setInterval(()=>{const g=G();if(!g){f0=-1;FPSV="";return}const f=g.renderer.info.render.frame,t=performance.now();
+  if(f0>=0){FPSV=Math.round((f-f0)*1000/(t-t0))+" fps · "+g.renderer.domElement.height+" r";const e=document.getElementById("kc");e.textContent=(e.dataset.b||e.textContent.replace(/ · \d+ fps.*$/,""))+" · "+FPSV;e.dataset.b=e.textContent.replace(/ · \d+ fps.*$/,"")}f0=f;t0=t},2000)}
 // ---------- stav hry → ovládač (len pri zmene) ----------
 // panely s tlačidlami v hre, na ktoré sa na TV nedá kliknúť – ovládač ich ukáže ako veľké tlačidlá (v373)
 function OPTS(){try{return[...D().querySelectorAll("#p-wch:not(.mini) button,#cartui .drn button")].filter(b=>b.offsetParent!==null&&b.getClientRects().length)}catch(e){return[]}}

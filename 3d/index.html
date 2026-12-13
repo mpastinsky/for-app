@@ -3546,8 +3546,8 @@ setTimeout(()=>preAll(true),400);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // kvalita grafiky podľa výkonu: na telefóne začína strednou (menšie rozlíšenie, menej stebiel); ak je stále pod ~40 fps, zníži sa ešte o stupeň
 // (rozlíšenie 1×, ešte menej stebiel, menšia mapa tieňov). Počas hry sa späť nezvyšuje, aby obraz neskákal. ?q=0/1/2 vynúti stupeň.
-const QLV=[{pr:2,bl:1},{pr:1.5,bl:.55},{pr:1,bl:.3,sh:1024},{pr:-1,bl:.3,sh:1024,ns:1}],QF={l:-1,n:0,t:0,warm:0};
-function setQL(l){l=Math.max(0,Math.min(3,l));if(l===QF.l)return;QF.l=l;const q=QLV[l];renderer.setPixelRatio(q.pr<0?Math.min(1,540/Math.max(1,innerHeight)):Math.min(devicePixelRatio,q.pr));if(q.ns)renderer.shadowMap.enabled=false;renderer.setSize(innerWidth,innerHeight);
+const QLV=[{pr:2,bl:1},{pr:1.5,bl:.55},{pr:1,bl:.3,sh:1024},{pr:-1,bl:.3,sh:1024,ns:1},{pr:-1,rows:360,bl:.3,sh:1024,ns:1}],QF={l:-1,n:0,t:0,warm:0};
+function setQL(l){l=Math.max(0,Math.min(4,l));if(l===QF.l)return;QF.l=l;const q=QLV[l];renderer.setPixelRatio(q.pr<0?Math.min(1,(q.rows||540)/Math.max(1,innerHeight)):Math.min(devicePixelRatio,q.pr));if(q.ns)renderer.shadowMap.enabled=false;renderer.setSize(innerWidth,innerHeight);
   if(BLADES)BLADES.setQ(q.bl);if(q.sh&&sun.shadow.mapSize.x>q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
 const MOBILE=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
 setQL(Q.has("q")?+Q.get("q"):MOBILE?1:0);
