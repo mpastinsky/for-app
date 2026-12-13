@@ -48,7 +48,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 #p-meter path{fill:none;stroke-linecap:round}#p-meter .trk{stroke:rgba(10,30,20,.6);stroke-width:18}
 #pm-acc path{stroke-width:14;stroke-linecap:butt}#pm-acc .sep{stroke:rgba(10,30,20,.45);stroke-width:1.2}#pm-acc .edge{stroke:#fff;stroke-width:2.5}#pm-top{fill:#fff}#pm-nd .gl{stroke:rgba(255,255,255,.35);stroke-width:10}#pm-nd circle{filter:drop-shadow(0 0 5px #fff)}
 #pm-nd line{stroke:#fff;stroke-width:4;stroke-linecap:round}#pm-nd circle{fill:#fff}
-#rv .pad{flex:1;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px}
+#rv .pad{flex:0 0 auto;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px}
 #rv .pad button{font-size:22px;line-height:1.15;flex:1}#rv .pad .gas{height:min(46vh,260px);background:#1f8a4c}#rv .pad .brk{height:min(30vh,170px);background:#c0392b}
 #joy{flex:0 0 min(44vw,190px);height:min(44vw,190px);border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.6);position:relative;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:#14211a;font:normal 20px system-ui;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)}
@@ -88,7 +88,8 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
     <div id="p-meter" class="pre"><svg viewBox="0 0 240 132"><path class="trk" d="M20 120A100 100 0 0 1 220 120"/><g id="pm-acc"></g><path id="pm-top" d="M120 6l-6 -9h12z"/>
       <g id="pm-nd"><line class="gl" x1="120" y1="104" x2="120" y2="22"/><line x1="120" y1="104" x2="120" y2="22"/><circle cx="120" cy="22" r="6"/></g></svg></div>
   </div>
-  <div class="row"><button id="tl">◀</button><button id="zm" style="flex:.5">🔍</button><button class="mn" style="flex:.5">☰</button><button id="tr">▶</button></div>
+  <div class="row"><button id="tl">◀</button><button id="tf" style="flex:.7">▲ ďalej</button><button id="tn" style="flex:.7">▼ bližšie</button><button id="tr">▶</button></div>
+  <div class="row"><button id="zm">🔍</button><button class="mn">☰</button></div>
 </div>
 
 <!-- v386: prehľad ihriska na TV (bez vozíka) -->
@@ -99,8 +100,9 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 
 <!-- jazda vozíkom -->
 <div id="rv" class="v">
-  <button class="big" id="rx">🏌️ Vystúpiť a hrať ďalší úder</button><button class="big" id="ra" hidden style="background:#2f9a55"></button>
   <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button class="mn" style="flex:0 0 64px">☰</button></div>
+  <button class="big" id="ra" hidden style="background:#2f9a55"></button><div style="flex:1"></div>
+  <button class="big" id="rx" style="align-self:flex-start;max-width:100%;font-size:19px;padding:16px 18px">🏌️ Vystúpiť a hrať ďalší úder</button>
   <div class="pad"><div id="joy"><i>◀▶</i></div><button data-k="KeyS" class="brk">BRZDA<br>▼ cúvať</button><button data-k="KeyW" class="gas">PLYN<br>▲</button></div><p style="margin:0;text-align:center;opacity:.7;font-size:14px">Plyn + brzda naraz = šmyk na mieste</p>
 </div>
 
@@ -147,8 +149,8 @@ function onMsg(m){
 const MPD=["🔵","🔴","🟡","🟣"];let PCUR=-1;
 function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=true;
   // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
-  const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);$("me").hidden=!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n);document.body.classList.toggle("nm",!$("me").hidden);
-  if(!$("me").hidden){const P=m.pl[m.me]||{};$("me").style.background=P.c||"#555";$("me").textContent=(P.n||"Hráč "+(m.me+1))+" ("+(P.cn||"")+")"+(m.cur===m.me&&m.mode==="aim"?" · si na rade":"")}
+  const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);const nm=!!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n),hl=!!(m.hole&&m.mode&&m.mode!=="lobby"&&m.mode!=="ov"&&!(m.mode==="ride"&&m.ov));$("me").hidden=!(nm||hl);document.body.classList.toggle("nm",!$("me").hidden);
+  if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").textContent=(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" ("+P.cn+")":"")+(m.cur===m.me&&m.mode==="aim"?" · si na rade":""):"")}   // v389: vždy jamka, ktorú hráme
   const sc=()=>m.pl.map((p,i)=>MPD[i]+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&m.cur!==m.me&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";
   if(m.mode&&(!PROF||PED)){show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";return}   // najprv meno a pohlavie
@@ -239,6 +241,7 @@ function hold(el,down,up){el.addEventListener("pointerdown",e=>{e.preventDefault
   for(const ev of["pointerup","pointercancel","lostpointercapture"])el.addEventListener(ev,()=>{if(el.classList.contains("on")){el.classList.remove("on");up()}})}
 hold($("tl"),()=>NET.send({t:"turn",v:-1}),()=>NET.send({t:"turn",v:0}));
 hold($("tr"),()=>NET.send({t:"turn",v:1}),()=>NET.send({t:"turn",v:0}));
+hold($("tf"),()=>NET.send({t:"dist",v:1}),()=>NET.send({t:"dist",v:0}));hold($("tn"),()=>NET.send({t:"dist",v:-1}),()=>NET.send({t:"dist",v:0}));   // v389: kruh dopadu ďalej / bližšie
 for(const b of document.querySelectorAll("[data-c]"))b.onclick=()=>NET.send({t:"club",v:+b.dataset.c});
 $("zm").onclick=()=>NET.send({t:"zoom"});
 for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
