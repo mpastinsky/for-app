@@ -34,7 +34,8 @@ canvas{display:block;touch-action:none;position:fixed;left:0;top:0}
 (function(){const EMB=window.parent!==window;window.__EMB=EMB;let frames=[];
  const abs=u=>new URL(u,location.href).href,in3d=u=>false;   // 3D obrazovky sa otvárajú normálnym načítaním stránky (rámce s dvoma scénami naraz sekali – Martin, v140)
  const snap=u=>{try{if(window.__snap&&/\/3d\//.test(new URL(u,location.href).pathname)){const d=window.__snap();if(d)sessionStorage.setItem("for.snap",d)}}catch(e){}};
- window.forNav=function(url){if(!in3d(url)){snap(url);(EMB?top:window).location.href=abs(url);return}
+ window.forNav=function(url){if(window.__tvSuffix&&/^\.\/\?/.test(url)){url+=window.__tvSuffix();window.__tvLeave&&window.__tvLeave()}   // v379: na TV ide jamka z vozíka znova s ovládaním mobilom
+   if(!in3d(url)){snap(url);(EMB?top:window).location.href=abs(url);return}
    if(window.__freeze)window.__freeze();if(EMB){parent.postMessage({forGo:abs(url)},"*");return}openFrame(abs(url))};
  function openFrame(u){const f=document.createElement("iframe");f.src=u;f.setAttribute("allow","geolocation; accelerometer; gyroscope");
    f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;z-index:1000;transition:opacity .3s;background:#5e8443";f.__url=u;document.body.appendChild(f);frames.push(f);f.__to=setTimeout(()=>{if(f.style.opacity!=="1")location.href=u},15000)}
@@ -62,7 +63,7 @@ import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
 import {makePheasant} from "./lib/pheasant.js";
-const Q=new URLSearchParams(location.search);try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
+const Q=new URLSearchParams(location.search);if(Q.has("tv")&&window.top===window){const s=document.createElement("script");s.src="../airconsole/tvbridge.js";document.head.appendChild(s)}try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
 const DATA=await (await fetch("apex.json")).json();
@@ -189,7 +190,8 @@ function paintMap(g,ea,eb,na,nb,fine,seed){const CW=g.canvas.width,CH=g.canvas.h
  g.globalCompositeOperation="screen";g.fillStyle="rgba(60,60,60,1)";g.fillRect(0,0,CW,CH);g.globalCompositeOperation="source-over"}
 paintMap(g,e0,e1,n0,n1,false);
 // --- scéna
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,/iPhone|iPad|Android/i.test(navigator.userAgent)?1.5:2));/* v325: telefón max 1,5× (menej GPU pamäte → menej strát kontextu pri jazde vozíkom) */renderer.setSize(innerWidth,innerHeight);
+const TVO=Q.has("tv"),TVQ=Q.get("q");   // v379: TV/projektor – jazda vozíkom po ihrisku ovládaná mobilom (airconsole/tvbridge.js); pri nižšej kvalite TV menšie rozlíšenie a bez MSAA
+const renderer=new THREE.WebGLRenderer({antialias:!(TVO&&TVQ)});renderer.setPixelRatio(TVO&&TVQ?Math.min(1,(TVQ==="4"?360:TVQ==="3"?540:900)/innerHeight):Math.min(devicePixelRatio,/iPhone|iPad|Android/i.test(navigator.userAgent)?1.5:2));/* v325: telefón max 1,5× (menej GPU pamäte → menej strát kontextu pri jazde vozíkom) */renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4dbee);scene.fog=new THREE.Fog(0xc4dbee,2500,5000);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,5,8000);

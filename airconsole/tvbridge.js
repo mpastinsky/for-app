@@ -11,11 +11,21 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
+// v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
+const OVP = /ihrisko\.html$/.test(location.pathname);
+window.__tvSuffix = () => "&dbg=1&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q + "&fpsmax=30" : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
+window.__tvLeave = () => { if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
+function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
+  const a = document.querySelector('#p-res a[href*="cart=1"]'), t = P.get("t");
+  let u = a ? a.getAttribute("href") : "ihrisko.html?t=" + (crs === "apex" ? (t || 0) : 2) + "&cart=1&from=" + (crs === "apex" ? "" : "A") + hole;
+  u += "&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
+  try { localStorage.setItem("fl.tvq", qi); sessionStorage.setItem("for.cart", "1") } catch (e) {}
+  window.__tvLeave(); location.href = u;
+}
 function go(c, h, q) {   // nová jamka / kvalita = nové načítanie stránky (rovnaký kód TV)
   try { localStorage.setItem("fl.tvq", q) } catch (e) {}
-  const ps = P.get("ps"), u = "?" + (c === "apex" ? "c=apex&" : "") + "h=" + h + "&play=1&one=1&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
-  if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) }
-  window.__navLock = true; NET.bye(); location.href = u;
+  const ps = P.get("ps"), u = "./?" + (c === "apex" ? "c=apex&" : "") + "h=" + h + "&play=1&one=1&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
+  window.__tvLeave(); location.href = u;
 }
 
 // ---------- obrazovka párovania + kód ----------
@@ -63,33 +73,51 @@ const online = i => Object.keys(OUT).some(id => slotOf(id) === i);
 function addPlayer(id) {   // nový mobil: voľný slot, alebo slot hráča, ktorého mobil už nie je pripojený
   const c = cidOf(id); if (PL.includes(c)) return PL.indexOf(c);
   if (PL.length < MAXP) PL.push(c); else { const i = PL.findIndex((_, k) => !online(k)); if (i < 0) return -1; PL[i] = c }
-  ss("fl.tvpl", JSON.stringify(PL)); last = ""; mpHud(); return PL.indexOf(c);
+  ss("fl.tvpl", JSON.stringify(PL)); last = ""; mpHud();
+  { const g = G(); if (g && MP.T0 && !MP.on && PL.length > 1 && g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) setTimeout(() => { try { g.prepare() } catch (e) {} }, 0) }   // druhý hráč pred prvým úderom → hneď hra viacerých
+  return PL.indexOf(c);
 }
 const inMsg = (id, d) => {
   if (d && d.t === "hello" && d.cid) CID[id] = String(d.cid);
   const i = addPlayer(id); if (i < 0) { OUT[id] && OUT[id]({ t: "watch" }); return }
+  if (d && d.t === "hello" && d.p) setProf(i, d.p);
   if (master == null || !OUT[master]) { master = id; joined() }
   onCtl(d, i);
 };
 // BroadcastChannel (lokálny test): viac kariet ovládača – každá má svoj cid
 const bc = new BroadcastChannel("fl-airconsole"); OUT.bc = d => bc.postMessage({ to: "ctl", d });
 bc.onmessage = e => { const m = e.data; if (m.to !== "screen") return; const c = m.d && m.d.cid, id = c ? "bc:" + c : "bc"; if (c) { CID[id] = String(c); OUT[id] = d => bc.postMessage({ to: "ctl", cid: c, d }) } inMsg(id, m.d) };
-let peer = null, tries = 0;
+// v379 (Martin 13.12.: „po jamke sa očakáva znova pripojenie“): pri novom načítaní stránky (ďalšia jamka) držal signalizačný server
+// starý identifikátor fwlive-KÓD ešte ~1 min → nová stránka ho nedostala a po 18 s si vymyslela nový kód (= nové párovanie).
+// Teraz: kód sa už nemení. Každá stránka má aj vlastný jedinečný identifikátor fwlive-KÓD-k (k = poradie stránky); mobil v každom stave
+// dostane „nx“ = identifikátor nasledujúcej stránky a po prechode sa pripojí rovno naň. Základný fwlive-KÓD (pre nové mobily z QR) sa skúša na pozadí, kým ho nedostaneme.
+let peer = null, peerK = null, tries = 0;
 const rnd = () => String(1000 + Math.floor(Math.random() * 9000));
+const PK = (+ss("fl.tvk") || 0) + 1; ss("fl.tvk", String(PK));   // poradie tejto stránky
+const NXID = () => code ? "fwlive-" + code + "-" + (PK + 1) : "";
+function wire(pr) {
+  pr.on("disconnected", () => { try { pr.reconnect() } catch (e) {} });
+  pr.on("connection", c => { c.on("open", () => { OUT[c.peer] = d => c.send(d) }); c.on("data", d => inMsg(c.peer, d));
+    c.on("close", () => { delete OUT[c.peer]; delete LASTS[c.peer]; mpHud(); if (master === c.peer) { master = Object.keys(OUT).find(k => k !== "bc") || null; last = ""; if (master == null) waiting() } }) });
+}
+function startK() {   // jedinečný identifikátor tejto stránky (na neho sa po prechode pripoja spárované mobily)
+  if (peerK || !code) return; const pr = peerK = new Peer("fwlive-" + code + "-" + PK, PSO()); wire(pr);
+  pr.on("open", () => { if (!peer || !peer.open) { showCode(); waiting() } });
+  pr.on("error", e => { if (e.type === "unavailable-id") { try { pr.destroy() } catch (_) {} peerK = null; setTimeout(startK, 2000) } });
+}
 function start() {
   if (!window.Peer) { $("tvh").textContent = "Nepodarilo sa načítať PeerJS"; waiting(); return }
   const own = ss("fl.tvcode"); code = own || rnd(); kc();
-  peer = new Peer("fwlive-" + code, PSO());
-  peer.on("open", () => { tries = 0; ss("fl.tvcode", code); showCode(); waiting() });
-  peer.on("error", e => {
-    if (e.type === "unavailable-id") { try { peer.destroy() } catch (_) {}   // kód ešte drží predošlá stránka – chvíľu skúšať ten istý, potom nový
-      if (own && ++tries < 12) setTimeout(start, 1500); else { ss("fl.tvcode", ""); try { sessionStorage.removeItem("fl.tvpaired") } catch (_) {} setTimeout(start, 200) } }
-    else { $("tvh").textContent = "Spojenie: " + e.type + " – obnov stránku"; waiting() } });
-  peer.on("disconnected", () => { try { peer.reconnect() } catch (e) {} });
-  peer.on("connection", c => { c.on("open", () => { OUT[c.peer] = d => c.send(d) }); c.on("data", d => inMsg(c.peer, d));
-    c.on("close", () => { delete OUT[c.peer]; delete LASTS[c.peer]; mpHud(); if (master === c.peer) { master = Object.keys(OUT).find(k => k !== "bc") || null; last = ""; if (master == null) waiting() } }) });
+  if (own) startK();
+  const pr = peer = new Peer("fwlive-" + code, PSO()); wire(pr);
+  pr.on("open", () => { tries = 0; ss("fl.tvcode", code); showCode(); waiting(); startK() });
+  pr.on("error", e => {
+    if (e.type === "unavailable-id") { try { pr.destroy() } catch (_) {}
+      if (own) setTimeout(start, Math.min(6000, 1500 + 500 * ++tries));   // náš kód ešte drží predošlá stránka – kód nemeníme, skúšame ďalej (spárované mobily idú cez fwlive-KÓD-k)
+      else setTimeout(start, 200) }   // nový kód je obsadený inou TV → iný
+    else if (!peerK || !peerK.open) { $("tvh").textContent = "Spojenie: " + e.type + " – obnov stránku"; waiting() } });
 }
-NET.bye = () => { try { peer && peer.destroy() } catch (e) {} };
+NET.bye = () => { try { peer && peer.destroy() } catch (e) {} try { peerK && peerK.destroy() } catch (e) {} };
 addEventListener("pagehide", NET.bye);
 
 // ---------- ovládač → hra ----------
@@ -98,7 +126,7 @@ function key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? "keydow
 function OPTS() { return [...document.querySelectorAll("#p-wch:not(.mini) button,#cartui .drn button")].filter(b => b.offsetParent !== null && b.getClientRects().length) }
 function onCtl(m, who) {
   const g = G();
-  if ((MP.on || PL.length > 1) && /^(turn|club|zoom|shot|opt|key|exit)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
+  if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
   switch (m.t) {
     case "hello": last = ""; for (const k in LASTS) delete LASTS[k]; break;
     case "turn": if (g && g.S.mode === "aim") g.turnSet(m.v); break;
@@ -107,7 +135,10 @@ function onCtl(m, who) {
     case "shot": if (g && g.S.mode === "aim") { const cl = g.CLUBS[g.S.club]; const p = Math.max(.03, Math.min(1.1, m.p)); if (!cl.a) g.S.pRes = g.puttLine(p); g.shoot(p, Math.max(-1, Math.min(1, m.u))) } break;
     case "key": try { key(m.code, m.down) } catch (e) {} break;
     case "opt": { const b = OPTS()[m.i]; if (b && b.textContent.trim() === m.l) b.click(); last = ""; break }
-    case "exit": if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
+    case "exit": if (OVP) break; if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
+    case "prof": setProf(who, m.p); break;
+    case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
+    case "cart": cartGo(); break;
     case "hole": { const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
     case "again": go(crs, hole, qi); break;
     case "quality": go(crs, hole, (qi + 1) % QUAL.length); break;
@@ -119,7 +150,11 @@ function onCtl(m, who) {
 function poll() {
   if (!last) { for (const k in LASTS) delete LASTS[k]; last = "1" }   // last="" = poslať všetkým znova
   const g = G(); let s;
-  if (!g) s = { t: "state", mode: "load", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };
+  const cu = OVP && document.getElementById("cartui");
+  if (!g && cu) {   // v379: prehľad ihriska – jazda vozíkom k inej jamke
+    const hd = cu.querySelector(".hud"), ab = cu.querySelector(".act");
+    s = { t: "state", mode: "ride", ov: 1, crs: COURSES[crs].n, hole, ql: QUAL[qi].n, hud: hd ? hd.textContent : "", act: ab && !ab.hidden ? ab.textContent : "" };
+  } else if (!g) s = { t: "state", mode: "load", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };
   else {
     const S = g.S, cl = g.CLUBS[S.club], res = $("p-res"), done = res && !res.hidden;
     const lie = S.lie === g.SURF.sand ? "sand" : S.lie === g.SURF.rough ? "rough" : "fair";
@@ -131,10 +166,10 @@ function poll() {
       s.ot = pn && pn.firstChild && pn.firstChild.nodeType === 3 ? pn.firstChild.textContent.trim() : (pn && pn.firstElementChild && pn.firstElementChild.tagName === "DIV" ? pn.firstElementChild.textContent.trim() : "") }
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")) } }
   }
-  if (MP.on || PL.length > 1) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; if (MP.res) s.res = MP.res }
+  if (MP.on || PL.length > 1) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; if (MP.res) s.res = MP.res }
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
-    const d = Object.assign({}, s, { me: i }), k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
+    const d = Object.assign({}, s, { me: i, nx: NXID() }), k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
 const LASTS = {};
 // počítadlo snímok (vpravo dole)
@@ -149,7 +184,30 @@ const KEYS = ["x", "y", "z", "strokes", "tee", "sinkF", "lastPutt", "club", "rid
 function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }
 function put(S, o) { for (const k of KEYS) S[k] = o[k]; S.prev = o.prev ? o.prev.slice() : null; S.sink = 0; S.oc = null; S.vx = S.vy = S.vz = 0 }
 const jget = (k, d) => { try { return JSON.parse(ss(k) || "null") ?? d } catch (e) { return d } };
-const pname = i => "Hráč " + (i + 1);
+// v379 (Martin 13.12.): meno a pohlavie hráča z mobilu (PROF podľa cid); žena = červené odpalisko, muž = žlté (dolet palíc podľa odpaliska ako v hre)
+let PROF = jget("fl.tvprof", {});
+const prof = i => PROF[PL[i]] || null;
+const pname = i => { const p = prof(i); return p && p.n ? p.n : "Hráč " + (i + 1) };
+function teeOf(i) {   // index odpaliska hráča (alebo -1 = odpalisko stránky)
+  const g = G(), p = prof(i); if (!g || !g.TEE || !p || !p.g) return -1;
+  const k = g.TEE.N.indexOf(p.g === "f" ? "červené" : "žlté"); return k >= 0 && g.TEE.pads[k] ? k : -1;
+}
+function teeSnap(i) {   // začiatok jamky hráča: jeho odpalisko
+  const g = G(), k = teeOf(i), o = Object.assign({}, MP.T0); if (k < 0 || k === g.TEE.i) return o;
+  const [x, y] = g.TEE.pads[k], z = g.gS(x, y) + g.R; Object.assign(o, { x, y, z, bp: new g.THREE.Vector3(x, z, -y) }); return o;
+}
+function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
+  const g = G(); if (!g || !g.TEE) return; const k = teeOf(i), K = k < 0 ? g.TEE.K : (g.TEE.D[g.TEE.N[k]] ?? 1);
+  for (const cl of g.CLUBS) if (cl.a) { if (cl.c0 == null) cl.c0 = cl.c / g.TEE.K; cl.c = Math.round(cl.c0 * K) }
+}
+function setProf(i, m) {
+  const c = PL[i]; if (!c || !m) return; const n = String(m.n || "").trim().slice(0, 14), gg = m.g === "f" ? "f" : m.g === "m" ? "m" : "";
+  const o = PROF[c]; if (o && o.n === n && o.g === gg) return; PROF[c] = { n, g: gg }; ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud();
+  const g = G(); if (!g || !MP.T0) return;
+  // ešte neodpálil na tejto jamke → hneď na svoje odpalisko
+  if (MP.on) { const P = MP.P[i]; if (P && !P.done && P.s.strokes === 0) { P.s = teeSnap(i); if (i === MP.cur && g.S.mode === "aim" && g.S.strokes === 0) { put(g.S, P.s); clubsFor(i); g.prepare() } else ghosts() } }
+  else if (g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) { if (i === 0) { put(g.S, teeSnap(0)); clubsFor(0) } g.prepare() }   // pred prvým úderom jamky (pri 2+ hráčoch prepare zapne hru viacerých)
+}
 const dot = i => ["🔵", "🔴", "🟡", "🟣"][i] || "⚪";
 function pick() {
   const g = G(), H = jget("fl.tvhon", []), rk = i => { const r = H.indexOf(PL[i]); return r < 0 ? 50 + i : r };
@@ -161,13 +219,14 @@ function pick() {
 window.__mp = {
   get on() { return MP.on },
   next(S) {
-    if (!MP.T0) MP.T0 = snap(S);   // prvé prepare jamky = odpalisko
-    const g = G(); if (!g || (!MP.on && PL.length < 2)) return false;
+    const g = G();
+    if (!MP.T0) { MP.T0 = snap(S); if (g && PL.length === 1 && S.strokes === 0) { put(S, teeSnap(0)); clubsFor(0) } }   // prvé prepare jamky = odpalisko (jeden hráč: jeho odpalisko podľa pohlavia)
+    if (!g || (!MP.on && PL.length < 2)) return false;
     if (!MP.on) { MP.on = true; MP.cur = 0; MP.P = [] }
-    for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur ? snap(S) : Object.assign({}, MP.T0), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
+    for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur && S.strokes > 0 ? snap(S) : teeSnap(i), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
     const cp = MP.P[MP.cur]; if (cp && !cp.done) cp.s = snap(S);
     const nx = pick(); if (nx == null) return true;
-    const ch = nx !== MP.cur; MP.cur = nx; put(S, MP.P[nx].s);
+    const ch = nx !== MP.cur; MP.cur = nx; put(S, MP.P[nx].s); clubsFor(nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
     ghosts(); mpHud(); if (ch) toast(dot(nx) + " Na rade " + pname(nx)); last = "";
     return true;
