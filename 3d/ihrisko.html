@@ -345,16 +345,18 @@ const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Arr
  function lowPack(){for(const I of LOWT){const T=I.userData.track,A=I.instanceMatrix.array,C=I.instanceColor&&I.instanceColor.array;let a=0;
    for(let k=0;k<T.src.length;k++){if(lvl[T.src[k]])continue;A.set(T.MX.subarray(k*16,k*16+16),a*16);if(C)C.set(T.CO.subarray(k*3,k*3+3),a*3);a++}
    I.count=a;I.instanceMatrix.needsUpdate=true;if(C)I.instanceColor.needsUpdate=true}}
- function tick(){const c=camera.position,hc=c.y-hAt(c.x,-c.z);
+ const FRX=[];function tick(){const c=camera.position,hc=c.y-hAt(c.x,-c.z);
   if(!SPC){if(ld||(hc>N2*1.5&&performance.now()<PRE))return;load();return}
   if(queue.length){const t0=performance.now();build(queue.shift());BMS.push(Math.round(performance.now()-t0));return}
-  if(++fc%3&&!dirty&&c.distanceToSquared(lp)<1&&Math.abs(camera.quaternion.dot(lq))>.99999)return;
-  dirty=false;lp.copy(c);lq.copy(camera.quaternion);camera.updateMatrixWorld();fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const SPV=window.__split&&window.__split.on?window.__split.cams.filter((x,k)=>window.__split.d[k]):null;   // v392: delená TV – stromy viditeľné v ktoromkoľvek z pohľadov (inak blikali pri striedaní kamier)
+  if(!SPV&&++fc%3&&!dirty&&c.distanceToSquared(lp)<1&&Math.abs(camera.quaternion.dot(lq))>.99999)return;
+  if(SPV&&++fc%2)return;
+  dirty=false;lp.copy(c);lq.copy(camera.quaternion);const FR=SPV&&SPV.length?SPV.map((x,k)=>{x.updateMatrixWorld();const f=FRX[k]||(FRX[k]=new THREE.Frustum());return f.setFromProjectionMatrix(pm.multiplyMatrices(x.projectionMatrix,x.matrixWorldInverse))}):(camera.updateMatrixWorld(),[fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))]);
   let ch=false;
   for(const t of items){if(!G[t.kc])continue;const d=Math.hypot(c.x-t.e,c.y-t.z-t.h*.5,c.z+t.n),o=lvl[t.i];let v=d<N3+(o===3?HY:-HY)?3:d<N2+(o?HY:-HY)?2:0;if(v!==o){lvl[t.i]=v;ch=true}}
   if(ch)lowPack();
   for(const kc in G){const g=G[kc],cnt={3:0,2:0};
-   g.L.forEach((t,j)=>{const v=lvl[t.i];if(!v)return;sp.center.set(t.e,t.z+t.h*.5,-t.n);sp.radius=Math.max(t.h,2*t.r)*.6+2;if(!fr.intersectsSphere(sp))return;
+   g.L.forEach((t,j)=>{const v=lvl[t.i];if(!v)return;sp.center.set(t.e,t.z+t.h*.5,-t.n);sp.radius=Math.max(t.h,2*t.r)*.6+2;if(!FR.some(f=>f.intersectsSphere(sp)))return;
     const D=g[v],k=cnt[v]++;D.M[0].instanceMatrix.array.set(D.MX.subarray(j*16,j*16+16),k*16);D.M[1].instanceColor.array.set(D.CO.subarray(j*3,j*3+3),k*3)});
    for(const v of[3,2]){const D=g[v];D.M[1].instanceMatrix.array.set(D.M[0].instanceMatrix.array.subarray(0,cnt[v]*16));for(const x of D.M){x.count=cnt[v];x.instanceMatrix.needsUpdate=true}D.M[1].instanceColor.needsUpdate=true}}}
  return{tick,ready,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
