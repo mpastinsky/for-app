@@ -27,9 +27,19 @@ export function startCart(o) {
   // ---------- prekážky ----------
   // stromy do mriežky 10 m: [e, n, polomer kolízie] – kmeň listnáča/borovice ~0,35–0,6 m, ker a tuja skoro celou korunou
   const TG = new Map(), TC = 10, tk = (i, j) => i * 100003 + j;
-  for (const [e, n, rad] of o.trunks || []) { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, Math.max(.25, rad)]) }   // v310: hra jamky – kmene s polomerom
-  for (const t of o.trees || []) { const [e, n, r, h, kd] = t, rad = kd === "k" || kd === "t" ? Math.max(.5, (r || 1.5) * .7) : Math.min(.6, .3 + (h || 8) * .015);
+  // v385 (Martin): malými kríkmi vozík vždy prejde – len pribrzdí (odpor prútov) a lístie odletí; stromy a tuje ostávajú prekážkou
+  const SOFT_H = 4.5, SG = new Map(), soft = (kd, h) => kd === "k" && (h || 0) <= SOFT_H;
+  const softAdd = (e, n, r, h) => { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = SG.get(key); if (!L) SG.set(key, L = []); L.push([e, n, Math.max(.4, r), h || 1.5]) };
+  for (const [e, n, rad, , kd, h, r] of o.trunks || []) { if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
+    const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, Math.max(.25, rad)]) }   // v310: hra jamky – kmene s polomerom
+  for (const t of o.trees || []) { const [e, n, r, h, kd] = t; if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
+    const rad = kd === "k" || kd === "t" ? Math.max(.5, (r || 1.5) * .7) : Math.min(.6, .3 + (h || 8) * .015);
     const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, rad]) }
+  // krík pod vozíkom (stred alebo predok/zadok): najväčší prekryv → [e, n, r, h, hĺbka 0–1]
+  const softAt = (e, n, th) => { const c = Math.cos(th), s = Math.sin(th); let best = null;
+    for (const k of [HL * .8, 0, -HL * .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
+      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = SG.get(tk(a, b)); if (L) for (const B of L) { const d = Math.hypot(B[0] - x, B[1] - y), q = 1 - d / (B[2] + HW); if (q > 0 && (!best || q > best[4])) best = [B[0], B[1], B[2], B[3], Math.min(1, q)] } } }
+    return best };
   // chodníky a cesty (výška pásu nad terénom) – úseky do mriežky 8 m
   const PG = new Map(), PC = 8;
   for (const P of o.paths || []) { const hw = (P.w || 2.4) / 2 + .1, lift = P.lift || .15;
@@ -78,7 +88,7 @@ export function startCart(o) {
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
-  let leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
+  let inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
@@ -235,6 +245,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     else a += -Math.sign(v) * 1.6;   // motorová brzda
     if (wz) a -= v * .9;   // voda brzdí
     if (sz) a -= v * .7;   // piesok brzdí
+    const bz = air ? null : softAt(e, n, th);   // v385: krík – odpor prútov úmerný veľkosti kríka a hĺbke v ňom (~rýchlosť²), nikdy nezastaví úplne pri plyne
+    if (bz) { const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
+      if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast("🌿 Cez krík") } } }
+    else inBush = null;
     const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if (key.sp && Math.sign(v) !== Math.sign(v0)) v = 0;
     if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
     if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
@@ -349,5 +363,5 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · m
     if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
   }
   edgeOK = true;
-  return { tick, stop, toast, flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
+  return { tick, stop, toast, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
 }
