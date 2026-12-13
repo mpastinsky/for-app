@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v395: html/js network-first (TV nemala zmiešané verzie); delená TV – „Vyskúšať jamku“ z mobilu, po jamke 2 vozíky od greenu.
 // v394: TV lobby – minimapa neprekrýva QR; ?cart=2 štartuje vozíky až po ▶ Štart; „Požičať vozík“ počas delenej TV vráti vozík hráčovi bez vozíka.
 // v393: TV hra viacerých hráčov – každý hráč má na jamke svoj vozík a jazdí k loptičke ako pri hre jedného (vozíky ostatných zaparkované, dá sa do nich naraziť).
 // v392: delená TV – stromy už neblikajú (viditeľnosť stromov pre oba pohľady naraz).
@@ -85,7 +86,7 @@
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
-const CACHE = "for-v394";
+const CACHE = "for-v395";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
@@ -119,7 +120,8 @@ self.addEventListener("fetch", e => {
     return;
   }
   // v383: TV režim (ovládač mobilu, most TV↔mobil, krátke odkazy) vždy najprv zo siete – inak po nasadení bežala na TV a na mobile rôzna verzia
-  if (/\/(airconsole|m|tv)\//.test(u.pathname) && !/\/lib\//.test(u.pathname)) {
+  // v395: aj stránky a skripty hry (html/js) najprv zo siete – na TV bežal nový most s starou hrou (zmiešané verzie); veľké dáta (terén, obrázky) ostávajú z cache
+  if (/\/(airconsole|m|tv)\//.test(u.pathname) && !/\/lib\//.test(u.pathname) || req.mode === "navigate" || /\.(html|js)$/.test(u.pathname) && !/three\.module|OrbitControls/.test(u.pathname)) {
     e.respondWith(fetch(new Request(req.url, { cache: "no-cache" })).then(r => { if (r.ok && !r.redirected) { const rc = r.clone(); caches.open(CACHE).then(c => c.put(key(req.url), rc)).catch(() => {}) } return r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r })
       .catch(() => caches.match(key(req.url)).then(r => r || Response.error())));
     return;

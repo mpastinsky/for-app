@@ -21,6 +21,7 @@ function tvUrl(u) {
   try {
     const x = new URL(u, location.href); if (x.origin !== location.origin || !/\/3d\/(index\.html|ihrisko\.html)?$/.test(x.pathname) || x.searchParams.get("tv") === "1") return u;
     const q = x.searchParams; q.set("tv", "1"); if (QUAL[qi].q) q.set("q", QUAL[qi].q); else q.delete("q"); if (P.get("ps")) q.set("ps", P.get("ps"));
+    if (/ihrisko\.html$/.test(x.pathname) && q.get("cart") === "1" && onlineN() > 1) q.set("cart", "2");   // v395
     if (!/ihrisko\.html$/.test(x.pathname)) { q.set("dbg", "1"); if (QUAL[qi].q) q.set("fpsmax", "30"); if (q.get("play") && !q.get("one")) q.set("one", "1") }
     return x.pathname + "?" + q.toString();
   } catch (e) { return u }
@@ -37,6 +38,7 @@ const splitK = i => { const S = OVP && window.__split; if (!S || !S.on) return -
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
   const a = document.querySelector('#p-res a[href*="cart=1"]'), t = P.get("t");
   let u = a ? a.getAttribute("href") : "ihrisko.html?t=" + (crs === "apex" ? (t || 0) : 2) + "&cart=1&from=" + (crs === "apex" ? "" : "A") + hole;
+  if (onlineN() > 1) u = u.replace("cart=1", "cart=2");   // v395: 2+ hráči = delená TV, každý svojím vozíkom od greenu
   u += "&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
   try { localStorage.setItem("fl.tvq", qi); sessionStorage.setItem("for.cart", "1") } catch (e) {}
   window.__tvLeave(); location.href = u;
@@ -193,7 +195,7 @@ function onCtl(m, who) {
   { const k = splitK(who); if (k > -2 && /^(steer|key|exit|opt|act|rent)$/.test(m.t)) {   // v391: delená obrazovka – každý mobil riadi svoj vozík
     const d = k >= 0 && window.__split.d[k];
     if (m.t === "rent" && window.__splitJoin) { window.__splitJoin(who); last = ""; return }   // v394: hráč bez vozíka (vrátil ho / nebol v delenej TV) dostane vozík
-    if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l) }
+    if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l); else if (m.t === "act") window.__splitAct(k) }
     last = ""; return } }
   if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer|dist)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
   if (LOBBY && !/^(hello|prof|start|ping)$/.test(m.t)) return;   // v387: v lobby len meno a štart
@@ -251,7 +253,7 @@ function poll() {
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() });
-    { const sk = splitK(i); if (sk > -2 && !LOBBY) { const h = sk >= 0 && window.__splitHud(sk); if (h) { Object.assign(d, { mode: "ride", ov: 1, act: "", hud: h.hud }); if (h.opts) { d.opts = h.opts; d.ot = h.ot } else { delete d.opts; delete d.ot } } else { d.mode = "ov"; delete d.hud; delete d.act } } }   // v391: delená TV – každý svoj vozík
+    { const sk = splitK(i); if (sk > -2 && !LOBBY) { const h = sk >= 0 && window.__splitHud(sk); if (h) { Object.assign(d, { mode: "ride", ov: 1, act: h.act || "", hud: h.hud }); if (h.opts) { d.opts = h.opts; d.ot = h.ot } else { delete d.opts; delete d.ot } } else { d.mode = "ov"; delete d.hud; delete d.act } } }   // v391: delená TV – každý svoj vozík
     const k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
 const LASTS = {};
