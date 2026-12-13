@@ -48,8 +48,10 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 #p-meter path{fill:none;stroke-linecap:round}#p-meter .trk{stroke:rgba(10,30,20,.6);stroke-width:18}
 #pm-acc path{stroke-width:14;stroke-linecap:butt}#pm-acc .sep{stroke:rgba(10,30,20,.45);stroke-width:1.2}#pm-acc .edge{stroke:#fff;stroke-width:2.5}#pm-top{fill:#fff}#pm-nd .gl{stroke:rgba(255,255,255,.35);stroke-width:10}#pm-nd circle{filter:drop-shadow(0 0 5px #fff)}
 #pm-nd line{stroke:#fff;stroke-width:4;stroke-linecap:round}#pm-nd circle{fill:#fff}
-#rv .pad{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
-#rv .pad button{font-size:28px}
+#rv .pad{flex:1;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px}
+#rv .pad button{font-size:22px;line-height:1.15;flex:1}#rv .pad .gas{height:min(46vh,260px);background:#1f8a4c}#rv .pad .brk{height:min(30vh,170px);background:#c0392b}
+#joy{flex:0 0 min(44vw,190px);height:min(44vw,190px);border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.6);position:relative;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:#14211a;font:normal 20px system-ui;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .big{font-size:24px;padding:22px}
 .ctr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
 #kf{display:flex;gap:10px}#kf[hidden]{display:none}#ki{width:140px;font-size:30px;text-align:center;border-radius:12px;border:0;padding:10px;letter-spacing:4px;-webkit-user-select:text;user-select:text}
@@ -99,7 +101,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <div id="rv" class="v">
   <button class="big" id="rx">🏌️ Vystúpiť a hrať ďalší úder</button><button class="big" id="ra" hidden style="background:#2f9a55"></button>
   <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button class="mn" style="flex:0 0 64px">☰</button></div>
-  <div class="pad"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="KeyS">BRZDA ▼</button><button data-k="KeyW">PLYN ▲</button></div>
+  <div class="pad"><div id="joy"><i>◀▶</i></div><button data-k="KeyS" class="brk">BRZDA<br>▼ cúvať</button><button data-k="KeyW" class="gas">PLYN<br>▲</button></div><p style="margin:0;text-align:center;opacity:.7;font-size:14px">Plyn + brzda naraz = šmyk na mieste</p>
 </div>
 
 <!-- jamka dohraná -->
@@ -242,6 +244,12 @@ $("zm").onclick=()=>NET.send({t:"zoom"});
 for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
   if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
   else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
+{ // v388: joystick – plynulé zatáčanie vozíka
+  const J=$("joy"),kn=J.querySelector("i");let jp=null,jl=0,jt=0;
+  const mv=e=>{if(!jp||e.pointerId!==jp)return;const R=J.getBoundingClientRect(),rr=R.width/2,dx=Math.max(-1,Math.min(1,(e.clientX-R.left-rr)/(rr*.8)));
+    kn.style.transform=`translate(calc(-50% + ${dx*rr*.55}px),-50%)`;const now=Date.now();if(Math.abs(dx-jl)>.04&&now-jt>40||Math.abs(dx)>.98&&Math.abs(jl)<=.98){jl=dx;jt=now;NET.send({t:"steer",v:Math.round(dx*100)/100})}};
+  J.addEventListener("pointerdown",e=>{e.preventDefault();jp=e.pointerId;try{J.setPointerCapture(e.pointerId)}catch(_){}mv(e)});J.addEventListener("pointermove",mv);
+  for(const ev of["pointerup","pointercancel","lostpointercapture"])J.addEventListener(ev,e=>{if(jp===e.pointerId){jp=null;jl=0;kn.style.transform="";NET.send({t:"steer",v:null})}})}
 for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>{menu=0;NET.send({t:"hole",v:+b.dataset.h})};
 for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{menu=0;NET.send({t:"quality"})};
 for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
