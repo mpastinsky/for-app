@@ -69,7 +69,9 @@ body.allv .lab.hole{display:block!important}.lab.hole.cur{background:#ffd400;col
   o.push("Obrazovka: "+innerWidth+"×"+innerHeight+" @"+(devicePixelRatio||1)+" · v rámci: "+(window.parent!==window?"áno":"nie"));
   o.push("Načítanie skončilo pri: "+(window.__st||"3D skript sa vôbec nespustil (prehliadač asi nepodporuje moduly / importmap / top-level await – treba novší Chrome 89+)"));
   return o.join("\n")};
- setTimeout(()=>{if(window.__3dok||window.__stopped)return;try{const d=box();d.textContent=(d.textContent?d.textContent+"\n\n":"⚠️ 3D sa nespustilo – pošli prosím fotku tohto textu:\n")+window.__3ddiag()}catch(_){}},15000)})();</script>
+ setTimeout(()=>{if(window.__3dok||window.__stopped)return;try{const d=box();d.textContent=(d.textContent?d.textContent+"\n\n":"⚠️ 3D sa zatiaľ nespustilo (zmizne samo, keď sa hra ukáže) – ak to trvá dlho, pošli fotku:\n")+window.__3ddiag()}catch(_){}},45000);
+ // v371: hneď ako sa vykreslí prvý snímok, chybový/diagnostický pruh zmizne (pomalý projektor Mali-G51 staval scénu > 15 s a pruh ostal nad hrou)
+ window.__3dshown=()=>{const d=document.getElementById("err3");if(d)d.remove()}})();</script>
 <script>/* prechody bez preblikntia: nová obrazovka (jamka / prehľad) sa načíta v rámci nad tou súčasnou
    a ukáže sa až keď má vykreslený prvý záber; stará sa potom zahodí. Odkazy mimo 3D (späť do appky) idú normálne. */
 (function(){const EMB=window.parent!==window;window.__EMB=EMB;let frames=[];
@@ -3521,7 +3523,7 @@ function shDirty(now){if(!sun.shadow.map)return true;
 function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0,dt=Math.min(.05,rdt);lastT=now;if(rdt<1)qTick(rdt);if(FPS)FPS(rdt,now);
   if(fly){const k=Math.min(1,(now-fly.t0)/9000),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     camera.position.copy(curve.getPoint(e));controls.target.copy(W(0,c,hG));if(k>=1)fly=null}
-  window.__3dok=1;waveFlag(now/1000);pinWobble(now/1000);if(STK){STK.tick(stT?Math.min(.05,(now-stT)/1000):0);stT=now}pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
+  if(!window.__3dok){window.__3dok=1;window.__3dshown&&window.__3dshown();if(Q.has("dbg"))console.log("3D prvý snímok po "+Math.round(performance.now())+" ms")}waveFlag(now/1000);pinWobble(now/1000);if(STK){STK.tick(stT?Math.min(.05,(now-stT)/1000):0);stT=now}pinVis(camera);if(TFLY){TFLY(now);if(game)game.bmkOff()}else if(game)game.update(dt);else{controls.update();
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
      const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB&&CHB.tick)CHB.tick(dt);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
