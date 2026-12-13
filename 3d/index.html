@@ -3339,6 +3339,7 @@ function startPlay(){
   function gameErr(e){const now=performance.now();if(now-errT>4000){errT=now;msg("⚠ Chyba: "+String(e&&e.message||e).slice(0,80));try{localStorage.setItem("for.err",String(e&&e.stack||e).slice(0,600))}catch(_){}}
     if(S.mode==="aim")$("p-hit").disabled=false;else if(S.mode!=="in"&&!S.rec){S.rec=1;setTimeout(()=>{S.rec=0;if(S.mode==="in")return;try{S.mode="wait";prepare()}catch(_){S.mode="aim";$("p-hit").disabled=false}},1200)}}
   game={ballPos:ball.position,bmkOff(){if(BMK._o){BMK._o=0;BMK.style.opacity=0}},update(dt){try{
+      if(window.__mpTick)window.__mpTick();   // v380: TV hra viacerých hráčov – zrážky loptičiek (airconsole/tvbridge.js)
       if(S.mode!=="aim"&&S.mode!=="in"&&S.mode!=="ride"&&!S.wPend){S.nt=(S.nt||0)+dt;if(S.nt>(S.mode==="wait"?8:35)){S.nt=0;try{S.vx=S.vy=S.vz=0;S.sink=0;S.hop=0;if(S.mode!=="wait")S.z=gS(S.x,S.y)+R;S.mode="wait";prepare()}catch(e){gameErr(e)}}}else S.nt=0;
       if(S.mode==="ride"){fxTick(dt);if(window.__cartTick)window.__cartTick();if(S.cbm){for(let k=0;k<4;k++)cbStep(dt/4)}ballSz();place();bmkUpd();ballArrow();return}   // v310: jazda vozíkom k loptičke; v313: loptička odrazená vozíkom sa kotúľa
       hudTick();fxTick(dt);orbSync();

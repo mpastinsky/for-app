@@ -137,6 +137,9 @@ function onCtl(m, who) {
     case "opt": { const b = OPTS()[m.i]; if (b && b.textContent.trim() === m.l) b.click(); last = ""; break }
     case "exit": if (OVP) break; if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
     case "prof": setProf(who, m.p); break;
+    case "pull": if (who === MP.cur) MP.busy = performance.now(); break;   // hráč na TV práve ťahá loptičku – nikto mu TV nezoberie
+    case "take": take(who); break;
+    case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": cartGo(); break;
     case "hole": { const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
@@ -166,7 +169,7 @@ function poll() {
       s.ot = pn && pn.firstChild && pn.firstChild.nodeType === 3 ? pn.firstChild.textContent.trim() : (pn && pn.firstElementChild && pn.firstElementChild.tagName === "DIV" ? pn.firstElementChild.textContent.trim() : "") }
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")) } }
   }
-  if (MP.on || PL.length > 1) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; if (MP.res) s.res = MP.res }
+  if (MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() }), k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
@@ -179,7 +182,7 @@ const LASTS = {};
 // ---------- v378: hra viacerých hráčov (striedanie úderov, každý vlastná loptička a skóre) ----------
 // Hra volá window.__mp.next(S) na začiatku každej prípravy úderu (prepare) a __mp.holed(n) po dohraní jamky.
 // Na rade je ten, kto je najďalej od jamky (ako v golfe); na odpalisku podľa cti (lepší výsledok na predošlej jamke), inak hráč 1.
-const MP = { on: false, P: [], cur: 0, T0: null, res: null }, GH = [];
+const MP = { on: false, P: [], cur: 0, T0: null, res: null, free: ss("fl.tvfree") === "1", want: null, busy: 0 }, GH = [];
 const KEYS = ["x", "y", "z", "strokes", "tee", "sinkF", "lastPutt", "club", "rideDone"];
 function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }
 function put(S, o) { for (const k of KEYS) S[k] = o[k]; S.prev = o.prev ? o.prev.slice() : null; S.sink = 0; S.oc = null; S.vx = S.vy = S.vz = 0 }
@@ -214,6 +217,10 @@ function pick() {
   const C = MP.P.map((p, i) => i).filter(i => MP.P[i] && !MP.P[i].done);
   const d = i => { const s = MP.P[i].s; return Math.hypot(s.x - g.PIN[0], s.y - g.PIN[1]) };
   C.sort((a, b) => Math.abs(d(a) - d(b)) > .5 ? d(b) - d(a) : MP.P[a].s.strokes !== MP.P[b].s.strokes ? MP.P[a].s.strokes - MP.P[b].s.strokes : rk(a) - rk(b));
+  if (MP.free) {   // v380 voľné poradie: kto si vzal TV („Hrám ja“), inak ostáva ten istý hráč, kým nedohrá
+    if (MP.want != null && C.includes(MP.want)) { const w = MP.want; MP.want = null; return w }
+    if (C.includes(MP.cur)) return MP.cur;
+  }
   return C[0];
 }
 window.__mp = {
@@ -222,6 +229,7 @@ window.__mp = {
     const g = G();
     if (!MP.T0) { MP.T0 = snap(S); if (g && PL.length === 1 && S.strokes === 0) { put(S, teeSnap(0)); clubsFor(0) } }   // prvé prepare jamky = odpalisko (jeden hráč: jeho odpalisko podľa pohlavia)
     if (!g || (!MP.on && PL.length < 2)) return false;
+    if (ROLL.length) { for (const r of ROLL) r.t0 = -1e9; rollTick() }   // odrazená loptička ešte dobieha → hneď na koniec dráhy
     if (!MP.on) { MP.on = true; MP.cur = 0; MP.P = [] }
     for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur && S.strokes > 0 ? snap(S) : teeSnap(i), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
     const cp = MP.P[MP.cur]; if (cp && !cp.done) cp.s = snap(S);
@@ -256,6 +264,65 @@ function patchRes() {
   const r = $("p-res"); if (!r || !MP.res) return; const h = r.querySelector("h2"), d = h && h.nextElementSibling;
   if (d) d.innerHTML = "<b style=\"font-size:1.15em\">" + MP.res.w + "</b><br>" + MP.res.l.join("<br>") + "<br><small>Spolu: " + MP.res.t + "</small>";
 }
+// v380 (Martin 13.12.: „súčasné hranie naraz, loptičky nech navzájom interagujú“):
+// voľné poradie – hráč, ktorý nie je na TV, ťukne „Hrám ja“: ak loptička stojí a hráč na TV práve neťahá, TV hneď prepne na neho; inak bude ďalší.
+function take(i) {
+  const g = G(); if (!g || !MP.on || !MP.free || i === MP.cur || !MP.P[i] || MP.P[i].done) return;
+  if (g.S.mode === "aim" && performance.now() - MP.busy > 3500 && !g.S.wPend) { MP.want = i; try { g.prepare() } catch (e) { console.warn(e) } }
+  else { MP.want = i; toast(dot(i) + " " + pname(i) + " hrá ďalší"); last = "" }
+}
+// zrážky loptičiek: loptička hráča na TV, ktorá sa kotúľa / skáče pri zemi, narazí do stojacej loptičky iného hráča → pružný náraz (rovnaké hmotnosti),
+// odrazená loptička sa kotúľa po teréne (sklon, trenie povrchu) a môže aj spadnúť do jamky
+const BR = .02135, GR = 9.81, ROLL = []; if (P.has("dbg")) window.__mpS = MP;
+let pX = null, pY = null;
+function hitCheck() {
+  const g = G(); if (!g || !MP.on) { pX = null; return } const S = g.S;
+  if (S.mode !== "fly" && S.mode !== "roll") { pX = null; return }
+  const ox = pX ?? S.x, oy = pY ?? S.y; pX = S.x; pY = S.y;
+  if (S.z - g.R - g.gS(S.x, S.y) > .06) return;   // vo vzduchu nad loptičkou
+  const dx = S.x - ox, dy = S.y - oy, L2 = dx * dx + dy * dy;
+  MP.P.forEach((p, i) => {
+    if (!p || p.done || i === MP.cur || !p.s || ROLL.some(r => r.i === i)) return;
+    // bod dotyku: prvé t na úseku pohybu, kde je vzdialenosť stredov 2 polomery (|O + t·D − G| = 2R)
+    const fx = ox - p.s.x, fy = oy - p.s.y, c0 = fx * fx + fy * fy - 4 * BR * BR; let t;
+    if (c0 <= 0) t = 0; else { if (L2 <= 0) return; const b2 = fx * dx + fy * dy, disc = b2 * b2 - L2 * c0; if (disc < 0) return; t = (-b2 - Math.sqrt(disc)) / L2; if (t < 0 || t > 1) return }
+    const cx = ox + dx * t, cy = oy + dy * t;
+    let nx = p.s.x - cx, ny = p.s.y - cy; const nl = Math.hypot(nx, ny);
+    if (nl < 1e-4) { const v = Math.hypot(S.vx, S.vy) || 1; nx = S.vx / v; ny = S.vy / v } else { nx /= nl; ny /= nl }
+    const vn = S.vx * nx + S.vy * ny; if (vn <= .02) return;
+    const e = .9, j = vn * (1 + e) / 2;
+    S.vx -= nx * j; S.vy -= ny * j; S.x = p.s.x - nx * 2.02 * BR; S.y = p.s.y - ny * 2.02 * BR; pX = S.x; pY = S.y;   // úderová loptička sa odrazí
+    rollGhost(i, nx * j, ny * j); toast("💥 " + pname(MP.cur) + " trafil loptičku: " + pname(i));
+    try { navigator.vibrate && navigator.vibrate(30) } catch (_) {}
+  });
+}
+function rollGhost(i, vx, vy) {   // dráha odrazenej loptičky (ako pat v hre: sklon ×0,71, trenie podľa povrchu), prehráva sa v reálnom čase
+  const g = G(), p = MP.P[i]; let x = p.s.x, y = p.s.y, t = 0, res = "stop"; const P = [[0, x, y]], dt = 1 / 240;
+  while (t < 12) { t += dt; let sf; try { sf = g.surf(x, y) } catch (e) { sf = { f: 1 } }
+    const [gx, gy] = g.grad(x, y), sp = Math.hypot(vx, vy), sl = Math.hypot(GR * gx * .71, GR * gy * .71); let ax = -GR * gx * .71, ay = -GR * gy * .71;
+    if (sp > 1e-3) { ax -= (sf.f || 1) * vx / sp; ay -= (sf.f || 1) * vy / sp } const nvx = vx + ax * dt, nvy = vy + ay * dt;
+    if (sp < .06 && sl < (sf.f || 1) || nvx * vx + nvy * vy < 0 && sl < (sf.f || 1)) break;
+    vx = nvx; vy = nvy; x += vx * dt; y += vy * dt;
+    if (Math.hypot(x - g.PIN[0], y - g.PIN[1]) < .054 && Math.hypot(vx, vy) < 1.3) { x = g.PIN[0]; y = g.PIN[1]; res = "in"; P.push([t, x, y]); break }
+    try { if (g.waterL && g.waterL.length && sf === g.SURF.water) break } catch (e) {}
+    if (t - P[P.length - 1][0] > 1 / 30) P.push([t, x, y]) }
+  P.push([t, x, y]); ROLL.push({ i, P, t0: performance.now(), res });
+}
+function rollTick() {
+  const g = G(); if (!g || !ROLL.length) return; const now = performance.now();
+  for (let k = ROLL.length - 1; k >= 0; k--) { const r = ROLL[k], p = MP.P[r.i], o = GH[r.i], t = (now - r.t0) / 1000;
+    let j = 0; while (j < r.P.length - 1 && r.P[j + 1][0] < t) j++;
+    const A = r.P[j], B = r.P[Math.min(j + 1, r.P.length - 1)], f = B[0] > A[0] ? Math.min(1, (t - A[0]) / (B[0] - A[0])) : 1;
+    const x = A[1] + (B[1] - A[1]) * f, y = A[2] + (B[2] - A[2]) * f, z = g.gS(x, y) + g.R;
+    p.s.x = x; p.s.y = y; p.s.z = z; if (p.s.bp) p.s.bp.set(x, z, -y);
+    if (o) { const d = Math.hypot(x - (A[1]), y - (A[2])); o.m.position.copy(p.s.bp); o.sp.position.copy(p.s.bp); o.sp.position.y += .12; o.m.rotation.x += d * 20 }
+    if (t >= r.P[r.P.length - 1][0]) { ROLL.splice(k, 1); p.s.lie = undefined;
+      if (r.res === "in") { p.done = true; p.n = p.s.strokes; ghosts(); toast("🎱 " + pname(r.i) + " – loptička v jamke! (" + p.n + ")"); last = ""; mpHud();
+        if (MP.P.every(q => q && q.done)) { /* posledná loptička dohrá hra cez holed() */ } } }
+  }
+}
+window.__mpTick = () => { try { hitCheck(); rollTick() } catch (e) { console.warn(e) } };   // volá hra v každom snímku (pred krokom fyziky)
+
 // loptičky hráčov, ktorí nie sú na rade: kópia loptičky + farebný bod nad ňou
 function ghosts() {
   const g = G(); if (!g) return; const T = g.THREE;
@@ -284,7 +351,7 @@ document.body.append(MH, TT);
 let ttT = 0;
 function toast(t) { TT.textContent = t; TT.hidden = false; clearTimeout(ttT); ttT = setTimeout(() => TT.hidden = true, 2200) }
 function mpHud() {
-  if (PL.length < 2 && !MP.on) { MH.hidden = true; return }
+  if (PL.length < 2 && !MP.on && !(PL.length === 1 && prof(0) && prof(0).n)) { MH.hidden = true; return }   // v380: aj jeden hráč s menom
   const g = G(); MH.hidden = false;
   MH.innerHTML = PL.map((c, i) => { const p = MP.P[i], n = p ? (p.done ? p.n : i === MP.cur && g ? g.S.strokes : p.s.strokes) : 0;
     return `<div class="${online(i) ? "on" : "off"}"><i style="background:${PCOL[i]}"></i>${pname(i)} · ${p && p.done ? "✓ " + n : n} ${i === MP.cur && !(p && p.done) ? "◀ na rade" : ""}${online(i) ? "" : " (odpojený)"}</div>` }).join("");

@@ -33,14 +33,14 @@ button:active,button.on{background:#3f8a5d}
 .ctr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
 #kf{display:flex;gap:10px}#kf[hidden]{display:none}#ki{width:140px;font-size:30px;text-align:center;border-radius:12px;border:0;padding:10px;letter-spacing:4px;-webkit-user-select:text;user-select:text}
 #rx.hot{background:#2f9a55;box-shadow:0 0 0 3px #9ff0b4 inset}#ob button{font-size:22px;padding:20px}
-#me{position:fixed;left:0;right:0;top:0;height:26px;line-height:26px;text-align:center;font-size:15px;font-weight:700;z-index:9}body.mp .v{top:26px}
+#me{position:fixed;left:0;right:0;top:0;height:26px;line-height:26px;text-align:center;font-size:15px;font-weight:700;z-index:9}body.mp .v,body.nm .v{top:26px}
 #ds{white-space:pre-line}.ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
 </style>
 </head>
 <body>
 <div id="me" hidden></div>
 <!-- čakanie / let loptičky -->
-<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
 
 <!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile -->
 <div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
@@ -53,7 +53,7 @@ button:active,button.on{background:#3f8a5d}
 <!-- menu: kedykoľvek ďalšia jamka / znova / iné ihrisko -->
 <div id="mv" class="v"><div class="ctr"><h2>Menu</h2><p id="ms"></p></div>
   <button class="big" id="mback">▶ Pokračovať v hre</button><button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">↺ Hrať jamku odznova</button>
-  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq">⚙ Kvalita TV</button><button id="mprof">👤 Meno a pohlavie</button></div>
+  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq">⚙ Kvalita TV</button><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" hidden></button></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -116,13 +116,15 @@ function onMsg(m){
 const MPD=["🔵","🔴","🟡","🟣"];let PCUR=-1;
 function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=true;
   // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
-  const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);$("me").hidden=!mp;
-  if(mp){const P=m.pl[m.me]||{};$("me").style.background=P.c||"#555";$("me").textContent=(P.n||"Hráč "+(m.me+1))+" ("+(P.cn||"")+")"+(m.cur===m.me&&m.mode==="aim"?" · si na rade":"")}
+  const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);$("me").hidden=!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n);document.body.classList.toggle("nm",!$("me").hidden);
+  if(!$("me").hidden){const P=m.pl[m.me]||{};$("me").style.background=P.c||"#555";$("me").textContent=(P.n||"Hráč "+(m.me+1))+" ("+(P.cn||"")+")"+(m.cur===m.me&&m.mode==="aim"?" · si na rade":"")}
   const sc=()=>m.pl.map((p,i)=>MPD[i]+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&m.cur!==m.me&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";
   if(m.mode&&(!PROF||PED)){show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";return}   // najprv meno a pohlavie
+  $("mfree").hidden=!mp;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
+  $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
   if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
-  if(wait&&!menu&&(m.mode==="aim"||m.opts&&m.opts.length)){show("wv");$("wt").textContent=MPD[m.cur]+" Na rade: "+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=sc();PCUR=m.cur;return}
+  if(wait&&!menu&&(m.mode==="aim"||m.opts&&m.opts.length)){show("wv");$("wt").textContent=MPD[m.cur]+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
     show("ov");$("ot").textContent=m.ot||"Vyber";const k=JSON.stringify(m.opts);if($("ob").dataset.k!==k){$("ob").dataset.k=k;$("ob").innerHTML="";
@@ -164,7 +166,7 @@ pull.addEventListener("pointerup",e=>{if(!drag||e.pointerId!==drag.id)return;con
 pull.addEventListener("pointercancel",()=>{drag=null;place(0,0);needle(0)});
 (function tick(now){requestAnimationFrame(tick);if(!drag)return;const dt=Math.min(.05,(now-drag.t)/1000);drag.t=now;const q=st.q||1;
   drag.p=powDy(drag.dy,q);const ok=drag.act&&Math.abs(drag.dy-DR)<14;if(ok)drag.p=q;   // v zátvorkách presne sila na cieľ (ako v hre)
-  if(!drag.act&&drag.dy>=DR-43){drag.act=1;drag.ph=0}
+  if(!drag.act&&drag.dy>=DR-43){drag.act=1;drag.ph=0;NET.send({t:"pull"})}
   if(drag.act){drag.ph+=dt/perT(drag.p);arc(drag.p);needle(-Math.cos(2*Math.PI*drag.ph))}
   if(ok&&!drag.ok)vib(10);drag.ok=ok;$("br").className=ok?"ok":"";place(drag.dy,drag.p)})(0);
 
@@ -183,6 +185,7 @@ for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{menu=0;NET.send({
 for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
 for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;render()};$("mback").onclick=()=>{menu=0;render()};
 for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
+$("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});
 $("mprof").onclick=()=>{menu=0;PED=1;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
