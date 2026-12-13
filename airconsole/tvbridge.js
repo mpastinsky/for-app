@@ -52,7 +52,8 @@ function go(c, h, q) {
 const css = document.createElement("style");
 css.textContent = `#tvj[hidden],#tvw[hidden]{display:none!important}
 #tvx{position:absolute;right:18px;top:14px;font:600 26px system-ui;color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:50%;width:48px;height:48px;cursor:pointer}
-#tvj{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.78);z-index:5000;text-align:center;color:#fff;font-family:system-ui,sans-serif}
+body:has(#tvj:not([hidden])) #cmap{display:none!important}
+#tvj{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.78);z-index:5003;text-align:center;color:#fff;font-family:system-ui,sans-serif}
 #tvj h1{font-size:44px;margin:0 0 10px}#tvj p{font-size:22px;opacity:.9;margin:6px}#tvqr{width:250px;height:250px;background:#fff;border-radius:12px;margin:12px}#tvqr svg{width:100%;height:100%}#tvqr:empty{display:none}#tvpl{font-size:26px;margin-top:10px;line-height:1.5}#tvpl:empty{display:none}#tvpl b{display:inline-block;margin:0 10px;padding:2px 14px;border-radius:20px;color:#fff}
 #tvk{position:fixed;right:12px;bottom:8px;z-index:5001;font:15px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:9px;pointer-events:none}
 #tvw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5001;font:600 18px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:12px;pointer-events:none}
@@ -77,6 +78,7 @@ let joinT = 0;
 let LOBBY = Date.now() - (+ss("fl.tvgo") || 0) >= 60000;
 function lobbyUI() { const e = $("tvpl"); if (!e) return; if (!LOBBY || !PL.length) { e.innerHTML = ""; return }
   e.innerHTML = "Pripojení: " + PL.map((c, i) => online(i) ? "<b style=\"background:" + PCOL[i] + "\">" + (pname(i) || "Hráč " + (i + 1)).replace(/</g, "&lt;") + "</b>" : "").join("") + "<br>Keď sú všetci, stlač <b style=\"background:#2f9a55\">▶ Štart hry</b> na mobile" }
+window.__tvLobby = () => LOBBY;   // v394: ihrisko.html?cart=… spustí vozík(y) až po ▶ Štart (s menami pripojených hráčov)
 function lobbyGo() { if (!LOBBY) return; LOBBY = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
 window.addEventListener("keydown", e => { if (LOBBY && e.code === "Enter" && PL.length) lobbyGo() });
 function waiting() {
@@ -190,6 +192,7 @@ function onCtl(m, who) {
   const g = G();
   { const k = splitK(who); if (k > -2 && /^(steer|key|exit|opt|act|rent)$/.test(m.t)) {   // v391: delená obrazovka – každý mobil riadi svoj vozík
     const d = k >= 0 && window.__split.d[k];
+    if (m.t === "rent" && window.__splitJoin) { window.__splitJoin(who); last = ""; return }   // v394: hráč bez vozíka (vrátil ho / nebol v delenej TV) dostane vozík
     if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l) }
     last = ""; return } }
   if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer|dist)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
