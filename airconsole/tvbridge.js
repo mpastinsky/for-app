@@ -15,6 +15,17 @@ const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(
 const OVP = /ihrisko\.html$/.test(location.pathname);
 window.__tvSuffix = () => "&dbg=1&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q + "&fpsmax=30" : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
 window.__tvLeave = () => { ss("fl.tvgo", String(Date.now())); if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
+// v384 (Martin 13.12.: „po dohraní jamky to preskočilo na pôvodné zobrazenie“): každý odkaz v 3D (tlačidlá výsledku jamky, späť na prehľad,
+// vozík, ↺) na TV ponechá TV režim – inak sa otvorila bežná hra/prehľad bez ovládania mobilom. Odchod z 3D (napr. ../) ostane bez zmeny.
+function tvUrl(u) {
+  try {
+    const x = new URL(u, location.href); if (x.origin !== location.origin || !/\/3d\/(index\.html|ihrisko\.html)?$/.test(x.pathname) || x.searchParams.get("tv") === "1") return u;
+    const q = x.searchParams; q.set("tv", "1"); if (QUAL[qi].q) q.set("q", QUAL[qi].q); else q.delete("q"); if (P.get("ps")) q.set("ps", P.get("ps"));
+    if (!/ihrisko\.html$/.test(x.pathname)) { q.set("dbg", "1"); if (QUAL[qi].q) q.set("fpsmax", "30"); if (q.get("play") && !q.get("one")) q.set("one", "1") }
+    return x.pathname + "?" + q.toString();
+  } catch (e) { return u }
+}
+if (typeof window.forNav === "function") { const f0 = window.forNav; window.forNav = u => { const v = tvUrl(u); if (v !== u) window.__tvLeave(); return f0(v) } }
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
   const a = document.querySelector('#p-res a[href*="cart=1"]'), t = P.get("t");
   let u = a ? a.getAttribute("href") : "ihrisko.html?t=" + (crs === "apex" ? (t || 0) : 2) + "&cart=1&from=" + (crs === "apex" ? "" : "A") + hole;
@@ -71,7 +82,8 @@ const CID = {};   // id spojenia → cid ovládača
 const cidOf = id => CID[id] || id;
 const slotOf = id => PL.indexOf(cidOf(id));
 const LASTM = {};   // v382: čas poslednej správy od spojenia – PeerJS zatvorenie spojenia (zatvorená karta, uzamknutý mobil) často nehlási, preto mobil posiela každé 3 s „ping“
-const online = i => Object.keys(OUT).some(id => slotOf(id) === i && (id === "bc" || id.startsWith("bc:") || Date.now() - (LASTM[id] || 0) < 12000));
+const PINGED = {};   // v383: spojenie, ktoré už poslalo ping (nová verzia ovládača); staršia verzia bez pingu sa ráta ako pripojená, kým je spojenie otvorené
+const online = i => Object.keys(OUT).some(id => slotOf(id) === i && (id === "bc" || id.startsWith("bc:") || !PINGED[id] || Date.now() - (LASTM[id] || 0) < 12000));
 function addPlayer(id) {   // nový mobil: voľný slot, alebo slot hráča, ktorého mobil už nie je pripojený
   const c = cidOf(id); if (PL.includes(c)) return PL.indexOf(c);
   if (PL.length < MAXP) PL.push(c); else { const i = PL.findIndex((_, k) => !online(k)); if (i < 0) return -1; PL[i] = c }
@@ -103,7 +115,12 @@ setInterval(() => { const now = Date.now(); ensureT0();
   { const g = G(); if (g && MP.on && !online(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
   for (let i = PL.length - 1; i >= 0; i--) { if (online(i)) { SEEN[PL[i]] = now; continue } if (SEEN[PL[i]] ? now - SEEN[PL[i]] > 60000 : now - T_START > 20000) dropPlayer(i) } }, 2000);   // starý slot z predošlej stránky: 20 s; hráč, ktorý tu už hral (napr. uzamknutý mobil): 60 s – medzitým sa jeho ťah preskočí
 const inMsg = (id, d) => {
-  LASTM[id] = Date.now(); if (d && d.t === "ping") { if (CID[id] && PL.includes(CID[id])) return }
+  LASTM[id] = Date.now(); if (d && d.t === "ping") { PINGED[id] = 1; if (CID[id] && PL.includes(CID[id])) return }
+  // v383: mobil s novým id, ale s rovnakým menom ako odpojený hráč (napr. iný prehliadač / stará verzia) = ten istý hráč, prevezme jeho slot aj loptičku
+  if (d && d.t === "hello" && d.p && d.p.n && d.cid && !PL.includes(String(d.cid))) {
+    const j = PL.findIndex((c, k) => PROF[c] && PROF[c].n === String(d.p.n).trim().slice(0, 14) && !online(k));
+    if (j >= 0) { const c = String(d.cid); PROF[c] = PROF[PL[j]]; PL[j] = c; ss("fl.tvpl", JSON.stringify(PL)); ss("fl.tvprof", JSON.stringify(PROF)) }
+  }
   if (d && d.t === "hello" && d.cid) CID[id] = String(d.cid);
   const i = addPlayer(id); if (i < 0) { OUT[id] && OUT[id]({ t: "watch" }); return }
   if (d && d.t === "hello" && d.p) setProf(i, d.p);
@@ -379,10 +396,12 @@ document.body.append(MH, TT);
 let ttT = 0;
 function toast(t) { TT.textContent = t; TT.hidden = false; clearTimeout(ttT); ttT = setTimeout(() => TT.hidden = true, 2200) }
 function mpHud() {
-  if (PL.length < 2 && !MP.on && !(PL.length === 1 && prof(0) && prof(0).n)) { MH.hidden = true; return }   // v380: aj jeden hráč s menom
-  const g = G(); MH.hidden = false;
-  MH.innerHTML = PL.map((c, i) => { const p = MP.P[i], n = p ? (p.done ? p.n : i === MP.cur && g ? g.S.strokes : p.s.strokes) : 0;
-    return `<div class="${online(i) ? "on" : "off"}"><i style="background:${PCOL[i]}"></i>${pname(i)} · ${p && p.done ? "✓ " + n : n} ${i === MP.cur && !(p && p.done) ? "◀ na rade" : ""}${online(i) ? "" : " (odpojený)"}</div>` }).join("");
+  // v383: zobrazujú sa len pripojení hráči (odpojený do minúty vypadne, kým sa nevráti, nie je ani na rade)
+  const ON = PL.map((_, i) => i).filter(online);
+  if (!ON.length || (ON.length < 2 && !(prof(ON[0]) && prof(ON[0]).n))) { MH.hidden = true; return }
+  const g = G(); MH.hidden = false; const one = ON.length < 2;
+  MH.innerHTML = ON.map(i => { const p = MP.P[i], n = p ? (p.done ? p.n : i === MP.cur && g ? g.S.strokes : p.s.strokes) : (g ? g.S.strokes : 0);
+    return `<div class="on"><i style="background:${PCOL[i]}"></i>${pname(i)} · ${p && p.done ? "✓ " + n : n} ${!one && i === MP.cur && !(p && p.done) ? "◀ na rade" : ""}</div>` }).join("") + (VER ? `<div style="font-size:12px;opacity:.6">${VER}</div>` : "");
 }
 setInterval(mpHud, 1000);
 

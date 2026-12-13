@@ -114,6 +114,12 @@ self.addEventListener("fetch", e => {
     e.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }
+  // v383: TV režim (ovládač mobilu, most TV↔mobil, krátke odkazy) vždy najprv zo siete – inak po nasadení bežala na TV a na mobile rôzna verzia
+  if (/\/(airconsole|m|tv)\//.test(u.pathname) && !/\/lib\//.test(u.pathname)) {
+    e.respondWith(fetch(new Request(req.url, { cache: "no-cache" })).then(r => { if (r.ok && !r.redirected) { const rc = r.clone(); caches.open(CACHE).then(c => c.put(key(req.url), rc)).catch(() => {}) } return r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r })
+      .catch(() => caches.match(key(req.url)).then(r => r || Response.error())));
+    return;
+  }
   // vlastné súbory: hneď z cache, zároveň na pozadí overiť novú verziu (stale-while-revalidate); prvýkrát zo siete
   const nav = r => r && r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r;
   e.respondWith(caches.open(CACHE).then(async c => {
