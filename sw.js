@@ -80,7 +80,8 @@
 // v340: tyčka (aj zlomený pahýľ) viditeľná vnútri jamky až po dno.
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
-const CACHE = "for-v369";
+// v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
+const CACHE = "for-v370";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
@@ -92,7 +93,7 @@ const key = u => { const x = new URL(u, self.registration.scope); x.search = "";
 // stiahnuť / overiť zo siete do cache c; old = doterajšia kópia – ak sa súbor nezmenil (rovnaký ETag), použije sa tá (bez prepisovania)
 const fresh = (c, u, old) => fetch(new Request(u, { cache: "no-cache" })).then(r => {
   const et = r.headers.get("etag"), same = old && et && et === old.headers.get("etag");
-  if (r.ok && r.type === "basic") return (same ? c.match(key(u)).then(h => h ? null : c.put(key(u), old)) : c.put(key(u), r.clone())).then(() => r);
+  if (r.ok && r.type === "basic" && !r.redirected) return (same ? c.match(key(u)).then(h => h ? null : c.put(key(u), old)) : c.put(key(u), r.clone())).then(() => r);
   return r; });
 const chk = new Map();   // kedy sa súbor naposledy overoval (pri každom otvorení jamky stačí raz za 2 min)
 const oldCopy = async u => { for (const k of await caches.keys()) if (k !== CACHE) { const r = await (await caches.open(k)).match(key(u)); if (r) return r; } return null; };
@@ -114,11 +115,12 @@ self.addEventListener("fetch", e => {
     return;
   }
   // vlastné súbory: hneď z cache, zároveň na pozadí overiť novú verziu (stale-while-revalidate); prvýkrát zo siete
+  const nav = r => r && r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(key(req.url));
     if (hit) { const k = key(req.url), t = Date.now();
       if (!(t - (chk.get(k) || 0) < 120000)) { chk.set(k, t); e.waitUntil(fresh(c, req.url, hit).catch(() => {})); }
-      return hit; }
-    return fresh(c, req.url).catch(() => caches.match(key(req.url)).then(r => r || Response.error()));
+      return nav(hit); }
+    return fresh(c, req.url).then(nav).catch(() => caches.match(key(req.url)).then(r => nav(r) || Response.error()));
   }));
 });
