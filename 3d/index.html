@@ -69,7 +69,8 @@ body.allv .lab.hole{display:block!important}.lab.hole.cur{background:#ffd400;col
   o.push("Obrazovka: "+innerWidth+"×"+innerHeight+" @"+(devicePixelRatio||1)+" · v rámci: "+(window.parent!==window?"áno":"nie"));
   o.push("Načítanie skončilo pri: "+(window.__st||"3D skript sa vôbec nespustil (prehliadač asi nepodporuje moduly / importmap / top-level await – treba novší Chrome 89+)"));
   return o.join("\n")};
- setTimeout(()=>{if(window.__3dok||window.__stopped)return;try{const d=box();d.textContent=(d.textContent?d.textContent+"\n\n":"⚠️ 3D sa zatiaľ nespustilo (zmizne samo, keď sa hra ukáže) – ak to trvá dlho, pošli fotku:\n")+window.__3ddiag()}catch(_){}},45000);
+ setTimeout(()=>{if(window.__3dok||window.__stopped)return;try{const d=box();d.textContent=(d.textContent?d.textContent+"\n\n":"⚠️ 3D sa zatiaľ nespustilo (zmizne samo, keď sa hra ukáže) – ak to trvá dlho, pošli fotku:\n")+window.__3ddiag()+"\nVerzia stránky: v372";
+  if(window.caches)caches.keys().then(k=>{if(!window.__3dok)d.textContent+=" · v cache: "+(k.filter(x=>/^for-v/.test(x)).join(",")||"–")}).catch(()=>{})}catch(_){}},45000);
  // v371: hneď ako sa vykreslí prvý snímok, chybový/diagnostický pruh zmizne (pomalý projektor Mali-G51 staval scénu > 15 s a pruh ostal nad hrou)
  window.__3dshown=()=>{const d=document.getElementById("err3");if(d)d.remove()}})();</script>
 <script>/* prechody bez preblikntia: nová obrazovka (jamka / prehľad) sa načíta v rámci nad tou súčasnou
