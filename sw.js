@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v391: delená TV pre 2 hráčov – každý svoj vozík a polovica obrazovky (jedna scéna, dve kamery), vozíky do seba fyzikálne narážajú (lib/cartduo.js); PC test ?cart=2 (WASD / šípky).
 // v368: TV/projektor – prepínač kvality (Nízka = ~540 riadkov, bez tieňov, 30 fps; Stredná; Vysoká), na TV aj z mobilu (⚙); hlásenie „Chyba 3D“ ukáže, ktorý súbor sa nenačítal.
 // v367: TV + mobil bez AirConsole – for-app/tv ukáže QR kód, mobil ho naskenuje (alebo for-app/m + 4-miestny kód) a ovláda hru (PeerJS/WebRTC).
 // v366: krátky odkaz pre TV/projektor for-app/tv → AirConsole s hrou (+ upozornenie, keď sa prehliadač hlási ako mobil).
@@ -81,12 +82,12 @@
 // v341: automat na loptičky na driving range presunutý do stredu línie, hneď za podložky, a zmenšený (podľa snímky).
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
-const CACHE = "for-v390";
+const CACHE = "for-v391";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js",
-  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js"];
+  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };

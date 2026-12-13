@@ -207,7 +207,7 @@ const GEO=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);
 // preto zblízka rozmazané. Dlaždice 24×24 buniek terénu (~96 m) sa kreslia postupne (max 1 za snímok) v 8 px/m (telefón) / 10 px/m (počítač),
 // len tie v zábere a dosť blízko, aby bolo rozdiel vidno; najbližšie prvé. Počet je obmedzený (telefón 16, počítač 30) kvôli pamäti GPU (iPhone, v264).
 const PMOB=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
-const DTL=(()=>{const TC=24,SPX=10,MAXT=30,   /* v361: telefón rovnako ako počítač (predtým 8 px/m, 16 dlaždíc) */NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
+const DTL=(()=>{const TC=24,SPX=10;let MAXT=30;const MAXT0=30;const NOOP0=0,   /* v361: telefón rovnako ako počítač (predtým 8 px/m, 16 dlaždíc) */NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
  const box=[],fr=new THREE.Frustum(),pm=new THREE.Matrix4(),B=new THREE.Box3(),cp=new THREE.Vector3();
  for(let tj=0;tj<NTJ;tj++)for(let ti=0;ti<NTI;ti++){const i0=ti*TC,i1=Math.min(NX-1,i0+TC),j0=tj*TC,j1=Math.min(NY-1,j0+TC);let lo=1e9,hi=-1e9;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const y=pos[(j*NX+i)*3+1];if(y<lo)lo=y;if(y>hi)hi=y}
@@ -238,7 +238,7 @@ const DTL=(()=>{const TC=24,SPX=10,MAXT=30,   /* v361: telefón rovnako ako poč
  const prefetch=(e,n,k)=>{const L=box.map(t=>[Math.hypot(Math.max(t.ea-e,0,e-t.eb),Math.max(t.na-n,0,n-t.nb)),t]).sort((a,b)=>a[0]-b[0]).slice(0,Math.min(k||9,MAXT));
   const K=new Set(L.map(x=>x[1].k));for(const[k,m]of[...tiles]){if(tiles.size+L.filter(x=>!tiles.has(x[1].k)).length<=MAXT)break;if(!K.has(k)){drop(m);tiles.delete(k)}}
   for(const[,t]of L)if(!tiles.has(t.k)&&tiles.size<MAXT)tiles.set(t.k,make(t));bst=performance.now()+4000};
- return{tick,tiles,reset,prefetch,info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
+ return{tick,tiles,reset,prefetch,max:k=>{MAXT=MAXT0*k},info:()=>({tiles:tiles.size,want:want.length,MAXT,SPX,paintMs:PMS.slice(-8)})}})();
 // v361 (Martin 12.12.: „dajme tam všetko, nič zjednodušené“): bunkre v prehľade a pri jazde vozíkom ako 3D jamy ako v hre (3d/index.html hBump):
 // piesok ~14 cm pod okolím (mäkká hrana 1,5 m), trávnatý val do 4 m okolo (pri greene 20 cm, inde 10 cm); × EX ako celý terén prehľadu.
 // Sieť terénu (4 m) to neunesie → každý bunker má vlastnú jemnú záplatu (0,5 m, ostrá textúra 10 px/m s tieňovaním tvaru).
@@ -490,9 +490,9 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    el2.addEventListener("click",ev=>{if(ev.target===el2||ev.target.closest("[data-x]"))el2.remove();else if(ev.target.closest("[data-m]")){el2.remove();clubMenu(C)}else if(ev.target.closest("[data-r]")){el2.remove();rent()}});document.body.appendChild(el2)};
   // výber vozíka: najbližší k hlavnému vchodu; skryje sa z prístrešku a vráti sa tam po „Vrátiť vozík“
   let DRV=null;
-  const rent=async(club)=>{if(DRV)return;const vv=C.v,uu=[vv[1],-vv[0]],fv=C.door??C.L/2,door=[C.o[0]+uu[0]*-3+vv[0]*fv,C.o[1]+uu[1]*-3+vv[1]*fv],wp=new THREE.Vector3(),dir=new THREE.Vector3();
-   scene.updateMatrixWorld(true);let pc=null,pd=1e9;for(const c of CL.carts||[]){if(!c.visible)continue;c.getWorldPosition(wp);const d=Math.hypot(wp.x-door[0],-wp.z-door[1]);if(d<pd){pd=d;pc=c}}
-   if(!pc)return;pc.getWorldPosition(wp);dir.set(-1,0,0).transformDirection(pc.matrixWorld);
+  const rent=async(club,sp)=>{if(DRV&&!sp)return;if(!sp&&window.__split&&window.__split.on)return;const vv=C.v,uu=[vv[1],-vv[0]],fv=C.door??C.L/2,door=[C.o[0]+uu[0]*-3+vv[0]*fv,C.o[1]+uu[1]*-3+vv[1]*fv],wp=new THREE.Vector3(),dir=new THREE.Vector3();
+   scene.updateMatrixWorld(true);let pc=null,pd=1e9;for(const c of CL.carts||[]){if(!c.visible||sp&&sp.used&&sp.used.has(c))continue;c.getWorldPosition(wp);const d=Math.hypot(wp.x-door[0],-wp.z-door[1]);if(d<pd){pd=d;pc=c}}
+   if(!pc)return;if(sp&&sp.used&&pc.isObject3D)sp.used.add(pc);pc.getWorldPosition(wp);dir.set(-1,0,0).transformDirection(pc.matrixWorld);
    // v316 (Martin 9.12.): ?from=N / A1–A3 = jazda začína pri greene práve dohranej jamky, natočená k odpalisku ďalšej jamky (vozík na parkovisku ostáva)
    const fromGreen=()=>{const CP=(Q.get("cp")||"").split(",").map(Number);if(CP.length===3&&CP.every(Number.isFinite))return{e:CP[0],n:CP[1],th:CP[2],seek:true};   // v349: pokračovanie jazdy z okraja jamky (index.html cartEdge)
     const F=Q.get("from");if(!F||!/^A?\d{1,2}$/.test(F))return null;const ak=F[0]==="A",h=parseInt(ak?F.slice(1):F);let G,T;
@@ -500,7 +500,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     else{if(!DATA.gc[h-1])return null;G=DATA.gc[h-1];const nh=READY[READY.indexOf(h)+1];T=nh?DATA.pads[nh][tIdx]||DATA.pads[nh][0]:CL.center}
     const dx=T[0]-G[0],dy=T[1]-G[1],L=Math.hypot(dx,dy)||1;return{e:G[0]+dx/L*Math.min(22,L*.5),n:G[1]+dy/L*Math.min(22,L*.5),th:Math.atan2(dy,dx)}};
    const FG=club&&typeof club==="object"?club:club==="club"?null:fromGreen();if(FG)pc={visible:true};   // v318: po prevrátení nový vozík vždy pri klubovni
-   const M=await import("./lib/cart.js");await TRD.ready();BKR.ready();pc.visible=false;
+   const M=await import("./lib/cart.js");await TRD.ready();BKR.ready();if(sp&&!sp.alive())return;pc.visible=false;
    {const S0=FG||{e:wp.x,n:-wp.z};DTL.prefetch(S0.e,S0.n,9)}   // v360: ostrá zem okolo štartu hneď, nie postupne počas jazdy
    // v307 (Martin 9.12.): voda a greeny sa dajú prejsť (utopenie / stopy kolies v lib/cart.js), bunkre ostávajú zakázané
    const water=DATA.water,greens=[...DATA.greens.filter(Boolean),...((DATA.practice&&DATA.practice.greens)||[]),...((DATA.practice&&DATA.practice.rangeGreens)||[]),...(AKD?AKD.greens.map(P=>P.map(akp)):[])],
@@ -514,7 +514,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    const nearHole=(e,n)=>{let bh=READY[0],bd=1e9;for(const h of READY){const T=DATA.pads[h][tIdx]||DATA.pads[h][0],G=DATA.gc[h-1],vx=G[0]-T[0],vy=G[1]-T[1],L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-T[0])*vx+(n-T[1])*vy)/L2)),d=Math.hypot(e-T[0]-vx*k,n-T[1]-vy*k);if(d<bd){bd=d;bh=h}}
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
-   DRV=M.startCart({THREE,scene,camera,renderer,W,hG:(e,n)=>{const g=hMesh(e,n)+BKR.bump(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
+   const D1=M.startCart({THREE,scene,camera:sp?sp.cam:camera,renderer,W,...(sp?{split:sp.k,name:sp.name,color:sp.color,keyMap:sp.keyMap,uiBox:sp.uiBox,exitLabel:"↩ Vrátiť vozík"}:{}),hG:(e,n)=>{const g=hMesh(e,n)+BKR.bump(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
     trees:TR,blocks,water,greens,sand,tees,look0:controls.target.clone(),paths,colliders:[CL.group,...COBJC,...(RGHUT?[RGHUT]:[]),...(RSIGN?[RSIGN]:[])],onBump:(L,v,d)=>{const cm=CHB&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v)},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")})},
     start:FG||{e:wp.x,n:-wp.z,th:Math.atan2(-dir.z,dir.x)},hud:nearHole,
     flipNote:"Nový vozík ťa čaká pri klubovni.",drownNote:"Nový vozík ti pristavia na odpalisko jamky.",home:teePose,bumps:TMK,tunnels:TUNS,
@@ -527,13 +527,46 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
      if(!best){let cd=1e9;const seg=(P,lim,o)=>{for(let i=0;i+1<P.length;i++){const[a0,a1]=P[i],[b0,b1]=P[i+1],vx=b0-a0,vy=b1-a1,L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-a0)*vx+(n-a1)*vy)/L2)),d=Math.hypot(e-a0-vx*k,n-a1-vy*k);if(d<lim&&d<cd){cd=d;best=o}}};
       for(const h of READY){const T=DATA.pads[h][tIdx]||DATA.pads[h][0],L=DATA.line&&DATA.line[h],P=L&&L.length>1?[T,...L.slice(1,-1),DATA.gc[h-1]]:[T,DATA.gc[h-1]];seg(P,38,{h,u:"./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1&cart=1"})}
       if(AKD)for(const h of [1,2,3])seg([akp(AKD.pads[h][0]),akp(AKD.gc[h-1])],22,{h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"})}
-     return best&&{t:"⛳ Vyskúšať jamku "+best.h,f:()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;forNav(best.u)}}},
-    onExit:({e,n,drowned,flipped,again})=>{pc.visible=true;DRV=null;if(again){window.__cartTick=null;window.__driving=false;setTimeout(()=>rent(drowned?teePose(e,n):"club"),60);return}   // v316: prevrátený vozík → nový pri klubovni
+     if(sp)return null;return best&&{t:"⛳ Vyskúšať jamku "+best.h,f:()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;forNav(best.u)}}},
+    onExit:({e,n,drowned,flipped,again})=>{pc.visible=true;if(sp&&sp.used&&pc.isObject3D)sp.used.delete(pc);if(sp){if(again)setTimeout(()=>rent(drowned?teePose(e,n):"club",sp),60);else sp.end();return}DRV=null;if(again){window.__cartTick=null;window.__driving=false;setTimeout(()=>rent(drowned?teePose(e,n):"club"),60);return}   // v316: prevrátený vozík → nový pri klubovni
      labels.forEach(l=>l.el.style.visibility="");window.__cartTick=null;window.__driving=false;controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})}});
-   window.__cartTick=DRV.tick;if(Q.has("dbg"))window.__drv=DRV};
+   if(sp){sp.set(D1);return D1}DRV=D1;window.__cartTick=DRV.tick;if(Q.has("dbg"))window.__drv=DRV};
   window.__rent=rent;
+  // ===== v391 (Martin 13.12.): DELENÁ OBRAZOVKA – dvaja hráči, každý svoj vozík a svoja polovica TV, jedna scéna (dve kamery), vozíky do seba narážajú =====
+  // TV: 2+ pripojené mobily + „Požičať vozík“ (tvbridge → __rent2). Počítač: ?cart=2 – hráč 1 W A S D (C pohľad, Q vrátiť), hráč 2 šípky (pravý Shift pohľad, Backspace vrátiť).
+  const SPL={on:false,d:[null,null],cams:[],pl:[],used:new Set(),solo:-1};window.__split=SPL;
+  const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"}];
+  const PCOLS=["#2f6fb5","#d8463b","#e0a800","#7b3fb5"];
+  const splitLay=()=>{const live=SPL.d.map((d,i)=>d?i:-1).filter(i=>i>=0);SPL.solo=live.length===1?live[0]:-1;
+   SPL.d.forEach((d,i)=>{if(d&&d.ui)Object.assign(d.ui.style,SPL.solo===i?{left:"0",width:"100%"}:{left:i?"50%":"0",width:"50%"})});const dv=document.getElementById("splitdiv");if(dv)dv.style.display=SPL.solo>=0?"none":""};
+  const splitEnd=()=>{if(!SPL.on)return;SPL.on=false;DTL.max(1);const c=SPL.cams[SPL.solo>=0?SPL.solo:0]||camera;camera.position.copy(c.position);camera.quaternion.copy(c.quaternion);
+   const dv=document.getElementById("splitdiv");if(dv)dv.remove();document.body.classList.remove("split2");labels.forEach(l=>l.el.style.visibility="");window.__cartTick=null;window.__driving=false;
+   controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})};
+  const splitSlot=k=>({k:k+1,cam:SPL.cams[k],used:SPL.used,name:(SPL.pl[k]&&SPL.pl[k].n)||"Hráč "+(k+1),color:(SPL.pl[k]&&SPL.pl[k].c)||PCOLS[k],keyMap:KMAP[k],uiBox:{left:k?"50%":"0",right:"auto",width:"50%"},
+   alive:()=>SPL.on,set:d=>{SPL.d[k]=d;const c=SPL.cams[k];c.far=TVO?1500:3000;c.updateProjectionMatrix();splitLay()},end:()=>{SPL.d[k]=null;splitLay();if(!SPL.d.some(Boolean))splitEnd()}});
+  window.__rent2=async pl=>{if(SPL.on||DRV)return;pl=(pl||(window.__tvPlayers&&window.__tvPlayers())||[]).slice(0,2);SPL.pl=pl;SPL.on=true;SPL.used.clear();SPL.d=[null,null];
+   for(let k=0;k<2;k++){const c=SPL.cams[k]||(SPL.cams[k]=new THREE.PerspectiveCamera(50,1,5,8000));c.position.copy(camera.position);c.quaternion.copy(camera.quaternion);c.aspect=innerWidth/2/innerHeight;c.updateProjectionMatrix()}
+   if(!document.getElementById("splitdiv")){const dv=document.createElement("div");dv.id="splitdiv";dv.style.cssText="position:fixed;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;z-index:29;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.4)";document.body.appendChild(dv)}
+   document.body.classList.add("split2");labels.forEach(l=>l.el.style.visibility="hidden");
+   DTL.max(2);   // ostrá zem okolo oboch vozíkov (dvojnásobok dlaždíc)
+   window.__cartTick=()=>{if(!SPL.on)return;for(const d of SPL.d)if(d)d.tick();const L=SPL.d.filter(Boolean);if(L.length>1)RC(L);
+    // hlavná kamera (ostrá zem, stromy, bažant) sa strieda medzi pohľadmi hráčov každých ~20 snímok
+    SPL.fc=((SPL.fc||0)+1)%40;const ci=SPL.solo>=0?SPL.solo:SPL.fc<20?0:1,c=SPL.cams[ci];if(c){camera.position.copy(c.position);camera.quaternion.copy(c.quaternion)}};
+   await rent("club",splitSlot(0));const D0=SPL.d[0];let p2="club";
+   // druhý vozík vedľa prvého (vonku pred prístreškom, rovnaký smer) – nie z vnútra prístrešku
+   if(D0){const s0=D0.state(),c=Math.cos(s0.th),sn=Math.sin(s0.th);for(const[a,b]of[[0,3.4],[0,-3.4],[-4,3.4],[-4,-3.4],[4,3.4],[4,-3.4],[-5,0],[6,0]]){const pe=s0.e+c*a-sn*b,pn=s0.n+sn*a+c*b;if(D0.free(pe,pn,s0.th)&&Math.abs(hAt(pe,pn)-hAt(s0.e,s0.n))<1.5){p2={e:pe,n:pn,th:s0.th};break}}}
+   await rent(p2,splitSlot(1));splitLay()};
+  let RC=()=>0;import("./lib/cartduo.js").then(M=>{RC=M.resolveCarts}).catch(e=>console.warn(e));
+  // vykreslenie: ľavá a pravá polovica tou istou scénou, každá svojou kamerou (žiadna druhá scéna ani iframe)
+  window.__splitR=()=>{if(!SPL.on)return false;const w=innerWidth,h=innerHeight;
+   if(SPL.solo>=0){const c=SPL.cams[SPL.solo];if(Math.abs(c.aspect-w/h)>1e-3){c.aspect=w/h;c.updateProjectionMatrix()}renderer.render(scene,c);return true}
+   renderer.setScissorTest(true);for(let k=0;k<2;k++){const c=SPL.cams[k];if(Math.abs(c.aspect-w/2/h)>1e-3){c.aspect=w/2/h;c.updateProjectionMatrix()}renderer.setViewport(k*w/2,0,w/2,h);renderer.setScissor(k*w/2,0,w/2,h);renderer.render(scene,c)}
+   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return true};
+  window.__splitHud=k=>{const d=SPL.on&&SPL.d[k];if(!d)return null;const u=d.ui,hd=u.querySelector(".hud"),dr=u.querySelector(".drn");return{hud:hd?hd.textContent:"",opts:dr?[...dr.querySelectorAll("button")].map(b=>b.textContent.trim()):null,ot:dr?dr.firstChild.textContent.trim():""}};
+  window.__splitOpt=(k,i,l)=>{const d=SPL.on&&SPL.d[k];if(!d)return;const b=[...d.ui.querySelectorAll(".drn button")][i];if(b&&b.textContent.trim()===l)b.click()};
+  window.__splitExit=k=>{const d=SPL.on&&SPL.d[k];if(d){const rb=d.ui.querySelector(".ret");if(rb)rb.click()}};
   // v390 (Martin 13.12.): minimapa areálu vpravo hore počas jazdy vozíkom (ENU 18-ky)
-  import("./lib/coursemap.js").then(M=>M.courseMap({crs:"apex",tv:TVO,get:()=>{const cp=document.getElementById("cartui")&&window.__cartPos;if(!cp)return null;return{f:[cp[0],cp[1]],m:[{e:cp[0],n:cp[1],t:"cart",th:cp[3]||0}]}}})).catch(e=>console.warn(e));
+  import("./lib/coursemap.js").then(M=>M.courseMap({crs:"apex",tv:TVO,get:()=>{if(SPL.on){const m=SPL.d.map((d,k)=>{if(!d)return null;const s=d.state();return{e:s.e,n:s.n,t:"cart",th:s.th,c:splitSlot(k).color}}).filter(Boolean);if(!m.length)return null;return{f:[m.reduce((a,x)=>a+x.e,0)/m.length,m.reduce((a,x)=>a+x.n,0)/m.length],m}}const cp=document.getElementById("cartui")&&window.__cartPos;if(!cp)return null;return{f:[cp[0],cp[1]],m:[{e:cp[0],n:cp[1],t:"cart",th:cp[3]||0}]}}})).catch(e=>console.warn(e));
   const rc=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null;
   renderer.domElement.addEventListener("pointerdown",e=>{dn=[e.clientX,e.clientY]});
   renderer.domElement.addEventListener("pointerup",e=>{if(window.__driving||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,camera);if(rc.intersectObjects([...CL.hits,...CARTM],false).length){const tx=document.getElementById("thx");if(tx){tx.remove();labels.forEach(l=>l.el.style.visibility="")}flyClub(sheet)}})   // v310 (Martin): klik na kaštieľ/vozíky hneď zavrie „Ďakujeme za hru“
@@ -554,7 +587,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     ${rows.map(r=>`<table><tr>${r}</tr></table>`).join("")}<div class="bt"><a href="#" class="pr" data-m>🍽 Menu reštaurácie</a><a href="${again}">Hrať znova</a><a href="#" data-x>Prehľad ihriska</a></div></div>`;
    ov.addEventListener("click",e=>{if(e.target.closest("[data-m]")){e.preventDefault();clubMenu(C)}else if(e.target.closest("[data-x]")){e.preventDefault();ov.remove();labels.forEach(l=>l.el.style.visibility="");el.style.visibility=""}});
    const go=()=>flyClub(()=>{document.body.appendChild(ov);requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add("on")))},{D:4200,arc:28,back:78,up:30,tf:14,th:-6});setTimeout(go,700)}
-  else if(Q.has("cart"))setTimeout(rent,300);
+  else if(Q.has("cart"))setTimeout(()=>{if(Q.get("cart")==="2")window.__rent2();else rent()},300);
   else if(Q.has("club")){const[ce,cn]=CL.center,h=hAt(ce,cn);controls.target.copy(W(ce,cn,h));camera.position.copy(W(ce+60,cn-170,h+130));camera.lookAt(controls.target);controls.update();clubMenu(C)}}}
 // ================= MOJA POLOHA (Martin 21.11.): 📍 Ja – modrá značka na celom ihrisku + jamka a vzdialenosť do greenu =================
 {const LA0=DATA.origin[0],LO0=DATA.origin[1],MLON=111320*Math.cos(LA0*Math.PI/180),toEN=(la,lo)=>[(lo-LO0)*MLON,(la-LA0)*111200];
@@ -640,7 +673,7 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
 
 // v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
 let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}DTL.tick();TRD.tick();BKR.tick();renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}DTL.tick();TRD.tick();BKR.tick();if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}
