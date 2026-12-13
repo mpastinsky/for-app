@@ -124,7 +124,7 @@ export function startCart(o) {
   const MN = 70, mg = new THREE.BufferGeometry(), mPos = new Float32Array(MN * 3); mg.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
   const mPts = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xd8d4cc, size: .8, sizeAttenuation: true, transparent: true, opacity: .45, depthWrite: false, map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,.9)"); gr.addColorStop(.5, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })() })); mPts.frustumCulled = false; scene.add(mPts);
   const SMK = []; let mNext = 0;
-  const smoke = (pe, pn, dx, dy) => { const p = SMK[mNext % MN] || (SMK[mNext % MN] = {}); mNext++; Object.assign(p, { x: pe, y: pn, z: hG(pe, pn) + .15, vx: dx + (Math.random() - .5) * .8, vy: dy + (Math.random() - .5) * .8, vz: .4 + Math.random() * .6, t: 0 }) };
+  const smoke = (pe, pn, dx, dy, zz) => { const p = SMK[mNext % MN] || (SMK[mNext % MN] = {}); mNext++; Object.assign(p, { x: pe, y: pn, z: hG(pe, pn) + (zz || .15), vx: dx + (Math.random() - .5) * .8, vy: dy + (Math.random() - .5) * .8, vz: .4 + Math.random() * .6, t: 0 }) };
   function fxTick(dt) {
     { let any = false; for (let k = 0; k < MN; k++) { const p = SMK[k]; if (!p || p.t > 1.6) { mPos[k * 3 + 1] = -1e4; continue } any = true; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= .96; p.vy *= .96;
       const w = W(p.x, p.y, p.z); mPos[k * 3] = w.x; mPos[k * 3 + 1] = w.y; mPos[k * 3 + 2] = w.z } mPts.visible = any; mg.attributes.position.needsUpdate = true }
@@ -213,7 +213,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   // ---------- fyzika a kamera (volá sa z hlavnej slučky pred vykreslením) ----------
   let skT = 0, skMsg = 0, axL = null; if (!o.split) window.__cartAx = null;
   // v391: náraz od iného vozíka – bočný šmyk (ex, ey m/s), točenie (wy rad/s), spomaľuje trenie pneumatík
-  let ex = 0, ey = 0, wy = 0, hitMsg = 0;
+  let ex = 0, ey = 0, wy = 0, hitMsg = 0, dmg = 0, dmgT = 0, dead = 0;
   let t0 = performance.now(), first = true, stopped = false, tStart = t0;
   const cp = camera.position.clone(), ct = new THREE.Vector3(), lookT = new THREE.Vector3(), lookS = (o.look0 || camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20))).clone();
   const rc = new THREE.Raycaster(), rd = new THREE.Vector3();
@@ -256,6 +256,11 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
         d.querySelector("[data-a]").onclick = () => stop({ drown: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop(true) }; ui.appendChild(d) }
       camera.lookAt(lookS.lerp(W(e, n, yS - sink * .5), Math.min(1, dt * 3))); return }
     const inp = { f: key.f, b: key.b, l: key.l, r: key.r }; for (const k of ptr.values()) inp[k] = 1;
+    // v398 (Martin): poškodenie po nárazoch – od 40 % dym spod kapoty (čím viac, tým hustejší), pri 100 % motor zhasne → nový vozík na začiatku jamky / pešo
+    if (dmg >= 4 && now - dmgT > (dmg >= 7 ? 45 : 140)) { dmgT = now; const c0 = Math.cos(th), s0 = Math.sin(th); smoke(e + c0 * .95, n + s0 * .95, -c0 * v * .3, -s0 * v * .3, 1) }
+    if (dead) { inp.f = inp.b = 0; if (now - dead > 1300 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
+        d.innerHTML = `💥 Zničený vozík<small>${o.deadNote || "Nový vozík ťa čaká na začiatku jamky."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
+        d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1, dead: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1, dead: 1 }) }; ui.appendChild(d) } }
     const burn = !!(inp.f && inp.b), thr = burn ? 0 : (inp.f ? 1 : 0) - (inp.b ? 1 : 0);   // v388: plyn + brzda naraz = brzda drží vozík, kolesá sa pretáčajú
     const ax = joy ? joy[1] : axL != null ? axL : !o.split && typeof window.__cartAx === "number" ? window.__cartAx : null, steer = ax != null ? -ax : (inp.l ? 1 : 0) - (inp.r ? 1 : 0);
     const lift = onPath0(e, n), wz = inZ(WZ, e, n), sz = !wz && inZ(SZ, e, n), wd = wz ? edgeD(wz.P, e, n) : 0, vmax = wz ? V_WATER : sz ? V_SAND : lift ? V_PATH : V_GRASS;
@@ -362,7 +367,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // HUD
     if (o.act && ++actK % 10 === 1) { const A = o.act(e, n); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
     if (o.exitHot) retB.classList.toggle("hot", !!o.exitHot(e, n));
-    const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${v < -.05 ? " ⟲" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
+    const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${v < -.05 ? " ⟲" : ""}${dmg >= 1 ? " · 💥 " + Math.min(100, Math.round(dmg * 10)) + " %" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
     if (tst.style.opacity === "1" && now - msgT > 2200) tst.style.opacity = "0";
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
@@ -394,7 +399,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("blur", blur);
     dom.removeEventListener("pointerdown", pd); removeEventListener("pointermove", pm); removeEventListener("pointerup", pu); removeEventListener("pointercancel", pu);
     camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
-    if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again) });
+    if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again), dead: !!(drowned && drowned.dead) });
   }
   edgeOK = true;
   // v391: rozhranie pre delenú obrazovku (2 vozíky): vstup z mobilu, stav a náraz
@@ -404,7 +409,11 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   const kick = (dvE, dvN, dw, de, dn) => { if (stopped || drownT || flipT) return; const c = Math.cos(th), s = Math.sin(th), lon = dvE * c + dvN * s, lat = -dvE * s + dvN * c;
     v += lon; ex += -s * lat; ey += c * lat; wy += dw;
     if (de || dn) { const pe = e + de, pn = n + dn; if (!hitAt(pe, pn, th)) { e = pe; n = pn } }
-    if (Math.abs(lat) > 3) tip += Math.sign(-lat) * (Math.abs(lat) - 3) * .18;   // tvrdý náraz z boku nakloní vozík – pri veľkej rýchlosti sa prevráti
-    const J = Math.hypot(dvE, dvN), now = performance.now(); if (J > .8 && now - hitMsg > 900) { hitMsg = now; toast(J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka") } return J };
+    if (Math.abs(lat) > 2.5) tip += Math.sign(-lat) * (Math.abs(lat) - 2.5) * .3;   // tvrdý náraz z boku nakloní vozík – pri veľkej rýchlosti sa prevráti (v398 citlivejšie)
+    const J = Math.hypot(dvE, dvN), now = performance.now();
+    // v398: poškodenie ~ sila nárazu (impulz nad 1,5 m/s); pár stredných nárazov = dym, viac alebo tvrdé = zničený
+    let tm = J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka";
+    if (J > 1.5 && now - (kick.t || 0) > 250) { kick.t = now; const d0 = dmg; dmg += (J - 1.5) * 1.2; if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol"; hitMsg = 0 } else if (dmg >= 4 && d0 < 4) { tm = "💨 Vozík dymí – ďalšie nárazy ho zničia"; hitMsg = 0 } else if (dmg >= 7 && d0 < 7) { tm = "💨 Vozík silno dymí!"; hitMsg = 0 } }
+    if (J > .8 && now - hitMsg > 900 && (!dead || dead === now)) { hitMsg = now; toast(tm) } return J };
   return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
 }
