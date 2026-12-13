@@ -237,7 +237,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   function tick() {
     if (stopped) return;
     const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now;
-    window.__cartPos = [e, n, v];   // v345: poloha vozíka pre zvieratá (bažant sa vyplaší)
+    window.__cartPos = [e, n, v, th];   // v345: poloha vozíka pre zvieratá (bažant sa vyplaší)
     if (flipT) { flipTick(now, dt); return }
     if (TUN.length) { let low = false; for (const T of TUN) { const [a, b] = tunLoc(T, e, n); if (Math.abs(b) < T.ts + 1 && Math.abs(a) < T.Lt / 2 + T.ramp) { low = tunLow ? (yS == null || yS < T.road - .6) : (yS == null ? true : yS < T.road - 1.2); break } } tunLow = low }
     if (drownT) {   // potápanie

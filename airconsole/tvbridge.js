@@ -250,6 +250,7 @@ const LASTS = {};
 // Hra volá window.__mp.next(S) na začiatku každej prípravy úderu (prepare) a __mp.holed(n) po dohraní jamky.
 // Na rade je ten, kto je najďalej od jamky (ako v golfe); na odpalisku podľa cti (lepší výsledok na predošlej jamke), inak hráč 1.
 const MP = { on: false, P: [], cur: 0, T0: null, res: null, free: ss("fl.tvfree") === "1", want: null, busy: 0 }, GH = [];
+window.__mpBalls = () => { const g = G(); if (!MP.on || !g) return null; return MP.P.map((p, i) => p && !p.done && online(i) ? (i === MP.cur ? { x: g.S.x, y: g.S.y, c: PCOL[i] } : p.s ? { x: p.s.x, y: p.s.y, c: PCOL[i] } : null) : null).filter(Boolean) };   // v390: minimapa
 const KEYS = ["x", "y", "z", "strokes", "tee", "sinkF", "lastPutt", "club", "rideDone"];
 function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }
 function put(S, o) { for (const k of KEYS) S[k] = o[k]; S.prev = o.prev ? o.prev.slice() : null; S.sink = 0; S.oc = null; S.vx = S.vy = S.vz = 0 }

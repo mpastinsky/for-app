@@ -532,6 +532,8 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
      labels.forEach(l=>l.el.style.visibility="");window.__cartTick=null;window.__driving=false;controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})}});
    window.__cartTick=DRV.tick;if(Q.has("dbg"))window.__drv=DRV};
   window.__rent=rent;
+  // v390 (Martin 13.12.): minimapa areálu vpravo hore počas jazdy vozíkom (ENU 18-ky)
+  import("./lib/coursemap.js").then(M=>M.courseMap({crs:"apex",tv:TVO,get:()=>{const cp=document.getElementById("cartui")&&window.__cartPos;if(!cp)return null;return{f:[cp[0],cp[1]],m:[{e:cp[0],n:cp[1],t:"cart",th:cp[3]||0}]}}})).catch(e=>console.warn(e));
   const rc=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null;
   renderer.domElement.addEventListener("pointerdown",e=>{dn=[e.clientX,e.clientY]});
   renderer.domElement.addEventListener("pointerup",e=>{if(window.__driving||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,camera);if(rc.intersectObjects([...CL.hits,...CARTM],false).length){const tx=document.getElementById("thx");if(tx){tx.remove();labels.forEach(l=>l.el.style.visibility="")}flyClub(sheet)}})   // v310 (Martin): klik na kaštieľ/vozíky hneď zavrie „Ďakujeme za hru“
