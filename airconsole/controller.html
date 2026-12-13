@@ -78,11 +78,15 @@ button:active,button.on{background:#3f8a5d}
 const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
 const $=id=>document.getElementById(id);
-function peerGo(k){$("kf").hidden=true;$("wt").textContent="Pripájam sa k TV "+k+"…";$("ws").textContent="";
-  const peer=new Peer(PSO());peer.on("error",e=>{$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent=e.type==="peer-unavailable"?"Kód "+k+" nesedí – skontroluj kód na TV":e.type;$("kf").hidden=false});
+// v375: TV pri každej jamke načíta stránku znova → spojenie sa preruší; ovládač sa sám pripája znova (rovnaký kód) až ~90 s
+let PEER=null,WAS=0,RT=0;
+function peerGo(k,re){$("kf").hidden=true;if(!re){$("wt").textContent="Pripájam sa k TV "+k+"…";$("ws").textContent=""}
+  try{PEER&&PEER.destroy()}catch(_){}const peer=PEER=new Peer(PSO());
+  const retry=()=>{if(peer!==PEER)return;if(WAS&&RT<45){RT++;show("wv");$("wt").textContent="TV načítava…";$("ws").textContent="Pripájam sa znova (kód "+k+")";setTimeout(()=>{if(peer===PEER)peerGo(k,1)},2000);return true}return false};
+  peer.on("error",e=>{if(retry())return;$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent=e.type==="peer-unavailable"?"Kód "+k+" nesedí – skontroluj kód na TV":e.type;$("kf").hidden=false});
   peer.on("open",()=>{const c=peer.connect("fwlive-"+k,{reliable:true});
-    c.on("open",()=>{NET.send=d=>{try{c.send(d)}catch(e){}};NET.send({t:"hello"});$("wt").textContent="Pripojené ✓"});
-    c.on("data",onMsg);c.on("close",()=>{show("wv");$("wt").textContent="Spojenie s TV prerušené";$("ws").textContent="";$("kf").hidden=false})})}
+    c.on("open",()=>{WAS=1;RT=0;NET.send=d=>{try{c.send(d)}catch(e){}};NET.send({t:"hello"});$("wt").textContent="Pripojené ✓"});
+    c.on("data",onMsg);c.on("close",()=>{if(retry())return;show("wv");$("wt").textContent="Spojenie s TV prerušené";$("ws").textContent="";$("kf").hidden=false})})}
 function boot(){
   if(LOCAL){   // mimo AirConsole: kód z TV (?k=1234 z QR) → PeerJS; bez kódu lokálny test cez BroadcastChannel
     const k=new URLSearchParams(location.search).get("k");
@@ -155,7 +159,7 @@ for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
   if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
   else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
 for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>{menu=0;NET.send({t:"hole",v:+b.dataset.h})};
-for(const b of document.querySelectorAll(".qq"))b.onclick=()=>NET.send({t:"quality"});
+for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{menu=0;NET.send({t:"quality"})};
 for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
 for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;render()};$("mback").onclick=()=>{menu=0;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});
