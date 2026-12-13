@@ -42,13 +42,18 @@ button:active,button.on{background:#3f8a5d}
 <!-- čakanie / let loptičky -->
 <div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
 
+<!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile -->
+<div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
+  <input id="pn" maxlength="14" placeholder="Meno" autocomplete="off" style="font-size:24px;text-align:center;border-radius:12px;border:0;padding:12px;width:80%;-webkit-user-select:text;user-select:text"></div>
+  <button class="big" data-g="m">👨 Muž · žlté odpalisko</button><button class="big" data-g="f" style="background:#8a2f3a">👩 Žena · červené odpalisko</button></div>
+
 <!-- voľba z panelu v hre (voda, prevrátený/utopený vozík) -->
 <div id="ov" class="v"><div class="ctr"><h2 id="ot"></h2></div><div id="ob" style="display:flex;flex-direction:column;gap:10px"></div><button class="mn">☰ Menu</button></div>
 
 <!-- menu: kedykoľvek ďalšia jamka / znova / iné ihrisko -->
 <div id="mv" class="v"><div class="ctr"><h2>Menu</h2><p id="ms"></p></div>
   <button class="big" id="mback">▶ Pokračovať v hre</button><button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">↺ Hrať jamku odznova</button>
-  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq">⚙ Kvalita TV</button></div>
+  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq">⚙ Kvalita TV</button><button id="mprof">👤 Meno a pohlavie</button></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -64,14 +69,14 @@ button:active,button.on{background:#3f8a5d}
 
 <!-- jazda vozíkom -->
 <div id="rv" class="v">
-  <button class="big" id="rx">🏌️ Vystúpiť a hrať ďalší úder</button>
+  <button class="big" id="rx">🏌️ Vystúpiť a hrať ďalší úder</button><button class="big" id="ra" hidden style="background:#2f9a55"></button>
   <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button class="mn" style="flex:0 0 64px">☰</button></div>
   <div class="pad"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="KeyS">BRZDA ▼</button><button data-k="KeyW">PLYN ▲</button></div>
 </div>
 
 <!-- jamka dohraná -->
 <div id="dv" class="v"><div class="ctr"><h2 id="dt"></h2><p id="ds"></p></div>
-  <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">Zopakovať jamku</button>
+  <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">Zopakovať jamku</button><button class="big" id="dcart">🚗 Vozíkom na inú jamku</button>
   <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq" id="qd">⚙ Kvalita TV</button>
 </div>
 
@@ -80,22 +85,23 @@ button:active,button.on{background:#3f8a5d}
 const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
 // v378: identita ovládača (viac hráčov na jednej TV) – rovnaká po znovupripojení v tej istej karte
+let PROF=null,PED=0;try{PROF=JSON.parse(localStorage.getItem("fl.prof")||"null")}catch(e){}
 let CIDV="";try{CIDV=sessionStorage.getItem("fl.cid")||"";if(!CIDV){CIDV=Math.random().toString(36).slice(2,10);sessionStorage.setItem("fl.cid",CIDV)}}catch(e){CIDV=Math.random().toString(36).slice(2,10)}
 const $=id=>document.getElementById(id);
 // v375: TV pri každej jamke načíta stránku znova → spojenie sa preruší; ovládač sa sám pripája znova (rovnaký kód) až ~90 s
-let PEER=null,WAS=0,RT=0;
+let PEER=null,WAS=0,RT=0,NX="";   // v379: NX = identifikátor nasledujúcej stránky TV (posiela TV v stave) – po prechode na ďalšiu jamku sa pripojíme rovno naň
 function peerGo(k,re){$("kf").hidden=true;if(!re){$("wt").textContent="Pripájam sa k TV "+k+"…";$("ws").textContent=""}
   try{PEER&&PEER.destroy()}catch(_){}const peer=PEER=new Peer(PSO());
-  const retry=()=>{if(peer!==PEER)return;if(WAS&&RT<45){RT++;show("wv");$("wt").textContent="TV načítava…";$("ws").textContent="Pripájam sa znova (kód "+k+")";setTimeout(()=>{if(peer===PEER)peerGo(k,1)},2000);return true}return false};
+  const retry=()=>{if(peer!==PEER)return;if(WAS&&RT<90){RT++;show("wv");$("wt").textContent="TV načítava…";$("ws").textContent="Pripájam sa znova (kód "+k+")";setTimeout(()=>{if(peer===PEER)peerGo(k,1)},2000);return true}return false};
   peer.on("error",e=>{if(retry())return;$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent=e.type==="peer-unavailable"?"Kód "+k+" nesedí – skontroluj kód na TV":e.type;$("kf").hidden=false});
-  peer.on("open",()=>{const c=peer.connect("fwlive-"+k,{reliable:true});
-    c.on("open",()=>{WAS=1;RT=0;NET.send=d=>{try{c.send(d)}catch(e){}};NET.send({t:"hello",cid:CIDV});$("wt").textContent="Pripojené ✓"});
+  peer.on("open",()=>{const c=peer.connect(re&&NX&&RT%3!==0?NX:"fwlive-"+k,{reliable:true});
+    c.on("open",()=>{WAS=1;RT=0;NET.send=d=>{try{c.send(d)}catch(e){}};NET.send({t:"hello",cid:CIDV,p:PROF});$("wt").textContent="Pripojené ✓"});
     c.on("data",onMsg);c.on("close",()=>{if(retry())return;show("wv");$("wt").textContent="Spojenie s TV prerušené";$("ws").textContent="";$("kf").hidden=false})})}
 function boot(){
   if(LOCAL){   // mimo AirConsole: kód z TV (?k=1234 z QR) → PeerJS; bez kódu lokálny test cez BroadcastChannel
     const k=new URLSearchParams(location.search).get("k");
     if(k&&window.Peer)peerGo(k);
-    else{const bc=new BroadcastChannel("fl-airconsole");NET.send=d=>bc.postMessage({to:"screen",d:Object.assign({cid:CIDV},d)});bc.onmessage=e=>{if(e.data.to==="ctl"&&(!e.data.cid||e.data.cid===CIDV))onMsg(e.data.d)};NET.send({t:"hello"});
+    else{const bc=new BroadcastChannel("fl-airconsole");NET.send=d=>bc.postMessage({to:"screen",d:Object.assign({cid:CIDV},d)});bc.onmessage=e=>{if(e.data.to==="ctl"&&(!e.data.cid||e.data.cid===CIDV))onMsg(e.data.d)};NET.send({t:"hello",p:PROF});
       $("wt").textContent="Zadaj kód z TV";$("kf").hidden=false}}
   else{const ac=new AirConsole({orientation:AirConsole.ORIENTATION_PORTRAIT});NET.send=d=>ac.message(AirConsole.SCREEN,d);ac.onMessage=(f,d)=>onMsg(d);ac.onReady=()=>NET.send({t:"hello"});NET.vib=ms=>ac.vibrate(ms)}
 }
@@ -106,16 +112,17 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 let menu=0;
 function onMsg(m){
   if(m.t==="watch"){show("wv");$("wt").textContent="Hrá iný hráč";$("ws").textContent="Na TV už hrajú štyria hráči.";return}
-  if(m.t!=="state")return;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
+  if(m.t!=="state")return;if(m.nx)NX=m.nx;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
 const MPD=["🔵","🔴","🟡","🟣"];let PCUR=-1;
 function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=true;
   // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);$("me").hidden=!mp;
-  if(mp){const P=m.pl[m.me]||{};$("me").style.background=P.c||"#555";$("me").textContent="Si Hráč "+(m.me+1)+" ("+(P.cn||"")+")"+(m.cur===m.me&&m.mode==="aim"?" · si na rade":"")}
-  const sc=()=>m.pl.map((p,i)=>MPD[i]+" Hráč "+(i+1)+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
+  if(mp){const P=m.pl[m.me]||{};$("me").style.background=P.c||"#555";$("me").textContent=(P.n||"Hráč "+(m.me+1))+" ("+(P.cn||"")+")"+(m.cur===m.me&&m.mode==="aim"?" · si na rade":"")}
+  const sc=()=>m.pl.map((p,i)=>MPD[i]+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&m.cur!==m.me&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";
+  if(m.mode&&(!PROF||PED)){show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";return}   // najprv meno a pohlavie
   if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
-  if(wait&&!menu&&(m.mode==="aim"||m.opts&&m.opts.length)){show("wv");$("wt").textContent=MPD[m.cur]+" Na rade je Hráč "+(m.cur+1);$("ws").style.whiteSpace="pre-line";$("ws").textContent=sc();PCUR=m.cur;return}
+  if(wait&&!menu&&(m.mode==="aim"||m.opts&&m.opts.length)){show("wv");$("wt").textContent=MPD[m.cur]+" Na rade: "+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
     show("ov");$("ot").textContent=m.ot||"Vyber";const k=JSON.stringify(m.opts);if($("ob").dataset.k!==k){$("ob").dataset.k=k;$("ob").innerHTML="";
@@ -124,7 +131,7 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
   if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent=m.full?"max "+m.carry+" m":"patovanie";
     $("info").textContent="Jamka "+m.hole+" · do jamky "+(m.full?m.pin+" m":String(m.pin).replace(".",",")+" m")+" · úder "+(m.strokes+1)+(m.lie==="sand"?" · bunker":m.lie==="rough"?" · rough":"");
     if(pm!=="aim")layout()}
-  else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot)}
+  else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot);$("rx").hidden=!!m.ov;$("ra").hidden=!m.act;if(m.act&&$("ra").textContent!==m.act){$("ra").textContent=m.act;vib(30)}}
   else if(m.mode==="done"){show("dv");$("qd").textContent="⚙ Kvalita TV: "+(m.ql||"");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs;
     if(mp&&m.res)$("ds").textContent=m.res.w+"\n"+m.res.l.join("\n")+"\n\nSpolu: "+m.res.t}
   else{show("wv");$("ws").style.whiteSpace=mp?"pre-line":"";$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=(m.msg||(m.crs?m.crs+" · jamka "+m.hole:""))+(mp&&m.mode!=="load"?"\n\n"+sc():"")}
@@ -175,7 +182,9 @@ for(const b of document.querySelectorAll("[data-h]"))b.onclick=()=>{menu=0;NET.s
 for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{menu=0;NET.send({t:"quality"})};
 for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
 for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;render()};$("mback").onclick=()=>{menu=0;render()};
-$("rx").onclick=()=>NET.send({t:"exit"});
+for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
+$("mprof").onclick=()=>{menu=0;PED=1;render()};
+$("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
 addEventListener("resize",()=>{if(st.mode==="aim")layout()});
 
