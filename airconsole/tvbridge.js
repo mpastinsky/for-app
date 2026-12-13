@@ -236,6 +236,7 @@ function poll() {
   if (!g && cu) {   // v379: prehľad ihriska – jazda vozíkom k inej jamke
     const hd = cu.querySelector(".hud"), ab = cu.querySelector(".act");
     s = { t: "state", mode: "ride", ov: 1, crs: COURSES[crs].n, hole, ql: QUAL[qi].n, hud: hd ? hd.textContent : "", act: ab && !ab.hidden ? ab.textContent : "" };
+    { const O = OPTS(); if (O.length) { s.opts = O.map(b => b.textContent.trim()); const dr = O[0].closest(".drn"); s.ot = dr && dr.firstChild ? dr.firstChild.textContent.trim() : "" } }   // v397: prevrátený/utopený vozík – voľby na mobile
   } else if (!g && OVP && window.__rent) s = { t: "state", mode: "ov", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };   // prehľad ihriska bez vozíka
   else if (!g) s = { t: "state", mode: "load", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };
   else {
