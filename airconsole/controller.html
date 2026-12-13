@@ -160,7 +160,7 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
   $("lgo").hidden=m.mode!=="lobby";
   if(m.mode==="lobby"){show("wv");$("wt").textContent="Čakáme na hráčov";$("ws").style.whiteSpace="pre-line";$("ws").textContent="Pripojení:\n"+(m.pl||[]).filter(p=>p.on).map(p=>"• "+p.n).join("\n")+"\n\nKeď sú všetci pripojení, stlač Štart.";return}
   if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
-  if(wait&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov||m.opts&&m.opts.length)){show("wv");$("wt").textContent=MPD[m.cur]+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=sc();PCUR=m.cur;return}
+  if(wait&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=MPD[m.cur]+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
     show("ov");$("ot").textContent=m.ot||"Vyber";const k=JSON.stringify(m.opts);if($("ob").dataset.k!==k){$("ob").dataset.k=k;$("ob").innerHTML="";
