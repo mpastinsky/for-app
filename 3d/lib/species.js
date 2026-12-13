@@ -645,7 +645,8 @@ const KITS={};
 // listy zďaleka: mipmapy rozmažú priehľadnosť a alphaTest drobné listy „zje“ (strom vyzerá holý) – alfu zväčšíme podľa úrovne mipmapy
 export function leafMip(m){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <alphatest_fragment>","#ifdef USE_MAP\n{vec2 _d=vec2(textureSize(map,0)),_x=dFdx(vMapUv*_d),_y=dFdy(vMapUv*_d);diffuseColor.a*=1.+.45*max(0.,.5*log2(max(dot(_x,_x),dot(_y,_y))));}\n#endif\n#include <alphatest_fragment>")};m.customProgramCacheKey=()=>"leafMip";return m}
 // jeden druh = 2 geometrie (kmeň/konáre + všetky listy zlúčené do jednej), zdieľané všetkými inštanciami. lite: 2 = ďaleko (málo listov), 3 = blízko
-export function kit(kind,lite){const key=kind+lite;if(KITS[key])return KITS[key];
+const TVL=/[?&]tv=1/.test(location.search)&&/[?&]q=/.test(location.search);   // v376: TV/projektor (slabé GPU) – aj blízke stromy v ľahkej verzii
+export function kit(kind,lite){if(TVL)lite=2;const key=kind+lite;if(KITS[key])return KITS[key];
   const t=PT.build(kind,lite),Lv=t.leaves,n=Lv.count,bg=Lv.geometry,bp=bg.attributes.position,bn=bg.attributes.normal,bu=bg.attributes.uv,bi=bg.index.array;
   const m=new THREE.Matrix4(),nm=new THREE.Matrix3(),v=new THREE.Vector3(),c=new THREE.Color(),P=new Float32Array(n*bp.count*3),N=new Float32Array(n*bp.count*3),U=new Float32Array(n*bp.count*2),C=new Float32Array(n*bp.count*3),I=new Uint32Array(n*bi.length);
   const LS=new THREE.Matrix4().makeScale(lite===2?1.45:1.15,lite===2?1.45:1.15,1);   // vzdialená verzia: menej, ale väčších listov (inak sa koruna zďaleka „rozpadne“)

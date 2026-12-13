@@ -19,7 +19,8 @@ export function lowTrees(THREE, list, at, hAt, o = {}) {
     out.push(I) };
   const Mat = (x) => o.lambert ? new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, x)) : new THREE.MeshStandardMaterial(Object.assign({ roughness: .95, flatShading: true }, x));
   const tint = (I, k, kc) => { const b = COL[kc] || COL.l; c.setHSL(b[0] + ((k * 37) % 10) / 400, b[1], b[2] * (.9 + ((k * 53) % 10) / 45)); I.setColorAt(k, c) };
-  mk(new THREE.IcosahedronGeometry(1, 1), Mat({ color: 0xffffff }), R, (I, [e, n, z, r, ch, kc], k) => { m.compose(at(e, n, z), q, s.set(r, ch, r)); I.setMatrixAt(k, m); tint(I, k, kc) });
+  const TVL = /[?&]tv=1/.test(location.search) && /[?&]q=/.test(location.search);   // v376: TV/projektor – vzdialené koruny hrubšie (20 namiesto 80 trojuholníkov)
+  mk(new THREE.IcosahedronGeometry(1, TVL ? 0 : 1), Mat({ color: 0xffffff }), R, (I, [e, n, z, r, ch, kc], k) => { m.compose(at(e, n, z), q, s.set(r, ch, r)); I.setMatrixAt(k, m); tint(I, k, kc) });
   const cg = new THREE.ConeGeometry(1, 1, 7); cg.translate(0, .5, 0);
   mk(cg, Mat({ color: 0xffffff }), C, (I, [e, n, z, r, h, kc], k) => { m.compose(at(e, n, z), q, s.set(r, h, r)); I.setMatrixAt(k, m); tint(I, k, kc) });
   const tg = new THREE.CylinderGeometry(.18, .26, 1, 5); tg.translate(0, .5, 0);
