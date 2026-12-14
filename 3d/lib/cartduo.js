@@ -4,8 +4,10 @@
 // Impulz pôsobí v mieste dotyku → mimo ťažiska vozík aj roztočí; bočná zložka = šmyk do strany (lib/cart.js kick), ktorý zastaví trenie pneumatík.
 const R = .66, OFF = [-.8, 0, .8], RESTIT = .25, K2 = (2.6 * 2.6 + 1.25 * 1.25) / 12;   // K2 = moment zotrvačnosti / hmotnosť (kváder 2,6 × 1,25 m)
 
+const PREV = new WeakMap();   // v401: poloha z minulého snímku – pri nízkom fps (TV ~15 fps, 25 m/s = 1,7 m za snímok) vozíky cez seba „preskočili“
 export function resolveCarts(list) {
   const S = list.map(d => d && d.state ? d.state() : null); let hits = 0;
+  const P0 = list.map((d, i) => { const p = d && PREV.get(d), s = S[i]; if (d && s) PREV.set(d, [s.e, s.n]); return p && s && Math.hypot(p[0] - s.e, p[1] - s.n) < 6 ? p : null });
   for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
     const A = S[i], B = S[j]; if (!A || !B || A.out || B.out) continue;
     if (Math.abs(A.e - B.e) > 4 || Math.abs(A.n - B.n) > 4) continue;
@@ -15,6 +17,11 @@ export function resolveCarts(list) {
     for (const a of OFF) for (const b of OFF) {
       const ax = A.e + Math.cos(A.th) * a, ay = A.n + Math.sin(A.th) * a, bx = B.e + Math.cos(B.th) * b, by = B.n + Math.sin(B.th) * b, dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy), pen = 2 * R - d;
       if (pen > 0 && (!best || pen > best.pen)) best = { pen, nx: d > 1e-4 ? dx / d : Math.cos(A.th), ny: d > 1e-4 ? dy / d : Math.sin(A.th), px: (ax + bx) / 2, py: (ay + by) / 2 } }
+    if (!best && P0[i] && P0[j]) {   // v401: prešli cez seba za jeden snímok → najbližšie priblíženie stredov na úsečke pohybu
+      const r0x = P0[j][0] - P0[i][0], r0y = P0[j][1] - P0[i][1], r1x = B.e - A.e, r1y = B.n - A.n, dx = r1x - r0x, dy = r1y - r0y, L2 = dx * dx + dy * dy, d0 = Math.hypot(r0x, r0y);
+      if (L2 > 1e-6 && d0 > 1e-3) { const t = Math.max(0, Math.min(1, -(r0x * dx + r0y * dy) / L2)), cx = r0x + dx * t, cy = r0y + dy * t;
+        if (Math.hypot(cx, cy) < 2 * R && t < 1) { const nx = r0x / d0, ny = r0y / d0, pen = 2 * R + .3 - (r1x * nx + r1y * ny);
+          if (pen > 0) best = { pen, nx, ny, px: (A.e + B.e) / 2, py: (A.n + B.n) / 2 } } } }
     if (!best) continue; hits++;
     const { nx, ny, px, py, pen } = best;
     // rýchlosť bodu dotyku = posun + točenie × rameno

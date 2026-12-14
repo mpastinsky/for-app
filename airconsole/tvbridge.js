@@ -14,7 +14,7 @@ const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
 const OVP = /ihrisko\.html$/.test(location.pathname);
 window.__tvSuffix = () => "&dbg=1&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q + "&fpsmax=30" : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
-window.__tvLeave = () => { ss("fl.tvgo", String(Date.now())); if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
+window.__tvLeave = () => { try { saveCarts() } catch (e) {} ss("fl.tvgo", String(Date.now())); if (PL.length > 1) { const keep = PL.filter((_, i) => online(i)); if (keep.length) ss("fl.tvpl", JSON.stringify(keep)) } window.__navLock = true; NET.bye() };
 // v384 (Martin 13.12.: „po dohraní jamky to preskočilo na pôvodné zobrazenie“): každý odkaz v 3D (tlačidlá výsledku jamky, späť na prehľad,
 // vozík, ↺) na TV ponechá TV režim – inak sa otvorila bežná hra/prehľad bez ovládania mobilom. Odchod z 3D (napr. ../) ostane bez zmeny.
 function tvUrl(u) {
@@ -48,7 +48,22 @@ function go(c, h, q) {
   if (q !== qi) ss("fl.tvqmsg", "1");   // nová jamka / kvalita = nové načítanie stránky (rovnaký kód TV)
   try { localStorage.setItem("fl.tvq", q) } catch (e) {}
   const ps = P.get("ps"), u = "./?" + (c === "apex" ? "c=apex&" : "") + "h=" + h + "&play=1&one=1&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
-  window.__tvLeave(); location.href = u;
+  ss("fl.tvride", "1"); window.__tvLeave(); location.href = u;
+}
+
+// v401 (Martin 14.12.: „na ďalšej jamke pokračovať s vozíkmi tam, kde sme ich nechali“): pri odchode z jamky uložíme vozíky (súradnice ENU ihriska),
+// na novej jamke štartovacia jazda začne z nich (ak sú v okne jamky a nie vo vode), inak pri odpalisku
+function saveCarts() {
+  const g = G(); if (!g || !g.toENU) return; const o = { crs, P: {} };
+  const poseOf = i => { if (riding(i)) { const S = window.__split, k = S.pl.findIndex(p => p && p.slot === i), st = S.d[k] && S.d[k].state(); if (st) return [st.e, st.n, st.th] }
+    if (i === (MP.on ? MP.cur : 0)) { const c = window.__cartMP && window.__cartMP.get(); return c && c[0] }
+    const p = MP.on && MP.P[i]; return p && p.s && p.s.cart && p.s.cart[0] };
+  PL.forEach((c, i) => { const P = poseOf(i); if (P) o.P[c] = g.toENU(P[0], P[1], P[2]) }); ss("fl.tvcarts", JSON.stringify(o));
+}
+let TVC;
+function savedCart(i) {
+  if (TVC === undefined) { let o = null; try { o = JSON.parse(ss("fl.tvcarts") || "null") } catch (e) {} TVC = o && o.crs === crs ? o.P : null }
+  const g = G(), E = TVC && TVC[PL[i]]; if (!g || !g.fromENU || !E) return null; return g.fromENU(E[0], E[1], E[2]);
 }
 
 // ---------- obrazovka párovania + kód ----------
@@ -81,8 +96,17 @@ let joinT = 0;
 let LOBBY = Date.now() - (+ss("fl.tvgo") || 0) >= 60000;
 function lobbyUI() { const e = $("tvpl"); if (!e) return; if (!LOBBY || !PL.length) { e.innerHTML = ""; return }
   e.innerHTML = "Pripojení: " + PL.map((c, i) => online(i) ? "<b style=\"background:" + PCOL[i] + "\">" + (pname(i) || "Hráč " + (i + 1)).replace(/</g, "&lt;") + "</b>" : "").join("") + "<br>Keď sú všetci, stlač <b style=\"background:#2f9a55\">▶ Štart hry</b> na mobile" }
-window.__tvLobby = () => LOBBY;   // v394: ihrisko.html?cart=… spustí vozík(y) až po ▶ Štart (s menami pripojených hráčov)
-function lobbyGo() { if (!LOBBY) return; LOBBY = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
+window.__tvLobby = () => LOBBY;
+// v401 (Martin 14.12.: „po štarte hry sa ako prvé zobrazí ťah s loptičkou – nech každý najprv dostane golfový vozík“): po ▶ Štart a po zmene jamky z mobilu
+let RIDE0 = !OVP && ss("fl.tvride") === "1"; ss("fl.tvride", "0");
+setInterval(() => {
+  if (!RIDE0 || LOBBY) return; const g = G(); if (!g || !g.rideStart) return; const S = g.S; if (S.mode !== "aim") return;
+  if (!S.tee || S.strokes) { RIDE0 = false; return }
+  if (!PL.every((_, i) => online(i)) && Date.now() - T_START < 12000) return;   // po načítaní jamky počkáme, kým sa mobily znova pripoja
+  if (PL.filter((_, i) => online(i)).length > 1 && !MP.on) { try { g.prepare() } catch (e) {} return }   // najprv hra viacerých (každý svoje odpalisko)
+  RIDE0 = false; try { g.rideStart(MP.on ? null : savedCart(0)) } catch (e) { console.warn(e) } last = "";
+}, 300);   // v394: ihrisko.html?cart=… spustí vozík(y) až po ▶ Štart (s menami pripojených hráčov)
+function lobbyGo() { if (!LOBBY) return; LOBBY = false; RIDE0 = !OVP; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
 window.addEventListener("keydown", e => { if (LOBBY && e.code === "Enter" && PL.length) lobbyGo() });
 function waiting() {
   if (master != null) return;
@@ -193,7 +217,8 @@ function key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? "keydow
 function OPTS() { return [...document.querySelectorAll("#p-wch:not(.mini) button,#cartui .drn button")].filter(b => b.offsetParent !== null && b.getClientRects().length) }
 function onCtl(m, who) {
   const g = G();
-  { const k = splitK(who); if (k > -2 && /^(steer|key|exit|opt|act|rent)$/.test(m.t)) {   // v391: delená obrazovka – každý mobil riadi svoj vozík
+  { const k = splitK(who); if (k > -2 && (OVP || (k >= 0 && window.__split.d[k])) && /^(steer|key|exit|opt|act|rent)$/.test(m.t)) {   // v401: v hre jamky len hráč, ktorý práve šoféruje (kto vystúpil, ovláda hru)
+      // v391: delená obrazovka – každý mobil riadi svoj vozík
     const d = k >= 0 && window.__split.d[k];
     if (m.t === "rent" && window.__splitJoin) { window.__splitJoin(who); last = ""; return }   // v394: hráč bez vozíka (vrátil ho / nebol v delenej TV) dostane vozík
     if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l); else if (m.t === "act") window.__splitAct(k) }
@@ -251,11 +276,11 @@ function poll() {
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")) } }
   }
   if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
-  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (i === MP.cur && !p.done ? (g ? g.S.strokes : 0) : p.n) : 0, d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
+  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i) } }); s.cur = MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() });
-    { const sk = splitK(i); if (sk > -2 && !LOBBY) { const h = sk >= 0 && window.__splitHud(sk); if (h) { Object.assign(d, { mode: "ride", ov: OVP ? 1 : 0, sp: 1, act: h.act || "", hud: h.hud }); if (h.opts) { d.opts = h.opts; d.ot = h.ot } else { delete d.opts; delete d.ot } } else { d.mode = "ov"; delete d.hud; delete d.act } } }   // v391: delená TV – každý svoj vozík
+    { const sk = splitK(i); if (sk > -2 && !LOBBY) { const h = sk >= 0 && window.__splitHud(sk); if (h) { Object.assign(d, { mode: "ride", ov: OVP ? 1 : 0, sp: 1, act: h.act || "", hud: h.hud }); if (h.opts) { d.opts = h.opts; d.ot = h.ot } else { delete d.opts; delete d.ot } } else if (OVP) { d.mode = "ov"; delete d.hud; delete d.act } else if (g && g.S.mode === "ride") { d.mode = "wait"; d.msg = "🚗 Čakáme, kým ostatní dojdú vozíkom"; delete d.hud; delete d.hot } } }   // v391: delená TV – každý svoj vozík
     const k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
 const LASTS = {};
@@ -298,10 +323,13 @@ function setProf(i, m) {
   else if (g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) { if (i === 0) { put(g.S, teeSnap(0)); clubsFor(0) } g.prepare() }   // pred prvým úderom jamky (pri 2+ hráčoch prepare zapne hru viacerých)
 }
 const dot = i => ["🔵", "🔴", "🟡", "🟣"][i] || "⚪";
+// v401 (Martin 14.12.): hráč, ktorý práve šoféruje vozík (delená TV v hre jamky) – hra naňho nečaká, hrajú ostatní
+const riding = i => { const S = window.__split; return !OVP && !!(S && S.on && S.add && S.pl.some((p, k) => p && p.slot === i && S.d[k])) };
 function pick() {
   const g = G(), H = jget("fl.tvhon", []), rk = i => { const r = H.indexOf(PL[i]); return r < 0 ? 50 + i : r };
   let C = MP.P.map((p, i) => i).filter(i => MP.P[i] && !MP.P[i].done);
-  { const on = C.filter(online); if (on.length) C = on }   // v382: na rade len pripojený hráč (odpojený čaká, kým sa nepripojí alebo nevypadne)
+  { const on = C.filter(online); if (on.length) C = on }
+  C = C.filter(i => !riding(i)); if (!C.length) return null;   // v401: všetci zvyšní šoférujú → hra počká   // v382: na rade len pripojený hráč (odpojený čaká, kým sa nepripojí alebo nevypadne)
   const d = i => { const s = MP.P[i].s; return Math.hypot(s.x - g.PIN[0], s.y - g.PIN[1]) };
   C.sort((a, b) => Math.abs(d(a) - d(b)) > .5 ? d(b) - d(a) : MP.P[a].s.strokes !== MP.P[b].s.strokes ? MP.P[a].s.strokes - MP.P[b].s.strokes : rk(a) - rk(b));
   if (MP.free) {   // v380 voľné poradie: kto si vzal TV („Hrám ja“), inak ostáva ten istý hráč, kým nedohrá
@@ -311,9 +339,9 @@ function pick() {
   return C[0];
 }
 // v393: zaparkované vozíky ostatných hráčov (každý hráč má na jamke svoj vozík)
-function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && p && p.s && p.s.cart && p.s.cart[0]).filter(Boolean)) }
+function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && !riding(i) && p && p.s && p.s.cart && p.s.cart[0]).filter(Boolean)) }
 window.__mp = {
-  get on() { return MP.on }, get idx() { return MP.cur },
+  get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
   next(S) {
     const g = G();
     if (!MP.T0) { MP.T0 = snap(S); if (g && PL.length === 1 && S.strokes === 0) { put(S, teeSnap(0)); clubsFor(0) } }   // prvé prepare jamky = odpalisko (jeden hráč: jeho odpalisko podľa pohlavia)
@@ -322,7 +350,7 @@ window.__mp = {
     if (!MP.on) { MP.on = true; MP.cur = 0; MP.P = [] }
     for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur && S.strokes > 0 ? snap(S) : teeSnap(i), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
     const cp = MP.P[MP.cur]; if (cp && !cp.done && !MP.drop) cp.s = snap(S); MP.drop = 0;   // po vypadnutí hráča na rade patrí S jemu, nie ďalšiemu
-    const nx = pick(); if (nx == null) return true;
+    const nx = pick(); MP.idle = nx == null; if (nx == null) { last = ""; return true }
     const ch = nx !== MP.cur; MP.cur = nx; put(S, MP.P[nx].s); clubsFor(nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
     ghosts(); mpHud(); if (ch) toast(dot(nx) + " Na rade " + pname(nx)); last = "";
@@ -331,9 +359,17 @@ window.__mp = {
   // v396: kto potrebuje jazdu k loptičke (po odpale, loptička > 35 m od jeho vozíka) – pri 2+ jazdia všetci naraz na delenej TV
   rideList(S) {
     const g = G(); if (!MP.on || !g) return []; const L = [];
-    MP.P.forEach((p, i) => { if (!p || p.done || !online(i)) return; const s = i === MP.cur ? snap(S) : p.s, c = s.cart && s.cart[0];
+    MP.P.forEach((p, i) => { if (!p || p.done || !online(i) || riding(i)) return; const s = i === MP.cur ? snap(S) : p.s, c = s.cart && s.cart[0];
       if (!c || s.rideDone || s.tee || !s.strokes || s.lastPutt || Math.hypot(s.x - c[0], s.y - c[1]) <= 35) return;
       L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice() }) });
+    return L.slice(0, 2);
+  },
+  // v401: začiatok jamky na TV – každý (pripojený) hráč najprv dostane svoj vozík pri odpalisku
+  startList(S) {
+    const g = G(); if (!MP.on || !g) return []; const L = [];
+    MP.P.forEach((p, i) => { if (!p || p.done || !online(i)) return; const s = i === MP.cur ? snap(S) : p.s; if (!s || s.strokes) return;
+      const c = s.cart && s.cart[0] ? s.cart[0].slice() : [s.x - 3.5 - i * 2.8, s.y - 3, Math.PI / 2], sv = savedCart(i);
+      L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: sv || c, c0: c.slice() }) });
     return L.slice(0, 2);
   },
   rideEnd(R) {
