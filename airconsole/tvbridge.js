@@ -162,7 +162,7 @@ const T_START = Date.now(), SEEN = {};
 function dropPlayer(i) {
   const g = G(), wasCur = i === MP.cur;
   PL.splice(i, 1); ss("fl.tvpl", JSON.stringify(PL));
-  if (GH[i]) { try { g && g.scene.remove(GH[i].m, GH[i].sp) } catch (e) {} } GH.splice(i, 1);
+  if (GH[i]) { try { g && g.scene.remove(GH[i].m, GH[i].sp); if (GH[i].mk) g.scene.remove(GH[i].mk) } catch (e) {} } GH.splice(i, 1);
   if (MP.on) {
     MP.P.splice(i, 1); if (MP.cur > i) MP.cur--; if (MP.want === i) MP.want = null; else if (MP.want > i) MP.want--;
     if (PL.length < 2) {   // ostal jeden hráč → normálna hra jedného hráča (jeho loptička, bez cudzích loptičiek a zrážok)
@@ -261,6 +261,7 @@ function onCtl(m, who) {
     case "prof": setProf(who, m.p); break;
     case "pull": if (who === MP.cur) MP.busy = performance.now(); break;   // hráč na TV práve ťahá loptičku – nikto mu TV nezoberie
     case "take": take(who); break;
+    case "mark": mark(who); break;   // v416: označiť / vrátiť loptičku na greene
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": ovGo(0); break;
     case "rent": if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
@@ -298,7 +299,7 @@ function poll() {
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"), ab = u.querySelector(".act"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")); s.act = ab && !ab.hidden ? ab.textContent : "" } }   // v406: „Vyskúšať jamku M“ aj z hry jamky
   }
   if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
-  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i) } }); s.cur = MP.wf ?? MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
+  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0 } }); s.cur = MP.wf ?? MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() });
@@ -390,7 +391,7 @@ window.__mp = {
     for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur && S.strokes > 0 ? snap(S) : teeSnap(i), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
     const cp = MP.P[MP.cur]; if (cp && !cp.done && !MP.drop) cp.s = snap(S); MP.drop = 0;   // po vypadnutí hráča na rade patrí S jemu, nie ďalšiemu
     const nx = pick(); MP.idle = nx == null; if (nx == null) { last = ""; return true }
-    const ch = nx !== MP.cur; MP.cur = nx; put(S, MP.P[nx].s); clubsFor(nx); balls(); tint(g.ball, nx);
+    const ch = nx !== MP.cur; MP.cur = nx; if (MP.P[nx].mk) { MP.P[nx].mk = 0; setTimeout(() => toast(dot(nx) + " " + pname(nx) + " vrátil loptičku na miesto markera"), 2300) }   /* v416: na rade → loptička sa vráti na miesto markera */ put(S, MP.P[nx].s); clubsFor(nx); balls(); tint(g.ball, nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
     ghosts(); mpHud(); if (ch) toast(dot(nx) + " Na rade " + pname(nx)); last = "";
     return true;
@@ -448,6 +449,15 @@ function take(i) {
   if (g.S.mode === "aim" && performance.now() - MP.busy > 3500 && !g.S.wPend) { MP.want = i; try { g.prepare() } catch (e) { console.warn(e) } }
   else { MP.want = i; toast(dot(i) + " " + pname(i) + " hrá ďalší"); last = "" }
 }
+// v416 (Martin 14.12.: „možnosť omarkovať si loptičku – zmizne z greenu, nahradí ju marker a následne sa objaví“):
+// hráč, ktorý nie je na rade a jeho loptička leží na greene, ju na mobile označí → loptička zmizne, na jej mieste je marker (farba hráča), nedá sa trafiť;
+// keď je hráč na rade (alebo ťukne „Vrátiť loptičku“), loptička je späť presne na mieste markera.
+function onGreen(i) { const g = G(), p = MP.P[i]; if (!g || !p || p.done || !p.s || !p.s.strokes) return false; try { return g.surf(p.s.x, p.s.y) === g.SURF.green } catch (e) { return false } }
+function mark(i) {
+  const p = MP.P[i]; if (!MP.on || !p || i === MP.cur || ROLL.some(r => r.i === i)) return;
+  if (!p.mk && !onGreen(i)) return; p.mk = p.mk ? 0 : 1; ghosts();
+  toast(dot(i) + " " + pname(i) + (p.mk ? " označil loptičku markerom" : " vrátil loptičku na miesto markera")); last = "";
+}
 // zrážky loptičiek: loptička hráča na TV, ktorá sa kotúľa / skáče pri zemi, narazí do stojacej loptičky iného hráča → pružný náraz (rovnaké hmotnosti),
 // odrazená loptička sa kotúľa po teréne (sklon, trenie povrchu) a môže aj spadnúť do jamky
 const BR = .02135, GR = 9.81, ROLL = []; if (P.has("dbg")) window.__mpS = MP;
@@ -459,7 +469,7 @@ function hitCheck() {
   if (S.z - g.R - g.gS(S.x, S.y) > .06) return;   // vo vzduchu nad loptičkou
   const dx = S.x - ox, dy = S.y - oy, L2 = dx * dx + dy * dy;
   MP.P.forEach((p, i) => {
-    if (!p || p.done || i === MP.cur || !p.s || !online(i) || p.s.strokes === 0 || ROLL.some(r => r.i === i)) return;   // loptičky na odpalisku (ešte neodpálené) a odpojených hráčov sa nezrážajú
+    if (!p || p.done || p.mk || i === MP.cur || !p.s || !online(i) || p.s.strokes === 0 || ROLL.some(r => r.i === i)) return;   // v416: označená loptička (marker) leží zdvihnutá – nedá sa trafiť   // loptičky na odpalisku (ešte neodpálené) a odpojených hráčov sa nezrážajú
     // bod dotyku: prvé t na úseku pohybu, kde je vzdialenosť stredov 2 polomery (|O + t·D − G| = 2R)
     const fx = ox - p.s.x, fy = oy - p.s.y, c0 = fx * fx + fy * fy - 4 * BR * BR; let t;
     if (c0 <= 0) t = 0; else { if (L2 <= 0) return; const b2 = fx * dx + fy * dy, disc = b2 * b2 - L2 * c0; if (disc < 0) return; t = (-b2 - Math.sqrt(disc)) / L2; if (t < 0 || t > 1) return }
@@ -469,7 +479,11 @@ function hitCheck() {
     const vn = S.vx * nx + S.vy * ny; if (vn <= .02) return;
     const e = .9, j = vn * (1 + e) / 2;
     S.vx -= nx * j; S.vy -= ny * j; S.x = p.s.x - nx * 2.02 * BR; S.y = p.s.y - ny * 2.02 * BR; pX = S.x; pY = S.y;   // úderová loptička sa odrazí
-    rollGhost(i, nx * j, ny * j); toast("💥 " + pname(MP.cur) + " trafil loptičku: " + pname(i));
+    const onG = (x, y) => { try { return g.surf(x, y) === g.SURF.green } catch (_) { return false } }, pk = MP.cur + ":" + hole + ":" + S.strokes + ":" + (S.prev || []).join(",");
+    const pen = S.prev && onG(S.prev[0], S.prev[1]) && onG(p.s.x, p.s.y) && MP.penK !== pk;   // v416 (Martin): pravidlo 11.1a – pat z greenu trafí loptičku na greene = +2 trestné rany (raz za úder)
+    rollGhost(i, nx * j, ny * j);
+    if (pen) { MP.penK = pk; S.strokes += 2; toast("⚠️ " + pname(MP.cur) + " trafil na greene loptičku: " + pname(i) + " · +2 trestné rany"); last = ""; mpHud() }
+    else toast("💥 " + pname(MP.cur) + " trafil loptičku: " + pname(i));
     try { navigator.vibrate && navigator.vibrate(30) } catch (_) {}
   });
 }
@@ -512,12 +526,15 @@ function ghosts() {
       sp.scale.set(.045, .045, 1); sp.renderOrder = 20; sp.center.set(.5, 0);
       g.scene.add(m, sp); o = GH[i] = { m, sp, cv, k: "" };
     }
-    if (!o) return; o.m.visible = o.sp.visible = vis; if (!vis) return;
+    if (o && !o.mk && vis) {   // v416: marker = plochá minca farby hráča na tráve
+      o.mk = new T.Mesh(new T.CylinderGeometry(.012, .012, .002, 24), new T.MeshStandardMaterial({ color: 0xffffff, roughness: .4, metalness: .3 })); g.scene.add(o.mk) }
+    if (!o) return; o.m.visible = o.sp.visible = vis; if (o.mk) o.mk.visible = !!(vis && p.mk); if (!vis) return; if (p.mk) o.m.visible = false;
     const B = BALLS[BI[i]] || BALLS[0], ini = (pname(i).trim()[0] || String(i + 1)).toUpperCase(), key = B.b + ini;
     if (o.k !== key) { o.k = key; o.m.material.color.set(B.b); const x = o.cv.getContext("2d"); x.clearRect(0, 0, 64, 64);   // v413: značka = farba loptičky + začiatočné písmeno mena
       x.fillStyle = B.ui; x.strokeStyle = B.lt ? "#1d2a44" : "#fff"; x.lineWidth = 6; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.stroke();
       x.fillStyle = B.lt ? "#1d2a44" : "#fff"; x.font = "bold 34px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ini, 32, 34); o.sp.material.map.needsUpdate = true }
     o.m.position.copy(p.s.bp); o.m.scale.setScalar(p.s.bs || 1); o.sp.position.copy(p.s.bp); o.sp.position.y += .12;
+    if (o.mk && p.mk) { const B2 = BALLS[BI[i]] || BALLS[0]; o.mk.material.color.set(B2.b); o.mk.position.copy(p.s.bp); o.mk.position.y = g.gS(p.s.x, p.s.y) + .002; o.mk.scale.setScalar(Math.max(1, (p.s.bs || 1) * .8)); o.sp.position.y = o.mk.position.y + .05 }
   });
 }
 // tabuľka hráčov na TV (vľavo dole) + oznámenie, kto je na rade
