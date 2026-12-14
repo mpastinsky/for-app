@@ -2227,7 +2227,8 @@ function startPlay(){
   // palice: dĺžka letu (carry) pri plnej sile a uhol odpalu
   // v278: la = uhol odpalu, cl/cd = vztlak/odpor vzduchu (rotácia loptičky). a = loft pre spätnú rotáciu pri dopade (bez zmeny).
   // Výsledok (rovina): driver apex ~26 m, let ~5,9 s, dopad ~35°; 7ž ~23 m / 5,4 s / 40°; SW ~15 m / 4 s / 43° (TrackMan amatér: podobne). Predtým bez vztlaku: driver 12 m / 3,1 s / 14°.
-  const CLUBS=[...(PAR>3?[{n:"Driver",k:"D",c:215,a:11,la:12,cl:.17,cd:.24},{n:"3 drevo",k:"3d",c:195,a:14,la:12.5,cl:.2,cd:.25},{n:"Hybrid",k:"H",c:178,a:18,la:14,cl:.23,cd:.27}]:[]),{n:"5 železo",k:"5ž",c:165,a:21,la:15,cl:.26,cd:.29},{n:"7 železo",k:"7ž",c:142,a:27,la:17,cl:.31,cd:.32},{n:"8 železo",k:"8ž",c:130,a:31,la:19,cl:.33,cd:.33},{n:"9 železo",k:"9ž",c:118,a:35,la:22,cl:.35,cd:.34},
+  const CLUBS=[{n:"Driver",k:"D",c:215,a:11,la:12,cl:.17,cd:.24},{n:"3 drevo",k:"3d",c:195,a:14,la:12.5,cl:.2,cd:.25},{n:"Hybrid",k:"H",c:178,a:18,la:14,cl:.23,cd:.27},   // v410 (Martin): vždy všetky palice, aj na par 3
+  {n:"5 železo",k:"5ž",c:165,a:21,la:15,cl:.26,cd:.29},{n:"7 železo",k:"7ž",c:142,a:27,la:17,cl:.31,cd:.32},{n:"8 železo",k:"8ž",c:130,a:31,la:19,cl:.33,cd:.33},{n:"9 železo",k:"9ž",c:118,a:35,la:22,cl:.35,cd:.34},
     {n:"PW",k:"PW",c:102,a:40,la:25,cl:.36,cd:.35},{n:"SW",k:"SW",c:72,a:50,la:32,cl:.36,cd:.36},{n:"Patovačka",k:"P",c:22,a:0}];
   // v261 (Martin 26.11.): dolet palíc podľa odpaliska – z predných odpalísk hrajú kratšie odpaľujúci hráči. Koeficienty podľa pomeru dĺžky
   // ihriska Apex 18 (čierne 6169 m = 100 %, biele 94 %, žlté 88 %, modré 83 %, červené 77 %), zaokrúhlené; patovačka sa nemení.
@@ -2874,6 +2875,9 @@ function startPlay(){
     // miesto dopadu: k vlajke, ak na ňu palica dosiahne (nie za vlajku), inak plná dĺžka palice
     const cr=CLUBS[best].c*S.lie.m;S.tl=d<cr?Math.max(3,d):0}
   const carry=()=>CLUBS[S.club].c*S.lie.m,tgtL=()=>S.tl?Math.min(S.tl,carry()):carry();
+  // v410 (Martin 14.12.): strmá hrana (bunker pri greene) – výletový uhol aspoň taký, aby loptička prešla ponad hranu v prvých 8 m (predtým na jamke 8 narazila hneď do steny a zaborila sa stále na tom istom mieste)
+  function liftTh(cl,a){let th=(cl.la||cl.a)*Math.PI/180;const dx=Math.sin(a),dy=Math.cos(a),h0=gS(S.x,S.y);let nd=0;for(let d=.2;d<=8;d+=.2){const h=gS(S.x+dx*d,S.y+dy*d)-h0;if(h>0)nd=Math.max(nd,Math.atan2(h+.15+.02*d,d))}
+    if(nd>0)th=Math.max(th,Math.min(72*Math.PI/180,nd+5*Math.PI/180));return th}
   // ťuknutie na ihrisko = miesto dopadu: smer aj dĺžka, palica sa vyberie podľa vzdialenosti
   // v278: ťahanie krúžku – najviac 1 prepočet za snímok (iPhone posiela dotyky aj 120×/s, prepočet dráhy na 18 jamkách ~10 ms)
   let stP=null;function setTargetRAF(x,y){const f=!stP;stP=[x,y];if(f)requestAnimationFrame(()=>{const q=stP;stP=null;if(q&&S.mode==="aim")setTarget(q[0],q[1])})}
@@ -2897,7 +2901,7 @@ function startPlay(){
     const s0=cl.a?0:.12,s1=cl.a?L:Math.max(s0+.3,Math.min(L,toPin()-.22));   // pat: čiara začína pred loptičkou a končí pred jamkou (jamka ostane čistá)
     for(let i=0;i<n;i++){const s=cl.a?L*i/(n-1):s0+(s1-s0)*i/(n-1),f=s/L,x=S.x+dx*s,y=S.y+dy*s,z=cl.a?z0+(z1-z0)*f+s*tn*(1-f):gS(x,y)+.02;aimP.set([x,z,-y],i*3);if(cl.a)pts.push(new THREE.Vector3(x,z,-y))}
     arcM.visible=!!cl.a;rollL.visible=rollD.visible=!!cl.a;
-    let FP=null;if(cl.a){const th=(cl.la||cl.a)*Math.PI/180;FP=[];const fs=flySim(S.aim,vFor(L,th,S.aim),th,1,FP),[rx,ry]=fs.stop,ro=Math.hypot(rx-ex0,ry-ey0),P=rollG.attributes.position.array;   // druhý kruh = kde sa loptička naozaj zastaví (rovnaká fyzika ako hra)
+    let FP=null;if(cl.a){const th=liftTh(cl,S.aim);FP=[];const fs=flySim(S.aim,vFor(L,th,S.aim),th,1,FP),[rx,ry]=fs.stop,ro=Math.hypot(rx-ex0,ry-ey0),P=rollG.attributes.position.array;   // druhý kruh = kde sa loptička naozaj zastaví (rovnaká fyzika ako hra)
       for(let i=0;i<40;i++){const q=i/39,x=ex0+(rx-ex0)*q,y=ey0+(ry-ey0)*q;P[i*3]=x;P[i*3+1]=gS(x,y)+.08;P[i*3+2]=-y}rollG.attributes.position.needsUpdate=true;rollL.computeLineDistances();
       rollD.position.set(rx,gS(rx,ry)+.08,-ry);TG.ro=ro;
       // v278: oblúk = skutočná dráha letu (vztlak, výška), nie schéma
@@ -2947,7 +2951,7 @@ function startPlay(){
       a+=e*6*cf*Math.PI/180;S.side=e*1.6*cf*p;
       if(!bk&&DF){a+=gs()*DSD[DF][1]*Math.PI/180}   // v278: prirodzený rozptyl smeru podľa obtiažnosti
       dist=cl.c*S.lie.m*p*(1-(bk?.5:.25)*e*e)*(bk?1+rr()*.1:1)*(bk?1-.6*(S.plugF||0):1)*(!bk&&DF?Math.max(.85,1+gs()*DSD[DF][0]):1);   // zaborená loptička: kratší úder   // z bunkra: väčšia strata dĺžky mimo stredu a ±10 % rozptyl
-      const th=(cl.la||cl.a)*Math.PI/180,v=vFor(dist,th,S.aim);
+      const th=liftTh(cl,a),v=vFor(dist,th,a);
       S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.w=0;S.stn=0;S.mode="fly"}
     else{const[ZP]=zoneOf(p),e=Math.abs(u)<ZP?0:Math.sign(u)*(Math.abs(u)-ZP)/(1-ZP);a+=e*4*Math.PI/180;   // pat: mimo stredu kyvadla potiahnutý (vľavo) / tlačený (vpravo) až o 4°
       putPrep();dist=S.pD||0;const v=p*S.pV;   // rovnaká rýchlosť ako v predikcii čiary
