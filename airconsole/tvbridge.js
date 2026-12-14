@@ -344,7 +344,7 @@ function pick() {
   return C[0];
 }
 // v393: zaparkované vozíky ostatných hráčov (každý hráč má na jamke svoj vozík)
-function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && !riding(i) && p && p.s && p.s.cart && p.s.cart[0]).filter(Boolean)) }
+function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && !riding(i) && p && p.s && p.s.cart && p.s.cart[0] && Object.assign(p.s.cart[0].slice(), { gl: p.s.cart[2] || (p.s.cart[2] = []) })).filter(Boolean)) }
 window.__mp = {
   get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
   next(S) {
@@ -366,7 +366,7 @@ window.__mp = {
     const g = G(); if (!MP.on || !g) return []; const L = [];
     MP.P.forEach((p, i) => { if (!p || p.done || !online(i) || riding(i)) return; const s = i === MP.cur ? snap(S) : p.s, c = s.cart && s.cart[0];
       if (!c || s.rideDone || s.tee || !s.strokes || s.lastPutt || Math.hypot(s.x - c[0], s.y - c[1]) <= 35) return;
-      L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice() }) });
+      L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice(), gl: s.cart[2] || (s.cart[2] = []) }) });
     return L.slice(0, 2);
   },
   // v401: začiatok jamky na TV – každý (pripojený) hráč najprv dostane svoj vozík pri odpalisku
@@ -374,11 +374,11 @@ window.__mp = {
     const g = G(); if (!MP.on || !g) return []; const L = [];
     MP.P.forEach((p, i) => { if (!p || p.done || !online(i)) return; const s = i === MP.cur ? snap(S) : p.s; if (!s || s.strokes) return;
       const c = s.cart && s.cart[0] ? s.cart[0].slice() : [s.x - 3.5 - i * 2.8, s.y - 3, Math.PI / 2], sv = savedCart(i);
-      L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: sv || c, c0: c.slice() }) });
+      L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: sv || c, c0: c.slice(), gl: s.cart ? s.cart[2] || (s.cart[2] = []) : [] }) });
     return L.slice(0, 2);
   },
   rideEnd(R) {
-    for (const r of R || []) { const p = MP.P[r.slot]; if (!p) continue; const cart = [r.cart ? r.cart.slice() : null, r.c0];
+    for (const r of R || []) { const p = MP.P[r.slot]; if (!p) continue; const cart = [r.cart ? r.cart.slice() : null, r.c0, r.gl || (p.s && p.s.cart && p.s.cart[2]) || []];   /* v408: prasknuté sklo ostáva hráčovi (v408) */
       if (r.slot === MP.cur && window.__cartMP) { window.__cartMP.set(cart); const g = G(); if (g) g.S.rideDone = 1 } else { p.s.cart = cart; p.s.rideDone = 1 } }
     carts(); last = "";
   },

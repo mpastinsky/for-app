@@ -298,7 +298,7 @@ export function cartModel(THREE, o = {}) {
   for (const w of fixed) put(w.g, w.m, w.x, R, w.z, Math.PI / 2);
   for (const m of mergeParts(THREE, parts)) c.add(m);
   // sklo a svetlá (vlastné materiály)
-  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.06), K.glass);   /* v364 (Martin): sklo cez celú prednú konštrukciu – šírka stĺpik po stĺpik (1,0 m), výška od kapoty po strechu; predtým šírka/výška naopak (0,75 m široké) */ gl.position.set(-.69, 1.42, 0); gl.rotation.set(0, Math.PI / 2, .23, "ZYX");   /* v363 (Martin: „daj sklo rovno“): najprv otočiť čelom dopredu, potom nakloniť ako stĺpiky – predtým sa obdĺžnik pootočil vo svojej rovine a hrany šli šikmo */ c.add(gl) }
+  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.06), K.glass);   /* v364 (Martin): sklo cez celú prednú konštrukciu – šírka stĺpik po stĺpik (1,0 m), výška od kapoty po strechu; predtým šírka/výška naopak (0,75 m široké) */ gl.position.set(-.69, 1.42, 0); gl.rotation.set(0, Math.PI / 2, .23, "ZYX"); gl.userData.glass = 1; c.userData.glass = gl;   /* v363 (Martin: „daj sklo rovno“): najprv otočiť čelom dopredu, potom nakloniť ako stĺpiky – predtým sa obdĺžnik pootočil vo svojej rovine a hrany šli šikmo */ c.add(gl) }
   for (const z of [-.4, .4]) { const l = new THREE.Mesh(new THREE.CircleGeometry(.065, 12), K.lamp); l.position.set(-1.235, .66, z); l.rotation.y = -Math.PI / 2; c.add(l) }
   const pivots = [];
   if (o.steer) for (const z of [-.56, .56]) { const pv = new THREE.Group(); pv.position.set(WF, R, z); c.add(pv); pivots.push(pv);
@@ -313,6 +313,42 @@ export function cartModel(THREE, o = {}) {
     c.userData.wheel = sw }
   return c;
 }
+
+// v408 (Martin 14.12.): prasknuté čelné sklo – loptička trafí sklo spredu → pavučina trhlín na mieste dopadu (vidno ich aj od volantu).
+// Zásahy [u, v, veľkosť, seed] v súradniciach skla (PlaneGeometry UV); vlastný vozík si ich pamätá v sessionStorage for.glass (prehľad ↔ hra), nový vozík = čisté sklo.
+export const GLKEY = "for.glass";
+export function loadGlass() { try { const a = JSON.parse(sessionStorage.getItem(GLKEY) || "[]"); return Array.isArray(a) ? a : [] } catch (_) { return [] } }
+export function saveGlass(L) { try { if (L && L.length) sessionStorage.setItem(GLKEY, JSON.stringify(L)); else sessionStorage.removeItem(GLKEY) } catch (_) { } }
+function crackDraw(x, W, L) {
+  x.clearRect(0, 0, W, W); x.lineCap = "round"; x.lineJoin = "round";
+  for (const [u, v, sz, sd] of L) {
+    let q = (sd * 2654435761 >>> 0) || 1; const rnd = () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const cx = u * W, cy = (1 - v) * W, Rm = W * (.12 + .2 * sz);
+    { const g = x.createRadialGradient(cx, cy, 0, cx, cy, Rm * .35); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(.25, "rgba(235,242,248,.28)"); g.addColorStop(1, "rgba(235,242,248,0)"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, Rm * .35, 0, 7); x.fill() }
+    const N = 9 + (rnd() * 6 | 0), rays = [];
+    for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2 + (rnd() - .5) * .5, len = Rm * (.45 + rnd() * .75), pts = [[cx, cy]]; let a = a0, r = 0;
+      while (r < len) { r += 4 + rnd() * 9; a += (rnd() - .5) * .3; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]) }
+      rays.push({ pts, a0 });
+      if (rnd() < .6) { const k = 2 + (rnd() * (pts.length - 2) | 0), b = [pts[k]]; let ba = a + (rnd() < .5 ? -1 : 1) * (.4 + rnd() * .5), br = 0, bl = len * (.2 + rnd() * .3);
+        while (br < bl) { br += 5 + rnd() * 10; ba += (rnd() - .5) * .4; const P = b[b.length - 1]; b.push([P[0] + Math.cos(ba) * 8, P[1] + Math.sin(ba) * 8]) } rays.push({ pts: b }) } }
+    const rings = [];   // pavučina – sústredné praskliny medzi lúčmi
+    for (const f of [.12, .26, .45]) { if (f > .3 && rnd() < .3) continue; const ring = []; for (const R of rays) if (R.a0 != null) { const k = Math.min(R.pts.length - 1, Math.max(1, Math.round(R.pts.length * f))); ring.push(R.pts[k]) } rings.push(ring) }
+    const stroke = (w, c) => { x.strokeStyle = c; x.lineWidth = w;
+      for (const R of rays) { x.beginPath(); R.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke() }
+      for (const ring of rings) for (let i = 0; i < ring.length; i++) { if (rnd() < .2) continue; const A = ring[i], B = ring[(i + 1) % ring.length], m = [(A[0] + B[0]) / 2 + (rnd() - .5) * 6, (A[1] + B[1]) / 2 + (rnd() - .5) * 6]; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(m[0], m[1]); x.lineTo(B[0], B[1]); x.stroke() } };
+    const s0 = q; stroke(3.2, "rgba(40,52,62,.28)"); q = s0; stroke(1.4, "rgba(255,255,255,.92)");
+    x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.arc(cx, cy, 3 + sz * 3, 0, 7); x.fill() } }
+export function glassCracks(THREE, car, L) {
+  const gl = car && car.userData.glass; if (!gl) return; const n = L ? L.length : 0, U = car.userData;
+  if ((U.glN || 0) === n && (n === 0 || U.glL === L)) return; U.glN = n; U.glL = L;
+  if (!n) { if (U.glOv) U.glOv.visible = false; return }
+  if (!U.glOv) { const cv = document.createElement("canvas"); cv.width = cv.height = 512; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace || t.colorSpace; t.anisotropy = 4;
+    const m = new THREE.Mesh(gl.geometry, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.renderOrder = 3; m.userData.cv = cv; gl.add(m); U.glOv = m }
+  const m = U.glOv; m.visible = true; crackDraw(m.userData.cv.getContext("2d"), 512, L); m.material.map.needsUpdate = true }
+// bod v súradniciach vozíka (x dopredu záporné, y hore od zeme, z doľava) → [u, v] na čelnom skle
+export function glassUV(THREE, car, x, y, z) { const gl = car && car.userData.glass; if (!gl) return null; gl.updateMatrix();
+  const p = new THREE.Vector3(x, y, z).applyMatrix4(gl.matrix.clone().invert()); return [Math.min(.97, Math.max(.03, .5 + p.x / 1.0)), Math.min(.97, Math.max(.03, .5 + p.y / 1.06))] }
 
 // panel s menu reštaurácie (DATA.clubhouse.menu; kým chýba, zobrazí sa info)
 export function clubMenu(C) {

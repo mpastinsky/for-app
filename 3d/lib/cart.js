@@ -4,7 +4,7 @@
 // do vody sa dá vojsť, ďalej od brehu sa vozík utopí → „Utopený vozík“ a späť na prehľad. Počas jazdy sú skryté biele čiary jamiek.
 // Ovládanie: mobil = tlačidlá ◀ ▶ (zatáčanie) a Plyn / Brzda-cúvanie, počítač = WASD alebo šípky (+ medzerník brzda).
 // Kamera ide za vozíkom; ťahom po obrazovke sa dá rozhliadnuť (po pustení sa vráti za vozík). Nič sa neukladá.
-import { cartModel } from "./clubhouse.js";
+import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 
 export function startCart(o) {
   const { THREE, scene, camera, renderer, W } = o, dom = renderer.domElement;
@@ -88,6 +88,7 @@ export function startCart(o) {
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
+  const GLS = o.glass || loadGlass(); glassCracks(THREE, car, GLS);   // v408: prasknuté čelné sklo (od loptičky) ostáva, kým nedostaneš nový vozík
   let inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
@@ -393,6 +394,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   function stop(drowned) {
     if (stopped) return; stopped = true;
     window.__cartPos = null;
+    if (drowned && drowned.again) { GLS.length = 0; if (o.glassSave !== false) saveGlass(GLS) }   // v408: nový vozík = celé sklo
     scene.remove(car); car.visible = false;   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
     for (const x of [LVm, sPts, mPts]) { if (x.material.map) x.material.map.dispose(); scene.remove(x); x.geometry.dispose(); x.material.dispose() }
     for (const r of rings) { scene.remove(r); r.geometry.dispose(); r.material.dispose() }
