@@ -167,7 +167,7 @@ export function startCart(o) {
 @media (pointer:fine){#cartui .st{width:104px;height:104px}#cartui .st i{width:46px;height:46px;margin:-23px 0 0 -23px}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}}`;
   document.head.appendChild(css); document.body.classList.add("cartmode");
   const ui = document.createElement("div"); ui.id = "cartui";
-  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C): za vozíkom · z diaľky · od volantu">🎥</button>${o.home ? '<button class="home" title="Späť na odpalisko jamky">↶</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
+  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C): za vozíkom · z diaľky · od volantu">🎥</button>${o.home ? '<button class="home" title="Späť na odpalisko jamky">↶</button>' : ""}${o.menu ? '<button class="home menu" title="Prehľad celého ihriska" style="top:calc(env(safe-area-inset-top,0px) + ' + (o.home ? 122 : 66) + 'px)">🗺️</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
 <div class="st" aria-label="Volant"><i>◀▶</i></div>
 <div class="pd"><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
 ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W+S šmyk na mieste · medzerník brzda · C pohľad · ťahom myšou sa rozhliadneš</div>' : ""}`;
@@ -196,7 +196,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   ui.querySelector(".cam").onclick = nextCam;
   // v330 (Martin): ikonka ↶ – keď sa vozík zasekne a nepomôže ani poistka, presunie ťa aj s vozíkom na odpalisko jamky
   function tp(a, b, c) { e = a; n = b; th = c; v = 0; st = 0; yS = null; first = true; air = false; vY = vYg = 0; tip = 0; sq = sqV = 0; tunLow = false; good = null; stuckT = 0; cp.copy(W(a, b, hG(a, b) + 5)) }
-  if (o.home) ui.querySelector(".home").onclick = () => { if (drownT || flipT) return; const p = o.home(e, n); if (p) { tp(p.e, p.n, p.th); toast("↶ Späť na odpalisku") } };
+  // v414 (Martin 14.12.): 🗺️ počas jazdy = prehľad celého ihriska zhora (stránka hry si uloží rozohranú jamku a pózu vozíka)
+  if (o.menu) ui.querySelector(".menu").onclick = () => { if (drownT || flipT) return; o.menu({ e, n, th }) };
+  if (o.home) ui.querySelector(".home:not(.menu)").onclick = () => { if (drownT || flipT) return; const p = o.home(e, n); if (p) { tp(p.e, p.n, p.th); toast("↶ Späť na odpalisku") } };
   const KM0 = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" }, KM = o.keyMap || KM0;
   // v391 (delená TV): o.keyMap = vlastné klávesy tohto vozíka (hráč 1 WASD, hráč 2 šípky); "cam"/"exit" v mape = pohľad/vystúpiť
   const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; const k = KM[ev.code];
