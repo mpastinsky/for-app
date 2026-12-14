@@ -26,7 +26,9 @@ function tvUrl(u) {
     return x.pathname + "?" + q.toString();
   } catch (e) { return u }
 }
-if (typeof window.forNav === "function") { const f0 = window.forNav; window.forNav = u => { const v = tvUrl(u); if (v !== u) window.__tvLeave(); return f0(v) } }
+if (typeof window.forNav === "function") { const f0 = window.forNav; window.forNav = u => { const v = tvUrl(u); if (v !== u) { window.__tvLeave(); try { const x = new URL(v, location.href); if (!/ihrisko\.html$/.test(x.pathname) && x.searchParams.get("cart")) ss("fl.tvride", "1") } catch (e) {} } return f0(v) } }
+// v418 (Martin 14.12.: „klikol na jamku 18 a hra bola už len pre jedného“): „⛳ Vyskúšať jamku“ z jazdy vozíkom (prehľad / iná jamka) otvorí jamku
+// ako ▶ Štart / zmena jamky z mobilu – každý hráč najprv svoj vozík (fl.tvride); predtým sa hra viacerých na novej jamke vôbec nezapla
 // v386 (Martin 13.12.: „daj tam možnosť prehľad ihriska, požičanie vozíka, všetko ako v apke“)
 const ovT = () => crs === "apex" ? (P.get("t") || 0) : (P.get("ov") || 2);
 const tvQ = () => "&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q : "") + (P.get("ps") ? "&ps=" + P.get("ps") : "");
@@ -175,7 +177,10 @@ function dropPlayer(i) {
   last = ""; mpHud();
 }
 // hra mohla prvý úder pripraviť skôr, ako sa tento skript načítal → zachytiť odpalisko teraz a znova pripraviť (odpalisko podľa pohlavia, hra viacerých)
-function ensureT0() { const g = G(); if (!g || MP.T0 || g.S.mode !== "aim" || g.S.strokes !== 0 || !g.S.tee) return; try { g.prepare() } catch (e) {} }
+function ensureT0() { const g = G(); if (!g || g.S.mode !== "aim" || g.S.wPend || LOBBY) return;
+  if (!MP.T0) { if (g.S.strokes !== 0 || !g.S.tee) return; try { g.prepare() } catch (e) {} return }
+  // v418: prvé prepare jamky prebehlo skôr, ako hra sprístupnila window.__g (next() vtedy hru viacerých nezapol) → 2+ pripojení hráči a stále hra jedného = zapnúť teraz
+  if (!MP.on && PL.filter((_, i) => online(i)).length > 1) try { g.prepare() } catch (e) {} }
 setInterval(() => { const now = Date.now(); ensureT0();
   { const g = G(); if (g && MP.on && !online(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
   for (let i = PL.length - 1; i >= 0; i--) { if (online(i)) { SEEN[PL[i]] = now; continue } if (SEEN[PL[i]] ? now - SEEN[PL[i]] > 60000 : now - T_START > 20000) dropPlayer(i) } }, 2000);   // starý slot z predošlej stránky: 20 s; hráč, ktorý tu už hral (napr. uzamknutý mobil): 60 s – medzitým sa jeho ťah preskočí
@@ -409,7 +414,8 @@ window.__mp = {
   startList(S) {
     const g = G(); if (!MP.on || !g) return []; const L = [];
     MP.P.forEach((p, i) => { if (!p || p.done || !online(i)) return; const s = i === MP.cur ? snap(S) : p.s; if (!s || s.strokes) return;
-      const c = s.cart && s.cart[0] ? s.cart[0].slice() : [s.x - 3.5 - i * 2.8, s.y - 3, Math.PI / 2], sv = savedCart(i);
+      let c = s.cart && s.cart[0] ? s.cart[0].slice() : [s.x - 3.5 - i * 2.8, s.y - 3, Math.PI / 2]; const sv = savedCart(i);
+      if (L.some(r => Math.hypot(r.cart[0] - c[0], r.cart[1] - c[1]) < 2.5)) c = [c[0] - Math.sin(c[2]) * 2.8 * L.length, c[1] + Math.cos(c[2]) * 2.8 * L.length, c[2]];   // v418: spoločná poloha z odpaliska → vozíky vedľa seba, nie v sebe
       L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: sv || c, c0: c.slice(), gl: s.cart ? s.cart[2] || (s.cart[2] = []) : [] }) });
     return L.slice(0, 2);
   },
