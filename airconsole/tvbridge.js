@@ -68,6 +68,7 @@ function saveCarts() {
 let TVC;
 const tvcLoad = () => { if (TVC === undefined) { let o = null; try { o = JSON.parse(ss("fl.tvcarts") || "null") } catch (e) {} TVC = o && o.V || null } return TVC };
 function savedCart(i) { const E = tvcLoad() && TVC[PL[i]], CO = window.__cartOV; if (!E || !CO) return null; return CO.from(E[0], E[1], E[2]) }
+window.__tvDropCart = i => { if (tvcLoad() && PL[i] != null && TVC[PL[i]]) { delete TVC[PL[i]]; ss("fl.tvcarts", JSON.stringify({ V: TVC })) } };   // v409: vrátený vozík – ďalší prenájom od klubovne
 window.__tvSavedCart = i => { const E = tvcLoad() && TVC[PL[i]]; return E ? { e: E[0], n: E[1], th: E[2], seek: "keep" } : null };   // v405: prehľad – vozík hráča (slot i) tam, kde ho nechal
 
 // ---------- obrazovka párovania + kód ----------
