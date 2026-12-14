@@ -1,4 +1,4 @@
-// v412 (Martin 14.12.: „pri jazde vozíkom sa vlajky nezobrazujú tie pekné kvalitné, aké by boli pri hraní jamky“):
+// v414 (Martin 14.12.: „pri jazde vozíkom sa vlajky nezobrazujú tie pekné kvalitné, aké by boli pri hraní jamky“):
 // rovnaká vlajka a tyčka ako na hranej jamke (3d/index.html) pre všetky ostatné greeny – prehľad ihrisko.html aj ostatné jamky v okne hry.
 // 18-ka: červená zástava s veľkým číslom jamky a názvom klubu, čierno-biela pruhovaná tyčka; akadémia: Golden Golf Tour (tmavomodrá,
 // zozadu zlatý monogram), biela tyčka s gombíkom. Zástava vlaje (vlny po látke) – len keď je blízko kamery.

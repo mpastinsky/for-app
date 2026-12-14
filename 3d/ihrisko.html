@@ -63,7 +63,7 @@ import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
 import {makePheasant} from "./lib/pheasant.js";
 const Q=new URLSearchParams(location.search);if(Q.has("tv")&&window.top===window){const s=document.createElement("script");s.src="../airconsole/tvbridge.js";document.head.appendChild(s)}try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
-const HIP=()=>{try{const H=JSON.parse(sessionStorage.getItem("for.hip")||"null");return H&&H.u&&Date.now()-H.t<6*3600e3?H:null}catch(_){return null}};   // v412: rozohraná jamka (index.html hipSave)
+const HIP=()=>{try{const H=JSON.parse(sessionStorage.getItem("for.hip")||"null");return H&&H.u&&Date.now()-H.t<6*3600e3?H:null}catch(_){return null}};   // v414: rozohraná jamka (index.html hipSave)
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
 const DATA=await (await fetch("apex.json")).json();
@@ -362,7 +362,7 @@ const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Arr
    for(const v of[3,2]){const D=g[v];D.M[1].instanceMatrix.array.set(D.M[0].instanceMatrix.array.subarray(0,cnt[v]*16));for(const x of D.M){x.count=cnt[v];x.instanceMatrix.needsUpdate=true}D.M[1].instanceColor.needsUpdate=true}}}
  return{tick,ready,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
 let STK=null,stT=0;   // v352: zlomiteľné vlajkové tyčky (lib/stickbreak.js)
-// v412 (Martin 14.12.): rovnaké kvalitné vlajky ako na hranej jamke (lib/flags.js) – tenká tyčka (z diaľky opticky hrubšia), zástava s číslom
+// v414 (Martin 14.12.): rovnaké kvalitné vlajky ako na hranej jamke (lib/flags.js) – tenká tyčka (z diaľky opticky hrubšia), zástava s číslom
 // a klubom (18-ka) / Golden Golf Tour (akadémia), vlaje; tmavá jamka v greene. Vozík tyčky láme ako predtým (lib/stickbreak.js).
 const FLG=[];
 {const F=READY.map(h=>[...DATA.gc[h-1],0,String(h)]);if(AKD)AKD.gc.forEach((p,i)=>F.push([...akp(p),1,String(i+1)]));
@@ -527,13 +527,13 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     flipNote:"Nový vozík ťa čaká pri klubovni.",drownNote:"Nový vozík ti pristavia na odpalisko jamky.",home:teePose,bumps:TMK,tunnels:TUNS,
     // v323 (Martin): „pešo“ po prevrátení = späť do hry – jamka, pri ktorej sa vozík prevrátil (od odpaliska), nie na prehľad
     flipWalk:"🚶 Hrať pešo",onWalk:(e,n)=>{try{sessionStorage.removeItem("for.cart")}catch(_){}window.__navLock=true;
-     // v412 (Martin 14.12.: „ak dám na začiatku hrať pešo, dalo nás na jamku 10“): rozohraná jamka → dohrá sa; začiatok (vozík z klubovne,
+     // v414 (Martin 14.12.: „ak dám na začiatku hrať pešo, dalo nás na jamku 10“): rozohraná jamka → dohrá sa; začiatok (vozík z klubovne,
      // ešte žiadna jamka) → kolo od jamky 1; inak (pokračovanie z dohranej jamky) najbližšia jamka ako predtým
      const H=HIP();if(H){forNav(H.u);return}
      if(!Q.has("cp")&&!Q.has("from")){forNav("./?c=apex&h="+READY[0]+"&t="+tIdx+"&play=1");return}
      const h=nearH(e,n);forNav("./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1")},
     // v310 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
-    act:(e,n,th)=>{{const H=HIP();if(H&&H.ball&&Math.hypot(H.ball[0]-e,H.ball[1]-n)<150)return{t:"⛳ Dohrať jamku "+H.lbl,f:()=>{window.__navLock=true;forNav(H.u+(Number.isFinite(th)?"&cp="+e.toFixed(1)+","+n.toFixed(1)+","+th.toFixed(3):"")+"&ride=1")}}}   // v412: rozohraná jamka – späť k loptičke
+    act:(e,n,th)=>{{const H=HIP();if(H&&H.ball&&Math.hypot(H.ball[0]-e,H.ball[1]-n)<150)return{t:"⛳ Dohrať jamku "+H.lbl,f:()=>{window.__navLock=true;forNav(H.u+(Number.isFinite(th)?"&cp="+e.toFixed(1)+","+n.toFixed(1)+","+th.toFixed(3):"")+"&ride=1")}}}   // v414: rozohraná jamka – späť k loptičke
      let best=null,bd=28;for(const h of READY)for(const p of DATA.pads[h]){const d=Math.hypot(p[0]-e,p[1]-n);if(d<bd){bd=d;best={h,u:"./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1&cart=1"}}}
      if(AKD)for(const h of [1,2,3])for(const p of AKD.pads[h]){const q=akp(p),d=Math.hypot(q[0]-e,q[1]-n);if(d<bd){bd=d;best={h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"}}}
      // v324 (Martin): ponuka aj kdekoľvek na ploche jamky (fairway, rough, green, bunker) – koridor okolo čiary hry odpalisko → zlom → green, najbližšia jamka
@@ -615,7 +615,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     if(TVO&&(!window.__tvLobby&&performance.now()-t0<15000||window.__tvLobby&&window.__tvLobby()))return setTimeout(go2,400);
     const pl=TVO&&window.__tvPlayers?window.__tvPlayers():null;if(Q.get("cart")==="2"&&(!pl||pl.length>1))window.__rent2(pl||undefined);else rent(window.__tvNew?"club":undefined)};setTimeout(go2,300)}
   else if(Q.has("club")){const[ce,cn]=CL.center,h=hAt(ce,cn);controls.target.copy(W(ce,cn,h));camera.position.copy(W(ce+60,cn-170,h+130));camera.lookAt(controls.target);controls.update();clubMenu(C)}}}
-// v412 (Martin 14.12.): 🗺️ z jazdy vozíkom v hre jamky – celý prehľad zhora, vozík ostane zaparkovaný (park=E,N,smer) a tlačidlo
+// v414 (Martin 14.12.): 🗺️ z jazdy vozíkom v hre jamky – celý prehľad zhora, vozík ostane zaparkovaný (park=E,N,smer) a tlačidlo
 // „🚗 Späť do jazdy · jamka N“ vráti hráča do rozohranej jamky (loptička, údery, vozík – sessionStorage for.hip z index.html)
 {const H=HIP();if(H&&!TVO){const PK=(Q.get("park")||"").split(",").map(Number),pk=PK.length===3&&PK.every(Number.isFinite)?PK:H.cp;
   if(pk&&Q.has("park"))import("./lib/clubhouse.js").then(m=>{const c=m.cartModel(THREE,{rental:true}),h=Math.max(hAt(pk[0],pk[1]),hMesh(pk[0],pk[1]));c.position.copy(W(pk[0],pk[1],h));c.rotation.set(0,pk[2]+Math.PI,0);scene.add(c);if(m.glassCracks)try{m.glassCracks(THREE,c,JSON.parse(sessionStorage.getItem("for.glass")||"[]"))}catch(_){}}).catch(e=>console.warn(e));

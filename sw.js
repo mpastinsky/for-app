@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v412: vozík sa poškodzuje (dym, zničenie, tvrdý čelný náraz praskne sklo) aj pri náraze do budovy, stromu, tuje, stĺpa, plotu či steny – rovnaká škála ako náraz vozíkov; kry a pomalé ťuknutie nie.
 // v411: náraz vozíka do vozíka už nezamrazí hru (od v399 bol kód nárazu omylom v komentári → chyba v snímke); ▶ Štart na TV = nová hra od klubovne (vozíky z minulej hry zabudnuté), požičanie vozíka vždy pri klubovni.
 // v410: vždy všetky palice (aj na par 3 driver/3 drevo/hybrid); úder spod strmej hrany bunkra – výletový uhol sa zdvihne, aby loptička prešla ponad hranu (jamka 8 sa zasekávala).
 // v409: vrátený vozík („↩ Vrátiť vozík“) → ďalší prenájom = nový, nepoškodený vozík (celé sklo) vždy pri klubovni, nie z poslednej polohy ani od greenu dohranej jamky; aj TV.
@@ -30,7 +31,7 @@
 // v355: prehľad ihriska – tlačidlo 📼 Kolo nahradené 🚗 Vozík (prenájom, štart pri klubovni); vozík z hlavného menu a spodnej lišty odstránený.
 // v354: „🚗 Prenajať si vozík“ – tlačidlo v hlavnom menu pod Apex Golf (3d/ihrisko.html?cart=1) a v lište prehľadu vedľa Hrať kolo (rent("club")).
 // v353: tabule vzdialeností na driving range (50/100/150/200) sa po silnom náraze vozíka alebo zásahu loptičkou zlomia – stĺpiky sa nalomia pri zemi, doska sa prevráti a ostane ležať; slabý náraz tabuľou len zatrasie (lib/rangesigns.js).
-// v412: 🗺️ prehľad počas jazdy + návrat do rozohranej jamky, „Vystúpiť a hrať“ dohrá rozohranú jamku, kvalitné vlajky všade (lib/flags.js), pešo na začiatku = jamka 1.
+// v414: 🗺️ prehľad počas jazdy + návrat do rozohranej jamky, „Vystúpiť a hrať“ dohrá rozohranú jamku, kvalitné vlajky všade (lib/flags.js), pešo na začiatku = jamka 1.
 // v352: vozík zlomí každú vlajkovú tyčku na ihrisku (prehľad aj ostatné jamky v hre) – pahýľ ostane, vrch so zástavou leží; pomalý vozík tyčku vytlačí celú (lib/stickbreak.js).
 // v351: terasa Garden roomu = ostrý pás tesne pri fasáde (predtým rozmazaná maľovaná plocha); chodník od križovatky sa na ňu plynulo rozšíri, oblúk bez čapice.
 // v350: dávkovač loptičiek na driving range – po náraze vozíka alebo zásahu loptičkou z neho vypadne 3–6 loptičiek (lib/rangeballs.js).
@@ -100,7 +101,7 @@
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
 // v401: TV – po štarte najprv každý na vozíku; kto vystúpi, hneď hrá (druhý ďalej šoféruje); skóre počas jamky; vozíky na ďalšej jamke tam, kde ostali; zrážky vozíkov pri nízkych fps
 // v404: jamka 9 – odstránené 4 falošné stromy na fairwayi a 1 pri jazere (bez opory v leteckej snímke 2023)
-const CACHE = "for-v412";
+const CACHE = "for-v414";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

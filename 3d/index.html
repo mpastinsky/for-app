@@ -2112,7 +2112,7 @@ if(AR){try{const OK=await AR.M.buildAreal(THREE,{A:AR.A,hNum,loc,hL,H0,win:[X0,X
   // v246 (Martin: „trafil som nesprávnu jamku, ale je tam len vlajka“): ostatné jamky v okne jamky majú skutočnú dieru, tyčku a vlajku s číslom
   for(const C of OK.cups||[]){const top=(()=>{const i=Math.floor((C.x-X0)/SEG),j=Math.floor((C.y-Y0)/SEG),u=(C.x-X0)/SEG-i,v=(C.y-Y0)/SEG-j,H=(a,b)=>hL(X0+a*SEG,Y0+b*SEG);   // výška hrubej siete terénu (2 m), nie trávy +8 cm
     return (H(i,j)*(1-u)+H(i+1,j)*u)*(1-v)+(H(i,j+1)*(1-u)+H(i+1,j+1)*u)*v+.012})(),pos=mkCup(C.x,C.y,top);C.top=top;C.pos=pos;OCUPS.push(C);
-    // v412 (Martin): rovnaká kvalitná vlajka ako na hranej jamke (lib/flags.js) – číslo + klub na 18-ke, Golden Golf Tour v akadémii, vlaje
+    // v414 (Martin): rovnaká kvalitná vlajka ako na hranej jamke (lib/flags.js) – číslo + klub na 18-ke, Golden Golf Tour v akadémii, vlaje
     const ak=/^A/.test(C.h),F=FLAGS.makeFlag(THREE,{x:pos.x,z:pos.z,base:pos.y,inCup:.098,ak,num:ak?C.h.slice(1):C.h,club:CLUBN});F.flag.position.y=F.top-.25;
     scene.add(F.pin,F.flag);inHole(F.pin);C.pin=F.pin;C.fm=F.flag;C.F=F}
   // v352 (Martin): vozík zlomí aj tyčky ostatných jamiek (pahýľ v ich jamke, vrch so zástavou spadne)
@@ -2591,7 +2591,7 @@ function startPlay(){
   window.__cartOV={to:toOV,from:fromOV};
   // v405: z prehľadu (jazda vozíkom → „Vyskúšať jamku“) prišiel vozík s polohou cp – zaparkuje sa presne tam, nie pri odpalisku
   let CPIN=(()=>{const a=(Q.get("cp")||"").split(",").map(Number);return CARTON&&a.length===3?fromOV(a[0],a[1],a[2]):null})();
-  // v412 (Martin 14.12.): rozohraná jamka sa pamätá (sessionStorage for.hip) – 🗺️ prehľad počas jazdy alebo okraj jamky vozíkom
+  // v414 (Martin 14.12.): rozohraná jamka sa pamätá (sessionStorage for.hip) – 🗺️ prehľad počas jazdy alebo okraj jamky vozíkom
   // → späť do tej istej jamky, k tej istej loptičke a úderu (ihrisko.html: „🚗 Späť do jazdy“ / „⛳ Dohrať jamku N“)
   const HIPK=["x","y","z","strokes","tee","sinkF","lastPutt","club","prev"];
   function hipSave(cp){if(TVM||(window.__mp&&window.__mp.on)||S.over||S.mode==="in")return null;const s={};for(const k of HIPK)s[k]=Array.isArray(S[k])?S[k].slice():S[k];
@@ -2700,7 +2700,7 @@ function startPlay(){
         onEdge:TVM?null:cartEdge,menu:TVM||(window.__mp&&window.__mp.on)?null:cartMenu,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>CART0&&{e:CART0[0],n:CART0[1],th:CART0[2]},
         act:(e,n,th)=>{const h=rideAway(e,n);return h&&{t:"⛳ Vyskúšať jamku "+holeLbl(h),f:()=>{goH=h;D.stop()}}},   // vystúpenie → onExit otvorí jamku h
         onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;
-          if(!drowned&&!flipped){const h=goH||(S.strokes?null:rideAway(e,n));goH=null;if(h){if(BARR)BARR.style.display="none";cbEnd();CBT=null;rideGo(h,e,n,th);return}}   /* v406: vystúpil pri inej jamke → hrá sa tá; v412 (Martin): rozohraná jamka (už odpálil) sa „Vystúpiť a hrať“ vždy dohráva – inú jamku otvorí len tlačidlo ⛳ Vyskúšať jamku M */
+          if(!drowned&&!flipped){const h=goH||(S.strokes?null:rideAway(e,n));goH=null;if(h){if(BARR)BARR.style.display="none";cbEnd();CBT=null;rideGo(h,e,n,th);return}}   /* v406: vystúpil pri inej jamke → hrá sa tá; v414 (Martin): rozohraná jamka (už odpálil) sa „Vystúpiť a hrať“ vždy dohráva – inú jamku otvorí len tlačidlo ⛳ Vyskúšať jamku M */
           if(BARR)BARR.style.display="none";controls.enabled=ctl0;cbEnd();CBT=null;
           if(drowned&&again)flipped=true;   // v330 (Martin): po utopení nový vozík na odpalisku jamky
           if(flipped){CARTPOSE=again?CART0:null;if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false;S.rideDone=again?0:1;S.mode="wait";
@@ -3543,7 +3543,7 @@ function startPlay(){
       // pri patovaní je vlajka vytiahnutá, aby bolo vidno jamku
       {const pull=!CLUBS[S.club].a&&toPin()<25;pin.visible=!pull&&!PINBRK;flag.visible=!pull||!!PINBRK}}catch(e){gameErr(e)}}};
   document.getElementById("h-t").innerHTML=`<span class="hn">${hNum}</span><span class="hp">PAR ${PAR}${(()=>{const v=READY.filter(h=>h!==hNum&&RS[h]).map(h=>RS[h]);return v.length?" · zatiaľ "+v.reduce((a,b)=>a+b,0):""})()}</span>`;
-  // v412: návrat do rozohranej jamky (?hip=1 z prehľadu) – loptička, údery a vozík ako pred odchodom; &ride=1 = hneď ďalej v jazde
+  // v414: návrat do rozohranej jamky (?hip=1 z prehľadu) – loptička, údery a vozík ako pred odchodom; &ride=1 = hneď ďalej v jazde
   {let H=null;try{H=JSON.parse(sessionStorage.getItem("for.hip")||"null")}catch(_){}
    if(Q.has("hip")&&H&&H.c===CRS&&H.h===hNum&&H.s&&Date.now()-H.t<6*3600e3){const tx=S.x,ty=S.y;for(const k of HIPK)if(H.s[k]!==undefined&&H.s[k]!==null||k==="prev")S[k]=H.s[k];
      S.vx=S.vy=S.vz=0;S.sink=0;S.rideDone=1;
