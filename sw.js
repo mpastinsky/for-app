@@ -92,7 +92,7 @@
 // v359: pri jazde vozíkom (prehľad ihriska) sa zobrazujú aj živé ploty z tují (18-ka aj akadémia) a kríky akadémie vrátane kríkov pod hájikmi – ako v hre.
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
 // v401: TV – po štarte najprv každý na vozíku; kto vystúpi, hneď hrá (druhý ďalej šoféruje); skóre počas jamky; vozíky na ďalšej jamke tam, kde ostali; zrážky vozíkov pri nízkych fps
-const CACHE = "for-v402";
+const CACHE = "for-v403";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
