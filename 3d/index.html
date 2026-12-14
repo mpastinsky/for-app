@@ -3148,12 +3148,14 @@ function startPlay(){
       if(S.side){const h=Math.hypot(S.vx,S.vy)||1,ux=S.vy/h,uy=-S.vx/h;S.vx+=ux*S.side*dt;S.vy+=uy*S.side*dt}   // zakrivenie (hák/slajs)
       {const[kd,kl]=!S.hop&&!S.nb?AERO(CLUBS[S.club]):AERO();aeroStep(S,kd,kl,dt)}
       {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,oz);cartHit();if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
-      // strom: pri vlete do koruny sa raz rozhodne – loptička buď preletí cez lístie (spomalí, mierne sa odchýli), alebo ju strom zastaví a spadne; v oboch prípadoch padá lístie
+      // strom (v402): okraj koruny loptičku vždy prepustí (len pár listov); až keď vletí hlbšie do koruny (jadro), raz sa rozhodne – preletí (spomalí) alebo ju strom zastaví
       {let inT=null;for(const o of OBST){const dx=S.x-o.x,dy=S.y-o.y;if(dx*dx+dy*dy<o.r*o.r&&S.z>o.z0&&S.z<o.z1){inT=o;break}}
-       if(inT&&S.tIn!==inT){S.tIn=inT;const sp=Math.hypot(S.vx,S.vy),thru=!inT.hedge&&Math.random()<.5;leafBurst(S.x,S.y,S.z,thru?14:26);
+       if(inT&&S.tIn!==inT){S.tIn=inT;S.tCore=false;leafBurst(S.x,S.y,S.z,6)}
+       if(inT&&!S.tCore){const cz=(inT.z0+inT.z1)/2,hz=Math.max(.5,(inT.z1-inT.z0)/2),e=Math.hypot(Math.hypot(S.x-inT.x,S.y-inT.y)/inT.r,(S.z-cz)/hz);
+        if(e<.6){S.tCore=true;const thru=!inT.hedge&&Math.random()<.5;leafBurst(S.x,S.y,S.z,thru?14:26);
          if(thru){const a=(Math.random()-.5)*.5,c2=Math.cos(a),s2=Math.sin(a),vx=S.vx*c2-S.vy*s2,vy=S.vx*s2+S.vy*c2,k=.55+Math.random()*.2;S.vx=vx*k;S.vy=vy*k;S.vz*=.6;msg("Cez lístie! 🍃")}
          else{S.vx*=.06;S.vy*=.06;S.vz=Math.min(S.vz,0)*.2;msg(inT.hedge?"Živý plot zastavil loptičku 🌲":"Strom zastavil loptičku 🌳")}
-         const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1600)}
+         const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1600)}}
        else if(!inT)S.tIn=null}
       const g=gS(S.x,S.y)+R;if(S.z<=g){S.z=g;const sf=surf(S.x,S.y);
         if(waterL.some(P=>inPoly([S.x,S.y],P))){splash();return}
