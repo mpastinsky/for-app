@@ -410,7 +410,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   const press = (code, down) => { const k = KM0[code]; if (k) key[k] = down ? 1 : 0; else if (down && code === "KeyC") nextCam(); else if (down && code === "Escape" && !drownT && !flipT) stop({ ret: 1 }) };
   const state = () => ({ e, n, th, v, w: air ? wy : v * Math.tan(st) / WB + wy, ex, ey, air, out: stopped || !!drownT || !!flipT, y: yS, hl: HL, hw: HW });
   // dv = zmena rýchlosti [e, n] (m/s), dw = zmena točenia, de/dn = vytlačenie z prekryvu
-  const kick = (dvE, dvN, dw, de, dn, df = 1) => {   // df: podiel poškodenia (v399: kto narazil, poškodí sa menej) if (stopped || drownT || flipT) return; const c = Math.cos(th), s = Math.sin(th), lon = dvE * c + dvN * s, lat = -dvE * s + dvN * c;
+  const kick = (dvE, dvN, dw, de, dn, df = 1) => {   // df: podiel poškodenia (v399: kto narazil, poškodí sa menej)
+    // v411: tento riadok bol od v399 súčasťou komentára → lon/lat nedefinované → výnimka v snímke → hra zamrzla pri náraze vozíkov
+    if (stopped || drownT || flipT) return; const c = Math.cos(th), s = Math.sin(th), lon = dvE * c + dvN * s, lat = -dvE * s + dvN * c;
     v += lon; ex += -s * lat; ey += c * lat; wy += dw;
     if (de || dn) { const pe = e + de, pn = n + dn; if (!hitAt(pe, pn, th)) { e = pe; n = pn } }
     if (Math.abs(lat) > 2.5) tip += Math.sign(-lat) * (Math.abs(lat) - 2.5) * .3;   // tvrdý náraz z boku nakloní vozík – pri veľkej rýchlosti sa prevráti (v398 citlivejšie)

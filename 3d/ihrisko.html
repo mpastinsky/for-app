@@ -489,7 +489,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    if(!document.getElementById("clubshcss")){const s2=document.createElement("style");s2.id="clubshcss";s2.textContent=`#clubsh{position:fixed;inset:0;z-index:4500;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.25)}#clubsh .c{background:#fff;color:#1d2a1f;width:min(520px,100%);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 #clubsh h2{margin:0 0 10px;font-size:19px}#clubsh button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;background:#eef2ee;color:#14211a;padding:12px 14px;margin-top:8px;font:700 16px system-ui,-apple-system,sans-serif;cursor:pointer}#clubsh button small{display:block;font-weight:400;color:#556;font-size:13px}#clubsh button.pr{background:#1f6b3a;color:#fff}#clubsh button.pr small{color:#d6eadb}#clubsh .x{position:absolute;right:0}`;document.head.appendChild(s2)}
    el2.innerHTML=`<div class="c"><h2>🏰 ${C.name}</h2><button class="pr" data-r><span style="font-size:26px">🚗</span><span>Prenajať golfový vozík<small>Virtuálna prehliadka – jazdi voľne po celom ihrisku</small></span></button><button data-m><span style="font-size:26px">🍽</span><span>Menu reštaurácie</span></button><button data-x><span style="font-size:22px">✕</span><span>Zavrieť</span></button></div>`;
-   el2.addEventListener("click",ev=>{if(ev.target===el2||ev.target.closest("[data-x]"))el2.remove();else if(ev.target.closest("[data-m]")){el2.remove();clubMenu(C)}else if(ev.target.closest("[data-r]")){el2.remove();rent()}});document.body.appendChild(el2)};
+   el2.addEventListener("click",ev=>{if(ev.target===el2||ev.target.closest("[data-x]"))el2.remove();else if(ev.target.closest("[data-m]")){el2.remove();clubMenu(C)}else if(ev.target.closest("[data-r]")){el2.remove();rent("club")}});document.body.appendChild(el2)};
   // výber vozíka: najbližší k hlavnému vchodu; skryje sa z prístrešku a vráti sa tam po „Vrátiť vozík“
   let DRV=null;
    // v316 (Martin 9.12.): ?from=N / A1–A3 = jazda začína pri greene práve dohranej jamky, natočená k odpalisku ďalšej jamky (vozík na parkovisku ostáva)
@@ -549,7 +549,8 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})};
   const splitSlot=k=>({k:k+1,cam:SPL.cams[k],used:SPL.used,name:(SPL.pl[k]&&SPL.pl[k].n)||"Hráč "+(k+1),color:(SPL.pl[k]&&SPL.pl[k].c)||PCOLS[k],keyMap:KMAP[k],uiBox:{left:k?"50%":"0",right:"auto",width:"50%"},
    alive:()=>SPL.on,set:d=>{SPL.d[k]=d;const c=SPL.cams[k];c.far=TVO?1500:3000;c.updateProjectionMatrix();splitLay()},end:()=>{SPL.d[k]=null;splitLay();if(!SPL.d.some(Boolean))splitEnd()}});
-  window.__rent2=async pl=>{if(SPL.on||DRV)return;pl=(pl||(window.__tvPlayers&&window.__tvPlayers())||[]).slice(0,2);SPL.pl=pl;SPL.on=true;SPL.used.clear();SPL.d=[null,null];
+  window.__rent2=async(pl,fresh)=>{if(window.__tvNew){fresh=true;window.__tvNew=false}   /* v411: nový prenájom / nová hra = oba vozíky od klubovne, nie z minulej polohy */
+   if(SPL.on||DRV)return;pl=(pl||(window.__tvPlayers&&window.__tvPlayers())||[]).slice(0,2);SPL.pl=pl;SPL.on=true;SPL.used.clear();SPL.d=[null,null];
    for(let k=0;k<2;k++){const c=SPL.cams[k]||(SPL.cams[k]=new THREE.PerspectiveCamera(50,1,5,8000));c.position.copy(camera.position);c.quaternion.copy(camera.quaternion);c.aspect=innerWidth/2/innerHeight;c.updateProjectionMatrix()}
    if(!document.getElementById("splitdiv")){const dv=document.createElement("div");dv.id="splitdiv";dv.style.cssText="position:fixed;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;z-index:29;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.4)";document.body.appendChild(dv)}
    document.body.classList.add("split2");labels.forEach(l=>l.el.style.visibility="hidden");
@@ -557,8 +558,8 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    window.__cartTick=()=>{if(!SPL.on)return;for(const d of SPL.d)if(d)d.tick();const L=SPL.d.filter(Boolean);if(L.length>1)RC(L);
     // hlavná kamera (ostrá zem, stromy, bažant) sa strieda medzi pohľadmi hráčov každých ~20 snímok
     SPL.fc=((SPL.fc||0)+1)%40;const ci=SPL.solo>=0?SPL.solo:SPL.fc<20?0:1,c=SPL.cams[ci];if(c){camera.position.copy(c.position);camera.quaternion.copy(c.quaternion)}};
-   const svc=k=>{const sl=pl[k]&&pl[k].slot!=null?pl[k].slot:k;return window.__tvSavedCart&&window.__tvSavedCart(sl)};   // v405: každý hráč svoj vozík tam, kde ho nechal
-   await rent(svc(0)||(Q.has("from")||Q.has("cp")?undefined:"club"),splitSlot(0));const D0=SPL.d[0];let p2=svc(1)||"club";   /* v395: po dohraní jamky štart pri jej greene */
+   const svc=k=>{if(fresh)return null;const sl=pl[k]&&pl[k].slot!=null?pl[k].slot:k;return window.__tvSavedCart&&window.__tvSavedCart(sl)};   // v405: každý hráč svoj vozík tam, kde ho nechal
+   await rent(svc(0)||(!fresh&&(Q.has("from")||Q.has("cp"))?undefined:"club"),splitSlot(0));const D0=SPL.d[0];let p2=svc(1)||"club";   /* v395: po dohraní jamky štart pri jej greene */
    // druhý vozík vedľa prvého (vonku pred prístreškom, rovnaký smer) – nie z vnútra prístrešku
    if(D0&&p2==="club"){const s0=D0.state(),c=Math.cos(s0.th),sn=Math.sin(s0.th);for(const[a,b]of[[0,3.4],[0,-3.4],[-4,3.4],[-4,-3.4],[4,3.4],[4,-3.4],[-5,0],[6,0]]){const pe=s0.e+c*a-sn*b,pn=s0.n+sn*a+c*b;if(D0.free(pe,pn,s0.th)&&Math.abs(hAt(pe,pn)-hAt(s0.e,s0.n))<1.5){p2={e:pe,n:pn,th:s0.th};break}}}
    await rent(p2,splitSlot(1));splitLay()};
@@ -601,7 +602,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
   else if(Q.has("cart")){{const F=fromGreen();if(F){const c=Math.cos(F.th),sn=Math.sin(F.th),h=hAt(F.e,F.n);controls.target.copy(W(F.e+c*4,F.n+sn*4,h+1.2));camera.position.copy(W(F.e-c*6.5,F.n-sn*6.5,h+2.7));controls.update();document.body.classList.add("cartmode")}}   // v405: pokračovanie jazdy – hneď pohľad za vozík, nie najprv celý prehľad
    const t0=performance.now(),go2=()=>{   // v394: na TV počkať na tvbridge a koniec lobby (▶ Štart), potom 2+ pripojení = delená obrazovka
     if(TVO&&(!window.__tvLobby&&performance.now()-t0<15000||window.__tvLobby&&window.__tvLobby()))return setTimeout(go2,400);
-    const pl=TVO&&window.__tvPlayers?window.__tvPlayers():null;if(Q.get("cart")==="2"&&(!pl||pl.length>1))window.__rent2(pl||undefined);else rent()};setTimeout(go2,300)}
+    const pl=TVO&&window.__tvPlayers?window.__tvPlayers():null;if(Q.get("cart")==="2"&&(!pl||pl.length>1))window.__rent2(pl||undefined);else rent(window.__tvNew?"club":undefined)};setTimeout(go2,300)}
   else if(Q.has("club")){const[ce,cn]=CL.center,h=hAt(ce,cn);controls.target.copy(W(ce,cn,h));camera.position.copy(W(ce+60,cn-170,h+130));camera.lookAt(controls.target);controls.update();clubMenu(C)}}}
 // ================= MOJA POLOHA (Martin 21.11.): 📍 Ja – modrá značka na celom ihrisku + jamka a vzdialenosť do greenu =================
 {const LA0=DATA.origin[0],LO0=DATA.origin[1],MLON=111320*Math.cos(LA0*Math.PI/180),toEN=(la,lo)=>[(lo-LO0)*MLON,(la-LA0)*111200];

@@ -55,7 +55,9 @@ function go(c, h, q) {
 // na novej jamke štartovacia jazda začne z nich (ak sú v okne jamky a nie vo vode), inak pri odpalisku
 // v405 (Martin 14.12.: „hráč je vždy naviazaný na svoj vozík“): súradnice sú ENU prehľadu celej 18-ky (aj z akadémie), takže vozík
 // prejde aj jamka → prehľad (jazda po areáli) → jamka; v prehľade sa ukladajú vozíky z jazdy (__ovCarts)
+let NEWG = false;   // v411: nová hra – pri odchode na prehľad neukladať vozíky z jamky (štart od klubovne)
 function saveCarts() {
+  if (NEWG) return;
   const o = { V: {} };
   if (OVP) { const L = window.__ovCarts && window.__ovCarts(); if (!L) return; for (const c of L) { const k = c.slot != null ? c.slot : 0; if (PL[k] != null) o.V[PL[k]] = [c.e, c.n, c.th] } }
   else { const g = G(), CO = window.__cartOV; if (!g || !CO) return;
@@ -111,7 +113,10 @@ setInterval(() => {
   if (PL.filter((_, i) => online(i)).length > 1 && !MP.on) { try { g.prepare() } catch (e) {} return }   // najprv hra viacerých (každý svoje odpalisko)
   RIDE0 = false; try { g.rideStart(MP.on ? null : savedCart(0)) } catch (e) { console.warn(e) } last = "";
 }, 300);   // v394: ihrisko.html?cart=… spustí vozík(y) až po ▶ Štart (s menami pripojených hráčov)
-function lobbyGo() { if (!LOBBY) return; LOBBY = false; RIDE0 = !OVP; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
+// v411 (Martin 14.12.: „chcem, aby sme začínali od clubhousu“): ▶ Štart = nová hra → zabudnúť vozíky z minulej hry (polohy, sklo, súčty)
+// a ísť na prehľad ihriska: každý hráč dostane vozík pri klubovni a k jamke dôjde sám (v hre jamky sa už pri odpalisku vozík nepristavuje)
+function newGame() { TVC = {}; try { sessionStorage.removeItem("fl.tvcarts"); sessionStorage.removeItem("fl.tvsum"); sessionStorage.removeItem("fl.tvhon"); sessionStorage.removeItem("for.glass") } catch (e) {} window.__tvNew = true; NEWG = true }
+function lobbyGo() { if (!LOBBY) return; LOBBY = false; newGame(); if (!OVP) { RIDE0 = false; toast("⛳ Hra začína pri klubovni"); setTimeout(() => ovGo(1), 600); return } RIDE0 = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
 window.addEventListener("keydown", e => { if (LOBBY && e.code === "Enter" && PL.length) lobbyGo() });
 function waiting() {
   if (master != null) return;
@@ -248,7 +253,7 @@ function onCtl(m, who) {
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": ovGo(0); break;
     case "rent": if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
-      if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && onlineN() > 1) window.__rent2(window.__tvPlayers()); else window.__rent("club") } } else ovGo(1); break;
+      if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && onlineN() > 1) window.__rent2(window.__tvPlayers(), true); else window.__rent("club") } } else ovGo(1); break;
     case "play": go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": cartGo(); break;
