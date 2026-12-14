@@ -1370,7 +1370,7 @@ const COBJ=buildObjects(THREE,DATA,{loc,W,hL});for(const g of COBJ){scene.add(g)
 // portál tunela pod hlavnou cestou (k jamke 11): v okne jamky na jej detailnom teréne
 const TUNS=[];   // tunely v okne jamky (prelet podchodom na ďalšiu jamku, v248)
 if(AR)for(const O of (DATA.objects||[])){if(O.t!=="tunnel")continue;const[x,y]=loc(O.p);if(!inside(x,y))continue;const g=AR.M.buildTunnel(THREE,O,(e,n,h)=>W(...loc([e,n]),h),(e,n)=>hL(...loc([e,n])));scene.add(g);bldAdd(g,null,1);TUNS.push({O,g})}
-for(const m of buildShores(THREE,DATA,{loc,W,hL,inside}))scene.add(m);   // v360: kamene na okraji jazier + trstina (lib/courseobj.js)
+const SHO=buildShores(THREE,DATA,{loc,W,hL,inside}),STONES=SHO.stones||[];for(const m of SHO)scene.add(m);   // v360: kamene na okraji jazier + trstina (lib/courseobj.js)
 // --- živý plot z tují (DATA.hedges: [{p:[[východ,sever],…], h:výška m, w:šírka m}]) – napr. pri odpalisku 3 podľa Martinovej fotky a satelitu
 const HEDGES=(DATA.hedges||[]);
 function hSegD(e,n,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],l=vx*vx+vy*vy,t=Math.max(0,Math.min(1,((e-a[0])*vx+(n-a[1])*vy)/l));return Math.hypot(e-a[0]-t*vx,n-a[1]-t*vy)}
@@ -2912,7 +2912,7 @@ function startPlay(){
       if(!bk&&DF){a+=gs()*DSD[DF][1]*Math.PI/180}   // v278: prirodzený rozptyl smeru podľa obtiažnosti
       dist=cl.c*S.lie.m*p*(1-(bk?.5:.25)*e*e)*(bk?1+rr()*.1:1)*(bk?1-.6*(S.plugF||0):1)*(!bk&&DF?Math.max(.85,1+gs()*DSD[DF][0]):1);   // zaborená loptička: kratší úder   // z bunkra: väčšia strata dĺžky mimo stredu a ±10 % rozptyl
       const th=(cl.la||cl.a)*Math.PI/180,v=vFor(dist,th,S.aim);
-      S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.w=0;S.mode="fly"}
+      S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.w=0;S.stn=0;S.mode="fly"}
     else{const[ZP]=zoneOf(p),e=Math.abs(u)<ZP?0:Math.sign(u)*(Math.abs(u)-ZP)/(1-ZP);a+=e*4*Math.PI/180;   // pat: mimo stredu kyvadla potiahnutý (vľavo) / tlačený (vpravo) až o 4°
       putPrep();dist=S.pD||0;const v=p*S.pV;   // rovnaká rýchlosť ako v predikcii čiary
       S.vx=Math.sin(a)*v;S.vy=Math.cos(a)*v;S.vz=0;S.mode="roll"}
@@ -3082,6 +3082,31 @@ function startPlay(){
     const out=Math.max(PINR,CAP+.006);S.x=PIN[0]+nx*out;S.y=PIN[1]+ny*out;S.inCup=1;   // mimo jamky, aby ju hneď znovu „nechytila“
     msg("Tyčka! 🚩");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500);return true}
   // kmeň: celý úsek pohybu (aj pri nízkom fps) – loptička sa od kmeňa odrazí a stratí väčšinu rýchlosti, nikdy neprejde
+  // v407 (Martin: loptička, ktorá dopadne na kameň pri vode, sa má odraziť ako v realite – nevyspytateľne podľa tvaru kameňa):
+  // kamene brehu (lib/courseobj.js buildShores → STONES) = tvrdé dvanásťsteny presne ako vykreslené (natočené, sploštené), zväčšené o polomer loptičky.
+  // Odraz podľa normály PLÔŠKY, na ktorú loptička trafí (+ malá náhodná odchýlka za nerovnosť povrchu), restitúcia kameňa .62→.4 podľa rýchlosti, trenie .3 (wallB).
+  // Loptička potom letí ďalej – do vody, späť na trávu, alebo ostane ležať na kameni. Test len pri zemi (kamene < 0,7 m) a v mriežke 2 m → lacné aj na iPhone.
+  const STG=new Map(),stK=(i,j)=>i*100003+j,sP=new THREE.Vector3(),sN=new THREE.Vector3();
+  const DOD=(()=>{const g=new THREE.DodecahedronGeometry(1,0),p=g.attributes.position,N=[],a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let rin=1;
+    for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);const n=new THREE.Vector3().subVectors(b,a).cross(c.sub(a)).normalize();if(n.dot(a)<0)n.negate();if(!N.some(m=>m.dot(n)>.999)){N.push(n);rin=Math.min(rin,n.dot(a))}}
+    g.dispose();return{N,rin}})();
+  {const o=new THREE.Object3D();for(const st of STONES){o.position.copy(W(st.x,st.y,st.z));o.rotation.set(st.a,st.a*1.7,st.a*.6);o.scale.set(st.s*1.3+R,st.s*.55+R,st.s+R);o.updateMatrix();
+    st.Mi=o.matrix.clone().invert();st.Nm=new THREE.Matrix3().getNormalMatrix(o.matrix);st.br=st.s*1.3+R;const k=stK(Math.floor(st.x/2),Math.floor(st.y/2));let L=STG.get(k);if(!L)STG.set(k,L=[]);L.push(st)}}
+  function stIn(x,y,z){const i0=Math.floor(x/2),j0=Math.floor(y/2);
+    for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const L=STG.get(stK(i,j));if(!L)continue;
+      for(const st of L){const dx=x-st.x,dy=y-st.y,dz=z-st.z;if(dx*dx+dy*dy+dz*dz>st.br*st.br)continue;sP.set(x,z,-y).applyMatrix4(st.Mi);let m=-9,f=0;for(let q=0;q<DOD.N.length;q++){const d=DOD.N[q].dot(sP);if(d>m){m=d;f=q}}if(m<DOD.rin)return[st,f]}}
+    return null}
+  function stoneHit(ox,oy,oz){if(!STG.size||(S.z-gS(S.x,S.y)>1&&oz-gS(ox,oy)>1))return false;
+    let h=stIn(S.x,S.y,S.z),X=S.x,Y=S.y,Z=S.z;if(!h){X=(ox+S.x)/2;Y=(oy+S.y)/2;Z=(oz+S.z)/2;h=stIn(X,Y,Z)}if(!h)return false;
+    let a=0,b=1;if(!stIn(ox,oy,oz))for(let k=0;k<7;k++){const t=(a+b)/2,q=stIn(ox+(X-ox)*t,oy+(Y-oy)*t,oz+(Z-oz)*t);if(q){b=t;h=q}else a=t}
+    const[st,f]=h;sN.copy(DOD.N[f]).applyMatrix3(st.Nm).normalize();let nx=sN.x,ny=-sN.z,nz=sN.y;
+    const sp=Math.hypot(S.vx,S.vy,S.vz),j=Math.min(.22,.04+sp*.012);{const mx=nx+(Math.random()-.5)*j,my=ny+(Math.random()-.5)*j,mz=nz+(Math.random()-.5)*j,l=Math.hypot(mx,my,mz);if((S.vx*mx+S.vy*my+S.vz*mz)/l<0){nx=mx/l;ny=my/l;nz=mz/l}}
+    S.x=ox+(X-ox)*a+nx*.003;S.y=oy+(Y-oy)*a+ny*.003;S.z=oz+(Z-oz)*a+nz*.003;
+    const vn=-(S.vx*nx+S.vy*ny+S.vz*nz),e=Math.max(.4,Math.min(.62,.66-.006*vn));S.vz=wallB(nx,ny,nz,e,.3,S.vz);S.w=(S.w||0)*.3;S.stn=(S.stn||0)+1;
+    if(vn>3&&S.stn<3){msg("Kameň! 🪨");setTimeout(()=>{if($("p-msg").textContent==="Kameň! 🪨")msg("")},1500)}
+    if(Math.hypot(S.vx,S.vy,S.vz)<.3&&(nz>.75||S.stn>60)){stopBall();if(S.mode==="wait")msg("Na kameni 🪨")}
+    return true}
+  if(Q.has("dbg"))window.__stn={STONES,stIn,DOD};
   function trunkHit(ox,oy){const mx=Math.min(ox,S.x)-1,Mx=Math.max(ox,S.x)+1,my=Math.min(oy,S.y)-1,My=Math.max(oy,S.y)+1;
     for(const T of TRUNKS){if(T[0]<mx||T[0]>Mx||T[1]<my||T[1]>My||S.z>T[3])continue;const rc=T[2]+R+.04,dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy;
       let t=L2>0?((T[0]-ox)*dx+(T[1]-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));let nx=ox+dx*t-T[0],ny=oy+dy*t-T[1],d=Math.hypot(nx,ny);if(d>=rc)continue;
@@ -3171,7 +3196,7 @@ function startPlay(){
       // jemný odpor vzduchu
       if(S.side){const h=Math.hypot(S.vx,S.vy)||1,ux=S.vy/h,uy=-S.vx/h;S.vx+=ux*S.side*dt;S.vy+=uy*S.side*dt}   // zakrivenie (hák/slajs)
       {const[kd,kl]=!S.hop&&!S.nb?AERO(CLUBS[S.club]):AERO();aeroStep(S,kd,kl,dt)}
-      {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,oz);cartHit();if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
+      {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,oz);cartHit();if(stoneHit(ox,oy,oz)&&S.mode!=="fly")return;if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
       // strom (v402): okraj koruny loptičku vždy prepustí (len pár listov); až keď vletí hlbšie do koruny (jadro), raz sa rozhodne – preletí (spomalí) alebo ju strom zastaví
       {let inT=null;for(const o of OBST){const dx=S.x-o.x,dy=S.y-o.y;if(dx*dx+dy*dy<o.r*o.r&&S.z>o.z0&&S.z<o.z1){inT=o;break}}
        if(inT&&S.tIn!==inT){S.tIn=inT;S.tCore=false;leafBurst(S.x,S.y,S.z,6)}
@@ -3195,7 +3220,7 @@ function startPlay(){
       const nvx=S.vx+ax*dt,nvy=S.vy+ay*dt;
       if(!S.bh&&sp<.06&&Math.hypot(G*gx*.71,G*gy*.71)<sf.f){stopBall();return}
       if(!S.bh&&nvx*S.vx+nvy*S.vy<0&&Math.hypot(G*gx*.71,G*gy*.71)<sf.f){stopBall();return}
-      const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);cartHit();{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}S.z=gz}
+      const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);cartHit();{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}const oz=S.z;S.z=gz;if(!S.bh){S.vz=0;if(stoneHit(ox,oy,oz)){if(S.mode!=="roll")return;if(S.vz>.25){S.mode="fly";S.nb=Math.max(1,S.nb||0);return}S.vz=0}}}
       if(MARKS.length&&!S.bh){const r=markHit(ox,oy,S.x,S.y,S.vx,S.vy,S.lm);if(r){S.vx=r[0];S.vy=r[1];S.lm=r[2];if(r[3]){S.bv=r[3];S.bh=1e-4}}}
       if(pinHit(ox,oy)){if(S.mode==="drop")return}else if((S.bh||0)<.02&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
     else if(S.mode==="drop"){   // pád do jamky: gravitácia až na dno (10 cm), malé odrazenie, loptička ostane v jamke viditeľná
