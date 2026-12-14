@@ -295,7 +295,8 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       else { const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
         if (gone) { v *= .8; toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v358: reťazec = vlastná hláška (stolička)
        
-        if (Math.abs(v) > .4) { toast(h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
+        const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700) : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
+        if (Math.abs(v) > .4 && (hm || performance.now() - hurtT > 1800)) { toast(hm || h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     if (ex || ey || wy) {   // v391: šmyk po náraze iného vozíka – po zemi (trenie ~0,6 g), stromy/budovy ho zastavia
       const ne2 = e + ex * dt, nn2 = n + ey * dt, nt2 = th + wy * dt; if (!hitAt(ne2, nn2, nt2)) { e = ne2; n = nn2; th = nt2 } else { ex = ey = wy = 0 }
       const sl = Math.hypot(ex, ey), dec = (air ? 0 : 6) * dt; if (sl <= dec) ex = ey = 0; else { ex -= ex / sl * dec; ey -= ey / sl * dec }
@@ -409,6 +410,14 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   // v391: rozhranie pre delenú obrazovku (2 vozíky): vstup z mobilu, stav a náraz
   const press = (code, down) => { const k = KM0[code]; if (k) key[k] = down ? 1 : 0; else if (down && code === "KeyC") nextCam(); else if (down && code === "Escape" && !drownT && !flipT) stop({ ret: 1 }) };
   const state = () => ({ e, n, th, v, w: air ? wy : v * Math.tan(st) / WB + wy, ex, ey, air, out: stopped || !!drownT || !!flipT, y: yS, hl: HL, hw: HW });
+  // v412: spoločné poškodenie (vozík–vozík aj pevné prekážky); J = zmena rýchlosti m/s; front = tvrdý čelný náraz → môže prasknúť čelné sklo
+  let hurtT = 0;
+  function hurt(J, df = 1, front = false, gap = 250) {
+    const now = performance.now(); if (J <= 1.5 || now - hurtT < gap || stopped || drownT || flipT) return null; hurtT = now;
+    let tm = null; const d0 = dmg; dmg += Math.min(3.2, (J - 1.5) * .7 * df);   /* v401: jeden náraz nezničí vozík (max ~1/3) */
+    if (front && GLS.length < 6 && Math.random() < Math.min(.9, (J - 6.5) / 6 + .35)) { GLS.push([+(.3 + Math.random() * .4).toFixed(3), +(.35 + Math.random() * .4).toFixed(3), Math.min(1, (J - 6) / 8 + .35), (Math.random() * 1e9) | 0]); glassCracks(THREE, car, GLS); if (o.glassSave !== false) saveGlass(GLS); if (o.onGlass) o.onGlass(GLS); tm = "💥 Prasklo čelné sklo!" }
+    if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol" } else if (dmg >= 7 && d0 < 7) tm = "💨 Vozík silno dymí!"; else if (dmg >= 4 && d0 < 4) tm = "💨 Vozík dymí – ďalšie nárazy ho zničia";
+    if (tm) hitMsg = 0; return tm }
   // dv = zmena rýchlosti [e, n] (m/s), dw = zmena točenia, de/dn = vytlačenie z prekryvu
   const kick = (dvE, dvN, dw, de, dn, df = 1) => {   // df: podiel poškodenia (v399: kto narazil, poškodí sa menej)
     // v411: tento riadok bol od v399 súčasťou komentára → lon/lat nedefinované → výnimka v snímke → hra zamrzla pri náraze vozíkov
@@ -419,7 +428,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     const J = Math.hypot(dvE, dvN), now = performance.now();
     // v398: poškodenie ~ sila nárazu (impulz nad 1,5 m/s); pár stredných nárazov = dym, viac alebo tvrdé = zničený
     let tm = J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka";
-    if (J > 1.5 && now - (kick.t || 0) > 250) { kick.t = now; const d0 = dmg; dmg += Math.min(3.2, (J - 1.5) * .7 * df); /* v401: jeden náraz nezničí vozík (max ~1/3) */ if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol"; hitMsg = 0 } else if (dmg >= 4 && d0 < 4) { tm = "💨 Vozík dymí – ďalšie nárazy ho zničia"; hitMsg = 0 } else if (dmg >= 7 && d0 < 7) { tm = "💨 Vozík silno dymí!"; hitMsg = 0 } }
+    const hm = hurt(J, df, lon < -6.5 && df >= .5); if (hm) tm = hm;
     if (J > .8 && now - hitMsg > 900 && (!dead || dead === now)) { hitMsg = now; toast(tm) } return J };
-  return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
+  return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, dmg, dead: !!dead, gl: GLS.length, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
 }
