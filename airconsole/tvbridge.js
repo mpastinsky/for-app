@@ -338,6 +338,9 @@ function teeSnap(i) {   // začiatok jamky hráča: jeho odpalisko
   const g = G(), k = teeOf(i), o = Object.assign({}, MP.T0); if (k < 0 || k === g.TEE.i) return o;
   const [x, y] = g.TEE.pads[k], z = g.gS(x, y) + g.R; Object.assign(o, { x, y, z, bp: new g.THREE.Vector3(x, z, -y) }); return o;
 }
+// v419 (Martin 14.12.: „pri výbere jamky dalo ženu hrať z čiernych“): profil prišiel až po prvom prepare / počas štartovacej jazdy → loptičku presunúť
+// na odpalisko hráča len polohou (vozík a ostatné ostávajú), kým ešte neodpálil
+function reTee(s, i) { const t = teeSnap(i); if (!s || !t || t.x == null) return s; s.x = t.x; s.y = t.y; s.z = t.z; if (t.bp) s.bp = t.bp.clone(); return s }
 function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
   const g = G(); if (!g || !g.TEE) return; const k = teeOf(i), K = k < 0 ? g.TEE.K : (g.TEE.D[g.TEE.N[k]] ?? 1);
   for (const cl of g.CLUBS) if (cl.a) { if (cl.c0 == null) cl.c0 = cl.c / g.TEE.K; cl.c = Math.round(cl.c0 * K) }
@@ -349,8 +352,8 @@ function setProf(i, m) {
   const g = G(); if (g && !MP.T0) { ensureT0(); return }   // prepare použije už nový profil
   if (!g) return;
   // ešte neodpálil na tejto jamke → hneď na svoje odpalisko
-  if (MP.on) { const P = MP.P[i]; if (P && !P.done && P.s.strokes === 0) { P.s = teeSnap(i); if (i === MP.cur && g.S.mode === "aim" && g.S.strokes === 0) { put(g.S, P.s); clubsFor(i); g.prepare() } else ghosts() } }
-  else if (g.S.mode === "aim" && g.S.strokes === 0 && g.S.tee) { if (i === 0) { put(g.S, teeSnap(0)); clubsFor(0) } g.prepare() }   // pred prvým úderom jamky (pri 2+ hráčoch prepare zapne hru viacerých)
+  if (MP.on) { const P = MP.P[i]; if (P && !P.done && P.s.strokes === 0) { reTee(P.s, i); if (i === MP.cur && g.S.strokes === 0 && g.S.tee) { reTee(g.S, i); clubsFor(i); if (g.S.mode === "aim") g.prepare() } else ghosts() } }
+  else if (g.S.strokes === 0 && g.S.tee) { if (i === 0) { reTee(g.S, 0); clubsFor(0) } if (g.S.mode === "aim") g.prepare() }   // v419: aj počas jazdy vozíkom (predtým len v režime mierenia → ostalo čierne odpalisko)   // pred prvým úderom jamky (pri 2+ hráčoch prepare zapne hru viacerých)
 }
 const dot = i => (BALLS[BI[i]] || {}).e || "⚪";
 const tint = (m, i) => { try { const B = BALLS[BI[i]]; if (B && m && m.material) m.material.color.set(B.b) } catch (e) {} };
@@ -389,7 +392,8 @@ window.__mp = {
   get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
   next(S) {
     const g = G();
-    if (!MP.T0) { MP.T0 = snap(S); if (g && PL.length === 1 && S.strokes === 0) { put(S, teeSnap(0)); clubsFor(0) } }   // prvé prepare jamky = odpalisko (jeden hráč: jeho odpalisko podľa pohlavia)
+    if (!MP.T0) MP.T0 = snap(S);
+    if (g && PL.length === 1 && !MP.on && S.strokes === 0 && S.tee) { reTee(S, 0); clubsFor(0) }   // v419: pri každom prepare pred prvým úderom (aj po jazde) – odpalisko podľa pohlavia   // prvé prepare jamky = odpalisko (jeden hráč: jeho odpalisko podľa pohlavia)
     if (g && PL.length) { balls(); tint(g.ball, MP.on ? MP.cur : 0) }   // v413: loptička v hre má farbu hráča
     if (!g || (!MP.on && PL.length < 2)) return false;
     if (ROLL.length) { for (const r of ROLL) r.t0 = -1e9; rollTick() }   // odrazená loptička ešte dobieha → hneď na koniec dráhy
@@ -520,29 +524,45 @@ function rollTick() {
       setTimeout(() => { const [x0, y0, z0] = r.o0; p.s.x = x0; p.s.y = y0; p.s.z = z0; if (p.s.bp) p.s.bp.set(x0, z0, -y0); ghosts(); toast("↩ " + pname(r.i) + " – loptička vrátená na pôvodné miesto") }, r.res === "in" ? 900 : 500) }
   }
 }
-window.__mpTick = () => { try { hitCheck(); rollTick() } catch (e) { console.warn(e) } };   // volá hra v každom snímku (pred krokom fyziky)
+window.__mpTick = () => { try { hitCheck(); rollTick(); curPin() } catch (e) { console.warn(e) } };   // volá hra v každom snímku (pred krokom fyziky)
 
 // loptičky hráčov, ktorí nie sú na rade: kópia loptičky + farebný bod nad ňou
+// v419 (Martin 14.12.: „ukazuje, kde je loptička, len 1 hráča“): každý hráč má nad loptičkou špendlík vo farbe loptičky s písmenom mena
+// (aj hráč na rade – keď je kamera ďalej ako ~14 m alebo sa jazdí vozíkom); sprite bez hĺbkového testu = vidno ho v oboch polovičkách delenej TV
+function pinSprite(g) { const T = g.THREE, cv = document.createElement("canvas"); cv.width = 64; cv.height = 88;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true }));
+  sp.scale.set(.042, .058, 1); sp.renderOrder = 20; sp.center.set(.5, 0); return { sp, cv } }
+function pinDraw(o, B, ini) { const x = o.cv.getContext("2d"), dk = B.lt ? "#1d2a44" : "#fff"; x.clearRect(0, 0, 64, 88);
+  x.fillStyle = B.ui; x.strokeStyle = dk; x.lineWidth = 5; x.lineJoin = "round"; x.beginPath(); x.arc(32, 30, 25, Math.PI * .78, Math.PI * .22); x.lineTo(32, 84); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = dk; x.font = "bold 32px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ini, 32, 32); o.sp.material.map.needsUpdate = true }
+const CUR = { o: null };
+function curPin() {
+  const g = G(); if (!g) return; const S = g.S, on = MP.on || PL.length > 1;
+  if (!on) { if (CUR.o) CUR.o.sp.visible = false; window.__mpArr = false; return }
+  if (!CUR.o) { CUR.o = Object.assign(pinSprite(g), { k: "" }); g.scene.add(CUR.o.sp) }
+  const o = CUR.o, i = MP.on ? MP.cur : 0, B = BALLS[BI[i]] || BALLS[0], ini = (pname(i).trim()[0] || String(i + 1)).toUpperCase(), key = B.b + ini;
+  if (o.k !== key) { o.k = key; pinDraw(o, B, ini) }
+  const bp = g.ball.position, cams = [g.camera, ...((window.__split && window.__split.on && window.__split.cams) || [])].filter(Boolean);
+  const far = Math.min(...cams.map(c => c.position.distanceTo(bp)));
+  const vis = g.ball.visible !== false && !S.mk && S.mode !== "in" && !document.body.classList.contains("done") && (S.mode === "ride" || far > 14);
+  o.sp.visible = vis; if (vis) { o.sp.position.copy(bp); o.sp.position.y += .03 } window.__mpArr = true;
+}
 function ghosts() {
   const g = G(); if (!g) return; const T = g.THREE; balls();
   MP.P.forEach((p, i) => {
     let o = GH[i]; const vis = !!(p && !p.done && i !== MP.cur && p.s && p.s.bp);
     if (!o && vis) {
       const m = g.ball.clone(); m.material = g.ball.material.clone(); Object.assign(m.material, { stencilWrite: false });
-      const cv = document.createElement("canvas"); cv.width = cv.height = 64;
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), depthTest: false, sizeAttenuation: false, transparent: true }));
-      sp.scale.set(.045, .045, 1); sp.renderOrder = 20; sp.center.set(.5, 0);
+      const { sp, cv } = pinSprite(g);
       g.scene.add(m, sp); o = GH[i] = { m, sp, cv, k: "" };
     }
     if (o && !o.mk && vis) {   // v416: marker = plochá minca farby hráča na tráve
       o.mk = new T.Mesh(new T.CylinderGeometry(.012, .012, .002, 24), new T.MeshStandardMaterial({ color: 0xffffff, roughness: .4, metalness: .3 })); g.scene.add(o.mk) }
     if (!o) return; o.m.visible = o.sp.visible = vis; if (o.mk) o.mk.visible = !!(vis && p.mk); if (!vis) return; if (p.mk) o.m.visible = false;
     const B = BALLS[BI[i]] || BALLS[0], ini = (pname(i).trim()[0] || String(i + 1)).toUpperCase(), key = B.b + ini;
-    if (o.k !== key) { o.k = key; o.m.material.color.set(B.b); const x = o.cv.getContext("2d"); x.clearRect(0, 0, 64, 64);   // v413: značka = farba loptičky + začiatočné písmeno mena
-      x.fillStyle = B.ui; x.strokeStyle = B.lt ? "#1d2a44" : "#fff"; x.lineWidth = 6; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.stroke();
-      x.fillStyle = B.lt ? "#1d2a44" : "#fff"; x.font = "bold 34px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ini, 32, 34); o.sp.material.map.needsUpdate = true }
-    o.m.position.copy(p.s.bp); o.m.scale.setScalar(p.s.bs || 1); o.sp.position.copy(p.s.bp); o.sp.position.y += .12;
-    if (o.mk && p.mk) { const B2 = BALLS[BI[i]] || BALLS[0]; o.mk.material.color.set(B2.b); o.mk.position.copy(p.s.bp); o.mk.position.y = g.gS(p.s.x, p.s.y) + .002; o.mk.scale.setScalar(Math.max(1, (p.s.bs || 1) * .8)); o.sp.position.y = o.mk.position.y + .05 }
+    if (o.k !== key) { o.k = key; o.m.material.color.set(B.b); pinDraw(o, B, ini) }   // v413: značka = farba loptičky + začiatočné písmeno mena; v419: špendlík so špičkou na loptičke
+    o.m.position.copy(p.s.bp); o.m.scale.setScalar(p.s.bs || 1); o.sp.position.copy(p.s.bp); o.sp.position.y += .03;
+    if (o.mk && p.mk) { const B2 = BALLS[BI[i]] || BALLS[0]; o.mk.material.color.set(B2.b); o.mk.position.copy(p.s.bp); o.mk.position.y = g.gS(p.s.x, p.s.y) + .002; o.mk.scale.setScalar(Math.max(1, (p.s.bs || 1) * .8)); o.sp.position.y = o.mk.position.y + .01 }
   });
 }
 // tabuľka hráčov na TV (vľavo dole) + oznámenie, kto je na rade

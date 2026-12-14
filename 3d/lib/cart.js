@@ -426,7 +426,11 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (stopped || drownT || flipT) return; const c = Math.cos(th), s = Math.sin(th), lon = dvE * c + dvN * s, lat = -dvE * s + dvN * c;
     v += lon; ex += -s * lat; ey += c * lat; wy += dw;
     if (de || dn) { const pe = e + de, pn = n + dn; if (!hitAt(pe, pn, th)) { e = pe; n = pn } }
-    if (Math.abs(lat) > 2.5) tip += Math.sign(-lat) * (Math.abs(lat) - 2.5) * .3;   // tvrdý náraz z boku nakloní vozík – pri veľkej rýchlosti sa prevráti (v398 citlivejšie)
+    // v419 (Martin 14.12.: „prevrátenie vozíka druhým vozíkom umožni len ak je zrazený z kopca, nie na rovine“): náraz z boku nakloní vozík len vtedy,
+    // keď ho tlačí smerom DOLU bočným svahom (sR > 0 = ľavé kolesá vyššie; lat > 0 = posun doľava). Na rovine / do kopca len šmyk, bez prevrátenia.
+    if (Math.abs(lat) > 2.5 && !air) { const c5 = Math.cos(th), s5 = Math.sin(th), wh5 = (a5, b5) => { const pe = e + c5 * a5 - s5 * b5, pn = n + s5 * a5 + c5 * b5; return hG(pe, pn) + onPath(pe, pn) };
+      const sR = (wh5(.75, .55) + wh5(-.75, .55) - wh5(.75, -.55) - wh5(-.75, -.55)) / 2 / 1.1, down = -Math.sign(lat) * sR, k = Math.max(0, Math.min(1, (down - .08) / .17));
+      if (k > 0) tip += -Math.sign(sR) * (Math.abs(lat) - 2.5) * .3 * (1 + k) * k }   // rovnaký smer náklonu ako bočný svah v tick()   // svah ≥ ~14 % dolu = plný účinok (2× ako v398)
     const J = Math.hypot(dvE, dvN), now = performance.now();
     // v398: poškodenie ~ sila nárazu (impulz nad 1,5 m/s); pár stredných nárazov = dym, viac alebo tvrdé = zničený
     let tm = J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka";
