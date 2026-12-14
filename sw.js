@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v409: vrátený vozík („↩ Vrátiť vozík“) → ďalší prenájom = nový, nepoškodený vozík (celé sklo) vždy pri klubovni, nie z poslednej polohy ani od greenu dohranej jamky; aj TV.
 // v408: loptička a vozík podľa Club Car – čelo/strecha/zadok pevné, otvorené boky kabíny preletí; tvrdý zásah čelného skla = prasknuté sklo (vidno aj od volantu, ostáva do nového vozíka).
 // v407: kamene na brehu jazier = kolízne telesá – loptička sa od nich odrazí podľa plôšky kameňa (nevyspytateľne), potom voda / tráva / ostane na kameni.
 // v406: skúšanie jamky nie je viazané – vozíkom pri inej jamke „⛳ Vyskúšať jamku M“ (aj Vystúpiť tam), pôvodná jamka sa nedohráva; aj TV (jeden hráč).
@@ -96,7 +97,7 @@
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
 // v401: TV – po štarte najprv každý na vozíku; kto vystúpi, hneď hrá (druhý ďalej šoféruje); skóre počas jamky; vozíky na ďalšej jamke tam, kde ostali; zrážky vozíkov pri nízkych fps
 // v404: jamka 9 – odstránené 4 falošné stromy na fairwayi a 1 pri jazere (bez opory v leteckej snímke 2023)
-const CACHE = "for-v408";
+const CACHE = "for-v409";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
