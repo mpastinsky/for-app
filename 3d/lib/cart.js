@@ -94,10 +94,11 @@ export function startCart(o) {
   let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
-  if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn)) { e = pe; n = pn; break } }
+  // v405: seek "keep" = vozík, ktorý hráč zaparkoval (v hre jamky / pred odchodom z prehľadu) – ostane presne tam, posunie sa len z budovy či vody
+  if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && (o.start.seek === "keep" || !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn))) { e = pe; n = pn; break } }
   // v307: vozík pristavený pred prístreškom (už vonku, celý vidno), ak je tam voľno
   if (!o.noOut) { const inside = coHit(e, n, th, CO); for (const C of inside) ghost.add(C);
-    for (const d of [5, 4, 3]) { const pe = e + Math.cos(th) * d, pn = n + Math.sin(th) * d; ghost.clear(); if (!hitAt(pe, pn, th)) { e = pe; n = pn; break } for (const C of inside) ghost.add(C) }
+    if (o.start.seek !== "keep") for (const d of [5, 4, 3]) { const pe = e + Math.cos(th) * d, pn = n + Math.sin(th) * d; ghost.clear(); if (!hitAt(pe, pn, th)) { e = pe; n = pn; break } for (const C of inside) ghost.add(C) }
     ghost.clear(); for (const C of coHit(e, n, th, CO)) ghost.add(C) }
   // biele prerušované čiary jamiek počas jazdy preč
   const hidLines = []; if (o.hideLines !== false) scene.traverse(x => { if (x.isLine && x.visible && x.material && x.material.isLineDashedMaterial) { x.visible = false; hidLines.push(x) } });
@@ -365,7 +366,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     for (const f of car.userData.front) f.rotation.y = st;
     if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW });   // v313: napr. odraz loptičky od vozíka v hre jamky
     // HUD
-    if (o.act && ++actK % 10 === 1) { const A = o.act(e, n); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
+    if (o.act && ++actK % 10 === 1) { const A = o.act(e, n, th); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
     if (o.exitHot) retB.classList.toggle("hot", !!o.exitHot(e, n));
     const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${v < -.05 ? " ⟲" : ""}${dmg >= 1 ? " · 💥 " + Math.min(100, Math.round(dmg * 10)) + " %" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
     if (tst.style.opacity === "1" && now - msgT > 2200) tst.style.opacity = "0";
@@ -384,6 +385,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     { const from = W(e, n, yS + 1.6), dist = from.distanceTo(ct); rd.copy(ct).sub(from).normalize(); rc.set(from, rd); rc.far = dist;
       const near = []; for (const C of CO) if (!C.m.userData.chairProxy && !C.m.userData.noColl && C.wb.distanceToPoint(from) < dist + 1) near.push(C.m);
       if (near.length) { const hit = rc.intersectObjects(near, false)[0]; if (hit) ct.copy(from).addScaledVector(rd, Math.max(1.6, hit.distance - .4)) } }
+    if (o.snap) { o.snap = false; cp.copy(ct); lookS.copy(lookT) }   // v405: pokračovanie jazdy (z jamky) – kamera hneď za vozíkom, bez preletu z prehľadu
     const ks = (now - tStart) < 1800 ? 1.6 : 5; cp.lerp(ct, 1 - Math.exp(-dt * ks)); lookS.lerp(lookT, 1 - Math.exp(-dt * ks * 1.5));
     const gmin = hG(cp.x, -cp.z) + .8; if (cp.y < gmin) cp.y = gmin;
     camera.position.copy(cp); camera.lookAt(lookS);

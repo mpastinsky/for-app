@@ -53,18 +53,22 @@ function go(c, h, q) {
 
 // v401 (Martin 14.12.: „na ďalšej jamke pokračovať s vozíkmi tam, kde sme ich nechali“): pri odchode z jamky uložíme vozíky (súradnice ENU ihriska),
 // na novej jamke štartovacia jazda začne z nich (ak sú v okne jamky a nie vo vode), inak pri odpalisku
+// v405 (Martin 14.12.: „hráč je vždy naviazaný na svoj vozík“): súradnice sú ENU prehľadu celej 18-ky (aj z akadémie), takže vozík
+// prejde aj jamka → prehľad (jazda po areáli) → jamka; v prehľade sa ukladajú vozíky z jazdy (__ovCarts)
 function saveCarts() {
-  const g = G(); if (!g || !g.toENU) return; const o = { crs, P: {} };
-  const poseOf = i => { if (riding(i)) { const S = window.__split, k = S.pl.findIndex(p => p && p.slot === i), st = S.d[k] && S.d[k].state(); if (st) return [st.e, st.n, st.th] }
-    if (i === (MP.on ? MP.cur : 0)) { const c = window.__cartMP && window.__cartMP.get(); return c && c[0] }
-    const p = MP.on && MP.P[i]; return p && p.s && p.s.cart && p.s.cart[0] };
-  PL.forEach((c, i) => { const P = poseOf(i); if (P) o.P[c] = g.toENU(P[0], P[1], P[2]) }); ss("fl.tvcarts", JSON.stringify(o));
+  const o = { V: {} };
+  if (OVP) { const L = window.__ovCarts && window.__ovCarts(); if (!L) return; for (const c of L) { const k = c.slot != null ? c.slot : 0; if (PL[k] != null) o.V[PL[k]] = [c.e, c.n, c.th] } }
+  else { const g = G(), CO = window.__cartOV; if (!g || !CO) return;
+    const poseOf = i => { if (riding(i)) { const S = window.__split, k = S.pl.findIndex(p => p && p.slot === i), st = S.d[k] && S.d[k].state(); if (st) return [st.e, st.n, st.th] }
+      if (i === (MP.on ? MP.cur : 0)) { const c = window.__cartMP && window.__cartMP.get(); return c && c[0] }
+      const p = MP.on && MP.P[i]; return p && p.s && p.s.cart && p.s.cart[0] };
+    PL.forEach((c, i) => { const P = poseOf(i), E = P && CO.to(P[0], P[1], P[2]); if (E) o.V[c] = E }) }
+  ss("fl.tvcarts", JSON.stringify(o));
 }
 let TVC;
-function savedCart(i) {
-  if (TVC === undefined) { let o = null; try { o = JSON.parse(ss("fl.tvcarts") || "null") } catch (e) {} TVC = o && o.crs === crs ? o.P : null }
-  const g = G(), E = TVC && TVC[PL[i]]; if (!g || !g.fromENU || !E) return null; return g.fromENU(E[0], E[1], E[2]);
-}
+const tvcLoad = () => { if (TVC === undefined) { let o = null; try { o = JSON.parse(ss("fl.tvcarts") || "null") } catch (e) {} TVC = o && o.V || null } return TVC };
+function savedCart(i) { const E = tvcLoad() && TVC[PL[i]], CO = window.__cartOV; if (!E || !CO) return null; return CO.from(E[0], E[1], E[2]) }
+window.__tvSavedCart = i => { const E = tvcLoad() && TVC[PL[i]]; return E ? { e: E[0], n: E[1], th: E[2], seek: "keep" } : null };   // v405: prehľad – vozík hráča (slot i) tam, kde ho nechal
 
 // ---------- obrazovka párovania + kód ----------
 const css = document.createElement("style");
@@ -242,7 +246,8 @@ function onCtl(m, who) {
     case "take": take(who); break;
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": ovGo(0); break;
-    case "rent": if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && onlineN() > 1) window.__rent2(window.__tvPlayers()); else window.__rent("club") } } else ovGo(1); break;
+    case "rent": if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
+      if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && onlineN() > 1) window.__rent2(window.__tvPlayers()); else window.__rent("club") } } else ovGo(1); break;
     case "play": go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": cartGo(); break;

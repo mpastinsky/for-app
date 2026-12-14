@@ -2463,7 +2463,7 @@ function startPlay(){
    <button id="p-fix" hidden aria-label="Opraviť pitchmark" title="Opraviť pitchmark">🔧 pitchmark</button>
    <div id="p-row"><button id="p-l" aria-label="Mieriť vľavo">◀</button>
      <div id="p-club"><button id="p-cp" aria-label="Kratšia palica">‹</button><span id="p-cn"></span><button id="p-cm" aria-label="Dlhšia palica">›</button></div>
-     <button id="p-r" aria-label="Mieriť vpravo">▶</button><button id="p-z" aria-label="Pozrieť sa na miesto dopadu" hidden style="display:none">🔍</button><button id="p-v" aria-label="Zmeniť pohľad">👁</button><button id="p-rs" aria-label="Zopakovať jamku" title="Zopakovať jamku">↺</button></div>
+     <button id="p-r" aria-label="Mieriť vpravo">▶</button><button id="p-z" aria-label="Pozrieť sa na miesto dopadu" hidden style="display:none">🔍</button><button id="p-v" aria-label="Zmeniť pohľad">👁</button><button id="p-rs" aria-label="Zopakovať jamku" title="Zopakovať jamku">↺</button><button id="p-car" aria-label="Presunúť sa vozíkom" title="Presunúť sa vozíkom" hidden>🚗</button></div>
    <button id="p-hit" aria-label="Potiahni loptičku dole – úder"><i class="brk"></i><b id="p-ht">Potiahni loptičku dole</b></button>
    <div id="p-pull" hidden><div id="p-rg"><i class="brk"></i></div><div id="p-tr"></div><div id="p-pb"><b></b><i></i></div><div id="p-pv"></div></div>
    <div id="p-res" hidden></div>
@@ -2583,6 +2583,13 @@ function startPlay(){
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
   // v349 (Martin 11.12.: „pri akadémii sa s vozíkom neviem dostať ďalej, sprístupni vždy celé ihrisko“): na okraji okna jamky
   // vozík plynulo pokračuje v prehľade celého areálu (ihrisko.html) na tom istom mieste a v tom istom smere (cp = e,n,smer v ENU 18-ky)
+  // v405 (Martin 14.12.: „hráč je vždy naviazaný na svoj vozík“): poloha vozíka v ENU celej 18-ky (prehľad ihrisko.html) ↔ lokálne súradnice jamky
+  const OVOFF=()=>AR&&AR.A?AR.A.off:(CRS==="apex"?[0,0]:null);
+  const toOV=(x,y,th)=>{const off=OVOFF();if(!off||![x,y,th].every(Number.isFinite))return null;const c=Math.cos(th),s2=Math.sin(th);return[T[0]+x*rt[0]+y*u[0]+off[0],T[1]+x*rt[1]+y*u[1]+off[1],Math.atan2(c*rt[1]+s2*u[1],c*rt[0]+s2*u[0])]};
+  const fromOV=(E,N,H)=>{const off=OVOFF();if(!off||![E,N,H].every(Number.isFinite))return null;const[x,y]=loc([E-off[0],N-off[1]]);if(!(x>WX0+4&&x<WX1-4&&y>WY0+4&&y<WY1-4)||waterL.some(P=>inPoly([x,y],P)))return null;const c=Math.cos(H),s2=Math.sin(H);return[x,y,Math.atan2(c*u[0]+s2*u[1],c*rt[0]+s2*rt[1])]};
+  window.__cartOV={to:toOV,from:fromOV};
+  // v405: z prehľadu (jazda vozíkom → „Vyskúšať jamku“) prišiel vozík s polohou cp – zaparkuje sa presne tam, nie pri odpalisku
+  let CPIN=(()=>{const a=(Q.get("cp")||"").split(",").map(Number);return CARTON&&a.length===3?fromOV(a[0],a[1],a[2]):null})();
   const cartEdge=({e,n,th})=>{const off=AR&&AR.A?AR.A.off:(CRS==="apex"?[0,0]:null);
     let u2="ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1";
     if(off){const E=T[0]+e*rt[0]+n*u[0]+off[0],N=T[1]+e*rt[1]+n*u[1]+off[1],c=Math.cos(th),s2=Math.sin(th),de=c*rt[0]+s2*u[0],dn=c*rt[1]+s2*u[1];
@@ -2852,7 +2859,7 @@ function startPlay(){
   let hint=0;
   function prepare(){if(S.wPend)return;if(!S.tee&&S.prev&&waterL.some(P=>inPoly([S.x,S.y],P))){S.vx=S.vy=S.vz=0;waterChoice(waterDrop(S.x,S.y));return}
     const MPON=!!(window.__mp&&window.__mp.next&&window.__mp.next(S));   // v378: TV hra viacerých hráčov (airconsole/tvbridge.js) – pred úderom prepne S na loptičku hráča, ktorý je na rade
-    if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){const mi=MPON&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];cartPark()}   // v393: pri viacerých hráčoch vozíky vedľa seba   // v310: vozík pristavený vľavo vedľa odpaliska
+    if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){const mi=MPON&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];if(CPIN&&!MPON){CARTPOSE=CPIN.slice()}CPIN=null;cartPark()}   // v393: pri viacerých hráčoch vozíky vedľa seba   // v310: vozík pristavený vľavo vedľa odpaliska
     if(MPON&&window.__mp.idle){S.mode="ride";for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;if(window.__split&&window.__split.lay)window.__split.lay();return}   // v401: všetci, čo ešte nedohrali, šoférujú → hra počká
     const SPON=!!(window.__split&&window.__split.on&&window.__split.add);if(SPON&&window.__split.lay)window.__split.lay();
     if(CARTON&&MPON&&window.__mp.rideList){const RL=window.__mp.rideList(S);if(RL.length>1||RL.length&&SPON){startRide2(RL);return}}   // v396 (Martin): po odpale oboch jazdia všetci naraz (delená TV)
@@ -2976,7 +2983,8 @@ function startPlay(){
       if(e.target===o||e.target.closest("[data-scx]")){e.preventDefault();o.remove()}});document.body.appendChild(o)}
   document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-scard]");if(t){e.preventDefault();scoreCard(SCA)}});
   // v316 (Martin 9.12.): po dohraní jamky jazda vozíkom od tohto greenu po areáli – hráč si sám vyberie, ku ktorej jamke ide (pri odpalisku „⛳ Vyskúšať jamku N“)
-  const CARTH=()=>"ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1&from="+(CRS==="apex"?"":"A")+hNum;
+  // v405 (Martin 14.12.): vozík pokračuje presne tam, kde ho hráč nechal (poloha aj smer), bez presunu ku greenu; bez vozíka (utopený…) štart pri greene
+  const CARTH=()=>{const P=CARTPOSE&&toOV(CARTPOSE[0],CARTPOSE[1],CARTPOSE[2]);return "ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1"+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3)+"&ck=1":"&from="+(CRS==="apex"?"":"A")+hNum)};
   function showRes(n){RS[hNum]=n;rsSave(RS);try{const nx=READY[READY.indexOf(hNum)+1];if(nx&&tunFor(nx)){tPre(nx);setTimeout(warmAll,900)}else if(NXT&&NXT.nx===nx)setTimeout(warmAll,900)}catch(e){}   // v251: terén ďalšej jamky pre prelet podchodom vopred
     SCA=READY.map(h=>RS[h]??null);
     if(ONE){const d=n-PAR,nxt=READY[READY.indexOf(hNum)+1];
@@ -3370,6 +3378,10 @@ function startPlay(){
     orbOn();const off=camera.position.clone().sub(controls.target).multiplyScalar(zi?.94:1/.94),L=off.length();if(L<controls.minDistance||L>controls.maxDistance)return;camera.position.copy(controls.target).add(off);controls.update()});
   // 👁 prepína pohľady: pri pate zblízka → zhora → prehľad, inak normálny ↔ prehľad
   // ↺ zopakovať jamku počas hry: 1. ťuk sa opýta, 2. ťuk do 3 s začne jamku od odpaliska (údery jamky sa vynulujú, kolo ostáva)
+  // v405 (Martin 14.12.: „počas hry pridaj možnosť presunúť sa vozíkom“): 🚗 kedykoľvek pred úderom – jazda zo zaparkovaného vozíka, „Vystúpiť a hrať“ = späť k úderu
+  window.__cartRideNow=()=>{if(!CARTON||S.mode!=="aim"||S.over)return false;if(!CARTPOSE){msg("🚶 Vozík nemáš – ideš pešo");setTimeout(()=>{if($("p-msg").textContent.startsWith("🚶 Vozík"))msg("")},2500);return true}
+    S.rideDone=0;startRide();return true};
+  if(CARTON){$("p-car").hidden=false;$("p-car").onclick=e=>{e.preventDefault();window.__cartRideNow()}}
   let rsT=0;$("p-rs").onclick=()=>{if(S.mode==="in")return;const now=Date.now();if(now-rsT>3000){rsT=now;msg("Ťukni ↺ ešte raz = začať jamku znova");setTimeout(()=>{if($("p-msg").textContent.startsWith("Ťukni ↺"))msg("")},3000);return}
     forNav(ONE?`?${CQ}h=${hNum}&t=${tIdx}&play=1&one=1${OVQ}`:`?${CQ}h=${hNum}&t=${tIdx}&play=1${SC.length?"&sc="+SC.join("-"):""}`)};   // v384: cez forNav (na TV si odkaz ponechá ovládanie mobilom)
   // v234 (Martin 25.11.: 🔍 a 👁 robia to isté) – 🔍 skryté; 👁 pri priblížení (dva prsty / koliesko) najprv vráti pohľad za loptičku
