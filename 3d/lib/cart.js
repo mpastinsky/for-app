@@ -261,7 +261,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       camera.lookAt(lookS.lerp(W(e, n, yS - sink * .5), Math.min(1, dt * 3))); return }
     const inp = { f: key.f, b: key.b, l: key.l, r: key.r }; for (const k of ptr.values()) inp[k] = 1;
     // v398 (Martin): poškodenie po nárazoch – od 40 % dym spod kapoty (čím viac, tým hustejší), pri 100 % motor zhasne → nový vozík na začiatku jamky / pešo
-    if (dmg >= 4 && now - dmgT > (dmg >= 7 ? 45 : 140)) { dmgT = now; const c0 = Math.cos(th), s0 = Math.sin(th); smoke(e + c0 * .95, n + s0 * .95, -c0 * v * .3, -s0 * v * .3, 1) }
+    if (dmg >= 6 && now - dmgT > (dmg >= 8.5 ? 45 : 140)) { dmgT = now; const c0 = Math.cos(th), s0 = Math.sin(th); smoke(e + c0 * .95, n + s0 * .95, -c0 * v * .3, -s0 * v * .3, 1) }
     if (dead) { inp.f = inp.b = 0; if (now - dead > 1300 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
         d.innerHTML = `💥 Zničený vozík<small>${o.deadNote || "Nový vozík ťa čaká na začiatku jamky."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
         d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1, dead: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1, dead: 1 }) }; ui.appendChild(d) } }
@@ -416,9 +416,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   let hurtT = 0;
   function hurt(J, df = 1, front = false, gap = 250) {
     const now = performance.now(); if (J <= 1.5 || now - hurtT < gap || stopped || drownT || flipT) return null; hurtT = now;
-    let tm = null; const d0 = dmg; dmg += Math.min(3.2, (J - 1.5) * .7 * df);   /* v401: jeden náraz nezničí vozík (max ~1/3) */
-    if (front && GLS.length < 6 && Math.random() < Math.min(.9, (J - 6.5) / 6 + .35)) { GLS.push([+(.3 + Math.random() * .4).toFixed(3), +(.35 + Math.random() * .4).toFixed(3), Math.min(1, (J - 6) / 8 + .35), (Math.random() * 1e9) | 0]); glassCracks(THREE, car, GLS); if (o.glassSave !== false) saveGlass(GLS); if (o.onGlass) o.onGlass(GLS); tm = "💥 Prasklo čelné sklo!" }
-    if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol" } else if (dmg >= 7 && d0 < 7) tm = "💨 Vozík silno dymí!"; else if (dmg >= 4 && d0 < 4) tm = "💨 Vozík dymí – ďalšie nárazy ho zničia";
+    let tm = null; const d0 = dmg; dmg += Math.min(.75, (J - 1.5) * .11 * df);   /* v416 (Martin): ničí sa omnoho pomalšie – tvrdý náraz max .75 → ~14 tvrdých nárazov do zničenia (predtým 3,2 → 4) */
+    if (front && d0 >= 8.5 && GLS.length < 6 && Math.random() < Math.min(.9, (J - 6.5) / 6 + .35)) { GLS.push([+(.3 + Math.random() * .4).toFixed(3), +(.35 + Math.random() * .4).toFixed(3), Math.min(1, (J - 6) / 8 + .35), (Math.random() * 1e9) | 0]); glassCracks(THREE, car, GLS); if (o.glassSave !== false) saveGlass(GLS); if (o.onGlass) o.onGlass(GLS); tm = "💥 Prasklo čelné sklo!" }
+    if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol" } else if (dmg >= 8.5 && d0 < 8.5) tm = "💨 Vozík silno dymí!"; else if (dmg >= 6 && d0 < 6) tm = "💨 Vozík dymí – ďalšie nárazy ho zničia";   // v416: dym až neskôr (6 = ~8 tvrdých nárazov, silný 8,5 = ~12); čelné sklo od nárazu praskne len pri silnom dyme, inak len od loptičky
     if (tm) hitMsg = 0; return tm }
   // dv = zmena rýchlosti [e, n] (m/s), dw = zmena točenia, de/dn = vytlačenie z prekryvu
   const kick = (dvE, dvN, dw, de, dn, df = 1) => {   // df: podiel poškodenia (v399: kto narazil, poškodí sa menej)
