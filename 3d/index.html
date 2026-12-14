@@ -277,7 +277,9 @@ scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(HQ?0xa6b9a6:sky,Ma
  x.putImageData(im,0,0);x.fillStyle=HQ?"#6f8c55":"#"+cA.getHexString();x.fillRect(0,Hh,Wd,Hh);if(HQ){const g=x.createLinearGradient(0,Hh-6,0,Hh+10);g.addColorStop(0,"rgba(111,140,85,0)");g.addColorStop(.4,"#9fb3a0");g.addColorStop(1,"#6f8c55");x.fillStyle=g;x.fillRect(0,Hh-6,Wd,16)}
  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=THREE.RepeatWrapping;tx.anisotropy=4;
  const dome=new THREE.Mesh(new THREE.SphereGeometry(1300,48,24),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,depthWrite:false}));dome.renderOrder=-1;dome.frustumCulled=false;
- dome.onBeforeRender=(r,sc,cam)=>dome.position.copy(cam.position);scene.add(dome)}
+ // v415 (Martin 14.12.: biela kupola na TV): matica sa musí prepočítať hneď – inak pri delenej TV (2 kamery v jednom snímku) bola obloha
+ // centrovaná na kameru druhého hráča; keď sa vozíky vzdialili > ~200 m, kraj oblohy presiahol far a v diere bolo vidieť pozadie
+ dome.onBeforeRender=(r,sc,cam)=>{dome.position.copy(cam.position);dome.updateMatrixWorld();dome.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,dome.matrixWorld)};scene.add(dome)}
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1500);
 window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:!TVL,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
