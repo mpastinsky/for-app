@@ -100,7 +100,7 @@
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
 // v401: TV – po štarte najprv každý na vozíku; kto vystúpi, hneď hrá (druhý ďalej šoféruje); skóre počas jamky; vozíky na ďalšej jamke tam, kde ostali; zrážky vozíkov pri nízkych fps
 // v404: jamka 9 – odstránené 4 falošné stromy na fairwayi a 1 pri jazere (bez opory v leteckej snímke 2023)
-const CACHE = "for-v412";
+const CACHE = "for-v413";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
