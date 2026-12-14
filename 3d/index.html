@@ -2227,7 +2227,7 @@ function startPlay(){
   // palice: dĺžka letu (carry) pri plnej sile a uhol odpalu
   // v278: la = uhol odpalu, cl/cd = vztlak/odpor vzduchu (rotácia loptičky). a = loft pre spätnú rotáciu pri dopade (bez zmeny).
   // Výsledok (rovina): driver apex ~26 m, let ~5,9 s, dopad ~35°; 7ž ~23 m / 5,4 s / 40°; SW ~15 m / 4 s / 43° (TrackMan amatér: podobne). Predtým bez vztlaku: driver 12 m / 3,1 s / 14°.
-  const CLUBS=[{n:"Driver",k:"D",c:215,a:11,la:12,cl:.17,cd:.24},{n:"3 drevo",k:"3d",c:195,a:14,la:12.5,cl:.2,cd:.25},{n:"Hybrid",k:"H",c:178,a:18,la:14,cl:.23,cd:.27},   // v409 (Martin): vždy všetky palice, aj na par 3
+  const CLUBS=[{n:"Driver",k:"D",c:215,a:11,la:12,cl:.17,cd:.24},{n:"3 drevo",k:"3d",c:195,a:14,la:12.5,cl:.2,cd:.25},{n:"Hybrid",k:"H",c:178,a:18,la:14,cl:.23,cd:.27},   // v410 (Martin): vždy všetky palice, aj na par 3
   {n:"5 železo",k:"5ž",c:165,a:21,la:15,cl:.26,cd:.29},{n:"7 železo",k:"7ž",c:142,a:27,la:17,cl:.31,cd:.32},{n:"8 železo",k:"8ž",c:130,a:31,la:19,cl:.33,cd:.33},{n:"9 železo",k:"9ž",c:118,a:35,la:22,cl:.35,cd:.34},
     {n:"PW",k:"PW",c:102,a:40,la:25,cl:.36,cd:.35},{n:"SW",k:"SW",c:72,a:50,la:32,cl:.36,cd:.36},{n:"Patovačka",k:"P",c:22,a:0}];
   // v261 (Martin 26.11.): dolet palíc podľa odpaliska – z predných odpalísk hrajú kratšie odpaľujúci hráči. Koeficienty podľa pomeru dĺžky
@@ -2875,7 +2875,7 @@ function startPlay(){
     // miesto dopadu: k vlajke, ak na ňu palica dosiahne (nie za vlajku), inak plná dĺžka palice
     const cr=CLUBS[best].c*S.lie.m;S.tl=d<cr?Math.max(3,d):0}
   const carry=()=>CLUBS[S.club].c*S.lie.m,tgtL=()=>S.tl?Math.min(S.tl,carry()):carry();
-  // v409 (Martin 14.12.): strmá hrana (bunker pri greene) – výletový uhol aspoň taký, aby loptička prešla ponad hranu v prvých 8 m (predtým na jamke 8 narazila hneď do steny a zaborila sa stále na tom istom mieste)
+  // v410 (Martin 14.12.): strmá hrana (bunker pri greene) – výletový uhol aspoň taký, aby loptička prešla ponad hranu v prvých 8 m (predtým na jamke 8 narazila hneď do steny a zaborila sa stále na tom istom mieste)
   function liftTh(cl,a){let th=(cl.la||cl.a)*Math.PI/180;const dx=Math.sin(a),dy=Math.cos(a),h0=gS(S.x,S.y);let nd=0;for(let d=.2;d<=8;d+=.2){const h=gS(S.x+dx*d,S.y+dy*d)-h0;if(h>0)nd=Math.max(nd,Math.atan2(h+.15+.02*d,d))}
     if(nd>0)th=Math.max(th,Math.min(72*Math.PI/180,nd+5*Math.PI/180));return th}
   // ťuknutie na ihrisko = miesto dopadu: smer aj dĺžka, palica sa vyberie podľa vzdialenosti
