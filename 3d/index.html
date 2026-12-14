@@ -2622,10 +2622,11 @@ function startPlay(){
   // RL = [{slot,n,c,ball:[x,y],cart:[x,y,th],c0}] z tvbridge (__mp.rideList); po vystúpení všetkých __mp.rideEnd(výsledky) a hra pokračuje golfovým poradím
   // v401 (Martin 14.12.: „hráč 1 môže pokračovať v hre, aj keď hráč 2 sa ešte vozí“): kto vystúpi, hneď hrá – v jeho polovici TV sa ukáže hra
   // (hlavná kamera), druhý ďalej šoféruje. Kto po údere potrebuje jazdu, dostane vozík znova vo svojej polovici. Keď nikto nešoféruje, hra je zas na celú TV.
-  function startRide2(RL){const SP0=window.__split;
+  function startRide2(RL,keep){const SP0=window.__split;   // keep (v418): hráč na rade hrá ďalej (hlavná kamera v druhej polovici), jazdia len ostatní
     if(SP0&&SP0.on&&SP0.add){const rest=RL.filter(r=>!SP0.add(r));if(rest.length)try{window.__mp.rideEnd(rest.map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})))}catch(e){}
+      if(keep){if(SP0.lay)SP0.lay();return}
       if(S.mode!=="ride"){S.mode="wait";for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;setTimeout(()=>{try{if(S.mode==="wait")prepare()}catch(e){console.warn(e)}},0)}return}
-    S.mode="ride";const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
+    const ctl0=controls.enabled;if(!keep){S.mode="ride";controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false}
     const ridOth=CARTX.filter(m=>m.visible&&RL.some(r=>r.cart&&m.userData.pose&&Math.hypot(m.userData.pose[0]-r.cart[0],m.userData.pose[1]-r.cart[1])<.5));for(const m of ridOth)m.visible=false;
     Promise.all([import("./lib/cart.js"),import("./lib/cartduo.js")]).then(([M,M2])=>{
       const SP2={on:true,d:[],cams:[],pl:RL.slice(0,2).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,2).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;
@@ -2671,7 +2672,7 @@ function startPlay(){
       window.__splitHud=k=>{const d=SP2.on&&SP2.d[k];if(!d)return null;const u=d.ui,hd=u.querySelector(".hud"),dr=u.querySelector(".drn");return{act:"",hud:hd?hd.textContent:"",opts:dr?[...dr.querySelectorAll("button")].map(b=>b.textContent.trim()):null,ot:dr?dr.firstChild.textContent.trim():""}};
       window.__splitOpt=(k,i,l)=>{const d=SP2.on&&SP2.d[k];if(!d)return;const b=[...d.ui.querySelectorAll(".drn button")][i];if(b&&b.textContent.trim()===l)b.click()};
       window.__splitExit=k=>{const d=SP2.on&&SP2.d[k];if(d){const rb=d.ui.querySelector(".ret");if(rb)rb.click()}};window.__splitAct=()=>{};window.__splitJoin=null;
-      lay();if(Q.has("dbg"))window.__drv2=SP2}).catch(e=>{console.warn(e);for(const m of ridOth)m.visible=true;S.rideDone=1;S.mode="wait";controls.enabled=ctl0;prepare()})}
+      lay();if(Q.has("dbg"))window.__drv2=SP2}).catch(e=>{console.warn(e);for(const m of ridOth)m.visible=true;if(keep)return;S.rideDone=1;S.mode="wait";controls.enabled=ctl0;prepare()})}
   // v401 (Martin 14.12.): po ▶ Štart hry (a po zmene jamky z mobilu) najprv každý hráč dostane svoj vozík pri odpalisku, potom „Vystúpiť“ a odpal
   function rideStart(pose){if(!CARTON||S.mode!=="aim"||!S.tee||S.strokes)return false;
     if(window.__mp&&window.__mp.on&&window.__mp.startList){const RL=window.__mp.startList(S);if(RL.length>1){startRide2(RL);return true}}
@@ -2888,8 +2889,10 @@ function startPlay(){
     const cr=CLUBS[best].c*S.lie.m;S.tl=d<cr?Math.max(3,d):0}
   const carry=()=>CLUBS[S.club].c*S.lie.m,tgtL=()=>S.tl?Math.min(S.tl,carry()):carry();
   // v410 (Martin 14.12.): strmá hrana (bunker pri greene) – výletový uhol aspoň taký, aby loptička prešla ponad hranu v prvých 8 m (predtým na jamke 8 narazila hneď do steny a zaborila sa stále na tom istom mieste)
-  function liftTh(cl,a){let th=(cl.la||cl.a)*Math.PI/180;const dx=Math.sin(a),dy=Math.cos(a),h0=gS(S.x,S.y);let nd=0;for(let d=.2;d<=8;d+=.2){const h=gS(S.x+dx*d,S.y+dy*d)-h0;if(h>0)nd=Math.max(nd,Math.atan2(h+.15+.02*d,d))}
-    if(nd>0)th=Math.max(th,Math.min(72*Math.PI/180,nd+5*Math.PI/180));return th}
+  // v418 (Martin 14.12.: „veľmi do výšky idú teraz loptičky“): v410 pridával 15 cm rezervu už od 0,2 m → na každom miernom stúpaní ~40° odpal (driver ako wedge).
+  // Teraz: priamka odpalu musí prejsť nad terénom o 6 cm + polomer (loptička už leží R nad zemou), hľadá sa od 0,5 m; zdvih len pri skutočnej hrane (bunker, val)
+  function liftTh(cl,a){let th=(cl.la||cl.a)*Math.PI/180;const dx=Math.sin(a),dy=Math.cos(a),h0=gS(S.x,S.y);let nd=0;for(let d=.5;d<=8;d+=.25){const h=gS(S.x+dx*d,S.y+dy*d)-h0;if(h>.03)nd=Math.max(nd,Math.atan2(h+.06,d))}
+    if(nd>th)th=Math.min(72*Math.PI/180,nd+2*Math.PI/180);return th}
   // ťuknutie na ihrisko = miesto dopadu: smer aj dĺžka, palica sa vyberie podľa vzdialenosti
   // v278: ťahanie krúžku – najviac 1 prepočet za snímok (iPhone posiela dotyky aj 120×/s, prepočet dráhy na 18 jamkách ~10 ms)
   let stP=null;function setTargetRAF(x,y){const f=!stP;stP=[x,y];if(f)requestAnimationFrame(()=>{const q=stP;stP=null;if(q&&S.mode==="aim")setTarget(q[0],q[1])})}
@@ -2930,8 +2933,10 @@ function startPlay(){
     if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){const mi=MPON&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];if(CPIN&&!MPON){CARTPOSE=CPIN.slice()}CPIN=null;cartPark()}   // v393: pri viacerých hráčoch vozíky vedľa seba   // v310: vozík pristavený vľavo vedľa odpaliska
     if(MPON&&window.__mp.idle){S.mode="ride";for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;if(window.__split&&window.__split.lay)window.__split.lay();return}   // v401: všetci, čo ešte nedohrali, šoférujú → hra počká
     const SPON=!!(window.__split&&window.__split.on&&window.__split.add);if(SPON&&window.__split.lay)window.__split.lay();
-    if(CARTON&&MPON&&window.__mp.rideList){const RL=window.__mp.rideList(S);if(RL.length>1||RL.length&&SPON){startRide2(RL);return}}   // v396 (Martin): po odpale oboch jazdia všetci naraz (delená TV)
-    if(CARTON&&CARTPOSE&&!SPON&&!S.rideDone&&!S.tee&&S.mode!=="ride"&&Math.hypot(S.x-CARTPOSE[0],S.y-CARTPOSE[1])>35&&!(S.prev&&Math.hypot(S.x-S.prev[0],S.y-S.prev[1])<30)&&!S.lastPutt){startRide();return}
+    let K2=0;if(CARTON&&MPON&&window.__mp.rideList){const RL=window.__mp.rideList(S),me=RL.some(r=>r.slot===window.__mp.idx);
+      if(RL.length&&!me){startRide2(RL,1);K2=1}   // v418 (Martin 14.12.: „zatiaľ čo druhý odpaľuje, prvý nech môže jazdiť vozíkom“): kto už odpálil, jazdí vo svojej polovici TV, hráč na rade hrá v druhej
+      else if(RL.length>1||RL.length&&SPON){startRide2(RL);return}}   // v396 (Martin): po odpale oboch jazdia všetci naraz (delená TV)
+    if(CARTON&&CARTPOSE&&!SPON&&!K2&&!S.rideDone&&!S.tee&&S.mode!=="ride"&&Math.hypot(S.x-CARTPOSE[0],S.y-CARTPOSE[1])>35&&!(S.prev&&Math.hypot(S.x-S.prev[0],S.y-S.prev[1])<30)&&!S.lastPutt){startRide();return}
     // v330 (Martin): loptička blízko vozíka (≤ 35 m), krátky úder (< 30 m) alebo pat = hráš ďalej pešo, vozík ostane stáť
     S.view=0;   // v298 (Martin): pred každým úderom vždy pohľad od loptičky; zhora len cez 👁
     S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok myšou: do strán smer, hore/dole vzdialenosť · koliesko = zoom":"Chyť krúžok prstom: do strán smer, hore/dole vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();info();drawAim();$("p-hit").disabled=false;
@@ -3400,7 +3405,8 @@ function startPlay(){
   function mark(on){if(on==null)on=!S.mk;if(on&&!canMark())return false;S.mk=on?1:0;mkSync();try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}msg(on?"🪙 Loptička označená – pri ďalšom pate sa vráti":"");if(!on)setTimeout(()=>{if(!S.mk&&$("p-msg").textContent.startsWith("🪙"))msg("")},1500);return true}
   function mkSync(){const on=!!S.mk&&S.mode==="aim";const b=$("p-mk");if(b){const c=on||canMark();b.hidden=!c;b.textContent=on?"⚪":"🪙";b.title=on?"Vrátiť loptičku":"Označiť loptičku"}
     ball.visible=!on;BMKR.visible=on;if(on){BMKR.material.color.copy(ball.material.color);const g=gS(S.x,S.y);BMKR.position.set(S.x,g+.0025,-S.y);BMKR.scale.setScalar(Math.min(2.2,Math.max(1,camera.position.distanceTo(BMKR.position)/5)))}}
-  function bmkUpd(){let o=0;   // v314: veľmi jemný krúžok okolo loptičky, len keď je z diaľky menšia ako ~4 px (loptička sama ostáva reálne malá)
+  function bmkUpd(){let o=0;if(window.__mpArr){if(BMK._o){BMK._o=0;BMK.style.opacity=0}return}   // v418: na TV pri viacerých hráčoch má každá loptička špendlík (tvbridge curPin)
+   // v314: veľmi jemný krúžok okolo loptičky, len keď je z diaľky menšia ako ~4 px (loptička sama ostáva reálne malá)
     if(ball.visible&&S.mode==="ride"){bmV.copy(ball.position).project(camera);const d=camera.position.distanceTo(ball.position),h=renderer.domElement.clientHeight,px=.0427*(ball.scale.x/BALL_REAL)*h/(2*d*Math.tan(camera.fov*Math.PI/360));
       if(bmV.z<1&&Math.abs(bmV.x)<1&&Math.abs(bmV.y)<1){const dc=CARXY?Math.hypot(CARXY[0]-S.x,CARXY[1]-S.y):99;o=.9*Math.max(0,Math.min(1,(dc-8)/14));   // v334 (Martin): pár metrov pred loptičkou šípka plynulo zmizne (22 m → 8 m od vozíka)
          // v332 (Martin): šípka len pri jazde vozíkom k dopadnutej loptičke (nie počas letu), tenký obrys bez výplne; v331: šípka sa ukáže, keď je loptička z diaľky malá, a pri priblížení plynulo zmizne
