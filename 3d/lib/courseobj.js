@@ -47,7 +47,9 @@ export function buildShores(THREE,DATA,{loc,W,hL,inside}){const out=[];inside=in
    for(let k=0;k<L*(gv?.8:1.8);k++){const t=rr(),o=(rr()-.5)*w,x=x1+(x2-x1)*t+nx*o,y=y1+(y2-y1)*t+ny*o;if(!inside(x,y))continue;R.push([x,y,(gv?.12:.18)+rr()*(gv?.15:.3),rr()*6]);const v=.75+rr()*.4;C.push(gv?[.8*v,.76*v,.66*v]:[.58*v,.56*v,.51*v])}}}
  if(R.length){const m=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),R.length),o=new THREE.Object3D(),col=new THREE.Color();
   R.forEach(([x,y,s,a],i)=>{o.position.copy(W(x,y,hL(x,y)+s*.15));o.rotation.set(a,a*1.7,a*.6);o.scale.set(s*1.3,s*.55,s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col.setRGB(...C[i]))});
-  m.receiveShadow=true;out.push(m)}
+  m.receiveShadow=true;out.push(m);
+  // v407: kamene aj ako kolízne telesá pre loptičku (rovnaká poloha, natočenie a sploštenie ako vykreslený dvanásťsten)
+  out.stones=R.map(([x,y,s,a])=>({x,y,z:hL(x,y)+s*.15,s,a}))}
  const B=[];for(const[e,n,r]of (DATA.reeds||[])){const[cx,cy]=loc([e,n]);if(!inside(cx,cy))continue;for(let k=0;k<r*r*30;k++){const a=rr()*7,d=Math.sqrt(rr())*r;B.push([cx+Math.cos(a)*d,cy+Math.sin(a)*d,1.1+rr()*.9,rr()*6,(rr()-.5)*.35])}}
  if(B.length){const g=new THREE.ConeGeometry(.05,1,4);g.translate(0,.5,0);const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0xffffff}),B.length),o=new THREE.Object3D(),col=new THREE.Color();
   B.forEach(([x,y,h,a,tl],i)=>{o.position.copy(W(x,y,hL(x,y)-.05));o.rotation.set(tl,a,tl*.6);o.scale.set(1,h,1);o.updateMatrix();m.setMatrixAt(i,o.matrix);const v=rr();m.setColorAt(i,v<.45?col.setRGB(.62,.58,.36):v<.8?col.setRGB(.5,.55,.3):col.setRGB(.72,.66,.45))});
