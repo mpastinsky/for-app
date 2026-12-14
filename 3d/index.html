@@ -2664,6 +2664,19 @@ function startPlay(){
     if(!CARTPOSE){const mi=window.__mp&&window.__mp.on&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];cartPark()}
     if(pose){CART0=CARTPOSE.slice();CARTPOSE=pose.slice();cartPark()}   // v401: vozík tam, kde ho hráč nechal na predošlej jamke
     S.rideDone=0;startRide();return true}
+  // v406 (Martin 14.12.: „ak kliknem vyskúšať jamku, ale potom idem preč vozíkom, nefixujme hru na danú jamku“): pri skúšaní jamky (one=1, jeden hráč)
+  // sa vozíkom dá odísť – v ploche inej jamky (pri odpalisku 28 m, koridor hry 38 m / akadémia 22 m) a ďaleko od vlastnej loptičky ponuka
+  // „⛳ Vyskúšať jamku M“; aj „Vystúpiť“ tam otvorí tú jamku (vozík zaparkovaný tam, kde hráč vystúpil). Pôvodná jamka sa nedohráva, bez trestu.
+  function rideAway(e,n){if(!ONE||(window.__mp&&window.__mp.on)||Math.hypot(e-S.x,n-S.y)<40)return null;
+    let best=null,bd=28;for(const h of READY){if(h===hNum)continue;for(const q of (DATA.pads[h]||[])){const[x,y]=loc(q),d=Math.hypot(x-e,y-n);if(d<bd){bd=d;best=h}}}
+    if(best)return best;let cd=1e9,ch=null;const lim=CRS==="apex"?38:22;
+    for(const h of READY){const pd=DATA.pads[h]||[],T=pd[tIdx]||pd[0],G=DATA.gc[h-1];if(!T||!G)continue;const L=DATA.line&&DATA.line[h],P=(L&&L.length>2?[T,...L.slice(1,-1),G]:[T,G]).map(loc);
+      for(let i=0;i+1<P.length;i++){const[a0,a1]=P[i],[b0,b1]=P[i+1],vx=b0-a0,vy=b1-a1,L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-a0)*vx+(n-a1)*vy)/L2)),d=Math.hypot(e-a0-vx*k,n-a1-vy*k);if(d<lim&&d<cd){cd=d;ch=h}}}
+    return ch&&ch!==hNum?ch:null}
+  function rideGo(h,e,n,th){CARTPOSE=[e,n,th];const P=toOV(e,n,th);   // TV si uloží vozík (saveCarts) z CARTPOSE
+    try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;
+    forNav(`?${CQ}h=${h}&t=${tIdx}&play=1&one=1${OVQ}&cart=1`+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):""))}
+  const holeLbl=h=>(CRS==="apex"?"":"A")+h;
   function startRide(){S.mode="ride";const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
       const D=M.startCart({THREE,scene,camera,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
@@ -2672,7 +2685,10 @@ function startPlay(){
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
         onEdge:TVM?null:cartEdge,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>CART0&&{e:CART0[0],n:CART0[1],th:CART0[2]},
-        onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;if(BARR)BARR.style.display="none";controls.enabled=ctl0;cbEnd();CBT=null;
+        act:(e,n,th)=>{const h=rideAway(e,n);return h&&{t:"⛳ Vyskúšať jamku "+holeLbl(h),f:()=>D.stop()}},   // vystúpenie → onExit otvorí jamku h
+        onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;
+          if(!drowned&&!flipped){const h=rideAway(e,n);if(h){if(BARR)BARR.style.display="none";cbEnd();CBT=null;rideGo(h,e,n,th);return}}   /* v406: vystúpil pri inej jamke → hrá sa tá */
+          if(BARR)BARR.style.display="none";controls.enabled=ctl0;cbEnd();CBT=null;
           if(drowned&&again)flipped=true;   // v330 (Martin): po utopení nový vozík na odpalisku jamky
           if(flipped){CARTPOSE=again?CART0:null;if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false;S.rideDone=again?0:1;S.mode="wait";
             setTimeout(()=>{msg(again?"🚗 Nový vozík pri odpalisku":"🚶 Ďalej ideš pešo");setTimeout(()=>{if(/^🚗 Nový|^🚶/.test($("p-msg").textContent))msg("")},2500)},300);prepare();return}   // v316: prevrátený vozík
