@@ -105,6 +105,10 @@
 
   // ---------- vozík ----------
   const CARS = {};
+  // v423: skutočná nahrávka elektrického vozíka od Martina (Electric Golf Cart FREE.mp3, ustálený úsek 19,8–23,8 s, bezšvíková slučka, mono 22 kHz) – viď 3d/snd/README.md
+  const SND = (() => { try { return new URL("../snd/", document.currentScript.src).href } catch (e) { return "snd/" } })();
+  let CB = null, CBst = 0;
+  function loadCB() { if (CBst) return; CBst = 1; fetch(SND + "cart-loop.wav").then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { CB = b }).catch(() => { CBst = 2 }) }
   function cart(id, v, thr, dead) {   // v422 (Martin: „je to elektrický vozík“): tiché kňučanie elektromotora + jemné pískanie meniča pri plyne, šum kolies; v stoji slabé bzučanie (vozík je zapnutý)
     if (!ok()) return; let C = CARS[id]; const t = ctx.currentTime, sp = Math.abs(v);
     if (!C) { const mk = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = 0; o.connect(g); g.connect(out); o.start(); return { o, g } };
@@ -112,7 +116,12 @@
       const s = ctx.createBufferSource(); s.buffer = NB; s.loop = true; const sf = ctx.createBiquadFilter(); sf.type = "bandpass"; sf.Q.value = .7; sf.frequency.value = 500; const sg = ctx.createGain(); sg.gain.value = 0;
       s.connect(sf); sf.connect(sg); sg.connect(out); s.start(); C = CARS[id] = { m1, m2, pw, hum, s, sg, sf, n: 0 } }
     C.t = performance.now(); if (++C.n % 3) return;   // stačí každá 3. snímka
+    loadCB(); if (CB && !C.rec) { const s = ctx.createBufferSource(); s.buffer = CB; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(out); s.start(0, Math.random() * CB.duration); C.rec = { s, g } }
     const r = Math.min(1, sp / 9), load = thr && !dead ? 1 : 0, f = 160 + sp * 62;
+    if (C.rec) {   // nahrávka: výška a hlasitosť podľa rýchlosti, pri plyne o kúsok vyššie; syntéza motora vypnutá, kolesá tichšie, v stoji len slabé bzučanie
+      C.rec.s.playbackRate.setTargetAtTime(.78 + .45 * r + .05 * load, t, .15); C.rec.g.gain.setTargetAtTime(dead || (sp < .05 && !load) ? 0 : .22 + .4 * r + .12 * load, t, .12);
+      for (const x of [C.m1, C.m2, C.pw]) x.g.gain.setTargetAtTime(0, t, .1); C.hum.g.gain.setTargetAtTime(dead ? 0 : .01, t, .2);
+      C.sg.gain.setTargetAtTime(Math.min(.06, sp * .006), t, .1); C.sf.frequency.setTargetAtTime(350 + sp * 60, t, .1); return }
     C.m1.o.frequency.setTargetAtTime(f, t, .12); C.m2.o.frequency.setTargetAtTime(f * 2.01, t, .12); C.pw.o.frequency.setTargetAtTime(2200 + sp * 90, t, .15);
     C.m1.g.gain.setTargetAtTime(sp < .05 ? 0 : .02 + r * .03 + load * .025, t, .1); C.m2.g.gain.setTargetAtTime(sp < .05 ? 0 : .008 + r * .012 + load * .012, t, .1);
     C.pw.g.gain.setTargetAtTime(load && sp > .05 ? .006 + r * .006 : 0, t, .08); C.hum.g.gain.setTargetAtTime(dead ? 0 : .012, t, .2);
@@ -124,7 +133,8 @@
     if (Math.random() < .06 * k) { const u = now(); nz(u, .015, "bandpass", 1800 + Math.random() * 2000, 2, .2 * k); tone(u, "square", 300 + Math.random() * 300, 200, .02, .03 * k) } }
   function cartOff(id) { const C = CARS[id]; if (!C) return; delete CARS[id]; if (!ctx) return; const t = ctx.currentTime;
     for (const x of [C.m1, C.m2, C.pw, C.hum]) { x.g.gain.setTargetAtTime(0, t, .05); try { x.o.stop(t + .4) } catch (e) {} } C.sg.gain.setTargetAtTime(0, t, .05); try { C.s.stop(t + .4) } catch (e) {}
-    if (C.hs) { C.hs.g.gain.setTargetAtTime(0, t, .05); try { C.hs.s.stop(t + .4) } catch (e) {} } }
+    if (C.hs) { C.hs.g.gain.setTargetAtTime(0, t, .05); try { C.hs.s.stop(t + .4) } catch (e) {} }
+    if (C.rec) { C.rec.g.gain.setTargetAtTime(0, t, .05); try { C.rec.s.stop(t + .4) } catch (e) {} } }
   function flipCart() {   // v422: prevrátenie – tupý náraz karosérie, praskanie plastu, cinknutie skla, dokotúľanie
     vib(80); if (!ok() || !gate("flip", 600)) return; const t = now();
     tone(t, "sine", 110, 50, .3, .7); nz(t, .35, "lowpass", 1500, .7, .55, .004, 300);
