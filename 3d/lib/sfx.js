@@ -137,45 +137,53 @@
   const SND = (() => { try { return new URL("../snd/", document.currentScript.src).href } catch (e) { return "snd/" } })();
   let CB = null, CBst = 0;
   function loadCB() { if (CBst) return; CBst = 1; fetch(SND + "cart-loop.wav").then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { CB = b }).catch(() => { CBst = 2 }) }
-  // v424 (Martin: „zvuk sa má meniť podľa povrchu, nemôže ísť stále rovnako“): motor = nahrávka (živo sa mení s rýchlosťou, plynom, sklonom
-  // a jemne „dýcha“ – náhodné kolísanie výšky/hlasitosti), kolesá = 2 vrstvy šumu podľa povrchu + náhodné drobné zvuky:
-  // betón/cesta hladký hukot pneumatík + občas škára, tráva šuchot stebiel + hrbole, green/odpalisko tichý mäkký šum, piesok chrumkanie zŕn, voda čľapot, vo vzduchu kolesá stíchnu a motor sa vytočí.
-  const SURF = {   // L1 = nízky hukot (typ, f, Q, zisk/ m/s), L2 = textúra (typ, f, Q, zisk/ m/s, rozkmit 0–1), bump = pravdepodobnosť hrbole za aktualizáciu pri 10 m/s
-    hard: { l1: ["bandpass", 650, .7, .011], l2: ["highpass", 3200, .7, .0022, .1], bump: .012, load: 0 },
-    grass: { l1: ["lowpass", 320, .7, .006], l2: ["bandpass", 2600, .6, .0065, .55], bump: .06, load: .1 },
-    green: { l1: ["lowpass", 260, .7, .004], l2: ["bandpass", 1900, .6, .0022, .2], bump: .005, load: 0 },
-    tee: { l1: ["lowpass", 280, .7, .0045], l2: ["bandpass", 2100, .6, .003, .3], bump: .01, load: 0 },
-    sand: { l1: ["lowpass", 480, .7, .008], l2: ["bandpass", 1700, .8, .02, .8], bump: .03, load: .35 },
-    water: { l1: ["lowpass", 550, .7, .012], l2: ["bandpass", 1100, .5, .032, .85], bump: .1, load: .3 },
-    air: { l1: ["lowpass", 200, .7, 0], l2: ["bandpass", 2000, .6, 0, 0], bump: 0, load: -.2 } };
+  // v434 (Martin 16.12.: nahrávky vozíka „vôbec nie sú dobré“, navrhni sám; dôležité: zvuk podľa povrchu):
+  // elektrický golfový vozík je tichý – počuť hlavne KOLESÁ. Motor = len jemné kňučanie (pri plyne zreteľnejšie), žiadne hučanie.
+  // Každý povrch má vlastný charakter a vlastné drobné udalosti viazané na prejdenú vzdialenosť / rýchlosť:
+  //  betón/cesta – hladké šumenie pneumatík + „ta-dum“ cez dilatačné škáry každé 3 m (predné a zadné koleso), občas kamienok
+  //  tráva – mäkký šuchot stebiel (rýchlo kolíše) + občas tupý hrboľ a cinknutie palíc v bagu
+  //  green/odpalisko – takmer ticho, len jemný hladký šum
+  //  piesok – chrumkanie: hustý dážď krátkych zrniek podľa rýchlosti + tlmený šum
+  //  voda – čľapot a šplechy, motor viac zaberá
+  //  vo vzduchu – kolesá stíchnu, motor sa vytočí
+  const SURF = {   // L1 = telo zvuku pneumatík [typ, f, Q, zisk na m/s], L2 = textúra [typ, f, Q, zisk na m/s, rozkmit], g = zrnká/s pri 10 m/s, b = hrbole/s pri 10 m/s
+    hard: { l1: ["bandpass", 1100, .9, .006], l2: ["highpass", 4000, .7, .0016, .08], g: 3, b: .3, joint: 3 },
+    grass: { l1: ["bandpass", 700, .8, .0022], l2: ["bandpass", 3600, .9, .0055, .7], g: 0, b: 1.1 },
+    green: { l1: ["bandpass", 600, .8, .0012], l2: ["bandpass", 2800, .7, .0012, .2], g: 0, b: .05 },
+    tee: { l1: ["bandpass", 650, .8, .0015], l2: ["bandpass", 3000, .7, .0018, .3], g: 0, b: .2 },
+    sand: { l1: ["lowpass", 900, .7, .003], l2: ["bandpass", 2200, 1, .006, .6], g: 90, b: .3, load: .4 },
+    water: { l1: ["bandpass", 800, .6, .007], l2: ["bandpass", 1400, .6, .02, .9], g: 0, b: 2.5, load: .3, wet: 1 },
+    air: { l1: ["bandpass", 600, .7, 0], l2: ["bandpass", 3000, .7, 0, 0], g: 0, b: 0, load: -.3 } };
   function cart(id, v, thr, dead, sf = "grass", grade = 0) {
-    if (!ok()) return; let C = CARS[id]; const t = ctx.currentTime, sp = Math.abs(v), P = SURF[sf] || SURF.grass;
+    if (!ok()) return; let C = CARS[id]; const t = ctx.currentTime, sp = Math.abs(v), P = SURF[sf] || SURF.grass, pn = performance.now();
     if (!C) { const mk = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = 0; o.connect(g); g.connect(out); o.start(); return { o, g } };
       const lay = () => { const s = ctx.createBufferSource(); s.buffer = NB; s.loop = true; const f = ctx.createBiquadFilter(); const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random()); return { s, f, g } };
-      C = CARS[id] = { m1: mk("sine", 200), m2: mk("triangle", 400), pw: mk("sine", 2400), hum: mk("triangle", 100), L1: lay(), L2: lay(), n: 0, sf: null, wob: 1, wg: 1, wT: 0 } }
-    C.t = performance.now(); if (++C.n % 3) return;   // stačí každá 3. snímka
-    loadCB(); if (CB && !C.rec) { const s = ctx.createBufferSource(); s.buffer = CB; s.loop = true; const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160; hp.Q.value = .7; const g = ctx.createGain(); g.gain.value = 0; s.connect(hp); hp.connect(g); g.connect(out); s.start(0, Math.random() * CB.duration); C.rec = { s, g } }   /* v433 (Martin: „dosť hučí“): nová nahrávka el. golf cart Free, hučanie pod 160 Hz preč */
-    const r = Math.min(1, sp / 9), load = thr && !dead ? 1 : 0, up = Math.max(-.15, Math.min(.25, grade * (v >= 0 ? 1 : -1) * 2.5));   // do kopca motor viac zaberá
-    // zmena povrchu: nastaviť filtre; pri rýchlosti prechod (obrubník chodníka / okraj) = ťuk
+      C = CARS[id] = { m1: mk("sine", 300), m2: mk("sine", 600), pw: mk("sine", 3000), hum: mk("sine", 100), L1: lay(), L2: lay(), n: 0, sf: null, jd: 0, lt: pn, thr0: 0 } }
+    C.t = pn; if (++C.n % 3) return;   // stačí každá 3. snímka
+    const dt = Math.min(.2, (pn - C.lt) / 1000); C.lt = pn;
+    const r = Math.min(1, sp / 9), load = thr && !dead ? 1 : 0, up = Math.max(-.15, Math.min(.3, grade * (v >= 0 ? 1 : -1) * 3));
     if (C.sf !== sf) { const was = C.sf; C.sf = sf; C.L1.f.type = P.l1[0]; C.L1.f.Q.value = P.l1[2]; C.L2.f.type = P.l2[0]; C.L2.f.Q.value = P.l2[2];
-      if (was && was !== "air" && sf !== "air" && sp > 2.5) bumpS(Math.min(1, sp / 10) * (sf === "hard" || was === "hard" ? .9 : .4)); if (sf === "water" && was && sp > 1) water() }
-    // „dýchanie“: každých 0,3–1,1 s nový náhodný cieľ výšky a hlasitosti (na tráve/piesku/vode viac)
-    if (C.C0 == null || C.t > C.wT) { const k = .3 + P.l2[4]; C.wob = 1 + (Math.random() - .5) * .05 * k; C.wg = 1 + (Math.random() - .5) * .35 * k; C.wT = C.t + 300 + Math.random() * 800; C.C0 = 1 }
-    const tr = Math.min(1, sp / 3);   // pod 3 m/s sa šum kolies plynulo stráca
-    C.L1.f.frequency.setTargetAtTime(P.l1[1] + sp * 25, t, .15); C.L1.g.gain.setTargetAtTime(dead && sp < .05 ? 0 : P.l1[3] * sp * tr * C.wg * (CB ? .5 : 1), t, .12);   /* v433: s nahrávkou polovičný nízky hukot kolies */
-    const fl = 1 + (Math.random() - .5) * 1.6 * P.l2[4];   // textúra: rýchle náhodné kolísanie (stéblá, zrnká, voda)
-    C.L2.f.frequency.setTargetAtTime(P.l2[1] * (1 + (Math.random() - .5) * .3 * P.l2[4]) + sp * 40, t, .05); C.L2.g.gain.setTargetAtTime(Math.max(0, P.l2[3] * sp * tr * fl), t, .04);
-    if (sp > .8 && Math.random() < P.bump * Math.min(1.5, sp / 10)) { if (sf === "sand") grainS(); else if (sf === "water") plopS(); else bumpS(Math.min(1, sp / 12) * (sf === "hard" ? .55 : .7)) }
-    const ld = load * (1 + P.load) + up, f = 160 + sp * 62;
-    if (C.rec) {   // nahrávka motora
-      C.rec.s.playbackRate.setTargetAtTime(Math.max(.6, (.78 + .45 * r + .05 * load + (sf === "air" && load ? .12 : 0) - up * .15) * C.wob), t, .15);
-      C.rec.g.gain.setTargetAtTime(dead || (sp < .05 && !load) ? 0 : Math.max(.06, .13 + .25 * r + .07 * ld) * (.85 + .15 * C.wg), t, .12);
-      for (const x of [C.m1, C.m2, C.pw, C.hum]) x.g.gain.setTargetAtTime(0, t, .1); return }   /* v433: bez umelého bzučania */
-    C.m1.o.frequency.setTargetAtTime(f * C.wob, t, .12); C.m2.o.frequency.setTargetAtTime(f * 2.01 * C.wob, t, .12); C.pw.o.frequency.setTargetAtTime(2200 + sp * 90, t, .15);
-    C.m1.g.gain.setTargetAtTime(sp < .05 ? 0 : Math.max(0, .02 + r * .03 + ld * .025), t, .1); C.m2.g.gain.setTargetAtTime(sp < .05 ? 0 : Math.max(0, .008 + r * .012 + ld * .012), t, .1);
-    C.pw.g.gain.setTargetAtTime(load && sp > .05 ? .006 + r * .006 : 0, t, .08); C.hum.g.gain.setTargetAtTime(dead ? 0 : .012, t, .2) }
+      if (was && was !== "air" && sf !== "air" && sp > 2.5 && (sf === "hard" || was === "hard")) jointS(Math.min(1, sp / 10)); if (sf === "water" && was && sp > 1) water(); if (was === "air" && sp > 1) bumpS(Math.min(1, sp / 8)) }
+    const tr = Math.min(1, sp / 2.5);   // pomaly = takmer ticho
+    C.L1.f.frequency.setTargetAtTime(P.l1[1] + sp * 30, t, .15); C.L1.g.gain.setTargetAtTime(P.l1[3] * sp * tr, t, .12);
+    const fl = 1 + (Math.random() - .5) * 1.8 * P.l2[4];
+    C.L2.f.frequency.setTargetAtTime(P.l2[1] * (1 + (Math.random() - .5) * .25 * P.l2[4]) + sp * 50, t, .05); C.L2.g.gain.setTargetAtTime(Math.max(0, P.l2[3] * sp * tr * fl), t, .04);
+    if (sp > .5) {   // udalosti podľa povrchu
+      const k = sp / 10 * dt;
+      if (P.joint) { C.jd += sp * dt; if (C.jd > P.joint) { C.jd -= P.joint * (.9 + Math.random() * .2); jointS(Math.min(1, sp / 10)) } }
+      for (let i = 0, ng = P.g * k * (.5 + Math.random()); i < ng; i++) { if (sf === "sand") grainS(Math.random() * .05); else pebbleS(Math.random() * .05) }
+      if (Math.random() < P.b * k) { if (P.wet) plopS(); else bumpS(Math.min(1, sp / 12) * (sf === "grass" ? .55 : .4)) } }
+    // motor: tiché elektrické kňučanie (výška podľa rýchlosti), pri plyne / do kopca / v piesku a vode hlasnejšie; rozbeh = cvaknutie stykača
+    if (load && !C.thr0 && sp < 1 && !dead) relayS(); C.thr0 = load;
+    const ld = load * (1 + (P.load || 0)) + up, f = 280 + sp * 85 + (sf === "air" && load ? 250 : 0);
+    C.m1.o.frequency.setTargetAtTime(f, t, .12); C.m2.o.frequency.setTargetAtTime(f * 2.02, t, .12); C.pw.o.frequency.setTargetAtTime(2800 + sp * 120, t, .15);
+    const mg = dead || sp < .05 && !load ? 0 : Math.max(0, .004 + r * .006 + ld * .01);
+    C.m1.g.gain.setTargetAtTime(mg, t, .1); C.m2.g.gain.setTargetAtTime(mg * .4, t, .1); C.pw.g.gain.setTargetAtTime(load && sp > .05 && !dead ? .0025 + r * .002 : 0, t, .08); C.hum.g.gain.setTargetAtTime(0, t, .1) }
+  function jointS(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 180, 110, .05, .12 * a); nz(t + d, .025, "bandpass", 1500, 1.5, .12 * a) } }   // dilatačná škára: predné + zadné koleso
+  function pebbleS(d = 0) { if (!ok()) return; const t = now() + d; nz(t, .008, "highpass", 3500, .7, .06 + Math.random() * .06) }
+  function relayS() { if (!ok()) return; const t = now(); nz(t, .01, "bandpass", 2500, 3, .12); tone(t, "square", 1200, 900, .012, .02) }
   function bumpS(a) { if (!ok()) return; const t = now(); tone(t, "sine", 120, 70, .09, .35 * a); nz(t, .05, "bandpass", 700, 1.5, .3 * a); if (Math.random() < .6) { const u = t + .03 + Math.random() * .05; tone(u, "square", 900 + Math.random() * 500, 600, .02, .035 * a); nz(u, .02, "bandpass", 2500, 3, .15 * a) } }   // hrboľ + zarachotenie karosérie/palíc
-  function grainS() { if (!ok()) return; const t = now(); for (let i = 0; i < 3; i++) nz(t + Math.random() * .08, .015, "bandpass", 2500 + Math.random() * 2500, 2, .12) }
+  function grainS(d = 0) { if (!ok()) return; const t = now() + d; nz(t, .01, "bandpass", 2500 + Math.random() * 3000, 2, .05 + Math.random() * .05) }
   function plopS() { if (!ok()) return; const t = now(); tone(t, "sine", 350 + Math.random() * 300, 900 + Math.random() * 500, .05, .06); nz(t, .12, "bandpass", 1300, .8, .12, .01, 600) }
   function smoke(id, d) {   // v422 (Martin: „zvuk aj keď z vozíka dymí“): syčanie spod kapoty (silnejšie pri silnom dyme) + občas prasknutie
     if (!ok()) return; const C = CARS[id]; if (!C) return; const t = ctx.currentTime;
