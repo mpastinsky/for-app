@@ -117,7 +117,8 @@
 // v429: pat = Martinova nahrávka (3d/snd/putt.wav)
 // v430: dopad loptičky na betón/cestu/kameň = Martinova nahrávka (3d/snd/hard-bounce.wav)
 // v431: pád loptičky do vody = Martinova nahrávka (3d/snd/water.wav)
-const CACHE = "for-v431";
+// v432: dopad loptičky na trávu a green = Martinova nahrávka (3d/snd/turf.wav), green tlmenejší
+const CACHE = "for-v432";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
