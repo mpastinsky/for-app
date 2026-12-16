@@ -109,7 +109,8 @@
 // v421: zvuk na iPhone aj v tichom režime (audioSession playback)
 // v422: elektrický zvuk vozíka (aj v stoji jemné bzučanie), syčanie pri dyme, prevrátenie = plast + sklo, hlasnejší úder a dopad (počuť aj z mobilu), bez vtákov, bez chipu obtiažnosti
 // v423: zvuk vozíka = Martinova nahrávka elektrického vozíka (3d/snd/cart-loop.wav), výška/hlasitosť podľa rýchlosti
-const CACHE = "for-v423";
+// v424: zvuk vozíka podľa povrchu (betón, tráva, green, odpalisko, piesok, voda, let), motor živo kolíše, hrbole a prechody
+const CACHE = "for-v424";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
