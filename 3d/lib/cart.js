@@ -228,7 +228,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .85, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
       m.position.copy(W(e, n, y0)); m.userData.d = k * .35; m.scale.setScalar(.01); scene.add(m); rings.push(m) } }
   function flip(side, upside) {   // v316: prevrátenie – vozík sa zvalí na bok (pri tvrdom dopade aj na strechu), potom voľba nový vozík / pešo
-    flipT = performance.now(); if (window.SFX) { SFX.cartOff(SID); SFX.crash(7) } tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (upside ? Math.PI : Math.PI / 2 + .12); air = false; tip = 0; lean.textContent = ""; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
+    flipT = performance.now(); if (window.SFX) { SFX.cartOff(SID); SFX.flipCart() } tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (upside ? Math.PI : Math.PI / 2 + .12); air = false; tip = 0; lean.textContent = ""; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
   function flipTick(now, dt) {
     const k = (now - flipT) / 1000, f = Math.min(1, k / .75), ef = f * f * (3 - 2 * f); roll = flipA0 + (flipA - flipA0) * ef;
     v *= Math.pow(.15, dt); const ne = e + Math.cos(th) * v * dt, nn = n + Math.sin(th) * v * dt; if (!hitAt(ne, nn, th)) { e = ne; n = nn } else v = 0;
@@ -262,7 +262,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       camera.lookAt(lookS.lerp(W(e, n, yS - sink * .5), Math.min(1, dt * 3))); return }
     const inp = { f: key.f, b: key.b, l: key.l, r: key.r }; for (const k of ptr.values()) inp[k] = 1;
     // v398 (Martin): poškodenie po nárazoch – od 40 % dym spod kapoty (čím viac, tým hustejší), pri 100 % motor zhasne → nový vozík na začiatku jamky / pešo
-    if (dmg >= 6 && now - dmgT > (dmg >= 8.5 ? 45 : 140)) { dmgT = now; const c0 = Math.cos(th), s0 = Math.sin(th); smoke(e + c0 * .95, n + s0 * .95, -c0 * v * .3, -s0 * v * .3, 1) }
+    if (dmg >= 6 && window.SFX) SFX.smoke(SID, dmg); if (dmg >= 6 && now - dmgT > (dmg >= 8.5 ? 45 : 140)) { dmgT = now; const c0 = Math.cos(th), s0 = Math.sin(th); smoke(e + c0 * .95, n + s0 * .95, -c0 * v * .3, -s0 * v * .3, 1) }
     if (dead) { inp.f = inp.b = 0; if (now - dead > 1300 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
         d.innerHTML = `💥 Zničený vozík<small>${o.deadNote || "Nový vozík ťa čaká na začiatku jamky."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
         d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1, dead: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1, dead: 1 }) }; ui.appendChild(d) } }
@@ -284,7 +284,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (bz) { const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
       if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast("🌿 Cez krík") } } }
     else inBush = null;
-    if (window.SFX) SFX.cart(SID, v, thr || burn); const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
+    if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead); const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
     if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
     if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti

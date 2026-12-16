@@ -107,7 +107,8 @@
 // v404: jamka 9 – odstránené 4 falošné stromy na fairwayi a 1 pri jazere (bez opory v leteckej snímke 2023)
 // v420: zvuky hry (3d/lib/sfx.js – Web Audio, syntéza bez súborov), vypínač 🔊 v hornej lište, na TV mobil vibruje
 // v421: zvuk na iPhone aj v tichom režime (audioSession playback)
-const CACHE = "for-v421";
+// v422: elektrický zvuk vozíka (aj v stoji jemné bzučanie), syčanie pri dyme, prevrátenie = plast + sklo, hlasnejší úder a dopad (počuť aj z mobilu), bez vtákov, bez chipu obtiažnosti
+const CACHE = "for-v422";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
