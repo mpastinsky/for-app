@@ -119,12 +119,13 @@
 // v431: pád loptičky do vody = Martinova nahrávka (3d/snd/water.wav)
 // v432: dopad loptičky na trávu a green = Martinova nahrávka (3d/snd/turf.wav), green tlmenejší
 // v433: nový zvuk vozíka (Martinova nahrávka el. golf cart Free), bez hučania
-const CACHE = "for-v433";
+// v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
+const CACHE = "for-v434";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js",
-  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js", "3d/snd/cart-loop.wav"];
+  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };
