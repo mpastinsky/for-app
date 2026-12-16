@@ -23,7 +23,7 @@
   const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
   function unlock() {
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD); loadS(WAT) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -53,6 +53,8 @@
   const PUTT = { url: "putt.wav", offs: [0], len: .3, buf: null, st: 0, last: -1 };
   // v430: dopad/odraz na betóne, ceste, chodníku a kameni = Martinova nahrávka („Golf Ball On Pavement“: 7 odrazov, 0,25 s)
   const HARD = { url: "hard-bounce.wav", offs: [0, .3, .6, .9, 1.2, 1.5, 1.8], len: .25, buf: null, st: 0, last: -1 };
+  // v431: pád loptičky do vody = Martinova nahrávka („Very Relaxing Golf Ball Drop Sound ASMR“ – prvý, najčistejší dopad 1,02 s, 1 s)
+  const WAT = { url: "water.wav", offs: [0], len: 1, buf: null, st: 0, last: -1 };
   function loadS(S) { if (S.st || !ctx) return; S.st = 1; fetch(SND + S.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { S.buf = b }).catch(() => { S.st = 2 }) }
   function sample(S, gain, rate, lp) { let i = Math.floor(Math.random() * S.offs.length); if (i === S.last) i = (i + 1) % S.offs.length; S.last = i;
     const s = ctx.createBufferSource(); s.buffer = S.buf; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = gain; let n = s;
@@ -118,6 +120,7 @@
     tone(t, "sine", 300, 210, .12, a * .6); nz(t, .06, "bandpass", 1000, 2, a * .5) }
   function chair() { if (!ok() || !gate("chair", 250)) return; const t = now(); for (let i = 0; i < 4; i++) { const u = t + i * (.06 + Math.random() * .05); tone(u, "triangle", 700 + Math.random() * 600, 500, .05, .18); nz(u, .03, "bandpass", 2200, 2, .25) } }
   function water(big) { vib([40, 40, 60]); if (!ok() || !gate("water", 300)) return; const t = now(), k = big ? 1.2 : .8;
+    if (WAT.buf && !big) { sample(WAT, .9, .94 + Math.random() * .12, 0); return }   // vozík vo vode (big) ostáva syntetický – väčšie čľupnutie
     nz(t, big ? .7 : .45, "bandpass", 1600, .8, .55 * k, .01, 350); nz(t, .12, "lowpass", 500, .8, .4 * k);
     tone(t + .02, "sine", 280, 900, .08, .2 * k);   // „plop“
     for (let i = 0; i < (big ? 7 : 4); i++) tone(t + .25 + Math.random() * (big ? 1.4 : .7), "sine", 450 + Math.random() * 400, 900 + Math.random() * 700, .045, .07 * k) }   // bublinky
