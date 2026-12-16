@@ -120,7 +120,8 @@
 // v432: dopad loptičky na trávu a green = Martinova nahrávka (3d/snd/turf.wav), green tlmenejší
 // v433: nový zvuk vozíka (Martinova nahrávka el. golf cart Free), bez hučania
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
-const CACHE = "for-v434";
+// v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
+const CACHE = "for-v435";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
