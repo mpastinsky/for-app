@@ -108,12 +108,13 @@
 // v420: zvuky hry (3d/lib/sfx.js – Web Audio, syntéza bez súborov), vypínač 🔊 v hornej lište, na TV mobil vibruje
 // v421: zvuk na iPhone aj v tichom režime (audioSession playback)
 // v422: elektrický zvuk vozíka (aj v stoji jemné bzučanie), syčanie pri dyme, prevrátenie = plast + sklo, hlasnejší úder a dopad (počuť aj z mobilu), bez vtákov, bez chipu obtiažnosti
-const CACHE = "for-v422";
+// v423: zvuk vozíka = Martinova nahrávka elektrického vozíka (3d/snd/cart-loop.wav), výška/hlasitosť podľa rýchlosti
+const CACHE = "for-v423";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js",
-  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js"];
+  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js", "3d/snd/cart-loop.wav"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };
