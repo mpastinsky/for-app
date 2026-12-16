@@ -105,12 +105,13 @@
 // v370: adresa bez lomky (for-app/tv → tv/) – GitHub presmeruje; presmerovaná odpoveď sa nesmie vrátiť navigácii (net::ERR_FAILED na projektore) ani uložiť do cache
 // v401: TV – po štarte najprv každý na vozíku; kto vystúpi, hneď hrá (druhý ďalej šoféruje); skóre počas jamky; vozíky na ďalšej jamke tam, kde ostali; zrážky vozíkov pri nízkych fps
 // v404: jamka 9 – odstránené 4 falošné stromy na fairwayi a 1 pri jazere (bez opory v leteckej snímke 2023)
-const CACHE = "for-v419";
+// v420: zvuky hry (3d/lib/sfx.js – Web Audio, syntéza bez súborov), vypínač 🔊 v hornej lište, na TV mobil vibruje
+const CACHE = "for-v420";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js",
-  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js", "3d/lib/flags.js"];
+  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };

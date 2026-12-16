@@ -321,6 +321,9 @@ const LASTS = {};
 // Hra volá window.__mp.next(S) na začiatku každej prípravy úderu (prepare) a __mp.holed(n) po dohraní jamky.
 // Na rade je ten, kto je najďalej od jamky (ako v golfe); na odpalisku podľa cti (lepší výsledok na predošlej jamke), inak hráč 1.
 const MP = { on: false, P: [], cur: 0, T0: null, res: null, free: ss("fl.tvfree") === "1", want: null, busy: 0 }, GH = [];
+// v420: zvuky hrá TV (3d/lib/sfx.js), mobil hráča na rade len zavibruje (voda, jamka, tyčka, strom, náraz vozíka)
+{ let vT = 0; window.__sfxVib = p => { const n = performance.now(); if (n - vT < 150) return; vT = n; const cur = MP.on ? MP.cur : 0;
+  for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; if (slotOf(id) === cur) NET.send(id, { t: "vib", p }) } } }
 window.__mpBalls = () => { const g = G(); if (!MP.on || !g) return null; return MP.P.map((p, i) => p && !p.done && online(i) ? (i === MP.cur ? { x: g.S.x, y: g.S.y, c: PCOL[i] } : p.s ? { x: p.s.x, y: p.s.y, c: PCOL[i] } : null) : null).filter(Boolean) };   // v390: minimapa
 const KEYS = ["x", "y", "z", "strokes", "tee", "sinkF", "lastPutt", "club", "rideDone"];
 function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; if (window.__cartMP) o.cart = window.__cartMP.get(); /* v393: každý hráč svoj vozík */ o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }

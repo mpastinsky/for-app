@@ -1,0 +1,143 @@
+/* v420: zvuky hry – Web Audio API, všetko syntetizované v kóde (žiadne súbory na stiahnutie).
+   window.SFX = { hit, land, roll, cup, clap, pin, trunk, leaves, stone, knock, chair, water, cart, cartOff, crash, glass, snap, on, set }
+   - zvuk beží vo vlastnom vlákne prehliadača; z hry sa volajú len krátke funkcie (vytvorenie pár uzlov) → bez vplyvu na fps
+   - iPhone: zvuk sa odomkne až prvým ťuknutím; tichý režim (prepínač na boku) zvuk stlmí (audioSession "ambient")
+   - vypínač 🔊/🔇 v hornej lište (localStorage fl.snd = "0" vypnuté)
+   - TV (tvbridge): window.__sfxVib(vzor) pošle vibráciu do mobilu hráča */
+(() => {
+  if (window.SFX) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const Q = new URLSearchParams(location.search), TV = Q.has("tv");
+  let on = true; try { on = localStorage.getItem("fl.snd") !== "0" } catch (e) {}
+  let ctx = null, out = null, NB = null;
+  const gates = {};
+  const gate = (k, ms) => { const n = performance.now(); if (gates[k] && n - gates[k] < ms) return false; gates[k] = n; return true };
+  function init() {
+    if (ctx || !AC) return ctx;
+    try { if (navigator.audioSession) navigator.audioSession.type = "ambient" } catch (e) {}
+    try { ctx = new AC({ latencyHint: "interactive" }) } catch (e) { try { ctx = new AC() } catch (_) { return null } }
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2;
+    out = ctx.createGain(); out.gain.value = on ? .9 : 0; out.connect(comp); comp.connect(ctx.destination);
+    const L = ctx.sampleRate | 0; NB = ctx.createBuffer(1, L, ctx.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1;
+    return ctx }
+  const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
+  function unlock() {
+    if (!init()) return;
+    if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
+  }
+  for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, unlock, { capture: true, passive: true });
+  if (TV) try { init() } catch (e) {}   // TV: skúsiť hneď (ak prehliadač dovolí autoplay), inak po prvom stlačení klávesu / kliku
+  document.addEventListener("visibilitychange", () => { if (!ctx) return; try { document.hidden ? ctx.suspend() : ctx.resume() } catch (e) {} });
+
+  // ---------- stavebné prvky ----------
+  // šum cez filter s obálkou; f2 = konečná frekvencia (sweep)
+  function nz(t, dur, type, f, q, peak, att = .002, f2, dest = out) {
+    const s = ctx.createBufferSource(); s.buffer = NB; s.loop = true; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + att + dur);
+    s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * .8); s.stop(t + att + dur + .02) }
+  function tone(t, type, f, f2, dur, peak, att = .002, dest = out) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + att + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + att + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + att + dur + .02) }
+  const now = () => ctx.currentTime + .005, cl = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  // ---------- úder ----------
+  // k: "D" driver/drevo, "H" hybrid, železá "5ž".., "PW","SW", "P" patovačka; p = sila 0..1; good = v zelenej zóne; lie: "sand"/"rough"/..
+  function hit(k, p = .8, good = true, lie = "") {
+    if (!ok()) return; const t = now(), v = cl(.35 + .65 * p, .2, 1);
+    if (k === "P") { tone(t, "sine", 1250, 1100, .045, .16 * (.4 + .6 * p)); nz(t, .02, "bandpass", 2600, 2, .25 * (.4 + .6 * p)); return }
+    if (lie === "sand") { nz(t, .38, "lowpass", 1800, .7, .55 * v, .004, 350); nz(t, .05, "bandpass", 2400, 1.5, .3 * v); tone(t, "sine", 120, 70, .08, .3 * v); swish(t + .03, p * .7); return }
+    const wood = k === "D" || k === "3d", hy = k === "H";
+    tone(t, "sine", 130, 70, .07, .45 * v);   // náraz (telo)
+    if (wood) {   // kovová hlava drivera: jasný „ping“
+      tone(t, "sine", good ? 1850 : 1500, good ? 1700 : 1300, good ? .14 : .08, .3 * v); tone(t, "sine", 3350, 3200, .07, .12 * v); nz(t, .045, "highpass", 2800, .7, .6 * v)
+    } else {   // železo / wedge: krátke ostré cvaknutie
+      nz(t, .03, "bandpass", hy ? 2600 : 3200, 1.2, .8 * v); tone(t, "triangle", hy ? 1100 : 900, 800, .05, .16 * v)
+    }
+    if (!good) nz(t, .09, "lowpass", 700, .8, .35 * v);   // mimo stredu: tupejší zvuk
+    if (lie === "rough") nz(t + .005, .16, "bandpass", 1500, .6, .3 * v, .01, 600);   // tráva okolo hlavy palice
+    swish(t + .02, p) }
+  function swish(t, p) { nz(t, .22, "bandpass", 500, 1.4, .12 * p, .03, 2200) }   // dokončenie švihu
+
+  // ---------- dopad / valenie ----------
+  // s: "green" | "grass" | "sand" | "hard" ; v = rýchlosť pri dopade (m/s)
+  function land(s, v) {
+    if (!ok() || v < .6 || !gate("land", 60)) return; const t = now(), a = cl(v / 30, .04, .7);
+    if (s === "hard") { nz(t, .03, "bandpass", 2600, 2, a * 1.1); tone(t, "triangle", 720, 600, .05, a * .35); return }
+    if (s === "sand") { nz(t, .2, "lowpass", 1100, .7, a * .9, .004, 300); return }
+    if (s === "green") { nz(t, .06, "lowpass", 900, .8, a * .9); tone(t, "sine", 110, 70, .06, a * .5); return }
+    nz(t, .08, "lowpass", 600, .8, a); tone(t, "sine", 95, 60, .07, a * .55) }
+  let RL = null, rlT = 0;   // valenie = stále zapnutý tichý šum, hlasitosť podľa rýchlosti (sám stíchne, keď sa prestane volať)
+  function roll(sp, s) {
+    if (!ok()) return; const n = performance.now(); if (n - rlT < 45) return; rlT = n;
+    if (!RL) { const src = ctx.createBufferSource(); src.buffer = NB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.Q.value = .9; const g = ctx.createGain(); g.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(out); src.start(); RL = { src, f, g, t: n } }
+    RL.t = n; const t = ctx.currentTime, gr = s === "green", hard = s === "hard";
+    const tg = sp < .05 ? 0 : cl(sp * (hard ? .05 : gr ? .035 : .012), 0, hard ? .16 : .1);
+    RL.g.gain.cancelScheduledValues(t); RL.g.gain.setTargetAtTime(tg, t, .04); RL.g.gain.setTargetAtTime(0, t + .14, .06);
+    RL.f.frequency.setTargetAtTime((hard ? 900 : gr ? 380 : 260) + sp * 70, t, .05) }
+
+  // ---------- jamka, tyčka, prekážky ----------
+  function cup(v = 1) { vib(25); if (!ok() || !gate("cup", 70)) return; const t = now(), a = cl(.25 + v * .35, .12, .7);
+    tone(t, "sine", 640, 420, .11, a * .6); nz(t, .04, "bandpass", 1500, 2.5, a * .7); tone(t, "triangle", 1900, 1700, .05, a * .15) }
+  function clap(n = 14, dur = 1.6) { if (!ok()) return; const t0 = now() + .25;   // potlesk: n tlesknutí niekoľkých ľudí
+    for (let i = 0; i < n; i++) { const t = t0 + Math.pow(Math.random(), 1.4) * dur; nz(t, .025 + Math.random() * .02, "bandpass", 1000 + Math.random() * 1300, 1.3, .22 + Math.random() * .2) } }
+  function pin(a = .5) { vib(20); if (!ok() || !gate("pin", 120)) return; const t = now(), k = cl(a, .15, 1);
+    tone(t, "sine", 2350, 2330, .35, .2 * k); tone(t, "sine", 3910, 3900, .22, .1 * k); tone(t, "sine", 5620, 5600, .12, .06 * k); nz(t, .015, "highpass", 4000, .7, .25 * k) }
+  function trunk(v = 10) { vib(30); if (!ok() || !gate("trunk", 120)) return; const t = now(), a = cl(v / 25, .2, .9);
+    tone(t, "sine", 230, 150, .1, a * .7); nz(t, .05, "bandpass", 850, 3, a * .6); tone(t, "triangle", 520, 480, .04, a * .2) }
+  function leaves(n = 8) { if (!ok() || !gate("leaves", 150)) return; const t = now(), a = cl(n / 26, .08, .45);
+    nz(t, .3, "highpass", 2600, .6, a * .5, .02); nz(t + .05, .25, "bandpass", 4500, 1, a * .35, .03, 3000) }
+  function stone(v = 8) { if (!ok() || !gate("stone", 70)) return; const t = now(), a = cl(v / 20, .15, .9);
+    nz(t, .025, "bandpass", 3400, 2.5, a); tone(t, "triangle", 1600, 1350, .035, a * .25) }
+  function knock(v = 8, metal) { if (!ok() || !gate("knock", 90)) return; const t = now(), a = cl(v / 25, .15, .8);
+    if (metal) { tone(t, "sine", 520, 515, .3, a * .25); tone(t, "sine", 1310, 1300, .2, a * .14); nz(t, .02, "highpass", 3000, .7, a * .5); return }
+    tone(t, "sine", 300, 210, .12, a * .6); nz(t, .06, "bandpass", 1000, 2, a * .5) }
+  function chair() { if (!ok() || !gate("chair", 250)) return; const t = now(); for (let i = 0; i < 4; i++) { const u = t + i * (.06 + Math.random() * .05); tone(u, "triangle", 700 + Math.random() * 600, 500, .05, .18); nz(u, .03, "bandpass", 2200, 2, .25) } }
+  function water(big) { vib([40, 40, 60]); if (!ok() || !gate("water", 300)) return; const t = now(), k = big ? 1.2 : .8;
+    nz(t, big ? .7 : .45, "bandpass", 1600, .8, .55 * k, .01, 350); nz(t, .12, "lowpass", 500, .8, .4 * k);
+    tone(t + .02, "sine", 280, 900, .08, .2 * k);   // „plop“
+    for (let i = 0; i < (big ? 7 : 4); i++) tone(t + .25 + Math.random() * (big ? 1.4 : .7), "sine", 450 + Math.random() * 400, 900 + Math.random() * 700, .045, .07 * k) }   // bublinky
+  function snap() { if (!ok() || !gate("snap", 200)) return; const t = now(); nz(t, .05, "bandpass", 2000, 1.5, .5); tone(t, "triangle", 900, 400, .08, .2) }
+
+  // ---------- vozík ----------
+  const CARS = {};
+  function cart(id, v, thr) {   // elektrický motor golfového vozíka: kňučanie podľa rýchlosti + šum kolies
+    if (!ok()) return; let C = CARS[id]; const t = ctx.currentTime, sp = Math.abs(v);
+    if (!C) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = 80; const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700; f.Q.value = 2;
+      const g = ctx.createGain(); g.gain.value = 0; o.connect(f); f.connect(g); g.connect(out); o.start();
+      const s = ctx.createBufferSource(); s.buffer = NB; s.loop = true; const sf = ctx.createBiquadFilter(); sf.type = "lowpass"; sf.frequency.value = 350; const sg = ctx.createGain(); sg.gain.value = 0;
+      s.connect(sf); sf.connect(sg); sg.connect(out); s.start(); C = CARS[id] = { o, f, g, s, sg, sf, n: 0 } }
+    if (++C.n % 3) return;   // stačí každá 3. snímka
+    const load = thr ? 1 : 0; C.o.frequency.setTargetAtTime(70 + sp * 16 + load * 10, t, .08); C.f.frequency.setTargetAtTime(500 + sp * 60 + load * 300, t, .1);
+    C.g.gain.setTargetAtTime(sp < .05 && !thr ? 0 : .025 + load * .035 + Math.min(.03, sp * .002), t, .1);
+    C.sg.gain.setTargetAtTime(Math.min(.12, sp * .012), t, .1); C.sf.frequency.setTargetAtTime(250 + sp * 40, t, .1) }
+  function cartOff(id) { const C = CARS[id]; if (!C) return; delete CARS[id]; if (!ctx) return; const t = ctx.currentTime;
+    C.g.gain.setTargetAtTime(0, t, .05); C.sg.gain.setTargetAtTime(0, t, .05); try { C.o.stop(t + .4); C.s.stop(t + .4) } catch (e) {} }
+  function crash(J = 5) { vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1);
+    tone(t, "sine", 90, 45, .25, a * .8); nz(t, .3, "lowpass", 1800, .7, a * .7, .003, 300); tone(t, "sine", 430, 425, .35, a * .14); tone(t, "sine", 1150, 1140, .25, a * .08) }
+  function glass() { vib([20, 30, 20]); if (!ok() || !gate("glass", 300)) return; const t = now();
+    for (let i = 0; i < 9; i++) { const u = t + Math.random() * .25; nz(u, .012, "highpass", 4500, .7, .35); if (i < 4) tone(u, "sine", 3000 + Math.random() * 3000, 0, .1, .05) } }
+
+  // ---------- ambient: občas vtáky (len v hre / prehľade, pri viditeľnej stránke) ----------
+  function chirp() { if (!ok() || document.hidden) return; const t = now(), b = 2600 + Math.random() * 1600, n = 2 + (Math.random() * 4 | 0), d = .07 + Math.random() * .05;
+    for (let i = 0; i < n; i++) { const u = t + i * (d + .03 + Math.random() * .04); tone(u, "sine", b * (1 + Math.random() * .15), b * (1.25 + Math.random() * .2), d, .03 + Math.random() * .02, .01) } }
+  (function bird() { setTimeout(() => { if (Math.random() < .8) chirp(); bird() }, 6000 + Math.random() * 12000) })();
+
+  // upratovanie: valenie po 3 s ticha zastaviť (nech nič zbytočne nebeží)
+  setInterval(() => { if (RL && performance.now() - RL.t > 3000) { try { RL.src.stop() } catch (e) {} RL = null } }, 1500);
+
+  // ---------- vypínač ----------
+  function set(v) { on = !!v; try { localStorage.setItem("fl.snd", on ? "1" : "0") } catch (e) {} if (on) unlock(); if (out) out.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .03);
+    if (!on) { for (const k of Object.keys(CARS)) cartOff(k) } for (const b of document.querySelectorAll(".sndb")) b.textContent = on ? "🔊" : "🔇" }
+  function button() {
+    const top = document.getElementById("top"); if (!top || top.querySelector(".sndb")) return;
+    const b = document.createElement("a"); b.className = "sndb"; b.href = "#"; b.setAttribute("aria-label", "Zvuk zapnúť / vypnúť"); b.textContent = on ? "🔊" : "🔇"; b.style.fontSize = "1.15rem";
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); set(!on); if (on) setTimeout(() => cup(.8), 60) }; top.appendChild(b) }
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", button); else button();
+
+  // vibrácia: na TV → do mobilu hráča (tvbridge nastaví window.__sfxVib), inak priamo (len kde to telefón podporuje)
+  function vib(p) { try { if (window.__sfxVib) window.__sfxVib(p) } catch (e) {} }
+
+  window.SFX = { hit, land, roll, cup, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, cartOff, crash, glass, chirp, vib, set, get on() { return on }, get ctx() { return ctx } };
+})();
