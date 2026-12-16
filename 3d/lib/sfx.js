@@ -23,7 +23,7 @@
   const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
   function unlock() {
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD); loadS(WAT) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -55,6 +55,9 @@
   const HARD = { url: "hard-bounce.wav", offs: [0, .3, .6, .9, 1.2, 1.5, 1.8], len: .25, buf: null, st: 0, last: -1 };
   // v431: pád loptičky do vody = Martinova nahrávka („Very Relaxing Golf Ball Drop Sound ASMR“ – prvý, najčistejší dopad 1,02 s, 1 s)
   const WAT = { url: "water.wav", offs: [0], len: 1, buf: null, st: 0, last: -1 };
+  // v432: dopad na trávu a green = Martinova nahrávka (Sound Ideas „Pitch to Golf Green“: 2 dopady + ich odskoky, 0,3 s)
+  // Martin: „na green by mal byť tlmší“ → green = nahrávka cez dolnopásmový filter 1,6 kHz a o štvrtinu tichšie; tráva (fairway, rough, odpalisko) = plná nahrávka, o kúsok nižšie
+  const TURF = { url: "turf.wav", offs: [0, .35, .7, 1.05], len: .3, buf: null, st: 0, last: -1 };
   function loadS(S) { if (S.st || !ctx) return; S.st = 1; fetch(SND + S.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { S.buf = b }).catch(() => { S.st = 2 }) }
   function sample(S, gain, rate, lp) { let i = Math.floor(Math.random() * S.offs.length); if (i === S.last) i = (i + 1) % S.offs.length; S.last = i;
     const s = ctx.createBufferSource(); s.buffer = S.buf; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = gain; let n = s;
@@ -85,6 +88,8 @@
     if (!ok() || v < .6 || !gate("land", 60)) return; const t = now(), a = cl(.15 + v / 30, .15, .8);
     if (s === "hard" && HARD.buf) { sample(HARD, Math.min(1, a * 1.25), .9 + Math.random() * .22, 0); return }
     if (s === "hard") { nz(t, .03, "bandpass", 2600, 2, a * 1.1); tone(t, "triangle", 720, 600, .05, a * .35); return }
+    if (s === "green" && TURF.buf) { sample(TURF, a * .75, .95 + Math.random() * .1, 1600); return }
+    if (s === "grass" && TURF.buf) { sample(TURF, Math.min(1, a * 1.1), .88 + Math.random() * .1, 0); return }
     if (s === "sand") { nz(t, .2, "lowpass", 1100, .7, a * .9, .004, 300); return }
     if (s === "green") { nz(t, .06, "lowpass", 900, .8, a * .9); tone(t, "sine", 110, 70, .06, a * .5); nz(t, .05, "bandpass", 800, 1.4, a); tone(t, "triangle", 420, 330, .05, a * .3); return }
     nz(t, .08, "lowpass", 600, .8, a); tone(t, "sine", 95, 60, .07, a * .55);
