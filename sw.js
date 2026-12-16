@@ -111,7 +111,8 @@
 // v423: zvuk vozíka = Martinova nahrávka elektrického vozíka (3d/snd/cart-loop.wav), výška/hlasitosť podľa rýchlosti
 // v424: zvuk vozíka podľa povrchu (betón, tráva, green, odpalisko, piesok, voda, let), motor živo kolíše, hrbole a prechody
 // v425: oprava – vozík sa nehýbal (komentár v cart.js pohltil kód pohybu)
-const CACHE = "for-v425";
+// v426: odpal drivera = Martinova nahrávka (9 rôznych odpalov, 3d/snd/driver-hits.wav)
+const CACHE = "for-v426";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

@@ -23,6 +23,7 @@
   const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
   function unlock() {
     if (!init()) return;
+    if (!DRV.st) try { loadS(DRV) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -44,8 +45,15 @@
 
   // ---------- úder ----------
   // k: "D" driver/drevo, "H" hybrid, železá "5ž".., "PW","SW", "P" patovačka; p = sila 0..1; good = v zelenej zóne; lie: "sand"/"rough"/..
+  // v426: driver = Martinova nahrávka (Driver.mp3: 9 odpalov, vystrihnuté od 30 ms pred úderom, 0,5 s) – zakaždým iný odpal (nie dvakrát po sebe ten istý)
+  const DRV = { url: "driver-hits.wav", offs: [0, .55, 1.1, 1.65, 2.2, 2.75, 3.3, 3.85, 4.4], len: .5, buf: null, st: 0, last: -1 };
+  function loadS(S) { if (S.st || !ctx) return; S.st = 1; fetch(SND + S.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { S.buf = b }).catch(() => { S.st = 2 }) }
+  function sample(S, gain, rate, lp) { let i = Math.floor(Math.random() * S.offs.length); if (i === S.last) i = (i + 1) % S.offs.length; S.last = i;
+    const s = ctx.createBufferSource(); s.buffer = S.buf; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = gain; let n = s;
+    if (lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = lp; s.connect(f); n = f } n.connect(g); g.connect(out); s.start(ctx.currentTime, S.offs[i], S.len / rate + .01) }
   function hit(k, p = .8, good = true, lie = "") {
     if (!ok()) return; const t = now(), v = cl(.35 + .65 * p, .2, 1);
+    loadS(DRV); if (k === "D" && DRV.buf && lie !== "sand") { sample(DRV, (.3 + .7 * p) * (good ? 1 : .85), (good ? 1 : .96) * (1 + (Math.random() - .5) * .04), good ? 0 : 2600); if (lie === "rough") nz(t + .005, .16, "bandpass", 1500, .6, .3 * v, .01, 600); return }
     if (k === "P") { tone(t, "sine", 1250, 1100, .045, .16 * (.4 + .6 * p)); nz(t, .02, "bandpass", 2600, 2, .25 * (.4 + .6 * p)); return }
     if (lie === "sand") { nz(t, .38, "lowpass", 1800, .7, .55 * v, .004, 350); nz(t, .05, "bandpass", 2400, 1.5, .3 * v); tone(t, "sine", 120, 70, .08, .3 * v); swish(t + .03, p * .7); return }
     const wood = k === "D" || k === "3d", hy = k === "H";
