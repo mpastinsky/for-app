@@ -146,6 +146,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 function onMsg(m){
+  if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
   if(m.t==="watch"){show("wv");$("wt").textContent="Hrá iný hráč";$("ws").textContent="Na TV už hrajú štyria hráči.";return}
   if(m.t!=="state")return;if(m.nx)NX=m.nx;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
 const MPD=["🔵","🔴","🟡","🟣"];let PCUR=-1;

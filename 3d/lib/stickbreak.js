@@ -21,7 +21,7 @@ export function makeStickBreaker({ THREE, scene, ground, minV = 1.4, lift = 0 })
   //       hide(): skryje pôvodnú tyčku (a zástavu), stub(mesh): napr. kreslenie pahýľa aj vnútri jamky }
   function add(s) { s.st = 0; L.push(s); const v = s.id && stored[s.id]; if (v) brk(s, v[0], v[1], v[2] ? 0 : 9, true); return s }
   function brk(s, dx, dn, sp, instant) {
-    if (s.st) return; s.st = 1; const whole = sp < minV, gL = s.g, yB = whole ? s.bot : gL + .26, Lt = s.top - yB, D = Math.hypot(dx, dn) || 1;
+    if (s.st) return; s.st = 1; if (!instant && window.SFX) SFX.snap(); const whole = sp < minV, gL = s.g, yB = whole ? s.bot : gL + .26, Lt = s.top - yB, D = Math.hypot(dx, dn) || 1;
     const d = new THREE.Vector3(dx / D, 0, -dn / D), ax = new THREE.Vector3().crossVectors(Y, d).normalize();
     if (!whole) { const hs = yB - s.bot, st = new THREE.Mesh(jagCyl(THREE, s.r, hs, true, 10, s.uvL), s.mat); st.position.set(s.x, s.bot, s.z); st.rotation.y = Math.random() * 6; scene.add(st); s.stubM = st; if (s.stub) s.stub(st) }
     const pv = new THREE.Group(); pv.position.set(s.x, whole ? gL + lift : yB, s.z); scene.add(pv);
