@@ -114,7 +114,8 @@
 // v426: odpal drivera = Martinova nahrávka (9 rôznych odpalov, 3d/snd/driver-hits.wav)
 // v427: odpal železami a wedgami = Martinova nahrávka (10 odpalov, 3d/snd/iron-hits.wav)
 // v428: pád loptičky do jamky = Martinova nahrávka (3d/snd/cup.wav)
-const CACHE = "for-v428";
+// v429: pat = Martinova nahrávka (3d/snd/putt.wav)
+const CACHE = "for-v429";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
