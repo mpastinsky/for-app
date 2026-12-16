@@ -23,7 +23,7 @@
   const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
   function unlock() {
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -51,6 +51,8 @@
   const IRN = { url: "iron-hits.wav", offs: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5], len: .45, buf: null, st: 0, last: -1 };
   // v429: pat = Martinova nahrávka (AudioKid „Golf Put Sound Effect“, cvaknutie patovačky 1,37 s, 0,3 s)
   const PUTT = { url: "putt.wav", offs: [0], len: .3, buf: null, st: 0, last: -1 };
+  // v430: dopad/odraz na betóne, ceste, chodníku a kameni = Martinova nahrávka („Golf Ball On Pavement“: 7 odrazov, 0,25 s)
+  const HARD = { url: "hard-bounce.wav", offs: [0, .3, .6, .9, 1.2, 1.5, 1.8], len: .25, buf: null, st: 0, last: -1 };
   function loadS(S) { if (S.st || !ctx) return; S.st = 1; fetch(SND + S.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { S.buf = b }).catch(() => { S.st = 2 }) }
   function sample(S, gain, rate, lp) { let i = Math.floor(Math.random() * S.offs.length); if (i === S.last) i = (i + 1) % S.offs.length; S.last = i;
     const s = ctx.createBufferSource(); s.buffer = S.buf; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = gain; let n = s;
@@ -79,6 +81,7 @@
   // s: "green" | "grass" | "sand" | "hard" ; v = rýchlosť pri dopade (m/s)
   function land(s, v) {
     if (!ok() || v < .6 || !gate("land", 60)) return; const t = now(), a = cl(.15 + v / 30, .15, .8);
+    if (s === "hard" && HARD.buf) { sample(HARD, Math.min(1, a * 1.25), .9 + Math.random() * .22, 0); return }
     if (s === "hard") { nz(t, .03, "bandpass", 2600, 2, a * 1.1); tone(t, "triangle", 720, 600, .05, a * .35); return }
     if (s === "sand") { nz(t, .2, "lowpass", 1100, .7, a * .9, .004, 300); return }
     if (s === "green") { nz(t, .06, "lowpass", 900, .8, a * .9); tone(t, "sine", 110, 70, .06, a * .5); nz(t, .05, "bandpass", 800, 1.4, a); tone(t, "triangle", 420, 330, .05, a * .3); return }
@@ -108,6 +111,7 @@
   function leaves(n = 8) { if (!ok() || !gate("leaves", 150)) return; const t = now(), a = cl(n / 26, .08, .45);
     nz(t, .3, "highpass", 2600, .6, a * .5, .02); nz(t + .05, .25, "bandpass", 4500, 1, a * .35, .03, 3000) }
   function stone(v = 8) { if (!ok() || !gate("stone", 70)) return; const t = now(), a = cl(v / 20, .15, .9);
+    if (HARD.buf) { sample(HARD, a, 1.05 + Math.random() * .2, 0); return }
     nz(t, .025, "bandpass", 3400, 2.5, a); tone(t, "triangle", 1600, 1350, .035, a * .25) }
   function knock(v = 8, metal) { if (!ok() || !gate("knock", 90)) return; const t = now(), a = cl(v / 25, .15, .8);
     if (metal) { tone(t, "sine", 520, 515, .3, a * .25); tone(t, "sine", 1310, 1300, .2, a * .14); nz(t, .02, "highpass", 3000, .7, a * .5); return }
