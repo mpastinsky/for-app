@@ -1,7 +1,7 @@
 /* v420: zvuky hry – Web Audio API, všetko syntetizované v kóde (žiadne súbory na stiahnutie).
    window.SFX = { hit, land, roll, cup, clap, pin, trunk, leaves, stone, knock, chair, water, cart, cartOff, crash, glass, snap, on, set }
    - zvuk beží vo vlastnom vlákne prehliadača; z hry sa volajú len krátke funkcie (vytvorenie pár uzlov) → bez vplyvu na fps
-   - iPhone: zvuk sa odomkne až prvým ťuknutím; tichý režim (prepínač na boku) zvuk stlmí (audioSession "ambient")
+   - iPhone: zvuk sa odomkne až prvým ťuknutím; hrá aj v tichom režime (audioSession "playback", v421), vypína sa 🔊
    - vypínač 🔊/🔇 v hornej lište (localStorage fl.snd = "0" vypnuté)
    - TV (tvbridge): window.__sfxVib(vzor) pošle vibráciu do mobilu hráča */
 (() => {
@@ -14,7 +14,7 @@
   const gate = (k, ms) => { const n = performance.now(); if (gates[k] && n - gates[k] < ms) return false; gates[k] = n; return true };
   function init() {
     if (ctx || !AC) return ctx;
-    try { if (navigator.audioSession) navigator.audioSession.type = "ambient" } catch (e) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback" } catch (e) {}   // v421: "ambient" = iPhone v tichom režime stlmil všetko (Martin: „zvuky nejdú“); vypína sa 🔊
     try { ctx = new AC({ latencyHint: "interactive" }) } catch (e) { try { ctx = new AC() } catch (_) { return null } }
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2;
     out = ctx.createGain(); out.gain.value = on ? .9 : 0; out.connect(comp); comp.connect(ctx.destination);
@@ -23,6 +23,7 @@
   const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
   function unlock() {
     if (!init()) return;
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
   for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, unlock, { capture: true, passive: true });
