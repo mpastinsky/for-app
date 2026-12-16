@@ -112,7 +112,8 @@
 // v424: zvuk vozíka podľa povrchu (betón, tráva, green, odpalisko, piesok, voda, let), motor živo kolíše, hrbole a prechody
 // v425: oprava – vozík sa nehýbal (komentár v cart.js pohltil kód pohybu)
 // v426: odpal drivera = Martinova nahrávka (9 rôznych odpalov, 3d/snd/driver-hits.wav)
-const CACHE = "for-v426";
+// v427: odpal železami a wedgami = Martinova nahrávka (10 odpalov, 3d/snd/iron-hits.wav)
+const CACHE = "for-v427";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
