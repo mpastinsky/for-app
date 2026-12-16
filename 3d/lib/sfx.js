@@ -154,7 +154,7 @@
       const lay = () => { const s = ctx.createBufferSource(); s.buffer = NB; s.loop = true; const f = ctx.createBiquadFilter(); const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random()); return { s, f, g } };
       C = CARS[id] = { m1: mk("sine", 200), m2: mk("triangle", 400), pw: mk("sine", 2400), hum: mk("triangle", 100), L1: lay(), L2: lay(), n: 0, sf: null, wob: 1, wg: 1, wT: 0 } }
     C.t = performance.now(); if (++C.n % 3) return;   // stačí každá 3. snímka
-    loadCB(); if (CB && !C.rec) { const s = ctx.createBufferSource(); s.buffer = CB; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(out); s.start(0, Math.random() * CB.duration); C.rec = { s, g } }
+    loadCB(); if (CB && !C.rec) { const s = ctx.createBufferSource(); s.buffer = CB; s.loop = true; const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160; hp.Q.value = .7; const g = ctx.createGain(); g.gain.value = 0; s.connect(hp); hp.connect(g); g.connect(out); s.start(0, Math.random() * CB.duration); C.rec = { s, g } }   /* v433 (Martin: „dosť hučí“): nová nahrávka el. golf cart Free, hučanie pod 160 Hz preč */
     const r = Math.min(1, sp / 9), load = thr && !dead ? 1 : 0, up = Math.max(-.15, Math.min(.25, grade * (v >= 0 ? 1 : -1) * 2.5));   // do kopca motor viac zaberá
     // zmena povrchu: nastaviť filtre; pri rýchlosti prechod (obrubník chodníka / okraj) = ťuk
     if (C.sf !== sf) { const was = C.sf; C.sf = sf; C.L1.f.type = P.l1[0]; C.L1.f.Q.value = P.l1[2]; C.L2.f.type = P.l2[0]; C.L2.f.Q.value = P.l2[2];
@@ -162,15 +162,15 @@
     // „dýchanie“: každých 0,3–1,1 s nový náhodný cieľ výšky a hlasitosti (na tráve/piesku/vode viac)
     if (C.C0 == null || C.t > C.wT) { const k = .3 + P.l2[4]; C.wob = 1 + (Math.random() - .5) * .05 * k; C.wg = 1 + (Math.random() - .5) * .35 * k; C.wT = C.t + 300 + Math.random() * 800; C.C0 = 1 }
     const tr = Math.min(1, sp / 3);   // pod 3 m/s sa šum kolies plynulo stráca
-    C.L1.f.frequency.setTargetAtTime(P.l1[1] + sp * 25, t, .15); C.L1.g.gain.setTargetAtTime(dead && sp < .05 ? 0 : P.l1[3] * sp * tr * C.wg, t, .12);
+    C.L1.f.frequency.setTargetAtTime(P.l1[1] + sp * 25, t, .15); C.L1.g.gain.setTargetAtTime(dead && sp < .05 ? 0 : P.l1[3] * sp * tr * C.wg * (CB ? .5 : 1), t, .12);   /* v433: s nahrávkou polovičný nízky hukot kolies */
     const fl = 1 + (Math.random() - .5) * 1.6 * P.l2[4];   // textúra: rýchle náhodné kolísanie (stéblá, zrnká, voda)
     C.L2.f.frequency.setTargetAtTime(P.l2[1] * (1 + (Math.random() - .5) * .3 * P.l2[4]) + sp * 40, t, .05); C.L2.g.gain.setTargetAtTime(Math.max(0, P.l2[3] * sp * tr * fl), t, .04);
     if (sp > .8 && Math.random() < P.bump * Math.min(1.5, sp / 10)) { if (sf === "sand") grainS(); else if (sf === "water") plopS(); else bumpS(Math.min(1, sp / 12) * (sf === "hard" ? .55 : .7)) }
     const ld = load * (1 + P.load) + up, f = 160 + sp * 62;
     if (C.rec) {   // nahrávka motora
       C.rec.s.playbackRate.setTargetAtTime(Math.max(.6, (.78 + .45 * r + .05 * load + (sf === "air" && load ? .12 : 0) - up * .15) * C.wob), t, .15);
-      C.rec.g.gain.setTargetAtTime(dead || (sp < .05 && !load) ? 0 : Math.max(.1, .22 + .4 * r + .12 * ld) * (.85 + .15 * C.wg), t, .12);
-      for (const x of [C.m1, C.m2, C.pw]) x.g.gain.setTargetAtTime(0, t, .1); C.hum.g.gain.setTargetAtTime(dead ? 0 : .01, t, .2); return }
+      C.rec.g.gain.setTargetAtTime(dead || (sp < .05 && !load) ? 0 : Math.max(.06, .13 + .25 * r + .07 * ld) * (.85 + .15 * C.wg), t, .12);
+      for (const x of [C.m1, C.m2, C.pw, C.hum]) x.g.gain.setTargetAtTime(0, t, .1); return }   /* v433: bez umelého bzučania */
     C.m1.o.frequency.setTargetAtTime(f * C.wob, t, .12); C.m2.o.frequency.setTargetAtTime(f * 2.01 * C.wob, t, .12); C.pw.o.frequency.setTargetAtTime(2200 + sp * 90, t, .15);
     C.m1.g.gain.setTargetAtTime(sp < .05 ? 0 : Math.max(0, .02 + r * .03 + ld * .025), t, .1); C.m2.g.gain.setTargetAtTime(sp < .05 ? 0 : Math.max(0, .008 + r * .012 + ld * .012), t, .1);
     C.pw.g.gain.setTargetAtTime(load && sp > .05 ? .006 + r * .006 : 0, t, .08); C.hum.g.gain.setTargetAtTime(dead ? 0 : .012, t, .2) }
