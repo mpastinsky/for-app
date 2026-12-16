@@ -23,7 +23,7 @@
   const ok = () => { if (!on || !ctx) return false; if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} return false } return true };
   function unlock() {
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -92,7 +92,9 @@
     RL.f.frequency.setTargetAtTime((hard ? 900 : gr ? 380 : 260) + sp * 70, t, .05) }
 
   // ---------- jamka, tyčka, prekážky ----------
-  function cup(v = 1) { vib(25); if (!ok() || !gate("cup", 70)) return; const t = now(), a = cl(.25 + v * .35, .12, .7);
+  // v428: pád do jamky = Martinova nahrávka (SoundKind „Golf ball in hole“, od dopadu 2,69 s, 2,3 s s rachotením); hrá raz pri prvom dopade na dno, ďalšie odskoky už nie
+  const CUPS = { url: "cup.wav", offs: [0], len: 2.27, buf: null, st: 0, last: -1 };
+  function cup(v = 1) { vib(25); if (!ok()) return; loadS(CUPS); if (CUPS.buf) { if (gate("cupS", 2500)) sample(CUPS, cl(.55 + v * .3, .5, 1), 1, 0); return } if (!gate("cup", 70)) return; const t = now(), a = cl(.25 + v * .35, .12, .7);
     tone(t, "sine", 640, 420, .11, a * .6); nz(t, .04, "bandpass", 1500, 2.5, a * .7); tone(t, "triangle", 1900, 1700, .05, a * .15) }
   function clap(n = 14, dur = 1.6) { if (!ok()) return; const t0 = now() + .25;   // potlesk: n tlesknutí niekoľkých ľudí
     for (let i = 0; i < n; i++) { const t = t0 + Math.pow(Math.random(), 1.4) * dur; nz(t, .025 + Math.random() * .02, "bandpass", 1000 + Math.random() * 1300, 1.3, .22 + Math.random() * .2) } }
