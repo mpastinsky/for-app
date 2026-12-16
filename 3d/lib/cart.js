@@ -284,7 +284,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (bz) { const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
       if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast("🌿 Cez krík") } } }
     else inBush = null;
-    if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead, air ? "air" : wz ? "water" : sz ? "sand" : lift ? "hard" : inZ(GZ, e, n) ? "green" : inZ(TZ, e, n) ? "tee" : "grass", grade);   // v424: zvuk podľa povrchu const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
+    if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead, air ? "air" : wz ? "water" : sz ? "sand" : lift ? "hard" : inZ(GZ, e, n) ? "green" : inZ(TZ, e, n) ? "tee" : "grass", grade);   /* v424: zvuk podľa povrchu */ const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
     if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
     if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
