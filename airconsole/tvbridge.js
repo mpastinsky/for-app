@@ -132,7 +132,7 @@ function joined() { if (!LOBBY) J.hidden = true; WT.hidden = true; clearTimeout(
 const OUT = {}, NET = { send(to, d) { const f = OUT[to]; if (f) try { f(d) } catch (e) {} }, bye() {} };
 // v378 (Martin 13.12.: „dvaja hráči sa pripoja súčasne a hrajú proti sebe“): každý mobil = hráč (max. MAXP), identita ovládača cid (posiela v hello);
 // sloty hráčov PL (zoznam cid) ostanú cez jamky (sessionStorage). Jeden hráč = presne ako predtým.
-const MAXP = 4, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0"], PCN = ["modrý", "červený", "žltý", "fialový"];
+const MAXP = 5, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0", "#ff8a1f"], PCN = ["modrý", "červený", "žltý", "fialový", "oranžový"];   // v446 (Martin 17.12.): až 5 hráčov (5 loptičiek)
 // v413 (Martin 14.12.: „miešajú sa loptičky… pred hrou daj na výber z 5 loptičiek“): každý hráč (mobil) má vlastnú loptičku – farba hráča = farba loptičky
 // na TV (loptička, značka nad ňou, tabuľka, minimapa, vozík) aj na mobile. Výber v profile (p.b); dvaja rovnakú nemajú – kto ju má skôr (pripojený), ten ju drží.
 const BALLS = [{ n: "biela", b: "#ffffff", ui: "#d9dee6", e: "⚪", lt: 1 }, { n: "žltá", b: "#ffe23a", ui: "#f2c230", e: "🟡", lt: 1 }, { n: "oranžová", b: "#ff8a2a", ui: "#ff8a1f", e: "🟠" }, { n: "červená", b: "#ff4040", ui: "#e0312b", e: "🔴" }, { n: "modrá", b: "#4f9dff", ui: "#2f80ff", e: "🔵" }];
