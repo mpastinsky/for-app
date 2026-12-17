@@ -78,7 +78,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <!-- menu: kedykoľvek ďalšia jamka / znova / iné ihrisko -->
 <div id="mv" class="v"><button id="mx" style="align-self:flex-end;flex:0;padding:8px 16px">✕</button><div class="ctr"><h2>Menu</h2><p id="ms"></p></div>
   <button class="big" id="mback">▶ Pokračovať v hre</button><button class="big ph1" data-h="1">Ďalšia jamka ›</button><button class="big rst ph1">↺ Hrať jamku odznova</button>
-  <div class="row"><button data-h="-1" class="ph1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><div class="row"><button class="ovb">🗺 Prehľad ihriska</button><button class="rnb" id="mrnb">🚗 Požičať vozík</button></div><button class="qq">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" hidden></button></div>
+  <div class="row"><button data-h="-1" class="ph1">‹ Predošlá</button></div><div class="row"><button class="ovb">🗺 Prehľad ihriska</button><button class="rnb" id="mrnb">🚗 Požičať vozík</button></div><button class="qq">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" hidden></button></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -111,7 +111,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <!-- jamka dohraná -->
 <div id="dv" class="v"><div class="ctr"><h2 id="dt"></h2><p id="ds"></p></div>
   <button class="big" data-h="1">Ďalšia jamka ›</button><button class="big rst">Zopakovať jamku</button><button class="big" id="dcart">🚗 Vozíkom na inú jamku</button>
-  <div class="row"><button data-h="-1">‹ Predošlá</button><button class="crs">Iné ihrisko</button></div><button class="qq" id="qd">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div>
+  <div class="row"><button data-h="-1">‹ Predošlá</button></div><button class="qq" id="qd">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div>
 </div>
 
 <script>
@@ -164,7 +164,7 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
-  if(m.mode&&(!PROF||PED||PROF.b==null||BTK)){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();return}   // najprv meno a pohlavie
+  if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid&&m.mode==="lobby"))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();return}   // najprv meno a pohlavie
   $("mfree").hidden=!mp;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
   $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
   {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
@@ -274,7 +274,7 @@ for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{const q=b.parentE
 for(const b of document.querySelectorAll(".qsel button"))b.onclick=()=>{b.parentElement.hidden=true;menu=0;NET.send({t:"quality",q:+b.dataset.q})};$("mx").onclick=()=>{menu=0;render()};
 for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
 for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;for(const q of document.querySelectorAll(".qsel"))q.hidden=true;render()};$("mback").onclick=()=>{menu=0;render()};
-for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g,b:PB};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
+for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g,b:PB,gid:st&&st.gid||""};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
 for(const g of document.querySelectorAll(".hg"))for(let i=1;i<=+g.dataset.n;i++){const b=document.createElement("button");b.textContent=(g.dataset.c==="apex"?"":"A")+i;b.onclick=()=>{menu=0;NET.send({t:"play",c:g.dataset.c,h:i})};g.appendChild(b)}
 for(const b of document.querySelectorAll(".ovb"))b.onclick=()=>{menu=0;NET.send({t:"ov"})};for(const b of document.querySelectorAll(".rnb"))b.onclick=()=>{menu=0;NET.send({t:"rent"})};
 $("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});
