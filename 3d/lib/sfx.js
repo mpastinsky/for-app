@@ -16,6 +16,7 @@
     if (ctx || !AC) return ctx;
     try { if (navigator.audioSession) navigator.audioSession.type = "playback" } catch (e) {}   // v421: "ambient" = iPhone v tichom režime stlmil všetko (Martin: „zvuky nejdú“); vypína sa 🔊
     try { ctx = new AC({ latencyHint: "interactive" }) } catch (e) { try { ctx = new AC() } catch (_) { return null } }
+    ctx.onstatechange = () => setTimeout(wake, 50);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2;
     out = ctx.createGain(); out.gain.value = on ? .9 : 0; out.connect(comp); comp.connect(ctx.destination);
     const L = ctx.sampleRate | 0; NB = ctx.createBuffer(1, L, ctx.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1;
@@ -27,9 +28,22 @@
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
-  for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, unlock, { capture: true, passive: true });
+  // v436 (Martin 17.12.: „zvuk aj keď mám tichý režim“): iOS – popri Web Audio hrá v slučke tiché <audio> (HTML médium) → Safari prepne reláciu na „prehrávanie“,
+  // takže zvuk ide aj pri prepínači tichého režimu, hlasitosť tlačidlami. Bez zvuku (🔇) / skrytá stránka = zastavené.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let SIL = null;
+  function silWav() { const n = 2205, b = new ArrayBuffer(44 + n * 2), d = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) d.setUint8(o + i, t.charCodeAt(i)) };
+    w(0, "RIFF"); d.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 22050, true); d.setUint32(28, 44100, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, "data"); d.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" })) }
+  function silPlay() { if (!IOS || !on || document.hidden) return; try { if (!SIL) { SIL = document.createElement("audio"); SIL.setAttribute("playsinline", ""); SIL.setAttribute("x-webkit-airplay", "deny"); SIL.loop = true; SIL.preload = "auto"; SIL.src = silWav() }
+    if (SIL.paused) { const p = SIL.play(); if (p && p.catch) p.catch(() => {}) } } catch (e) {} }
+  function silStop() { try { if (SIL && !SIL.paused) SIL.pause() } catch (e) {} }
+  for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, () => { unlock(); silPlay() }, { capture: true, passive: true });
+  // v436 (Martin: „občas sa zvuk vypne, najmä po odohraní jamky“): kontext pozastavený / prerušený (iOS „interrupted“) → hneď a potom každú sekundu skúsiť obnoviť
+  function wake() { if (!ctx || !on || document.hidden || ctx.state === "running" || ctx.state === "closed") return; try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}) } catch (e) {} }
+  setInterval(wake, 1000); addEventListener("pageshow", () => { wake(); silPlay() }); addEventListener("focus", wake);
   if (TV) try { init() } catch (e) {}   // TV: skúsiť hneď (ak prehliadač dovolí autoplay), inak po prvom stlačení klávesu / kliku
-  document.addEventListener("visibilitychange", () => { if (!ctx) return; try { document.hidden ? ctx.suspend() : ctx.resume() } catch (e) {} });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) silStop(); else silPlay(); if (!ctx) return; try { document.hidden ? ctx.suspend() : ctx.resume() } catch (e) {} });
 
   // ---------- stavebné prvky ----------
   // šum cez filter s obálkou; f2 = konečná frekvencia (sweep)
@@ -101,7 +115,7 @@
       src.connect(h); h.connect(f); f.connect(g); g.connect(out); src.start(); RL = { src, f, g, t: n } }
     RL.t = n; const t = ctx.currentTime, gr = s === "green", hard = s === "hard";
     const fl = gr ? 1 : 1 + (Math.random() - .5) * (hard ? .5 : .9);
-    const tg = sp < .05 ? 0 : cl(sp * (hard ? .012 : gr ? .008 : .006), 0, hard ? .04 : gr ? .025 : .02) * fl;
+    const tg = sp < .08 ? 0 : cl(sp * (hard ? .004 : gr ? .0025 : .002), 0, hard ? .012 : gr ? .007 : .006) * fl;   /* v436 (Martin 17.12.: „príliš hlasité“) ~3× tichšie */
     RL.g.gain.cancelScheduledValues(t); RL.g.gain.setTargetAtTime(tg, t, .04); RL.g.gain.setTargetAtTime(0, t + .14, .06);
     RL.f.frequency.setTargetAtTime((hard ? 2200 : gr ? 1400 : 2600) + sp * 150, t, .05);
     if (hard && sp > .3 && Math.random() < sp * .25) pebbleS(Math.random() * .04) }
@@ -125,6 +139,11 @@
   function knock(v = 8, metal) { if (!ok() || !gate("knock", 90)) return; const t = now(), a = cl(v / 25, .15, .8);
     if (metal) { tone(t, "sine", 520, 515, .3, a * .25); tone(t, "sine", 1310, 1300, .2, a * .14); nz(t, .02, "highpass", 3000, .7, a * .5); return }
     tone(t, "sine", 300, 210, .12, a * .6); nz(t, .06, "bandpass", 1000, 2, a * .5) }
+  // v436 (Martin: odraz od vozíka „ako keď loptička narazí do plechu, plastu ak narazí do plexiskla“)
+  function metal(v = 8) { if (!ok() || !gate("metal", 90)) return; const t = now(), a = cl(v / 22, .15, .85), b = 1 + (Math.random() - .5) * .08;   // tenký plech: neharmonické módy dosky, dlhšie doznievanie
+    nz(t, .012, "highpass", 2500, .7, a * .7); for (const [f, g, d] of [[410, .3, .35], [980, .22, .3], [1630, .18, .22], [2470, .12, .16], [3390, .08, .1]]) tone(t, "sine", f * b, f * b * .995, d * (.6 + a * .6), a * g, .001) }
+  function plastic(v = 8) { if (!ok() || !gate("plastic", 90)) return; const t = now(), a = cl(v / 22, .15, .85), b = 1 + (Math.random() - .5) * .1;   // plexisklo: dutý tupý „tok“, krátke
+    nz(t, .02, "bandpass", 1900 * b, 2.5, a * .7); nz(t, .07, "bandpass", 850 * b, 4, a * .55); tone(t, "triangle", 620 * b, 520 * b, .06, a * .3, .001); tone(t, "sine", 1240 * b, 1180 * b, .035, a * .1, .001) }
   function chair() { if (!ok() || !gate("chair", 250)) return; const t = now(); for (let i = 0; i < 4; i++) { const u = t + i * (.06 + Math.random() * .05); tone(u, "triangle", 700 + Math.random() * 600, 500, .05, .18); nz(u, .03, "bandpass", 2200, 2, .25) } }
   function water(big) { vib([40, 40, 60]); if (!ok() || !gate("water", 300)) return; const t = now(), k = big ? 1.2 : .8;
     if (WAT.buf && !big) { sample(WAT, .9, .94 + Math.random() * .12, 0); return }   // vozík vo vode (big) ostáva syntetický – väčšie čľupnutie
@@ -175,13 +194,13 @@
       if (P.joint) { C.jd += sp * dt; if (C.jd > P.joint) { C.jd -= P.joint * (.9 + Math.random() * .2); jointS(Math.min(1, sp / 10)) } }
       for (let i = 0, ng = P.g * k * (.5 + Math.random()); i < ng; i++) { if (sf === "sand") grainS(Math.random() * .05); else pebbleS(Math.random() * .05) }
       if (Math.random() < P.b * k) { if (P.wet) plopS(); else bumpS(Math.min(1, sp / 12) * (sf === "grass" ? .55 : .4)) } }
-    // v435 (Martin: „má byť skôr ako elektrické auto, teraz počuť vysávač“): motor = mäkký plynulý tón ako elektromobil – základ + oktáva (2 mierne rozladené = jemné „chorus“) + kvinta,
-    // výška plynulo rastie s rýchlosťou (120 → ~360 Hz), pri plyne trochu hlasnejší; žiadny šum, žiadne vysoké pískanie. Rozbeh = jemné cvaknutie.
+    // v436 (Martin: „pozri ako znejú elektrické motory“): elektromotor = čisté tónové kňučanie, výška presne úmerná otáčkam (rýchlosti):
+    // základný tón (počet pólov × otáčky) + slabá 2. harmonická + tichý tón prevodovky o kvintu nižšie; žiadny šum. Pri plyne (moment) hlasnejší, pri dobiehaní takmer ticho.
     if (load && !C.thr0 && sp < 1 && !dead) relayS(); C.thr0 = load;
-    const ld = load * (1 + (P.load || 0)) + up, f = 120 + sp * 24 + (sf === "air" && load ? 60 : 0);
-    C.m1.o.frequency.setTargetAtTime(f, t, .25); C.m2.o.frequency.setTargetAtTime(f * 2, t, .25); C.pw.o.frequency.setTargetAtTime(f * 2.012, t, .25); C.hum.o.frequency.setTargetAtTime(f * 1.5, t, .25);
-    const mg = dead || sp < .05 && !load ? 0 : Math.max(0, .006 + r * .012 + ld * .008);
-    C.m1.g.gain.setTargetAtTime(mg, t, .2); C.m2.g.gain.setTargetAtTime(mg * .55, t, .2); C.pw.g.gain.setTargetAtTime(mg * .45, t, .2); C.hum.g.gain.setTargetAtTime(mg * .18, t, .2) }
+    const ld = load * (1 + (P.load || 0)) + up, f = 230 + sp * 62 + (sf === "air" && load ? 120 : 0);
+    C.m1.o.frequency.setTargetAtTime(f, t, .12); C.m2.o.frequency.setTargetAtTime(f * 2, t, .12); C.pw.o.frequency.setTargetAtTime(f * 3.01, t, .12); C.hum.o.frequency.setTargetAtTime(f * .667, t, .12);
+    const mg = dead || sp < .05 && !load ? 0 : Math.max(0, .0025 + r * .004 + Math.max(0, ld) * .007);
+    C.m1.g.gain.setTargetAtTime(mg, t, .15); C.m2.g.gain.setTargetAtTime(mg * .28, t, .15); C.pw.g.gain.setTargetAtTime(mg * .08, t, .15); C.hum.g.gain.setTargetAtTime(mg * .45, t, .15) }
   function jointS(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 180, 110, .05, .12 * a); nz(t + d, .025, "bandpass", 1500, 1.5, .12 * a) } }   // dilatačná škára: predné + zadné koleso
   function pebbleS(d = 0) { if (!ok()) return; const t = now() + d; nz(t, .008, "highpass", 3500, .7, .06 + Math.random() * .06) }
   function relayS() { if (!ok()) return; const t = now(); nz(t, .01, "bandpass", 2500, 3, .12); tone(t, "square", 1200, 900, .012, .02) }
@@ -217,7 +236,7 @@
   setInterval(() => { const n = performance.now(); if (RL && n - RL.t > 3000) { try { RL.src.stop() } catch (e) {} RL = null } for (const k of Object.keys(CARS)) if (n - (CARS[k].t || 0) > 4000) cartOff(k) }, 1500);   // v422: vozík, ktorý sa prestal hýbať v hre (bez stop), stíchne
 
   // ---------- vypínač ----------
-  function set(v) { on = !!v; try { localStorage.setItem("fl.snd", on ? "1" : "0") } catch (e) {} if (on) unlock(); if (out) out.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .03);
+  function set(v) { on = !!v; try { localStorage.setItem("fl.snd", on ? "1" : "0") } catch (e) {} if (on) { unlock(); silPlay() } else silStop(); if (out) out.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .03);
     if (!on) { for (const k of Object.keys(CARS)) cartOff(k) } for (const b of document.querySelectorAll(".sndb")) b.textContent = on ? "🔊" : "🔇" }
   function button() {
     const top = document.getElementById("top"); if (!top || top.querySelector(".sndb")) return;
@@ -228,5 +247,5 @@
   // vibrácia: na TV → do mobilu hráča (tvbridge nastaví window.__sfxVib), inak priamo (len kde to telefón podporuje)
   function vib(p) { try { if (window.__sfxVib) window.__sfxVib(p) } catch (e) {} }
 
-  window.SFX = { hit, land, roll, cup, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx } };
+  window.SFX = { hit, land, roll, cup, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx } };
 })();
