@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(FLIP); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -254,8 +254,10 @@
     if (C.hs) { C.hs.g.gain.setTargetAtTime(0, t, .05); try { C.hs.s.stop(t + .4) } catch (e) {} }
     if (C.tr) { C.tr.g.gain.setTargetAtTime(0, t, .05); try { C.tr.s.stop(t + .4) } catch (e) {} }
     if (C.rec) { C.rec.g.gain.setTargetAtTime(0, t, .05); try { C.rec.s.stop(t + .4) } catch (e) {} } }
-  function flipCart() {   // v422: prevrátenie – tupý náraz karosérie, praskanie plastu, cinknutie skla, dokotúľanie
-    vib(80); if (!ok() || !gate("flip", 600)) return; const t = now();
+  // v445 (Martin 17.12.): prevrátenie = jeho nahrávka „Heavy Car Impact SFX Glass Metal“ (náraz, plech, sklo; 1,28 s); hrá raz, keď vozík dopadne na bok
+  const FLIP = { url: "flip.wav", offs: [0], len: 1.28, buf: null, st: 0, last: -1 };
+  function flipCart() {   // v422: prevrátenie – tupý náraz karosérie, praskanie plastu, cinknutie skla, dokotúľanie (záloha)
+    vib(80); if (!ok() || !gate("flip", 600)) return; const t = now(); loadS(FLIP); if (FLIP.buf) { sample(FLIP, .85, .96 + Math.random() * .08, 0); return }
     tone(t, "sine", 110, 50, .3, .7); nz(t, .35, "lowpass", 1500, .7, .55, .004, 300);
     for (let i = 0; i < 7; i++) { const u = t + .03 + Math.random() * .45; tone(u, "square", 500 + Math.random() * 700, 300, .025, .06); nz(u, .03, "bandpass", 1200 + Math.random() * 1500, 3, .35) }   // plast
     for (let i = 0; i < 6; i++) { const u = t + .08 + Math.random() * .4; nz(u, .012, "highpass", 4500, .7, .25); tone(u, "sine", 3200 + Math.random() * 2800, 0, .12, .045) }   // sklo
