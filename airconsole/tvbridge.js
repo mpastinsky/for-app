@@ -309,7 +309,7 @@ function poll() {
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"), ab = u.querySelector(".act"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")); s.act = ab && !ab.hidden ? ab.textContent : "" } }   // v406: „Vyskúšať jamku M“ aj z hry jamky
   }
   if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
-  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0 } }); s.cur = MP.wf ?? MP.cur; s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
+  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0 } }); s.cur = MP.idle && MP.wf != null ? MP.wf : MP.cur; s.pc = MP.cur;   /* v450: „na rade“ = hráč, ktorého loptička je v hre (čakanie na jazdiaceho len keď hra stojí) */ s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   if (PEN && Date.now() - PEN.k < 6000 && !LOBBY) s.pen = PEN;
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
@@ -400,7 +400,7 @@ window.__mp = {
   get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
   // v449 (Martin 17.12.: „obrazovka je už len rozdvojená, potom zas na 3 časti“): delená TV má počas jamky stále jedno okno na každého hráča
   slots() { return MP.on ? MP.P.map((p, i) => p ? i : -1).filter(i => i >= 0).slice(0, MAXP) : [] },
-  pinfo(i) { const p = MP.P[i]; return { n: pname(i) || "Hráč " + (i + 1), c: PCOL[i], e: dot(i), done: !!(p && p.done), n2: p && p.done ? p.n : null, on: online(i) } },
+  pinfo(i) { const p = MP.P[i]; return { n: pname(i) || "Hráč " + (i + 1), c: PCOL[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, e: dot(i), done: !!(p && p.done), n2: p && p.done ? p.n : null, on: online(i) } },
   next(S) {
     const g = G();
     if (!MP.T0) MP.T0 = snap(S);
@@ -593,7 +593,7 @@ function mpHud() {
   if (!ON.length || (ON.length < 2 && !(prof(ON[0]) && prof(ON[0]).n))) { MH.hidden = true; return }
   const g = G(); MH.hidden = false; const one = ON.length < 2;
   MH.innerHTML = ON.map(i => { const p = MP.P[i], n = p ? (p.done ? p.n : i === MP.cur && g ? g.S.strokes : p.s.strokes) : (g ? g.S.strokes : 0);
-    return `<div class="on"><i style="background:${PCOL[i]}"></i>${pname(i)} · ${p && p.done ? "✓ " + n : n} ${!one && i === (MP.wf ?? MP.cur) && !(p && p.done) ? "◀ na rade" : ""}</div>` }).join("") + (VER ? `<div style="font-size:12px;opacity:.6">${VER}</div>` : "");
+    return `<div class="on"><i style="background:${PCOL[i]}"></i>${pname(i)} · ${p && p.done ? "✓ " + n : n} ${!one && i === (MP.idle && MP.wf != null ? MP.wf : MP.cur) && !(p && p.done) ? "◀ na rade" : ""}</div>` }).join("") + (VER ? `<div style="font-size:12px;opacity:.6">${VER}</div>` : "");
 }
 setInterval(mpHud, 1000);
 // v386: po zmene kvality jasné oznámenie na TV (rozdiel je inak na veľkom displeji ťažko viditeľný)
