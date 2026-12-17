@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadCB(); loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -186,7 +186,7 @@
   // v423: skutočná nahrávka elektrického vozíka od Martina (Electric Golf Cart FREE.mp3, ustálený úsek 19,8–23,8 s, bezšvíková slučka, mono 22 kHz) – viď 3d/snd/README.md
   const SND = (() => { try { return new URL("../snd/", document.currentScript.src).href } catch (e) { return "snd/" } })();
   let CB = null, CBst = 0;
-  function loadCB() { if (CBst) return; CBst = 1; fetch(SND + "cart-loop.wav").then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { CB = b }).catch(() => { CBst = 2 }) }
+  function loadCB() { if (CBst) return; CBst = 1; fetch(SND + "cart-ev.wav").then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { CB = b }).catch(() => { CBst = 2 }) }
   // v434 (Martin 16.12.: nahrávky vozíka „vôbec nie sú dobré“, navrhni sám; dôležité: zvuk podľa povrchu):
   // elektrický golfový vozík je tichý – počuť hlavne KOLESÁ. Motor = len jemné kňučanie (pri plyne zreteľnejšie), žiadne hučanie.
   // Každý povrch má vlastný charakter a vlastné drobné udalosti viazané na prejdenú vzdialenosť / rýchlosť:
@@ -217,8 +217,20 @@
     const load = thr && !dead ? 1 : 0, up = cl(grade * (v >= 0 ? 1 : -1) * 3, -.15, .3), ld = Math.max(0, load * (1 + (P.load || 0)) + up);
     const f = Math.min(900, 250 + sp * 38) * (1 - ld * .04) + (sf === "air" && load ? 90 : 0);
     C.m1.o.frequency.setTargetAtTime(f, t, .2); C.m2.o.frequency.setTargetAtTime(f * 1.004, t, .2); C.m3.o.frequency.setTargetAtTime(f * 2, t, .2);
-    const mg = dead || sp < .05 && !load ? 0 : .0012 + Math.min(1, sp / 9) * .0022 + ld * .0022;
+    let mg = dead || sp < .05 && !load ? 0 : .0012 + Math.min(1, sp / 9) * .0022 + ld * .0022;
+    /* v441 (Martin 17.12.: „daj zvuk vozíka tento, len tú tichšiu časť, podľa terénu“): Martinova nahrávka elektromobilu (electric car.mp3, tichý ustálený úsek 0,6–2,6 s,
+       slučka 1,7 s s prelínaním, bez basov pod 150 Hz). Výška = rýchlosť, hlasitosť = rýchlosť + záťaž (stúpanie, piesok, voda), stojaci vozík bez plynu = ticho.
+       Terén: betón jasný a stály, tráva mierne tlmená a „hrboľatá“ (náhodné kolísanie), green/odpalisko hladké a tichšie, piesok tlmený a namáhavý (nižšie, kolíše),
+       voda silno tlmená a ťažká, vo vzduchu sa motor vytočí a stíši. Syntetický tón hrá len kým sa nahrávka nenačíta. */
+    loadCB(); if (CB) { const R = RECS[sf] || RECS.grass, r = Math.min(1, sp / 9);
+      if (!C.rec) { const src = ctx.createBufferSource(); src.buffer = CB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.Q.value = .5; f.frequency.value = R.lp; const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out); src.start(0, Math.random() * CB.duration); C.rec = { s: src, f, g } }
+      const wb = 1 + (Math.random() - .5) * 2 * R.wob;
+      C.rec.s.playbackRate.setTargetAtTime(cl(((.8 + .35 * r) * R.r * (1 - ld * .03) + (sf === "air" && load ? .12 : 0)) * (1 + (wb - 1) * .15), .5, 1.6), t, .2);
+      C.rec.f.frequency.setTargetAtTime(R.lp * (1 + (wb - 1) * .5), t, .1);
+      C.rec.g.gain.setTargetAtTime(mg ? (.05 + .12 * r + ld * .05) * R.g * wb : 0, t, mg ? .12 : .25); mg = 0 }
     C.m1.g.gain.setTargetAtTime(mg, t, .25); C.m2.g.gain.setTargetAtTime(mg * .8, t, .25); C.m3.g.gain.setTargetAtTime(mg * .12, t, .25) }
+  const RECS = { hard: { lp: 6000, r: 1, g: 1, wob: .02 }, grass: { lp: 2600, r: .98, g: .9, wob: .12 }, green: { lp: 2200, r: 1, g: .7, wob: .02 }, tee: { lp: 2400, r: 1, g: .75, wob: .04 },
+    sand: { lp: 1500, r: .9, g: 1.1, wob: .2 }, water: { lp: 900, r: .85, g: 1.2, wob: .3 }, air: { lp: 5000, r: 1.15, g: .6, wob: 0 } };
   function jointS(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 180, 110, .05, .12 * a); nz(t + d, .025, "bandpass", 1500, 1.5, .12 * a) } }   // dilatačná škára: predné + zadné koleso
   function pebbleS(d = 0) { if (!ok()) return; const t = now() + d; nz(t, .008, "highpass", 3500, .7, .06 + Math.random() * .06) }
   function relayS() { if (!ok()) return; const t = now(); nz(t, .01, "bandpass", 2500, 3, .12); tone(t, "square", 1200, 900, .012, .02) }
