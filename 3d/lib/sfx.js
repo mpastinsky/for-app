@@ -118,8 +118,9 @@
 
   // ---------- dopad / valenie ----------
   // s: "green" | "grass" | "sand" | "hard" ; v = rýchlosť pri dopade (m/s)
-  function land(s, v) {
-    v = fin(v); if (!ok() || v < .6 || !gate("land", 60)) return; const t = now(), a = cl(.15 + v / 30, .15, .8);
+  function land(s, v, nb = 0) {   /* v446 (Martin: „s každým ďalším dopadom zjemniť / stíšiť“): nb = poradie odrazu v údere (0 = prvý dopad) → každý ďalší tichší a tlmenejší */
+    v = fin(v); nb = cl(fin(nb), 0, 20); if (!ok() || v < .6 || !gate("land", 60)) return; const t = now(), a = cl(.15 + v / 30, .15, .8) * Math.pow(.5, nb);
+    if (nb && (s === "grass" || s === "green") && TURF.buf) { sample(TURF, a * (s === "green" ? .75 : 1.1), .9 + Math.random() * .08, Math.max(500, (s === "green" ? 1600 : 3200) / (1 + nb))); return }
     if (s === "hard" && HARD.buf) { sample(HARD, Math.min(1, a * 1.25), .9 + Math.random() * .22, 0); return }
     if (s === "hard") { nz(t, .03, "bandpass", 2600, 2, a * 1.1); tone(t, "triangle", 720, 600, .05, a * .35); return }
     if (s === "green" && TURF.buf) { sample(TURF, a * .75, .95 + Math.random() * .1, 1600); return }
@@ -257,7 +258,7 @@
   // v445 (Martin 17.12.): prevrátenie = jeho nahrávka „Heavy Car Impact SFX Glass Metal“ (náraz, plech, sklo; 1,28 s); hrá raz, keď vozík dopadne na bok
   const FLIP = { url: "flip.wav", offs: [0], len: 1.28, buf: null, st: 0, last: -1 };
   function flipCart() {   // v422: prevrátenie – tupý náraz karosérie, praskanie plastu, cinknutie skla, dokotúľanie (záloha)
-    vib(80); if (!ok() || !gate("flip", 600)) return; const t = now(); loadS(FLIP); if (FLIP.buf) { sample(FLIP, .85, .96 + Math.random() * .08, 0); return }
+    vib(80); if (!ok() || !gate("flip", 600)) return; const t = now(); loadS(FLIP); if (FLIP.buf) { sample(FLIP, .35, .96 + Math.random() * .08, 0); return }
     tone(t, "sine", 110, 50, .3, .7); nz(t, .35, "lowpass", 1500, .7, .55, .004, 300);
     for (let i = 0; i < 7; i++) { const u = t + .03 + Math.random() * .45; tone(u, "square", 500 + Math.random() * 700, 300, .025, .06); nz(u, .03, "bandpass", 1200 + Math.random() * 1500, 3, .35) }   // plast
     for (let i = 0; i < 6; i++) { const u = t + .08 + Math.random() * .4; nz(u, .012, "highpass", 4500, .7, .25); tone(u, "sine", 3200 + Math.random() * 2800, 0, .12, .045) }   // sklo
@@ -271,7 +272,7 @@
   function rattle(t, a, n, dur) { for (let i = 0; i < n; i++) { const u = t + Math.random() * dur, b = cvar(); nz(u, .015, "bandpass", (1300 + Math.random() * 1400) * b, 3, a * (.25 + Math.random() * .25)); if (Math.random() < .4) tone(u, "triangle", (700 + Math.random() * 500) * b, 500 * b, .025, a * .06, .001) } }   // plastové diely karosérie
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
   function crash(J = 5, kind = "bld") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
-    loadS(TREE); if (kind === "tree" && TREE.buf) { sample(TREE, cl(.35 + a * .65, .3, 1), .92 + Math.random() * .16, 0); return }   /* v444: Martinova nahrávka (prvý úder sekery) */
+    loadS(TREE); if (kind === "tree" && TREE.buf) { sample(TREE, cl(.2 + a * .4, .2, .6), .92 + Math.random() * .16, 0); return }   /* v444: Martinova nahrávka (prvý úder sekery) */
     if (kind === "tree") { tone(t, "sine", 170 * b, 110 * b, .16, a * .55, .002); nz(t, .07, "bandpass", 650 * b, 2.5, a * .6); tone(t, "triangle", 420 * b, 310 * b, .09, a * .3, .001);
       nz(t + .005, .03, "bandpass", 2400 * b, 2, a * .25); rattle(t + .03, a, 4, .25); return }
     if (kind === "cart") { for (const d of [0, .035 + Math.random() * .03]) { nz(t + d, .03, "bandpass", 1100 * b, 2.5, a * .55); tone(t + d, "triangle", 560 * b, 470 * b, .07, a * .3, .001) }
