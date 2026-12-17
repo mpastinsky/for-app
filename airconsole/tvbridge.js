@@ -167,6 +167,7 @@ function dropPlayer(i) {
   if (GH[i]) { try { g && g.scene.remove(GH[i].m, GH[i].sp); if (GH[i].mk) g.scene.remove(GH[i].mk) } catch (e) {} } GH.splice(i, 1);
   if (MP.on) {
     MP.P.splice(i, 1); if (MP.cur > i) MP.cur--; if (MP.want === i) MP.want = null; else if (MP.want > i) MP.want--;
+    if (MP.P.length && MP.P.every(q => q && q.done)) { finish(); try { g && g.showRes(MP.P[0].n) } catch (e) {} setTimeout(patchRes, 0); last = ""; mpHud(); return }   // v449: vypadol posledný, kto ešte nedohral → výsledok jamky
     if (PL.length < 2) {   // ostal jeden hráč → normálna hra jedného hráča (jeho loptička, bez cudzích loptičiek a zrážok)
       const keep = MP.P[0]; MP.on = false; MP.cur = 0;
       if (g && keep && wasCur && keep.s && !keep.done && g.S.mode === "aim") { put(g.S, keep.s); clubsFor(0); MP.P = []; ghosts(); try { g.prepare() } catch (e) {} }
@@ -183,7 +184,7 @@ function ensureT0() { const g = G(); if (!g || g.S.mode !== "aim" || g.S.wPend |
   if (!MP.on && PL.filter((_, i) => online(i)).length > 1) try { g.prepare() } catch (e) {} }
 setInterval(() => { const now = Date.now(); ensureT0();
   { const g = G(); if (g && MP.on && !online(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
-  for (let i = PL.length - 1; i >= 0; i--) { if (online(i)) { SEEN[PL[i]] = now; continue } if (SEEN[PL[i]] ? now - SEEN[PL[i]] > 60000 : now - T_START > 20000) dropPlayer(i) } }, 2000);   // starý slot z predošlej stránky: 20 s; hráč, ktorý tu už hral (napr. uzamknutý mobil): 60 s – medzitým sa jeho ťah preskočí
+  for (let i = PL.length - 1; i >= 0; i--) { if (online(i)) { SEEN[PL[i]] = now; continue } if (SEEN[PL[i]] ? now - SEEN[PL[i]] > (MP.on && MP.P[i] && !MP.P[i].done ? 300000 : 60000) : now - T_START > 20000) dropPlayer(i) } }, 2000);   // v449: hráč s nedohranou loptičkou vypadne až po 5 min   // starý slot z predošlej stránky: 20 s; hráč, ktorý tu už hral (napr. uzamknutý mobil): 60 s – medzitým sa jeho ťah preskočí
 const inMsg = (id, d) => {
   LASTM[id] = Date.now(); if (d && d.t === "ping") { PINGED[id] = 1; if (CID[id] && PL.includes(CID[id])) return }
   // v383: mobil s novým id, ale s rovnakým menom ako odpojený hráč (napr. iný prehliadač / stará verzia) = ten istý hráč, prevezme jeho slot aj loptičku
@@ -251,6 +252,9 @@ function onCtl(m, who) {
     last = ""; return } }
   if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer|dist)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
   if (LOBBY && !/^(hello|prof|start|ping)$/.test(m.t)) return;   // v387: v lobby len meno a štart
+  // v449 (Martin 17.12.: „neumožni jednému hráčovi ukončenie kola bez toho, aby dohrali ostatní hráči“): kým jamku nedohrajú všetci, nikto ju neukončí z mobilu
+  if (!OVP && MP.on && MP.P.some(q => q && !q.done) && (/^(hole|again|play|course|cart|ov|quality)$/.test(m.t) || (m.t === "rent" && !(window.__cartRideNow && G() && window.__cartRideNow())))) {
+    toast("⏳ Jamku musia dohrať všetci – ešte hrá " + MP.P.map((q, i) => q && !q.done ? pname(i) || "Hráč " + (i + 1) : "").filter(Boolean).join(", ")); last = ""; return }
   switch (m.t) {
     case "start": lobbyGo(); break;
     case "hello": last = ""; for (const k in LASTS) delete LASTS[k]; break;
@@ -269,7 +273,8 @@ function onCtl(m, who) {
     case "mark": mark(who); break;   // v416: označiť / vrátiť loptičku na greene
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": ovGo(0); break;
-    case "rent": if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
+    case "rent": if (!OVP && window.__cartRideNow && G() && MP.on && MP.P.some(q => q && !q.done)) { last = ""; break }   // v449: jazda už spustená v strážnej podmienke vyššie
+      if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
       if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && onlineN() > 1) window.__rent2(window.__tvPlayers(), true); else window.__rent("club") } } else ovGo(1); break;
     case "play": go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
@@ -393,6 +398,9 @@ function pick() {
 function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && !riding(i) && p && p.s && p.s.cart && p.s.cart[0] && Object.assign(p.s.cart[0].slice(), { gl: p.s.cart[2] || (p.s.cart[2] = []) })).filter(Boolean)) }
 window.__mp = {
   get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
+  // v449 (Martin 17.12.: „obrazovka je už len rozdvojená, potom zas na 3 časti“): delená TV má počas jamky stále jedno okno na každého hráča
+  slots() { return MP.on ? MP.P.map((p, i) => p ? i : -1).filter(i => i >= 0).slice(0, MAXP) : [] },
+  pinfo(i) { const p = MP.P[i]; return { n: pname(i) || "Hráč " + (i + 1), c: PCOL[i], e: dot(i), done: !!(p && p.done), n2: p && p.done ? p.n : null, on: online(i) } },
   next(S) {
     const g = G();
     if (!MP.T0) MP.T0 = snap(S);
@@ -434,7 +442,7 @@ window.__mp = {
   holed(n) {
     if (!MP.on) return false;
     const g = G(), p = MP.P[MP.cur]; p.done = true; p.n = n; ghosts();
-    if (MP.P.some((q, i) => q && !q.done && online(i))) {   // ďalší (pripojený) hráč dohráva
+    if (MP.P.some(q => q && !q.done)) {   // v449 (Martin 17.12.: „vždy počkaj na dohratie každého hráča“): ďalší hráč dohráva – aj keď má práve uzamknutý mobil (odpojený)
       document.body.classList.remove("done"); g.S.mode = "wait"; g.S.sink = 0;
       setTimeout(() => { try { g.prepare() } catch (e) { console.warn(e) } }, 50); return true;
     }

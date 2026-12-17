@@ -2635,12 +2635,23 @@ function startPlay(){
       const dv=SL.divider(Math.min(4,RL.length));document.body.classList.add("split2");
       // polovica bez vozíka = hra (hlavná kamera); ak hrá len jeden vozík a hra stojí (čaká sa naň), vozík je na celú TV
       // v448: okná = jazdiace vozíky (podľa hráča) + hra (hlavná kamera), keď hráč na rade hrá; hra zaberie okno prvého voľného vozíka
-      const lay=()=>{const live=SP2.d.map((d,i)=>d?i:-1).filter(i=>i>=0),run=S.mode!=="ride";SP2.solo=live.length===1&&!run?live[0]:-1;
-        const L=live.slice();if(run&&live.length){let g=0;while(live.includes(g))g++;L.push(g-.5);L.sort((a,b)=>a-b)}
-        const RR=SL.rects(L.length);SP2.V=L.map((k,j)=>Number.isInteger(k)?{k,r:RR[j]}:{game:1,r:RR[j]});SP2.game=SP2.V.some(v=>v.game)?1:-1;
-        for(const v of SP2.V)if(!v.game){const d=SP2.d[v.k];if(d&&d.ui)Object.assign(d.ui.style,SL.box(v.r))}SL.divider(L.length);controls.enabled=run?ctl0:false};
+      // v449 (Martin 17.12.: „na ďalšom údere je obrazovka už len rozdvojená, potom zas na 3 časti“): počas jazdy má KAŽDÝ hráč stále svoje okno (poradie podľa hráča):
+      // jazdí = jeho vozík, je na rade a hrá = hra (hlavná kamera), inak tabuľka „čaká / dohral“ (nevykresľuje sa – šetrí výkon). Počet okien sa nemení.
+      const WT={};
+      const lay=()=>{const live=SP2.d.map((d,i)=>d?i:-1).filter(i=>i>=0),run=S.mode!=="ride",M=window.__mp,cur=M&&M.on?M.idx:-1;SP2.solo=-1;
+        const slotK=k=>SP2.pl[k]&&SP2.pl[k].slot!=null?SP2.pl[k].slot:k;let sl=(M&&M.slots&&M.slots())||[];sl=sl.slice();
+        for(const k of live)if(!sl.includes(slotK(k)))sl.push(slotK(k));if(run&&cur>=0&&!sl.includes(cur))sl.push(cur);if(run&&cur<0&&!sl.includes(-1))sl.push(-1);
+        sl.sort((a,b)=>a-b);sl=sl.slice(0,4);const RR=SL.rects(sl.length);
+        SP2.V=sl.map((s,j)=>{const k=live.find(k=>slotK(k)===s);return k!=null?{k,r:RR[j]}:run&&s===cur?{game:1,r:RR[j]}:{wait:s,r:RR[j]}});SP2.game=SP2.V.some(v=>v.game)?1:-1;
+        for(const v of SP2.V)if(v.k!=null){const d=SP2.d[v.k];if(d&&d.ui)Object.assign(d.ui.style,SL.box(v.r))}
+        const ws=new Set();for(const v of SP2.V){if(v.wait==null)continue;ws.add(v.wait);let e=WT[v.wait];if(!e){e=WT[v.wait]=document.createElement("div");e.className="spwait";document.body.appendChild(e)}
+          const P=M&&M.pinfo?M.pinfo(v.wait):{n:"Hráč "+(v.wait+1),c:"#2f80ff",e:"⚪",done:false};Object.assign(e.style,SL.box(v.r));
+          e.innerHTML=`<b style="background:${P.c}">${P.e} ${String(P.n).replace(/</g,"&lt;")}</b><span>${P.done?"✓ Dohral jamku"+(P.n2?" · "+P.n2+(P.n2===1?" úder":P.n2<5?" údery":" úderov"):""):run?"⏳ Čaká na svoj úder":"⏳ Čaká, kým ostatní dojazdia"}</span>`}
+        for(const s in WT)if(!ws.has(+s)){WT[s].remove();delete WT[s]}
+        SL.divider(sl.length);controls.enabled=run?ctl0:false};
+      if(!document.getElementById("spwaitcss")){const c=document.createElement("style");c.id="spwaitcss";c.textContent=".spwait{position:fixed;z-index:28;background:#10291d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:min(12vh,80px);box-sizing:border-box;gap:14px;pointer-events:none;font:700 1.15rem system-ui;color:#e6f2ea}.spwait b{color:#fff;padding:6px 16px;border-radius:14px;font-size:1.1rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}";document.head.appendChild(c)}
       SP2.lay=lay;
-      const end=()=>{if(!SP2.on)return;SP2.on=false;window.__cartTick=null;window.__splitR=null;dv.remove();document.body.classList.remove("split2","split4");controls.enabled=ctl0;cbEnd();CBT=null;
+      const end=()=>{if(!SP2.on)return;SP2.on=false;window.__cartTick=null;window.__splitR=null;dv.remove();for(const s in WT){WT[s].remove();delete WT[s]}document.body.classList.remove("split2","split4");controls.enabled=ctl0;cbEnd();CBT=null;
         camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();carts2();if(S.mode==="ride"){S.mode="wait";prepare()}};
       const carts2=()=>{try{window.__mp.rideEnd([])}catch(e){}};   // zaparkované vozíky ostatných podľa stavu hráčov
       const mk=(k,r)=>{let cam=SP2.cams[k];if(!cam){cam=new THREE.PerspectiveCamera(camera.fov,innerWidth/2/innerHeight,.3,camera.far);SP2.cams[k]=cam}cam.position.copy(camera.position);cam.quaternion.copy(camera.quaternion);
@@ -2668,7 +2679,7 @@ function startPlay(){
       const PKB=new Map(),park=(m,P)=>{let b=PKB.get(m);if(!b){b={state:()=>{const Q=b.P;return{e:Q[0],n:Q[1],th:Q[2],v:0,ex:0,ey:0,w:0,air:false,out:false,y:null}},kick:(a,c,dw,de,dn)=>{const Q=b.P;Q[0]+=de||0;Q[1]+=dn||0;Q[2]+=(dw||0)*.03;m.position.copy(W(Q[0],Q[1],gS(Q[0],Q[1])));m.rotation.set(0,Q[2]+Math.PI,0);return 0}};PKB.set(m,b)}b.P=P;return b};
       const RC=M2.resolveCarts;window.__cartTick=()=>{if(!SP2.on)return;for(const d of SP2.d)if(d)d.tick();const L=SP2.d.filter(Boolean);if(!L.length)return;
         for(const m of CARTX)if(m.visible&&m.userData.pose)L.push(park(m,m.userData.pose));if(CARTP&&CARTP.visible&&CARTPOSE)L.push(park(CARTP,CARTPOSE));if(L.length>1)RC(L)};
-      window.__splitR=()=>{if(!SP2.on)return false;const V=SP2.V.map(v=>v.game?{cam:camera,r:v.r,keep:1}:SP2.d[v.k]&&SP2.cams[v.k]?{cam:SP2.cams[v.k],r:v.r}:null).filter(Boolean);if(!V.length)return false;SL.render(renderer,scene,V);return true};
+      window.__splitR=()=>{if(!SP2.on)return false;const V=SP2.V.map(v=>v.game?{cam:camera,r:v.r,keep:1}:v.k!=null&&SP2.d[v.k]&&SP2.cams[v.k]?{cam:SP2.cams[v.k],r:v.r}:null).filter(Boolean);if(!SP2.V.length)return false;if(V.length)SL.render(renderer,scene,V);return true};
       window.__splitHud=k=>{const d=SP2.on&&SP2.d[k];if(!d)return null;const u=d.ui,hd=u.querySelector(".hud"),dr=u.querySelector(".drn");return{act:"",hud:hd?hd.textContent:"",opts:dr?[...dr.querySelectorAll("button")].map(b=>b.textContent.trim()):null,ot:dr?dr.firstChild.textContent.trim():""}};
       window.__splitOpt=(k,i,l)=>{const d=SP2.on&&SP2.d[k];if(!d)return;const b=[...d.ui.querySelectorAll(".drn button")][i];if(b&&b.textContent.trim()===l)b.click()};
       window.__splitExit=k=>{const d=SP2.on&&SP2.d[k];if(d){const rb=d.ui.querySelector(".ret");if(rb)rb.click()}};window.__splitAct=()=>{};window.__splitJoin=null;
