@@ -64,7 +64,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <div id="me" hidden></div>
 <!-- čakanie / let loptičky -->
 <div id="pen" hidden style="position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#b3261e;color:#fff;font:700 19px system-ui,sans-serif;padding:14px 16px;border-radius:14px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)"></div>
-<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button class="big" id="mark" hidden style="background:#7a5a1e">🪙 Označiť loptičku</button><button class="big" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button id="mark" hidden style="background:rgba(255,255,255,.12);color:#e9e2cf;font:600 .85rem system-ui;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);margin-top:18px;align-self:center">🪙 Označiť loptičku</button><button class="big" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
 
 <!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile -->
 <div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
@@ -91,7 +91,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
       <g id="pm-nd"><line class="gl" x1="120" y1="104" x2="120" y2="22"/><line x1="120" y1="104" x2="120" y2="22"/><circle cx="120" cy="22" r="6"/></g></svg></div>
   </div>
   <div class="row"><button id="tl">◀</button><button id="tf" style="flex:.7">▲ ďalej</button><button id="tn" style="flex:.7">▼ bližšie</button><button id="tr">▶</button></div>
-  <div class="row"><button id="zm">🔍</button><button id="mkb" hidden style="flex:2">🪙 Označiť loptičku</button><button class="mn">☰</button></div>
+  <div class="row"><button id="zm">🔍</button><button id="mkb" hidden style="flex:1;font-size:.8rem;opacity:.8">🪙 Marker</button><button class="mn">☰</button></div>
 </div>
 
 <!-- v386: prehľad ihriska na TV (bez vozíka) -->
@@ -162,15 +162,15 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);const nm=!!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n),hl=!!(m.hole&&m.mode&&m.mode!=="lobby"&&m.mode!=="ov"&&!(m.mode==="ride"&&m.ov));$("me").hidden=!(nm||hl);document.body.classList.toggle("nm",!$("me").hidden);
   if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
-  const wait=mp&&m.cur!==m.me&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";
+  const wait=mp&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
   if(m.mode&&(!PROF||PED||PROF.b==null||BTK)){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();return}   // najprv meno a pohlavie
   $("mfree").hidden=!mp;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
   $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
-  {const P=mp&&m.cur!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker":"🪙 Označiť loptičku (marker)"}   // v416: loptička na greene – označiť markerom
+  {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
   for(const b of document.querySelectorAll(".qq"))b.textContent="⚙ Kvalita TV: "+(m.ql||"")+" (zmeniť)";
   $("lgo").hidden=m.mode!=="lobby";
-  $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť loptičku":"🪙 Označiť loptičku";   // v417: marker aj pre hráča na rade / jediného hráča
+  $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
   if(m.mode==="lobby"){show("wv");$("wt").textContent="Čakáme na hráčov";$("ws").style.whiteSpace="pre-line";$("ws").textContent="Pripojení:\n"+(m.pl||[]).filter(p=>p.on).map(p=>"• "+p.n).join("\n")+"\n\nKeď sú všetci pripojení, stlač Štart.";return}
   if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}

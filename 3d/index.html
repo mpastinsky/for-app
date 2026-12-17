@@ -2629,7 +2629,10 @@ function startPlay(){
       if(S.mode!=="ride"){S.mode="wait";for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;setTimeout(()=>{try{if(S.mode==="wait")prepare()}catch(e){console.warn(e)}},0)}return}
     const ctl0=controls.enabled;if(!keep){S.mode="ride";controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false}
     const ridOth=CARTX.filter(m=>m.visible&&RL.some(r=>r.cart&&m.userData.pose&&Math.hypot(m.userData.pose[0]-r.cart[0],m.userData.pose[1]-r.cart[1])<.5));for(const m of ridOth)m.visible=false;
-    Promise.all([import("./lib/cart.js"),import("./lib/cartduo.js"),import("./lib/splitlay.js")]).then(([M,M2,SL])=>{   // v448: až 4 vozíky (4 okná)
+    const FAIL=e=>{console.warn(e);for(const m of ridOth)m.visible=true;if(keep)return;S.rideDone=1;S.mode="wait";controls.enabled=ctl0;prepare()};
+    // v450: moduly načítané vopred → delená TV vznikne hneď (synchrónne), nie dve naraz
+    try{if(SPM)RUN(SPM);else spLoad().then(RUN).catch(FAIL)}catch(e){FAIL(e)}
+    function RUN([M,M2,SL]){   // v448: až 4 vozíky (4 okná)
       const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;
       const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];
       const dv=SL.divider(Math.min(4,RL.length));document.body.classList.add("split2");
@@ -2648,10 +2651,15 @@ function startPlay(){
           const P=M&&M.pinfo?M.pinfo(v.wait):{n:"Hráč "+(v.wait+1),c:"#2f80ff",e:"⚪",done:false};Object.assign(e.style,SL.box(v.r));
           e.innerHTML=`<b style="background:${P.c}">${P.e} ${String(P.n).replace(/</g,"&lt;")}</b><span>${P.done?"✓ Dohral jamku"+(P.n2?" · "+P.n2+(P.n2===1?" úder":P.n2<5?" údery":" úderov"):""):run?"⏳ Čaká na svoj úder":"⏳ Čaká, kým ostatní dojazdia"}</span>`}
         for(const s in WT)if(!ws.has(+s)){WT[s].remove();delete WT[s]}
+        {const gv=SP2.V.find(v=>v.game);if(gv){if(!GLB){GLB=document.createElement("div");GLB.className="spgame";document.body.appendChild(GLB)}Object.assign(GLB.style,{left:(gv.r[0]+gv.r[2]/2)*100+"%",top:"calc("+gv.r[1]*100+"% + 8px)",display:""});glUpd()}else if(GLB)GLB.style.display="none"}
         SL.divider(sl.length);controls.enabled=run?ctl0:false};
-      if(!document.getElementById("spwaitcss")){const c=document.createElement("style");c.id="spwaitcss";c.textContent=".spwait{position:fixed;z-index:28;background:#10291d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:min(12vh,80px);box-sizing:border-box;gap:14px;pointer-events:none;font:700 1.15rem system-ui;color:#e6f2ea}.spwait b{color:#fff;padding:6px 16px;border-radius:14px;font-size:1.1rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}";document.head.appendChild(c)}
+      // v450 (Martin: „na zdieľanej obrazovke daj niekde malým, o koho obrazovku ide“): štítok okna s hrou – kto hrá, vzdialenosť, úder
+      let GLB=null;const glUpd=()=>{if(!GLB||GLB.style.display==="none")return;const M=window.__mp,i=M&&M.on?M.idx:0,P=M&&M.pinfo?M.pinfo(i):{n:"Hráč",c:"#2f80ff",e:"⚪"},cl=CLUBS[S.club];
+        const t=`${P.e} ${P.n} · na rade · ${cl&&cl.a?Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y))+" m":(Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y)*10)/10+" m").replace(".",",")} · úder ${S.strokes+1}`;if(GLB.textContent!==t)GLB.textContent=t;GLB.style.background=P.c;GLB.style.color=P.lt?"#1d2a44":"#fff";GLB.style.textShadow=P.lt?"none":""};
+      SP2.glT=setInterval(glUpd,400);
+      if(!document.getElementById("spwaitcss")){const c=document.createElement("style");c.id="spwaitcss";c.textContent=".spwait{position:fixed;z-index:28;background:#10291d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:min(12vh,80px);box-sizing:border-box;gap:14px;pointer-events:none;font:700 1.15rem system-ui;color:#e6f2ea}.spwait b{color:#fff;padding:6px 16px;border-radius:14px;font-size:1.1rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}.spgame{position:fixed;z-index:31;transform:translateX(-50%);color:#fff;font:800 .95rem system-ui;padding:5px 14px;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.35);white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.45)}body.split2 #top,body.split2 #bar,body.split2 #nav3,body.split2 .hole,body.split2 #hud,body.split2 #mm,body.split2 #p-tgt{display:none!important}";document.head.appendChild(c)}
       SP2.lay=lay;
-      const end=()=>{if(!SP2.on)return;SP2.on=false;window.__cartTick=null;window.__splitR=null;dv.remove();for(const s in WT){WT[s].remove();delete WT[s]}document.body.classList.remove("split2","split4");controls.enabled=ctl0;cbEnd();CBT=null;
+      const end=()=>{if(!SP2.on)return;SP2.on=false;window.__cartTick=null;window.__splitR=null;dv.remove();for(const s in WT){WT[s].remove();delete WT[s]}clearInterval(SP2.glT);if(GLB)GLB.remove();document.body.classList.remove("split2","split4");controls.enabled=ctl0;cbEnd();CBT=null;
         camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();carts2();if(S.mode==="ride"){S.mode="wait";prepare()}};
       const carts2=()=>{try{window.__mp.rideEnd([])}catch(e){}};   // zaparkované vozíky ostatných podľa stavu hráčov
       const mk=(k,r)=>{let cam=SP2.cams[k];if(!cam){cam=new THREE.PerspectiveCamera(camera.fov,innerWidth/2/innerHeight,.3,camera.far);SP2.cams[k]=cam}cam.position.copy(camera.position);cam.quaternion.copy(camera.quaternion);
@@ -2668,7 +2676,7 @@ function startPlay(){
           onExit:({e,n,th,drowned,flipped,again})=>{const R2=SP2.res[k];if(drowned&&again)flipped=true;R2.cart=flipped?(again?r.c0:null):drowned?null:[e,n,th];
             SP2.d[k]=null;if(!SP2.on)return;
             try{window.__mp.rideEnd([R2])}catch(e){console.warn(e)}   // v401: hráč, ktorý vystúpil, je hneď späť v hre (nečaká na ostatných)
-            if(!SP2.d.some(Boolean)){end();return}
+            if(!SP2.d.some(Boolean)&&!mpShell()){end();return}
             if(S.mode==="ride"){S.mode="wait";lay();prepare()}lay()}});
         lay()};
       SP2.add=r=>{if(!SP2.on)return false;let k=SP2.pl.findIndex(p=>p&&p.slot===r.slot);if(k<0||SP2.d[k]){k=-1;for(let q=0;q<4;q++)if(!SP2.d[q]){k=q;break}}if(k<0||SP2.d[k])return false;
@@ -2683,7 +2691,10 @@ function startPlay(){
       window.__splitHud=k=>{const d=SP2.on&&SP2.d[k];if(!d)return null;const u=d.ui,hd=u.querySelector(".hud"),dr=u.querySelector(".drn");return{act:"",hud:hd?hd.textContent:"",opts:dr?[...dr.querySelectorAll("button")].map(b=>b.textContent.trim()):null,ot:dr?dr.firstChild.textContent.trim():""}};
       window.__splitOpt=(k,i,l)=>{const d=SP2.on&&SP2.d[k];if(!d)return;const b=[...d.ui.querySelectorAll(".drn button")][i];if(b&&b.textContent.trim()===l)b.click()};
       window.__splitExit=k=>{const d=SP2.on&&SP2.d[k];if(d){const rb=d.ui.querySelector(".ret");if(rb)rb.click()}};window.__splitAct=()=>{};window.__splitJoin=null;
-      lay();if(Q.has("dbg"))window.__drv2=SP2}).catch(e=>{console.warn(e);for(const m of ridOth)m.visible=true;if(keep)return;S.rideDone=1;S.mode="wait";controls.enabled=ctl0;prepare()})}
+      lay();if(Q.has("dbg"))window.__drv2=SP2}}
+  // v450 (Martin 17.12.: „nikdy neprepínaj obrazovku na iba 1, ak sú v hre traja – vždy počet obrazoviek podľa počtu ľudí“): pri hre viacerých na TV ostáva delená TV celý čas (aj keď nikto nejazdí)
+  let SPM=null;const spLoad=()=>Promise.all([import("./lib/cart.js"),import("./lib/cartduo.js"),import("./lib/splitlay.js")]).then(a=>SPM=a);if(Q.has("tv"))spLoad().catch(e=>console.warn(e));
+  const mpShell=()=>!!(Q.has("tv")&&window.__mp&&window.__mp.on&&window.__mp.slots&&window.__mp.slots().length>1);
   // v401 (Martin 14.12.): po ▶ Štart hry (a po zmene jamky z mobilu) najprv každý hráč dostane svoj vozík pri odpalisku, potom „Vystúpiť“ a odpal
   function rideStart(pose){if(!CARTON||S.mode!=="aim"||!S.tee||S.strokes)return false;
     if(window.__mp&&window.__mp.on&&window.__mp.startList){const RL=window.__mp.startList(S);if(RL.length>1){startRide2(RL);return true}}
@@ -2944,6 +2955,7 @@ function startPlay(){
     const MPON=!!(window.__mp&&window.__mp.next&&window.__mp.next(S));   // v378: TV hra viacerých hráčov (airconsole/tvbridge.js) – pred úderom prepne S na loptičku hráča, ktorý je na rade
     if(CARTON&&S.tee&&!CARTPOSE&&S.strokes===0){const mi=MPON&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];if(CPIN&&!MPON){CARTPOSE=CPIN.slice()}CPIN=null;cartPark()}   // v393: pri viacerých hráčoch vozíky vedľa seba   // v310: vozík pristavený vľavo vedľa odpaliska
     if(MPON&&window.__mp.idle){S.mode="ride";for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;if(window.__split&&window.__split.lay)window.__split.lay();return}   // v401: všetci, čo ešte nedohrali, šoférujú → hra počká
+    if(MPON&&SPM&&!(window.__split&&window.__split.on&&window.__split.add)&&mpShell())startRide2([],1);   // v450: delená TV pre všetkých hráčov aj bez jazdy
     const SPON=!!(window.__split&&window.__split.on&&window.__split.add);if(SPON&&window.__split.lay)window.__split.lay();
     let K2=0;if(CARTON&&MPON&&window.__mp.rideList){const RL=window.__mp.rideList(S),me=RL.some(r=>r.slot===window.__mp.idx);
       if(RL.length&&!me){startRide2(RL,1);K2=1}   // v419 (Martin 14.12.: „zatiaľ čo druhý odpaľuje, prvý nech môže jazdiť vozíkom“): kto už odpálil, jazdí vo svojej polovici TV, hráč na rade hrá v druhej
