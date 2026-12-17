@@ -3268,7 +3268,7 @@ function startPlay(){
        else if(!inT)S.tIn=null}
       const g=gS(S.x,S.y)+R;if(S.z<=g){S.z=g;const sf=surf(S.x,S.y);
         if(waterL.some(P=>inPoly([S.x,S.y],P))){splash();return}
-        if(window.SFX)SFX.land(sfxK(sf),Math.hypot(S.vx,S.vy,S.vz));
+        if(window.SFX)SFX.land(sfxK(sf),Math.hypot(S.vx,S.vy,S.vz),S.nb||0);
         if(sf===SURF.sand){sandBurst(S.x,S.y,Math.hypot(S.vx,S.vy,S.vz),S.vx,S.vy);{const l=Math.hypot(S.vx,S.vy)||1;S.sandCam=[S.vx/l,S.vy/l]}{const tgt=Math.max(.25,Math.min(.7,.15-S.vz/30)),hs=Math.hypot(S.vx,S.vy),l=hs||1;S.pl={t:0,x:S.x,y:S.y,dx:S.vx/l,dy:S.vy/l,d:Math.min(.45,hs*.018),f:tgt}}S.sinkF=0;S.vx=S.vy=S.vz=0;S.sink=0;S.mode="plug";return}   // v piesku: krátky posun dopredu a zaborenie (čím vyšší pád, tým hlbšie)
    // čím vyšší pád, tým hlbšie (až „volské oko“)
    // zaborí sa trochu do piesku
