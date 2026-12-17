@@ -98,7 +98,7 @@
   function hit(k, p = .8, good = true, lie = "") {
     p = cl(fin(p, .8), 0, 1); if (!ok()) return; const t = now(), v = cl(.35 + .65 * p, .2, 1);
     loadS(IRN); if (/ž$|^PW$|^SW$/.test(k) && IRN.buf && lie !== "sand") { const wg = k === "PW" || k === "SW"; sample(IRN, (.3 + .7 * p) * (good ? 1 : .85), (wg ? 1.05 : 1) * (good ? 1 : .96) * (1 + (Math.random() - .5) * .04), good ? 0 : 2600); if (lie === "rough") nz(t + .005, .16, "bandpass", 1500, .6, .3 * v, .01, 600); return }
-    loadS(DRV); if (k === "D" && DRV.buf && lie !== "sand") { sample(DRV, (.3 + .7 * p) * (good ? 1 : .85), (good ? 1 : .96) * (1 + (Math.random() - .5) * .04), good ? 0 : 2600); if (lie === "rough") nz(t + .005, .16, "bandpass", 1500, .6, .3 * v, .01, 600); return }
+    loadS(DRV); if ((k === "D" || k === "3d" || k === "H") && DRV.buf && lie !== "sand") { sample(DRV, (.3 + .7 * p) * (good ? 1 : .85), (k === "H" ? 1.04 : k === "3d" ? 1.02 : 1) * (good ? 1 : .96) * (1 + (Math.random() - .5) * .04), good ? 0 : 2600); if (lie === "rough") nz(t + .005, .16, "bandpass", 1500, .6, .3 * v, .01, 600); return }
     loadS(PUTT); if (k === "P" && PUTT.buf) { sample(PUTT, .2 + .8 * p, 1 + (Math.random() - .5) * .04, 0); return }
     if (k === "P") { tone(t, "sine", 1250, 1100, .045, .16 * (.4 + .6 * p)); nz(t, .02, "bandpass", 2600, 2, .25 * (.4 + .6 * p)); return }
     loadS(SAND); if (lie === "sand" && k !== "P" && SAND.buf) { sample(SAND, .35 + .65 * p, (good ? 1 : .96) * (1 + (Math.random() - .5) * .08), good ? 0 : 3000); return }
@@ -135,7 +135,7 @@
       src.connect(h); h.connect(f); f.connect(g); g.connect(out); src.start(); RL = { src, f, g, t: n } }
     RL.t = n; const t = ctx.currentTime, gr = s === "green", hard = s === "hard";
     const fl = gr ? 1 : 1 + (Math.random() - .5) * (hard ? .3 : .4);
-    const tg = sp < .1 ? 0 : cl(sp * (hard ? .0018 : gr ? .0011 : .0009), 0, hard ? .005 : gr ? .003 : .0025) * fl;   /* v438 (Martin 17.12.: „slabšie, jemnejšie“) ešte ~2,5× tichšie, menej kolísania */
+    const tg = sp < .1 ? 0 : cl(sp * (hard ? .0008 : gr ? .0005 : .0004), 0, hard ? .0022 : gr ? .0013 : .0011) * fl;   /* v440 (Martin: „ešte stíš“) ďalších ~2,2× tichšie */   /* v438 (Martin 17.12.: „slabšie, jemnejšie“) ešte ~2,5× tichšie, menej kolísania */
     RL.g.gain.cancelScheduledValues(t); RL.g.gain.setTargetAtTime(tg, t, .07); RL.g.gain.setTargetAtTime(0, t + .14, .08);
     RL.f.frequency.setTargetAtTime((hard ? 1800 : gr ? 1100 : 1500) + sp * 100, t, .08) }
 
