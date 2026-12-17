@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadCB(); loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -217,18 +217,23 @@
     const load = thr && !dead ? 1 : 0, up = cl(grade * (v >= 0 ? 1 : -1) * 3, -.15, .3), ld = Math.max(0, load * (1 + (P.load || 0)) + up);
     const f = Math.min(900, 250 + sp * 38) * (1 - ld * .04) + (sf === "air" && load ? 90 : 0);
     C.m1.o.frequency.setTargetAtTime(f, t, .2); C.m2.o.frequency.setTargetAtTime(f * 1.004, t, .2); C.m3.o.frequency.setTargetAtTime(f * 2, t, .2);
-    let mg = dead || sp < .05 && !load ? 0 : .0012 + Math.min(1, sp / 9) * .0022 + ld * .0022;
-    /* v441 (Martin 17.12.: „daj zvuk vozíka tento, len tú tichšiu časť, podľa terénu“): Martinova nahrávka elektromobilu (electric car.mp3, tichý ustálený úsek 0,6–2,6 s,
-       slučka 1,7 s s prelínaním, bez basov pod 150 Hz). Výška = rýchlosť, hlasitosť = rýchlosť + záťaž (stúpanie, piesok, voda), stojaci vozík bez plynu = ticho.
-       Terén: betón jasný a stály, tráva mierne tlmená a „hrboľatá“ (náhodné kolísanie), green/odpalisko hladké a tichšie, piesok tlmený a namáhavý (nižšie, kolíše),
-       voda silno tlmená a ťažká, vo vzduchu sa motor vytočí a stíši. Syntetický tón hrá len kým sa nahrávka nenačíta. */
-    loadCB(); if (CB) { const R = RECS[sf] || RECS.grass, r = Math.min(1, sp / 9);
-      if (!C.rec) { const src = ctx.createBufferSource(); src.buffer = CB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.Q.value = .5; f.frequency.value = R.lp; const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out); src.start(0, Math.random() * CB.duration); C.rec = { s: src, f, g } }
-      const wb = 1 + (Math.random() - .5) * 2 * R.wob;
-      C.rec.s.playbackRate.setTargetAtTime(cl(((.8 + .35 * r) * R.r * (1 - ld * .03) + (sf === "air" && load ? .12 : 0)) * (1 + (wb - 1) * .15), .5, 1.6), t, .2);
-      C.rec.f.frequency.setTargetAtTime(R.lp * (1 + (wb - 1) * .5), t, .1);
-      C.rec.g.gain.setTargetAtTime(mg ? (.05 + .12 * r + ld * .05) * R.g * wb : 0, t, mg ? .12 : .25); mg = 0 }
+    /* v442 (Martin 17.12.: nahrávka „príliš hlasná a cítiť loop“ → „tichý elektrický motor a kolesá, ktoré jemne idú po tráve, piesku či betóne“):
+       motor = súvislý syntetický tón (žiadna slučka), ešte ~2× tichší; kolesá = jemný šum pneumatík podľa povrchu, hlasitosť podľa rýchlosti,
+       pomaly sa náhodne mení (nikdy nestojí na jednej farbe), betón aj tichý „tuk“ škár každé 3 m, piesok drobné zrnká, voda čľapot. */
+    const mg = dead || sp < .05 && !load ? 0 : .0006 + Math.min(1, sp / 9) * .0012 + ld * .0012;
+    const T = TIRE[sf] || TIRE.grass;
+    if (!C.tr) { const src = ctx.createBufferSource(); src.buffer = NB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = .6; const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out); src.start(0, Math.random()); C.tr = { s: src, f, g, w: 1, jd: 0 } }
+    C.tr.w = cl(C.tr.w + (Math.random() - .5) * T.wob, 1 - T.wob * 2, 1 + T.wob * 2);   // pomalá náhodná zmena (nerovnosti)
+    const tv = Math.min(1, sp / 8), tg = dead && sp < .05 ? 0 : T.g * tv * Math.sqrt(tv) * C.tr.w * (T.fl ? 1 + (Math.random() - .5) * T.fl : 1);
+    C.tr.f.frequency.setTargetAtTime(T.f * (.85 + .3 * tv) * (1 + (C.tr.w - 1) * .5), t, .15); C.tr.f.Q.setTargetAtTime(T.q, t, .2); C.tr.g.gain.setTargetAtTime(tg, t, T.fl ? .04 : .15);
+    if (sp > .8 && sf !== "air") { const dt = .05;   // ~ 3 snímky
+      if (T.joint) { C.tr.jd += sp * dt; if (C.tr.jd > T.joint) { C.tr.jd -= T.joint * (.9 + Math.random() * .2); softJoint(Math.min(1, sp / 10)) } }
+      if (T.grain && Math.random() < T.grain * tv) { const u = now() + Math.random() * .04; nz(u, .008, "bandpass", 2500 + Math.random() * 2500, 2, .012 + Math.random() * .012) }
+      if (T.wet && Math.random() < .08 * tv) plopS() }
     C.m1.g.gain.setTargetAtTime(mg, t, .25); C.m2.g.gain.setTargetAtTime(mg * .8, t, .25); C.m3.g.gain.setTargetAtTime(mg * .12, t, .25) }
+  const TIRE = { hard: { f: 900, q: .5, g: .006, wob: .02, joint: 3 }, grass: { f: 1700, q: .6, g: .007, wob: .08 }, green: { f: 1100, q: .5, g: .0025, wob: .02 }, tee: { f: 1300, q: .5, g: .003, wob: .03 },
+    sand: { f: 2600, q: .8, g: .008, wob: .1, fl: .6, grain: .5 }, water: { f: 700, q: .7, g: .009, wob: .15, wet: 1 }, air: { f: 1000, q: .5, g: 0, wob: 0 } };
+  function softJoint(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 380, 300, .04, .025 * a); nz(t + d, .02, "lowpass", 1200, .7, .02 * a) } }   // škára: predné + zadné koleso, jemne
   const RECS = { hard: { lp: 6000, r: 1, g: 1, wob: .02 }, grass: { lp: 2600, r: .98, g: .9, wob: .12 }, green: { lp: 2200, r: 1, g: .7, wob: .02 }, tee: { lp: 2400, r: 1, g: .75, wob: .04 },
     sand: { lp: 1500, r: .9, g: 1.1, wob: .2 }, water: { lp: 900, r: .85, g: 1.2, wob: .3 }, air: { lp: 5000, r: 1.15, g: .6, wob: 0 } };
   function jointS(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 180, 110, .05, .12 * a); nz(t + d, .025, "bandpass", 1500, 1.5, .12 * a) } }   // dilatačná škára: predné + zadné koleso
@@ -245,6 +250,7 @@
   function cartOff(id) { const C = CARS[id]; if (!C) return; delete CARS[id]; if (!ctx) return; const t = ctx.currentTime;
     for (const x of [C.m1, C.m2, C.m3]) if (x) { x.g.gain.setTargetAtTime(0, t, .05); try { x.o.stop(t + .4) } catch (e) {} }
     if (C.hs) { C.hs.g.gain.setTargetAtTime(0, t, .05); try { C.hs.s.stop(t + .4) } catch (e) {} }
+    if (C.tr) { C.tr.g.gain.setTargetAtTime(0, t, .05); try { C.tr.s.stop(t + .4) } catch (e) {} }
     if (C.rec) { C.rec.g.gain.setTargetAtTime(0, t, .05); try { C.rec.s.stop(t + .4) } catch (e) {} } }
   function flipCart() {   // v422: prevrátenie – tupý náraz karosérie, praskanie plastu, cinknutie skla, dokotúľanie
     vib(80); if (!ok() || !gate("flip", 600)) return; const t = now();
