@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -88,6 +88,8 @@
   const WAT = { url: "water.wav", offs: [0], len: 1, buf: null, st: 0, last: -1 };
   // v432: dopad na trávu a green = Martinova nahrávka (Sound Ideas „Pitch to Golf Green“: 2 dopady + ich odskoky, 0,3 s)
   // Martin: „na green by mal byť tlmší“ → green = nahrávka cez dolnopásmový filter 1,6 kHz a o štvrtinu tichšie; tráva (fairway, rough, odpalisko) = plná nahrávka, o kúsok nižšie
+  // v439: odpal z piesku = Martinova nahrávka („Sand Wedge Swing and Hit Golf Ball 1“: švih + úder + sprška piesku, 0,96 s), zakaždým mierne iná výška
+  const SAND = { url: "sand-hit.wav", offs: [0], len: .96, buf: null, st: 0, last: -1 };
   const TURF = { url: "turf.wav", offs: [0, .35, .7, 1.05], len: .3, buf: null, st: 0, last: -1 };
   function loadS(S) { if (S.st || !ctx) return; S.st = 1; fetch(SND + S.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => { S.buf = b }).catch(() => { S.st = 2 }) }
   function sample(S, gain, rate, lp) { gain = cl(fin(gain), 0, 1.5); rate = cl(fin(rate, 1), .5, 2); lp = fin(lp); let i = Math.floor(Math.random() * S.offs.length); if (i === S.last) i = (i + 1) % S.offs.length; S.last = i;
@@ -99,6 +101,7 @@
     loadS(DRV); if (k === "D" && DRV.buf && lie !== "sand") { sample(DRV, (.3 + .7 * p) * (good ? 1 : .85), (good ? 1 : .96) * (1 + (Math.random() - .5) * .04), good ? 0 : 2600); if (lie === "rough") nz(t + .005, .16, "bandpass", 1500, .6, .3 * v, .01, 600); return }
     loadS(PUTT); if (k === "P" && PUTT.buf) { sample(PUTT, .2 + .8 * p, 1 + (Math.random() - .5) * .04, 0); return }
     if (k === "P") { tone(t, "sine", 1250, 1100, .045, .16 * (.4 + .6 * p)); nz(t, .02, "bandpass", 2600, 2, .25 * (.4 + .6 * p)); return }
+    loadS(SAND); if (lie === "sand" && k !== "P" && SAND.buf) { sample(SAND, .35 + .65 * p, (good ? 1 : .96) * (1 + (Math.random() - .5) * .08), good ? 0 : 3000); return }
     if (lie === "sand") { nz(t, .38, "lowpass", 1800, .7, .55 * v, .004, 350); nz(t, .05, "bandpass", 2400, 1.5, .3 * v); tone(t, "sine", 120, 70, .08, .3 * v); swish(t + .03, p * .7); return }
     const wood = k === "D" || k === "3d", hy = k === "H";
     tone(t, "sine", 130, 70, .07, .45 * v);   // náraz (telo)

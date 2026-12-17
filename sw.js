@@ -118,11 +118,12 @@
 // v430: dopad loptičky na betón/cestu/kameň = Martinova nahrávka (3d/snd/hard-bounce.wav)
 // v431: pád loptičky do vody = Martinova nahrávka (3d/snd/water.wav)
 // v432: dopad loptičky na trávu a green = Martinova nahrávka (3d/snd/turf.wav), green tlmenejší
+// v439: odpal z piesku = Martinova nahrávka (3d/snd/sand-hit.wav)
 // v433: nový zvuk vozíka (Martinova nahrávka el. golf cart Free), bez hučania
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v438";
+const CACHE = "for-v439";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
