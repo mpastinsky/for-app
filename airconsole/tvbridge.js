@@ -35,7 +35,7 @@ const tvQ = () => "&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q : "") + (P.get("ps"
 function ovGo(cart) { try { localStorage.setItem("fl.tvq", qi); if (cart) sessionStorage.setItem("for.cart", "1") } catch (e) {} const two = cart && onlineN() > 1; window.__tvLeave(); location.href = "ihrisko.html?t=" + ovT() + (cart ? "&cart=" + (two ? 2 : 1) : "") + tvQ() }   // v391: 2+ hráči = delená obrazovka
 // v391 (Martin 13.12.): delená TV – hráči pre dva vozíky (najprv pripojení), meno a farba; __split v ihrisko.html
 const onlineN = () => PL.filter((_, i) => online(i)).length;
-window.__tvPlayers = () => { const on = PL.map((_, i) => i).filter(i => online(i)), L = on.length >= 2 ? on : PL.map((_, i) => i); return L.slice(0, 2).map(i => ({ slot: i, n: pname(i), c: PCOL[i] })) };
+window.__tvPlayers = () => { const on = PL.map((_, i) => i).filter(i => online(i)), L = on.length >= 2 ? on : PL.map((_, i) => i); return L.slice(0, 4).map(i => ({ slot: i, n: pname(i), c: PCOL[i] })) };   // v447: až 4 vozíky (4 okná na TV)
 const splitK = i => { const S = window.__split;   // v396: aj v hre jamky (spoločná jazda k loptičkám)
   if (!S || !S.on) return -2; return S.pl.findIndex((p, k) => (p && p.slot != null ? p.slot : k) === i) };
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
@@ -132,7 +132,7 @@ function joined() { if (!LOBBY) J.hidden = true; WT.hidden = true; clearTimeout(
 const OUT = {}, NET = { send(to, d) { const f = OUT[to]; if (f) try { f(d) } catch (e) {} }, bye() {} };
 // v378 (Martin 13.12.: „dvaja hráči sa pripoja súčasne a hrajú proti sebe“): každý mobil = hráč (max. MAXP), identita ovládača cid (posiela v hello);
 // sloty hráčov PL (zoznam cid) ostanú cez jamky (sessionStorage). Jeden hráč = presne ako predtým.
-const MAXP = 5, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0", "#ff8a1f"], PCN = ["modrý", "červený", "žltý", "fialový", "oranžový"];   // v446 (Martin 17.12.): až 5 hráčov (5 loptičiek)
+const MAXP = 4, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0"], PCN = ["modrý", "červený", "žltý", "fialový"];   // v447 (Martin 17.12.): max. 4 hráči = 4 vozíky naraz (4 okná na TV); v446 dočasne 5
 // v413 (Martin 14.12.: „miešajú sa loptičky… pred hrou daj na výber z 5 loptičiek“): každý hráč (mobil) má vlastnú loptičku – farba hráča = farba loptičky
 // na TV (loptička, značka nad ňou, tabuľka, minimapa, vozík) aj na mobile. Výber v profile (p.b); dvaja rovnakú nemajú – kto ju má skôr (pripojený), ten ju drží.
 const BALLS = [{ n: "biela", b: "#ffffff", ui: "#d9dee6", e: "⚪", lt: 1 }, { n: "žltá", b: "#ffe23a", ui: "#f2c230", e: "🟡", lt: 1 }, { n: "oranžová", b: "#ff8a2a", ui: "#ff8a1f", e: "🟠" }, { n: "červená", b: "#ff4040", ui: "#e0312b", e: "🔴" }, { n: "modrá", b: "#4f9dff", ui: "#2f80ff", e: "🔵" }];
@@ -415,7 +415,7 @@ window.__mp = {
     MP.P.forEach((p, i) => { if (!p || p.done || !online(i) || riding(i)) return; const s = i === MP.cur ? snap(S) : p.s, c = s.cart && s.cart[0];
       if (!c || s.rideDone || s.tee || !s.strokes || s.lastPutt || Math.hypot(s.x - c[0], s.y - c[1]) <= 35) return;
       L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice(), gl: s.cart[2] || (s.cart[2] = []) }) });
-    return L.slice(0, 2);
+    return L.slice(0, 4);
   },
   // v401: začiatok jamky na TV – každý (pripojený) hráč najprv dostane svoj vozík pri odpalisku
   startList(S) {
@@ -424,7 +424,7 @@ window.__mp = {
       let c = s.cart && s.cart[0] ? s.cart[0].slice() : [s.x - 3.5 - i * 2.8, s.y - 3, Math.PI / 2]; const sv = savedCart(i);
       if (L.some(r => Math.hypot(r.cart[0] - c[0], r.cart[1] - c[1]) < 2.5)) c = [c[0] - Math.sin(c[2]) * 2.8 * L.length, c[1] + Math.cos(c[2]) * 2.8 * L.length, c[2]];   // v418: spoločná poloha z odpaliska → vozíky vedľa seba, nie v sebe
       L.push({ slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: sv || c, c0: c.slice(), gl: s.cart ? s.cart[2] || (s.cart[2] = []) : [] }) });
-    return L.slice(0, 2);
+    return L.slice(0, 4);
   },
   rideEnd(R) {
     for (const r of R || []) { const p = MP.P[r.slot]; if (!p) continue; const cart = [r.cart ? r.cart.slice() : null, r.c0, r.gl || (p.s && p.s.cart && p.s.cart[2]) || []];   /* v408: prasknuté sklo ostáva hráčovi (v408) */
