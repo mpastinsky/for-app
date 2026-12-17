@@ -3236,7 +3236,7 @@ function startPlay(){
   function crUpd(){if(!SB||!SB.cr.visible)return;const rb=.11*ball.scale.x,h=gS(S.x,S.y)+.004;SB.cr.position.set(S.x,h,-S.y);SB.cr.scale.set(rb*2.9,1,rb*3.2);
     const ex=S.x-SB.x,ey=S.y-SB.y,L=Math.hypot(ex,ey);if(L>.04){SB.gr.visible=true;SB.gr.position.set((S.x+SB.x)/2,(h+gS(SB.x,SB.y)+.004)/2,-(S.y+SB.y)/2);SB.gr.rotation.y=Math.atan2(-ex,ey);SB.gr.scale.set(rb*1.5,1,L)}else SB.gr.visible=false}
   let SPL=null;
-  function splash(){if(window.SFX)SFX.water();S.mode="sink";S.t=0;S.sink=0;S.wDrop=waterDrop(S.x,S.y);   // v234 (Martin: loptička vo vode na chvíľu zastala a až potom klesla): pokračuje bez zastavenia – kĺže ďalej v smere letu a hneď klesá rýchlosťou z dopadu
+  function splash(rl){if(window.SFX)(rl?SFX.waterRoll:SFX.water)();S.mode="sink";S.t=0;S.sink=0;S.wDrop=waterDrop(S.x,S.y);   // v234 (Martin: loptička vo vode na chvíľu zastala a až potom klesla): pokračuje bez zastavenia – kĺže ďalej v smere letu a hneď klesá rýchlosťou z dopadu
     {const hs=Math.hypot(S.vx,S.vy),k=hs>4?4/hs:1;S.wv=[S.vx*k,S.vy*k];S.sv=Math.max(.5,Math.min(1.6,-(S.vz||0)*.1+.5))}S.vx=S.vy=S.vz=0;const h=gS(S.x,S.y)+.02;
     if(!SPL){const rg=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({color:0xe6f2ff,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.renderOrder=8;m.visible=false;scene.add(m);return m});
       const N=26,pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(N*3),3));
@@ -3297,7 +3297,7 @@ function startPlay(){
     if(S.mode==="plug"){const P=S.pl;P.t+=dt;const f=Math.min(1,P.t/.3),e=1-(1-f)*(1-f);S.x=P.x+P.dx*P.d*e;S.y=P.y+P.dy*P.d*e;S.z=gS(S.x,S.y)+R;S.sinkF=P.f*e;if(f>=1){S.pl=null;stopBall()}return}
     if(S.mode==="fly"||S.mode==="roll"){S.t+=dt;
       if(S.x<PX0+3||S.x>PX1-3||S.y<PY0+3||S.y>PY1-3){penalty("Mimo ihriska · trestná rana");return}
-      if(S.mode==="roll"&&waterL.some(P=>inPoly([S.x,S.y],P))){splash();return}
+      if(S.mode==="roll"&&waterL.some(P=>inPoly([S.x,S.y],P))){splash(1);return}
       if(S.t>25)stopBall()}}
   // kamera
   const camP=new THREE.Vector3(),camT=new THREE.Vector3();

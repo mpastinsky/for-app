@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(FLIP); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -182,6 +182,9 @@
     nz(t, big ? .7 : .45, "bandpass", 1600, .8, .55 * k, .01, 350); nz(t, .12, "lowpass", 500, .8, .4 * k);
     tone(t + .02, "sine", 280, 900, .08, .2 * k);   // „plop“
     for (let i = 0; i < (big ? 7 : 4); i++) tone(t + .25 + Math.random() * (big ? 1.4 : .7), "sine", 450 + Math.random() * 400, 900 + Math.random() * 700, .045, .07 * k) }   // bublinky
+  // v447 (Martin 17.12.: „skotúľa sa do vody – nemá mať ten istý zvuk ako keď do vody padne“): vkotúľanie = krátky tichý úsek jeho nahrávky „Flowing Water“ (1,0–1,75 s), bez šplechu
+  const WROLL = { url: "water-roll.wav", offs: [0], len: .75, buf: null, st: 0, last: -1 };
+  function waterRoll() { vib(20); if (!ok() || !gate("water", 300)) return; loadS(WROLL); if (WROLL.buf) { sample(WROLL, .3, .95 + Math.random() * .1, 0); return } const t = now(); tone(t, "sine", 300, 700, .06, .05); nz(t, .3, "bandpass", 900, .8, .06, .02, 500) }
   function snap() { if (!ok() || !gate("snap", 200)) return; const t = now(); nz(t, .05, "bandpass", 2000, 1.5, .5); tone(t, "triangle", 900, 400, .08, .2) }
 
   // ---------- vozík ----------
@@ -258,7 +261,7 @@
   // v445 (Martin 17.12.): prevrátenie = jeho nahrávka „Heavy Car Impact SFX Glass Metal“ (náraz, plech, sklo; 1,28 s); hrá raz, keď vozík dopadne na bok
   const FLIP = { url: "flip.wav", offs: [0], len: 1.28, buf: null, st: 0, last: -1 };
   function flipCart() {   // v422: prevrátenie – tupý náraz karosérie, praskanie plastu, cinknutie skla, dokotúľanie (záloha)
-    vib(80); if (!ok() || !gate("flip", 600)) return; const t = now(); loadS(FLIP); if (FLIP.buf) { sample(FLIP, .35, .96 + Math.random() * .08, 0); return }
+    vib(80); if (!ok() || !gate("flip", 600)) return; const t = now(); loadS(FLIP); if (FLIP.buf) { sample(FLIP, .18, .96 + Math.random() * .08, 0); return }
     tone(t, "sine", 110, 50, .3, .7); nz(t, .35, "lowpass", 1500, .7, .55, .004, 300);
     for (let i = 0; i < 7; i++) { const u = t + .03 + Math.random() * .45; tone(u, "square", 500 + Math.random() * 700, 300, .025, .06); nz(u, .03, "bandpass", 1200 + Math.random() * 1500, 3, .35) }   // plast
     for (let i = 0; i < 6; i++) { const u = t + .08 + Math.random() * .4; nz(u, .012, "highpass", 4500, .7, .25); tone(u, "sine", 3200 + Math.random() * 2800, 0, .12, .045) }   // sklo
@@ -306,5 +309,5 @@
   // vibrácia: na TV → do mobilu hráča (tvbridge nastaví window.__sfxVib), inak priamo (len kde to telefón podporuje)
   function vib(p) { try { if (window.__sfxVib) window.__sfxVib(p) } catch (e) {} }
 
-  window.SFX = { hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
