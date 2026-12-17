@@ -551,10 +551,10 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
   window.__ovCarts=()=>{const st=d=>{const s=d&&d.state();return s&&{e:s.e,n:s.n,th:s.th}};if(SPL.on)return SPL.d.map((d,k)=>{const s=st(d);return s&&{...s,slot:SPL.pl[k]&&SPL.pl[k].slot!=null?SPL.pl[k].slot:k}}).filter(Boolean);const s=st(DRV);return s?[{...s,slot:0}]:[]};   // v405: tvbridge si pri odchode uloží vozíky
   // ===== v391 (Martin 13.12.): DELENÁ OBRAZOVKA – dvaja hráči, každý svoj vozík a svoja polovica TV, jedna scéna (dve kamery), vozíky do seba narážajú =====
   // TV: 2+ pripojené mobily + „Požičať vozík“ (tvbridge → __rent2). Počítač: ?cart=2 – hráč 1 W A S D (C pohľad, Q vrátiť), hráč 2 šípky (pravý Shift pohľad, Backspace vrátiť).
-  const SPL={on:false,d:[null,null],cams:[],pl:[],used:new Set(),solo:-1,V:[]};window.__split=SPL;let SL=null;import("./lib/splitlay.js").then(m=>{SL=m}).catch(e=>console.warn(e));   // v447: až 4 vozíky (4 okná)
-  const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];   // v447: hráč 3 I J K L, hráč 4 numerická klávesnica 8 4 5 6
+  const SPL={on:false,d:[null,null],cams:[],pl:[],used:new Set(),solo:-1,V:[]};window.__split=SPL;let SL=null;import("./lib/splitlay.js").then(m=>{SL=m}).catch(e=>console.warn(e));   // v448: až 4 vozíky (4 okná)
+  const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];   // v448: hráč 3 I J K L, hráč 4 numerická klávesnica 8 4 5 6
   const PCOLS=["#2f6fb5","#d8463b","#e0a800","#7b3fb5"];
-  // v447: okná podľa počtu jazdiacich vozíkov (1 = celá TV, 2 = polovice, 3–4 = štvrtiny), poradie podľa hráča
+  // v448: okná podľa počtu jazdiacich vozíkov (1 = celá TV, 2 = polovice, 3–4 = štvrtiny), poradie podľa hráča
   const splitLay=()=>{const live=SPL.d.map((d,i)=>d?i:-1).filter(i=>i>=0);SPL.solo=live.length===1?live[0]:-1;if(!SL)return;const RR=SL.rects(live.length);
    SPL.V=live.map((k,j)=>({k,r:RR[j]}));for(const v of SPL.V){const d=SPL.d[v.k];if(d&&d.ui)Object.assign(d.ui.style,SL.box(v.r))}SL.divider(live.length)};
   const splitEnd=()=>{if(!SPL.on)return;SPL.on=false;DTL.max(1);const c=SPL.cams[SPL.solo>=0?SPL.solo:0]||camera;camera.position.copy(c.position);camera.quaternion.copy(c.quaternion);
@@ -564,7 +564,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    alive:()=>SPL.on,set:d=>{SPL.d[k]=d;const c=SPL.cams[k];c.far=TVO?1500:3000;c.updateProjectionMatrix();splitLay()},end:()=>{SPL.d[k]=null;splitLay();if(!SPL.d.some(Boolean))splitEnd()}});
   window.__rent2=async(pl,fresh)=>{if(window.__tvNew){fresh=true;window.__tvNew=false}   /* v411: nový prenájom / nová hra = oba vozíky od klubovne, nie z minulej polohy */
    if(SPL.on||DRV)return;if(!SL)SL=await import("./lib/splitlay.js");
-   pl=(pl||(window.__tvPlayers&&window.__tvPlayers())||[]).slice(0,4);const N=Math.max(2,Math.min(4,pl.length||+Q.get("cart")||2));   // v447: až 4 vozíky (PC test ?cart=3 / ?cart=4)
+   pl=(pl||(window.__tvPlayers&&window.__tvPlayers())||[]).slice(0,4);const N=Math.max(2,Math.min(4,pl.length||+Q.get("cart")||2));   // v448: až 4 vozíky (PC test ?cart=3 / ?cart=4)
    SPL.pl=pl;SPL.on=true;SPL.used.clear();SPL.d=Array(N).fill(null);
    for(let k=0;k<N;k++)camK(k);
    SL.divider(N);document.body.classList.add("split2");labels.forEach(l=>l.el.style.visibility="hidden");

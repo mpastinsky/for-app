@@ -35,7 +35,7 @@ const tvQ = () => "&tv=1" + (QUAL[qi].q ? "&q=" + QUAL[qi].q : "") + (P.get("ps"
 function ovGo(cart) { try { localStorage.setItem("fl.tvq", qi); if (cart) sessionStorage.setItem("for.cart", "1") } catch (e) {} const two = cart && onlineN() > 1; window.__tvLeave(); location.href = "ihrisko.html?t=" + ovT() + (cart ? "&cart=" + (two ? 2 : 1) : "") + tvQ() }   // v391: 2+ hráči = delená obrazovka
 // v391 (Martin 13.12.): delená TV – hráči pre dva vozíky (najprv pripojení), meno a farba; __split v ihrisko.html
 const onlineN = () => PL.filter((_, i) => online(i)).length;
-window.__tvPlayers = () => { const on = PL.map((_, i) => i).filter(i => online(i)), L = on.length >= 2 ? on : PL.map((_, i) => i); return L.slice(0, 4).map(i => ({ slot: i, n: pname(i), c: PCOL[i] })) };   // v447: až 4 vozíky (4 okná na TV)
+window.__tvPlayers = () => { const on = PL.map((_, i) => i).filter(i => online(i)), L = on.length >= 2 ? on : PL.map((_, i) => i); return L.slice(0, 4).map(i => ({ slot: i, n: pname(i), c: PCOL[i] })) };   // v448: až 4 vozíky (4 okná na TV)
 const splitK = i => { const S = window.__split;   // v396: aj v hre jamky (spoločná jazda k loptičkám)
   if (!S || !S.on) return -2; return S.pl.findIndex((p, k) => (p && p.slot != null ? p.slot : k) === i) };
 function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke (prehľad ihrisko.html, štart pri greene dohranej jamky)
@@ -132,7 +132,7 @@ function joined() { if (!LOBBY) J.hidden = true; WT.hidden = true; clearTimeout(
 const OUT = {}, NET = { send(to, d) { const f = OUT[to]; if (f) try { f(d) } catch (e) {} }, bye() {} };
 // v378 (Martin 13.12.: „dvaja hráči sa pripoja súčasne a hrajú proti sebe“): každý mobil = hráč (max. MAXP), identita ovládača cid (posiela v hello);
 // sloty hráčov PL (zoznam cid) ostanú cez jamky (sessionStorage). Jeden hráč = presne ako predtým.
-const MAXP = 4, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0"], PCN = ["modrý", "červený", "žltý", "fialový"];   // v447 (Martin 17.12.): max. 4 hráči = 4 vozíky naraz (4 okná na TV); v446 dočasne 5
+const MAXP = 4, PCOL = ["#2f80ff", "#e0312b", "#f2c230", "#a04ce0"], PCN = ["modrý", "červený", "žltý", "fialový"];   // v448 (Martin 17.12.): max. 4 hráči = 4 vozíky naraz (4 okná na TV); v446 dočasne 5
 // v413 (Martin 14.12.: „miešajú sa loptičky… pred hrou daj na výber z 5 loptičiek“): každý hráč (mobil) má vlastnú loptičku – farba hráča = farba loptičky
 // na TV (loptička, značka nad ňou, tabuľka, minimapa, vozík) aj na mobile. Výber v profile (p.b); dvaja rovnakú nemajú – kto ju má skôr (pripojený), ten ju drží.
 const BALLS = [{ n: "biela", b: "#ffffff", ui: "#d9dee6", e: "⚪", lt: 1 }, { n: "žltá", b: "#ffe23a", ui: "#f2c230", e: "🟡", lt: 1 }, { n: "oranžová", b: "#ff8a2a", ui: "#ff8a1f", e: "🟠" }, { n: "červená", b: "#ff4040", ui: "#e0312b", e: "🔴" }, { n: "modrá", b: "#4f9dff", ui: "#2f80ff", e: "🔵" }];

@@ -1,4 +1,4 @@
-// v447 (Martin 17.12.: „chceme možnosť ovládať 4 vozíky naraz – v 4 obrazovkách“): rozloženie delenej TV pre 1–4 pohľady.
+// v448 (Martin 17.12.: „chceme možnosť ovládať 4 vozíky naraz – v 4 obrazovkách“): rozloženie delenej TV pre 1–4 pohľady.
 // Obdĺžniky [x, y, š, v] v zlomkoch obrazovky, y zhora (CSS). 2 = ľavá/pravá polovica, 3 = dve hore + jeden široký dole, 4 = mriežka 2×2.
 export const rects = n => n <= 1 ? [[0, 0, 1, 1]] : n === 2 ? [[0, 0, .5, 1], [.5, 0, .5, 1]]
   : n === 3 ? [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, 1, .5]] : [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]];

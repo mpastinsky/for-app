@@ -2629,12 +2629,12 @@ function startPlay(){
       if(S.mode!=="ride"){S.mode="wait";for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;setTimeout(()=>{try{if(S.mode==="wait")prepare()}catch(e){console.warn(e)}},0)}return}
     const ctl0=controls.enabled;if(!keep){S.mode="ride";controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false}
     const ridOth=CARTX.filter(m=>m.visible&&RL.some(r=>r.cart&&m.userData.pose&&Math.hypot(m.userData.pose[0]-r.cart[0],m.userData.pose[1]-r.cart[1])<.5));for(const m of ridOth)m.visible=false;
-    Promise.all([import("./lib/cart.js"),import("./lib/cartduo.js"),import("./lib/splitlay.js")]).then(([M,M2,SL])=>{   // v447: až 4 vozíky (4 okná)
+    Promise.all([import("./lib/cart.js"),import("./lib/cartduo.js"),import("./lib/splitlay.js")]).then(([M,M2,SL])=>{   // v448: až 4 vozíky (4 okná)
       const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;
       const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];
       const dv=SL.divider(Math.min(4,RL.length));document.body.classList.add("split2");
       // polovica bez vozíka = hra (hlavná kamera); ak hrá len jeden vozík a hra stojí (čaká sa naň), vozík je na celú TV
-      // v447: okná = jazdiace vozíky (podľa hráča) + hra (hlavná kamera), keď hráč na rade hrá; hra zaberie okno prvého voľného vozíka
+      // v448: okná = jazdiace vozíky (podľa hráča) + hra (hlavná kamera), keď hráč na rade hrá; hra zaberie okno prvého voľného vozíka
       const lay=()=>{const live=SP2.d.map((d,i)=>d?i:-1).filter(i=>i>=0),run=S.mode!=="ride";SP2.solo=live.length===1&&!run?live[0]:-1;
         const L=live.slice();if(run&&live.length){let g=0;while(live.includes(g))g++;L.push(g-.5);L.sort((a,b)=>a-b)}
         const RR=SL.rects(L.length);SP2.V=L.map((k,j)=>Number.isInteger(k)?{k,r:RR[j]}:{game:1,r:RR[j]});SP2.game=SP2.V.some(v=>v.game)?1:-1;
