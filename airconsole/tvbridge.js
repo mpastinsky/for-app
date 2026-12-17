@@ -103,6 +103,8 @@ function showCode() {
 let joinT = 0;
 // v387: lobby – po otvorení TV ostane QR, kým sa nepripoja všetci hráči a niekto na mobile nestlačí ▶ Štart (po zmene jamky z hry sa nečaká)
 let LOBBY = Date.now() - (+ss("fl.tvgo") || 0) >= 60000;
+// v452 (Martin 17.12.: „vždy keď sa začína nová hra, umožni hráčom vybrať si z dostupných loptičiek“): nová hra (lobby) = nové id hry; mobil s profilom z inej hry najprv ukáže výber loptičky
+let GID = ss("fl.tvgid"); if (LOBBY || !GID) { GID = Math.random().toString(36).slice(2, 8); ss("fl.tvgid", GID) }
 function lobbyUI() { const e = $("tvpl"); if (!e) return; if (!LOBBY || !PL.length) { e.innerHTML = ""; return }
   e.innerHTML = "Pripojení: " + PL.map((c, i) => online(i) ? "<b style=\"background:" + PCOL[i] + "\">" + (pname(i) || "Hráč " + (i + 1)).replace(/</g, "&lt;") + "</b>" : "").join("") + "<br>Keď sú všetci, stlač <b style=\"background:#2f9a55\">▶ Štart hry</b> na mobile" }
 window.__tvLobby = () => LOBBY;
@@ -253,7 +255,7 @@ function onCtl(m, who) {
   if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer|dist)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
   if (LOBBY && !/^(hello|prof|start|ping)$/.test(m.t)) return;   // v387: v lobby len meno a štart
   // v449 (Martin 17.12.: „neumožni jednému hráčovi ukončenie kola bez toho, aby dohrali ostatní hráči“): kým jamku nedohrajú všetci, nikto ju neukončí z mobilu
-  if (!OVP && MP.on && MP.P.some(q => q && !q.done) && (/^(hole|again|play|course|cart|ov|quality)$/.test(m.t) || (m.t === "rent" && !(window.__cartRideNow && G() && window.__cartRideNow())))) {
+  if (!OVP && holeBusy() && (/^(hole|again|play|course|cart|ov|quality)$/.test(m.t) || (m.t === "rent" && !(window.__cartRideNow && G() && window.__cartRideNow())))) {
     toast("⏳ Jamku musia dohrať všetci – ešte hrá " + MP.P.map((q, i) => q && !q.done ? pname(i) || "Hráč " + (i + 1) : "").filter(Boolean).join(", ")); last = ""; return }
   switch (m.t) {
     case "start": lobbyGo(); break;
@@ -273,7 +275,7 @@ function onCtl(m, who) {
     case "mark": mark(who); break;   // v416: označiť / vrátiť loptičku na greene
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": ovGo(0); break;
-    case "rent": if (!OVP && window.__cartRideNow && G() && MP.on && MP.P.some(q => q && !q.done)) { last = ""; break }   // v449: jazda už spustená v strážnej podmienke vyššie
+    case "rent": if (!OVP && window.__cartRideNow && G() && holeBusy()) { last = ""; break }   // v449: jazda už spustená v strážnej podmienke vyššie
       if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
       if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && onlineN() > 1) window.__rent2(window.__tvPlayers(), true); else window.__rent("club") } } else ovGo(1); break;
     case "play": go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
@@ -288,6 +290,9 @@ function onCtl(m, who) {
 
 // ---------- hra → ovládač (len pri zmene) ----------
 let PHD = 0;
+// v452 (Martin: „ani sme nezačali jamku, chcel som prehľad ihriska a dalo mi oznámenie…“): jamka prebieha = niekto už odpálil (alebo dohral) a niekto ešte nedohral
+function holeBusy() { const g = G(); if (!g || !MP.on || !MP.P.some(q => q && !q.done)) return false;
+  return MP.P.some((q, i) => q && (q.done || (i === MP.cur ? g.S.strokes > 0 : q.s && q.s.strokes > 0))) }
 function poll() {
   if (!last) { for (const k in LASTS) delete LASTS[k]; last = "1" }   // last="" = poslať všetkým znova
   const g = G(); let s;
@@ -313,7 +318,7 @@ function poll() {
   if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
   if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0 } }); s.cur = MP.idle && MP.wf != null ? MP.wf : MP.cur; s.pc = MP.cur;   /* v450: „na rade“ = hráč, ktorého loptička je v hre (čakanie na jazdiaceho len keď hra stojí) */ s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   if (PEN && Date.now() - PEN.k < 6000 && !LOBBY) s.pen = PEN;
-  s.ph = +ss("fl.tvph") || 0;
+  s.ph = +ss("fl.tvph") || 0; s.gid = GID;
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() });
