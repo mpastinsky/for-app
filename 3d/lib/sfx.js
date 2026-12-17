@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -137,7 +137,7 @@
     const fl = gr ? 1 : 1 + (Math.random() - .5) * (hard ? .3 : .4);
     const tg = sp < .1 ? 0 : cl(sp * (hard ? .0008 : gr ? .0005 : .0004), 0, hard ? .0022 : gr ? .0013 : .0011) * fl;   /* v440 (Martin: „ešte stíš“) ďalších ~2,2× tichšie */   /* v438 (Martin 17.12.: „slabšie, jemnejšie“) ešte ~2,5× tichšie, menej kolísania */
     RL.g.gain.cancelScheduledValues(t); RL.g.gain.setTargetAtTime(tg, t, .07); RL.g.gain.setTargetAtTime(0, t + .14, .08);
-    RL.f.frequency.setTargetAtTime((hard ? 1800 : gr ? 1100 : 1500) + sp * 100, t, .08) }
+    RL.f.frequency.setTargetAtTime((hard ? 1800 : gr ? 1100 : 750) + sp * 60, t, .08) }
 
   // ---------- jamka, tyčka, prekážky ----------
   // v428: pád do jamky = Martinova nahrávka (SoundKind „Golf ball in hole“, od dopadu 2,69 s, 2,3 s s rachotením); hrá raz pri prvom dopade na dno, ďalšie odskoky už nie
@@ -145,14 +145,16 @@
      cupIn = vstup (rýchla loptička cinkne o okraj vložky / tyčku, pomalá len ticho spadne), cup = každý dopad na dno (sila podľa rýchlosti, zakaždým trochu iná výška),
      cupSwirl = loptička krúži okolo tyčky (drobné ťukanie o tyčku a šúchanie po vložke, rýchlosť podľa otáčania, doznieva) */
   const cvar = () => 1 + (Math.random() - .5) * .16;
-  function cupIn(sp = 0, pinIn = false) { sp = fin(sp); if (!ok() || !gate("cupIn", 300)) return; const t = now(), b = cvar();
+  function cupIn(sp = 0, pinIn = false) { sp = fin(sp); if (CUPS.buf || !ok() || !gate("cupIn", 300)) return; const t = now(), b = cvar();
     if (sp > .9) { const a = cl(sp / 3, .15, .6); nz(t, .012, "bandpass", 2700 * b, 3, a * .5); tone(t, "triangle", 1450 * b, 1300 * b, .04, a * .18, .001); if (pinIn) tone(t + .005, "sine", 2350, 2330, .18, a * .12) }   // cink o okraj vložky / tyčku
     else if (sp > .35) nz(t, .02, "bandpass", 1800 * b, 2, .06) }   // tichý dotyk hrany
-  function cup(v = 1) { v = fin(v, 1); vib(25); if (!ok() || !gate("cup", 45)) return; const t = now(), a = cl(.12 + v * .5, .06, .75), b = cvar();
+  /* v443 (Martin 17.12.: „zvuk keď padne loptička do jamky daj späť“): znova jeho nahrávka cup.wav (v428), raz pri jamke; syntéza v438 len ako záloha */
+  const CUPS = { url: "cup.wav", offs: [0], len: 2.27, buf: null, st: 0, last: -1 };
+  function cup(v = 1) { v = fin(v, 1); vib(25); if (!ok()) return; loadS(CUPS); if (CUPS.buf) { if (gate("cupS", 2500)) sample(CUPS, cl(.55 + v * .3, .5, 1), 1, 0); return } if (!gate("cup", 45)) return; const t = now(), a = cl(.12 + v * .5, .06, .75), b = cvar();
     nz(t, .018, "bandpass", 1600 * b, 2.2, a * .7); tone(t, "triangle", 760 * b, 640 * b, .05 + a * .04, a * .35, .001); tone(t, "sine", 430 * b, 380 * b, .07 + a * .05, a * .3, .001);   // dutý plastový „tok“ dna
     if (v > .9) tone(t + .003, "sine", 1900 * b, 1800 * b, .03, a * .08, .001) }
   let swT = 0;
-  function cupSwirl(sp) { sp = fin(sp); if (!ok() || sp < .05) return; const n = performance.now(); if (n - swT < 1000 / cl(3 + sp * 30, 3, 26)) return; swT = n;   // ťuknutia hustejšie pri rýchlejšom krúžení
+  function cupSwirl(sp) { sp = fin(sp); if (CUPS.buf || !ok() || sp < .05) return; const n = performance.now(); if (n - swT < 1000 / cl(3 + sp * 30, 3, 26)) return; swT = n;   // ťuknutia hustejšie pri rýchlejšom krúžení
     const t = now(), a = cl(sp * .25, .015, .14), b = cvar(); nz(t, .01, "bandpass", 2300 * b, 3, a); if (Math.random() < .5) tone(t, "sine", 2350 * b, 2300 * b, .05, a * .25, .001); nz(t, .05, "bandpass", 1200, 1, a * .25, .01) }
   function clap(n = 14, dur = 1.6) { if (!ok()) return; const t0 = now() + .25;   // potlesk: n tlesknutí niekoľkých ľudí
     for (let i = 0; i < n; i++) { const t = t0 + Math.pow(Math.random(), 1.4) * dur; nz(t, .025 + Math.random() * .02, "bandpass", 1000 + Math.random() * 1300, 1.3, .22 + Math.random() * .2) } }
@@ -225,13 +227,13 @@
     if (!C.tr) { const src = ctx.createBufferSource(); src.buffer = NB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = .6; const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out); src.start(0, Math.random()); C.tr = { s: src, f, g, w: 1, jd: 0 } }
     C.tr.w = cl(C.tr.w + (Math.random() - .5) * T.wob, 1 - T.wob * 2, 1 + T.wob * 2);   // pomalá náhodná zmena (nerovnosti)
     const tv = Math.min(1, sp / 8), tg = dead && sp < .05 ? 0 : T.g * tv * Math.sqrt(tv) * C.tr.w * (T.fl ? 1 + (Math.random() - .5) * T.fl : 1);
-    C.tr.f.frequency.setTargetAtTime(T.f * (.85 + .3 * tv) * (1 + (C.tr.w - 1) * .5), t, .15); C.tr.f.Q.setTargetAtTime(T.q, t, .2); C.tr.g.gain.setTargetAtTime(tg, t, T.fl ? .04 : .15);
+    C.tr.f.frequency.setTargetAtTime(T.f * (.85 + .3 * tv) * (1 + (C.tr.w - 1) * .5), t, .15); C.tr.f.Q.setTargetAtTime(T.q, t, .2); C.tr.f.type = T.lp ? "lowpass" : "bandpass";   /* v443: tráva = nízky mäkký šum (Martin: nie „šušťanie lístia“) */ C.tr.g.gain.setTargetAtTime(tg, t, T.fl ? .04 : .15);
     if (sp > .8 && sf !== "air") { const dt = .05;   // ~ 3 snímky
       if (T.joint) { C.tr.jd += sp * dt; if (C.tr.jd > T.joint) { C.tr.jd -= T.joint * (.9 + Math.random() * .2); softJoint(Math.min(1, sp / 10)) } }
       if (T.grain && Math.random() < T.grain * tv) { const u = now() + Math.random() * .04; nz(u, .008, "bandpass", 2500 + Math.random() * 2500, 2, .012 + Math.random() * .012) }
       if (T.wet && Math.random() < .08 * tv) plopS() }
     C.m1.g.gain.setTargetAtTime(mg, t, .25); C.m2.g.gain.setTargetAtTime(mg * .8, t, .25); C.m3.g.gain.setTargetAtTime(mg * .12, t, .25) }
-  const TIRE = { hard: { f: 900, q: .5, g: .006, wob: .02, joint: 3 }, grass: { f: 1700, q: .6, g: .007, wob: .08 }, green: { f: 1100, q: .5, g: .0025, wob: .02 }, tee: { f: 1300, q: .5, g: .003, wob: .03 },
+  const TIRE = { hard: { f: 900, q: .5, g: .006, wob: .02, joint: 3 }, grass: { f: 520, q: .5, g: .008, wob: .04, lp: 1 }, green: { f: 1100, q: .5, g: .0025, wob: .02 }, tee: { f: 1300, q: .5, g: .003, wob: .03 },
     sand: { f: 2600, q: .8, g: .008, wob: .1, fl: .6, grain: .5 }, water: { f: 700, q: .7, g: .009, wob: .15, wet: 1 }, air: { f: 1000, q: .5, g: 0, wob: 0 } };
   function softJoint(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 380, 300, .04, .025 * a); nz(t + d, .02, "lowpass", 1200, .7, .02 * a) } }   // škára: predné + zadné koleso, jemne
   const RECS = { hard: { lp: 6000, r: 1, g: 1, wob: .02 }, grass: { lp: 2600, r: .98, g: .9, wob: .12 }, green: { lp: 2200, r: 1, g: .7, wob: .02 }, tee: { lp: 2400, r: 1, g: .75, wob: .04 },
@@ -258,8 +260,22 @@
     for (let i = 0; i < 7; i++) { const u = t + .03 + Math.random() * .45; tone(u, "square", 500 + Math.random() * 700, 300, .025, .06); nz(u, .03, "bandpass", 1200 + Math.random() * 1500, 3, .35) }   // plast
     for (let i = 0; i < 6; i++) { const u = t + .08 + Math.random() * .4; nz(u, .012, "highpass", 4500, .7, .25); tone(u, "sine", 3200 + Math.random() * 2800, 0, .12, .045) }   // sklo
     nz(t + .55, .25, "lowpass", 900, .7, .25, .01, 300) }
-  function crash(J = 5) { vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1);
-    tone(t, "sine", 90, 45, .25, a * .8); nz(t, .3, "lowpass", 1800, .7, a * .7, .003, 300); tone(t, "sine", 430, 425, .35, a * .14); tone(t, "sine", 1150, 1140, .25, a * .08) }
+  /* v443 (Martin 17.12.: dopad a náraz vozíka „nemá dobrý zvuk a nemá byť rovnaký“): podľa toho, do čoho vozík narazí:
+     tree = drevo (tupé „bum“ kmeňa + praskot kôry) + drnčanie plastovej karosérie; bld = tvrdý tupý náraz do steny + kovový nárazník + plast;
+     cart = dva plastové vozíky (dutý „tok-tok“) + cinknutie palíc v bagoch; post = kovový stĺp / tabuľa (zvonivý tón); land = dopad z výšky: pruženie (mäkký tlmený úder,
+     zavŕzganie pružín) + rozochvenie karosérie, palíc a strechy. Každý raz trochu iná výška a rozloženie. */
+  function rattle(t, a, n, dur) { for (let i = 0; i < n; i++) { const u = t + Math.random() * dur, b = cvar(); nz(u, .015, "bandpass", (1300 + Math.random() * 1400) * b, 3, a * (.25 + Math.random() * .25)); if (Math.random() < .4) tone(u, "triangle", (700 + Math.random() * 500) * b, 500 * b, .025, a * .06, .001) } }   // plastové diely karosérie
+  function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
+  function crash(J = 5, kind = "bld") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
+    if (kind === "tree") { tone(t, "sine", 170 * b, 110 * b, .16, a * .55, .002); nz(t, .07, "bandpass", 650 * b, 2.5, a * .6); tone(t, "triangle", 420 * b, 310 * b, .09, a * .3, .001);
+      nz(t + .005, .03, "bandpass", 2400 * b, 2, a * .25); rattle(t + .03, a, 4, .25); return }
+    if (kind === "cart") { for (const d of [0, .035 + Math.random() * .03]) { nz(t + d, .03, "bandpass", 1100 * b, 2.5, a * .55); tone(t + d, "triangle", 560 * b, 470 * b, .07, a * .3, .001) }
+      tone(t, "sine", 130, 80, .12, a * .35); rattle(t + .04, a, 5, .3); clubs(t, a, 3 + (a * 4 | 0)); return }
+    if (kind === "post") { tone(t, "sine", 120, 80, .1, a * .35); for (const [f, g, d] of [[610, .2, .5], [1530, .12, .35], [2890, .07, .2]]) tone(t, "sine", f * b, f * b * .997, d, a * g, .001); nz(t, .015, "highpass", 2500, .7, a * .4); rattle(t + .03, a, 3, .2); return }
+    if (kind === "land") { const k = cl(J / 12, .15, 1); tone(t, "sine", 95 * b, 60, .18, k * .5, .004); nz(t, .12, "lowpass", 700, .7, k * .35, .004, 250);   // pneumatiky + pruženie
+      tone(t + .04, "triangle", 300 * b, 480 * b, .16, k * .05, .03); rattle(t + .02, k, 3 + (k * 6 | 0), .35); clubs(t, k, 2 + (k * 4 | 0)); return }
+    tone(t, "sine", 110 * b, 55, .22, a * .7); nz(t, .18, "lowpass", 1300 * b, .7, a * .55, .003, 300);   // bld: tupý náraz do steny
+    tone(t + .004, "sine", 520 * b, 515 * b, .3, a * .12, .001); tone(t + .004, "sine", 1340 * b, 1330 * b, .2, a * .07, .001); rattle(t + .02, a, 6, .3) }
   function glass() { vib([20, 30, 20]); if (!ok() || !gate("glass", 300)) return; const t = now();
     for (let i = 0; i < 9; i++) { const u = t + Math.random() * .25; nz(u, .012, "highpass", 4500, .7, .35); if (i < 4) tone(u, "sine", 3000 + Math.random() * 3000, 0, .1, .05) } }
 

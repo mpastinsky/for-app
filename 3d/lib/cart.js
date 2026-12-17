@@ -298,7 +298,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       else { const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
         if (gone) { v *= .8; if (window.SFX) SFX.chair(); toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v358: reťazec = vlastná hláška (stolička)
        
-        const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700) : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
+        const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700, h.startsWith("🌳") ? "tree" : /^🏠|^🧱|^🏛|^🏚|^⛺|^🛖/.test(h) ? "bld" : "post") : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
         if (Math.abs(v) > .4 && (hm || performance.now() - hurtT > 1800)) { toast(hm || h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     if (ex || ey || wy) {   // v391: šmyk po náraze iného vozíka – po zemi (trenie ~0,6 g), stromy/budovy ho zastavia
       const ne2 = e + ex * dt, nn2 = n + ey * dt, nt2 = th + wy * dt; if (!hitAt(ne2, nn2, nt2)) { e = ne2; n = nn2; th = nt2 } else { ex = ey = wy = 0 }
@@ -320,7 +320,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
         const tU = new THREE.Vector3(-c3 * sF + s3 * sL, 1, s3 * sF + c3 * sL).normalize(), mis = upV.set(0, 1, 0).applyQuaternion(car.quaternion).angleTo(tU);   // natočenie vozíka vs. terén
         if (imp > 9.5 || mis > .9) crash = imp > 12 ? 2 : 1;
         else {   // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
-          air = false; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6); vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
+          air = false; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land"); vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
@@ -416,9 +416,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   const state = () => ({ e, n, th, v, w: air ? wy : v * Math.tan(st) / WB + wy, ex, ey, air, out: stopped || !!drownT || !!flipT, y: yS, hl: HL, hw: HW });
   // v412: spoločné poškodenie (vozík–vozík aj pevné prekážky); J = zmena rýchlosti m/s; front = tvrdý čelný náraz → môže prasknúť čelné sklo
   let hurtT = 0;
-  function hurt(J, df = 1, front = false, gap = 250) {
+  function hurt(J, df = 1, front = false, gap = 250, kind = "cart") {
     const now = performance.now(); if (J <= 1.5 || now - hurtT < gap || stopped || drownT || flipT) return null; hurtT = now;
-    if (window.SFX) SFX.crash(J); let tm = null; const d0 = dmg; dmg += Math.min(.75, (J - 1.5) * .11 * df);   /* v416 (Martin): ničí sa omnoho pomalšie – tvrdý náraz max .75 → ~14 tvrdých nárazov do zničenia (predtým 3,2 → 4) */
+    if (window.SFX) SFX.crash(J, kind); let tm = null; const d0 = dmg; dmg += Math.min(.75, (J - 1.5) * .11 * df);   /* v416 (Martin): ničí sa omnoho pomalšie – tvrdý náraz max .75 → ~14 tvrdých nárazov do zničenia (predtým 3,2 → 4) */
     if (front && d0 >= 8.5 && GLS.length < 6 && Math.random() < Math.min(.9, (J - 6.5) / 6 + .35)) { GLS.push([+(.3 + Math.random() * .4).toFixed(3), +(.35 + Math.random() * .4).toFixed(3), Math.min(1, (J - 6) / 8 + .35), (Math.random() * 1e9) | 0]); glassCracks(THREE, car, GLS); if (window.SFX) SFX.glass(); if (o.glassSave !== false) saveGlass(GLS); if (o.onGlass) o.onGlass(GLS); tm = "💥 Prasklo čelné sklo!" }
     if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol" } else if (dmg >= 8.5 && d0 < 8.5) tm = "💨 Vozík silno dymí!"; else if (dmg >= 6 && d0 < 6) tm = "💨 Vozík dymí – ďalšie nárazy ho zničia";   // v416: dym až neskôr (6 = ~8 tvrdých nárazov, silný 8,5 = ~12); čelné sklo od nárazu praskne len pri silnom dyme, inak len od loptičky
     if (tm) hitMsg = 0; return tm }
