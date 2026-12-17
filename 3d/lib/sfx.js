@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -264,9 +264,12 @@
      tree = drevo (tupé „bum“ kmeňa + praskot kôry) + drnčanie plastovej karosérie; bld = tvrdý tupý náraz do steny + kovový nárazník + plast;
      cart = dva plastové vozíky (dutý „tok-tok“) + cinknutie palíc v bagoch; post = kovový stĺp / tabuľa (zvonivý tón); land = dopad z výšky: pruženie (mäkký tlmený úder,
      zavŕzganie pružín) + rozochvenie karosérie, palíc a strechy. Každý raz trochu iná výška a rozloženie. */
+  // v444 (Martin 17.12.: „tá prvá sekundová stopa je jediná správna“): náraz vozíka do stromu = prvý úder zo „sound of ax hits and rotten wood splitting“ (0,68–1,53 s)
+  const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function rattle(t, a, n, dur) { for (let i = 0; i < n; i++) { const u = t + Math.random() * dur, b = cvar(); nz(u, .015, "bandpass", (1300 + Math.random() * 1400) * b, 3, a * (.25 + Math.random() * .25)); if (Math.random() < .4) tone(u, "triangle", (700 + Math.random() * 500) * b, 500 * b, .025, a * .06, .001) } }   // plastové diely karosérie
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
   function crash(J = 5, kind = "bld") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
+    loadS(TREE); if (kind === "tree" && TREE.buf) { sample(TREE, cl(.35 + a * .65, .3, 1), .92 + Math.random() * .16, 0); return }   /* v444: Martinova nahrávka (prvý úder sekery) */
     if (kind === "tree") { tone(t, "sine", 170 * b, 110 * b, .16, a * .55, .002); nz(t, .07, "bandpass", 650 * b, 2.5, a * .6); tone(t, "triangle", 420 * b, 310 * b, .09, a * .3, .001);
       nz(t + .005, .03, "bandpass", 2400 * b, 2, a * .25); rattle(t + .03, a, 4, .25); return }
     if (kind === "cart") { for (const d of [0, .035 + Math.random() * .03]) { nz(t + d, .03, "bandpass", 1100 * b, 2.5, a * .55); tone(t + d, "triangle", 560 * b, 470 * b, .07, a * .3, .001) }
