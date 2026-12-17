@@ -9,11 +9,17 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   const Q = new URLSearchParams(location.search), TV = Q.has("tv");
   let on = true; try { on = localStorage.getItem("fl.snd") !== "0" } catch (e) {}
-  let ctx = null, out = null, NB = null, mon = null, bad = 0, resets = 0, rebuilds = 0;
+  let ctx = null, out = null, NB = null, mon = null, bad = 0, resets = 0, rebuilds = 0, MSD = null, MEL = null, DIR = 0;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let ROUTE = false; try { ROUTE = (IOS || Q.has("sndms")) && !!(window.MediaStreamAudioDestinationNode && window.MediaStream) && localStorage.getItem("fl.sndm") !== "wa" } catch (e) {}
   const MB = new Float32Array(512);
   /* v437 (Martin 17.12.: „zvuk sa vypína po druhom údere“): bez kompresora (stavový uzol – jedna chybná hodnota NaN ho umlčí natrvalo);
      výstup = obyčajný zisk + monitor, ktorý každú sekundu skontroluje signál a pri NaN / nekonečne výstup postaví nanovo */
-  function mkOut() { try { if (out) out.disconnect() } catch (e) {} out = ctx.createGain(); out.gain.value = on ? .85 : 0; mon = ctx.createAnalyser(); mon.fftSize = 512; out.connect(ctx.destination); out.connect(mon) }
+  function mkOut() { try { if (out) out.disconnect() } catch (e) {} out = ctx.createGain(); out.gain.value = on ? .85 : 0; mon = ctx.createAnalyser(); mon.fftSize = 512; out.connect(mon);
+    /* v438 (Martin: „v tichom režime nejde vôbec“): na iPhone ide celý zvuk cez <audio> prvok (MediaStream) – médium Safari hrá aj pri prepínači tichého režimu, hlasitosť tlačidlami.
+       Ak <audio> nejde spustiť, zvuk ide aj priamo (aspoň bez tichého režimu). Vypnúť: localStorage fl.sndm = "wa". */
+    if (ROUTE) { try { MSD = ctx.createMediaStreamDestination(); out.connect(MSD); if (!MEL) { MEL = document.createElement("audio"); MEL.setAttribute("playsinline", ""); MEL.setAttribute("x-webkit-airplay", "deny"); MEL.autoplay = true } MEL.srcObject = MSD.stream; DIR = 0; return } catch (e) { MSD = null } }
+    out.connect(ctx.destination); DIR = 1 }
   function reset() { resets++; try { if (RL) RL.src.stop() } catch (e) {} RL = null; for (const k of Object.keys(CARS)) { try { cartOff(k) } catch (e) {} delete CARS[k] } mkOut() }
   /* iOS: po prerušení (iný zvuk, hovor, Siri, prepnutie aplikácie) býva kontext „running“, ale nehrá → pri najbližšom ťuknutí postaviť celý kontext nanovo (nahrávky ostanú) */
   function rebuild() { rebuilds++; const old = ctx; ctx = null; out = null; mon = null; RL = null; for (const k of Object.keys(CARS)) delete CARS[k]; try { old.onstatechange = null; old.close() } catch (e) {} bad = 0; init() }
@@ -32,23 +38,24 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
   // v436 (Martin 17.12.: „zvuk aj keď mám tichý režim“): iOS – popri Web Audio hrá v slučke tiché <audio> (HTML médium) → Safari prepne reláciu na „prehrávanie“,
   // takže zvuk ide aj pri prepínači tichého režimu, hlasitosť tlačidlami. Bez zvuku (🔇) / skrytá stránka = zastavené.
-  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   let SIL = null;
   function silWav() { const n = 22050, b = new ArrayBuffer(44 + n * 2), d = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) d.setUint8(o + i, t.charCodeAt(i)) };
     w(0, "RIFF"); d.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 22050, true); d.setUint32(28, 44100, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, "data"); d.setUint32(40, n * 2, true);
     return URL.createObjectURL(new Blob([b], { type: "audio/wav" })) }
-  function silPlay() { if (!IOS || !on || document.hidden) return; try { if (!SIL) { SIL = document.createElement("audio"); SIL.setAttribute("playsinline", ""); SIL.setAttribute("x-webkit-airplay", "deny"); SIL.loop = true; SIL.preload = "auto"; SIL.src = silWav() }
+  function silPlay() { if (!on || document.hidden) return;
+    if (MEL && MSD) { if (MEL.paused) try { const p = MEL.play(); if (p && p.then) p.then(() => { if (DIR && out) { try { out.disconnect(ctx.destination) } catch (e) {} DIR = 0 } }, () => { if (!DIR && out && ctx) { out.connect(ctx.destination); DIR = 1 } }) } catch (e) {} return }
+    if (!IOS) return; try { if (!SIL) { SIL = document.createElement("audio"); SIL.setAttribute("playsinline", ""); SIL.setAttribute("x-webkit-airplay", "deny"); SIL.loop = true; SIL.preload = "auto"; SIL.src = silWav() }
     if (SIL.paused) { const p = SIL.play(); if (p && p.catch) p.catch(() => {}) } } catch (e) {} }
-  function silStop() { try { if (SIL && !SIL.paused) SIL.pause() } catch (e) {} }
+  function silStop() { try { if (SIL && !SIL.paused) SIL.pause() } catch (e) {} try { if (MEL && !MEL.paused) MEL.pause() } catch (e) {} }
   for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, () => { unlock(); silPlay() }, { capture: true, passive: true });
   // v436 (Martin: „občas sa zvuk vypne, najmä po odohraní jamky“): kontext pozastavený / prerušený (iOS „interrupted“) → hneď a potom každú sekundu skúsiť obnoviť
-  function wake() { if (!ctx || !on || document.hidden || ctx.state === "running" || ctx.state === "closed") return; try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}) } catch (e) {} }
+  function wake() { if (ctx && MEL && MSD && MEL.paused && on && !document.hidden) silPlay(); if (!ctx || !on || document.hidden || ctx.state === "running" || ctx.state === "closed") return; try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}) } catch (e) {} }
   setInterval(wake, 1000); addEventListener("pageshow", () => { wake(); silPlay() }); addEventListener("focus", wake);
   if (TV) try { init() } catch (e) {}   // TV: skúsiť hneď (ak prehliadač dovolí autoplay), inak po prvom stlačení klávesu / kliku
   document.addEventListener("visibilitychange", () => { if (document.hidden) silStop(); else silPlay(); if (!ctx) return; try { document.hidden ? ctx.suspend() : ctx.resume() } catch (e) {} });
@@ -121,20 +128,29 @@
   let RL = null, rlT = 0;   // valenie = stále zapnutý tichý šum, hlasitosť podľa rýchlosti (sám stíchne, keď sa prestane volať)
   function roll(sp, s) {   // v435 (Martin: „rolovanie nie je dobrý zvuk“): bez hučania – jemný tichý šuchot v strednom pásme; green hladký, tráva kolíše, betón zrnitý s kamienkami
     sp = cl(fin(sp), 0, 40); if (!ok()) return; const n = performance.now(); if (n - rlT < 45) return; rlT = n;
-    if (!RL) { const src = ctx.createBufferSource(); src.buffer = NB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = .7; const h = ctx.createBiquadFilter(); h.type = "highpass"; h.frequency.value = 500; const g = ctx.createGain(); g.gain.value = 0;
+    if (!RL) { const src = ctx.createBufferSource(); src.buffer = NB; src.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = .5; const h = ctx.createBiquadFilter(); h.type = "highpass"; h.frequency.value = 500; const g = ctx.createGain(); g.gain.value = 0;
       src.connect(h); h.connect(f); f.connect(g); g.connect(out); src.start(); RL = { src, f, g, t: n } }
     RL.t = n; const t = ctx.currentTime, gr = s === "green", hard = s === "hard";
-    const fl = gr ? 1 : 1 + (Math.random() - .5) * (hard ? .5 : .9);
-    const tg = sp < .08 ? 0 : cl(sp * (hard ? .004 : gr ? .0025 : .002), 0, hard ? .012 : gr ? .007 : .006) * fl;   /* v436 (Martin 17.12.: „príliš hlasité“) ~3× tichšie */
-    RL.g.gain.cancelScheduledValues(t); RL.g.gain.setTargetAtTime(tg, t, .04); RL.g.gain.setTargetAtTime(0, t + .14, .06);
-    RL.f.frequency.setTargetAtTime((hard ? 2200 : gr ? 1400 : 2600) + sp * 150, t, .05);
-    if (hard && sp > .3 && Math.random() < sp * .25) pebbleS(Math.random() * .04) }
+    const fl = gr ? 1 : 1 + (Math.random() - .5) * (hard ? .3 : .4);
+    const tg = sp < .1 ? 0 : cl(sp * (hard ? .0018 : gr ? .0011 : .0009), 0, hard ? .005 : gr ? .003 : .0025) * fl;   /* v438 (Martin 17.12.: „slabšie, jemnejšie“) ešte ~2,5× tichšie, menej kolísania */
+    RL.g.gain.cancelScheduledValues(t); RL.g.gain.setTargetAtTime(tg, t, .07); RL.g.gain.setTargetAtTime(0, t + .14, .08);
+    RL.f.frequency.setTargetAtTime((hard ? 1800 : gr ? 1100 : 1500) + sp * 100, t, .08) }
 
   // ---------- jamka, tyčka, prekážky ----------
   // v428: pád do jamky = Martinova nahrávka (SoundKind „Golf ball in hole“, od dopadu 2,69 s, 2,3 s s rachotením); hrá raz pri prvom dopade na dno, ďalšie odskoky už nie
-  const CUPS = { url: "cup.wav", offs: [0], len: 2.27, buf: null, st: 0, last: -1 };
-  function cup(v = 1) { v = fin(v, 1); vib(25); if (!ok()) return; loadS(CUPS); if (CUPS.buf) { if (gate("cupS", 2500)) sample(CUPS, cl(.55 + v * .3, .5, 1), 1, 0); return } if (!gate("cup", 70)) return; const t = now(), a = cl(.25 + v * .35, .12, .7);
-    tone(t, "sine", 640, 420, .11, a * .6); nz(t, .04, "bandpass", 1500, 2.5, a * .7); tone(t, "triangle", 1900, 1700, .05, a * .15) }
+  /* v438 (Martin 17.12.: pád do jamky znie stále rovnako a nahrávka má vrtenie, ktoré loptička nerobí): zvuk jamky sa skladá z udalostí podľa toho, čo loptička v jamke naozaj robí:
+     cupIn = vstup (rýchla loptička cinkne o okraj vložky / tyčku, pomalá len ticho spadne), cup = každý dopad na dno (sila podľa rýchlosti, zakaždým trochu iná výška),
+     cupSwirl = loptička krúži okolo tyčky (drobné ťukanie o tyčku a šúchanie po vložke, rýchlosť podľa otáčania, doznieva) */
+  const cvar = () => 1 + (Math.random() - .5) * .16;
+  function cupIn(sp = 0, pinIn = false) { sp = fin(sp); if (!ok() || !gate("cupIn", 300)) return; const t = now(), b = cvar();
+    if (sp > .9) { const a = cl(sp / 3, .15, .6); nz(t, .012, "bandpass", 2700 * b, 3, a * .5); tone(t, "triangle", 1450 * b, 1300 * b, .04, a * .18, .001); if (pinIn) tone(t + .005, "sine", 2350, 2330, .18, a * .12) }   // cink o okraj vložky / tyčku
+    else if (sp > .35) nz(t, .02, "bandpass", 1800 * b, 2, .06) }   // tichý dotyk hrany
+  function cup(v = 1) { v = fin(v, 1); vib(25); if (!ok() || !gate("cup", 45)) return; const t = now(), a = cl(.12 + v * .5, .06, .75), b = cvar();
+    nz(t, .018, "bandpass", 1600 * b, 2.2, a * .7); tone(t, "triangle", 760 * b, 640 * b, .05 + a * .04, a * .35, .001); tone(t, "sine", 430 * b, 380 * b, .07 + a * .05, a * .3, .001);   // dutý plastový „tok“ dna
+    if (v > .9) tone(t + .003, "sine", 1900 * b, 1800 * b, .03, a * .08, .001) }
+  let swT = 0;
+  function cupSwirl(sp) { sp = fin(sp); if (!ok() || sp < .05) return; const n = performance.now(); if (n - swT < 1000 / cl(3 + sp * 30, 3, 26)) return; swT = n;   // ťuknutia hustejšie pri rýchlejšom krúžení
+    const t = now(), a = cl(sp * .25, .015, .14), b = cvar(); nz(t, .01, "bandpass", 2300 * b, 3, a); if (Math.random() < .5) tone(t, "sine", 2350 * b, 2300 * b, .05, a * .25, .001); nz(t, .05, "bandpass", 1200, 1, a * .25, .01) }
   function clap(n = 14, dur = 1.6) { if (!ok()) return; const t0 = now() + .25;   // potlesk: n tlesknutí niekoľkých ľudí
     for (let i = 0; i < n; i++) { const t = t0 + Math.pow(Math.random(), 1.4) * dur; nz(t, .025 + Math.random() * .02, "bandpass", 1000 + Math.random() * 1300, 1.3, .22 + Math.random() * .2) } }
   function pin(a = .5) { vib(20); if (!ok() || !gate("pin", 120)) return; const t = now(), k = cl(a, .15, 1);
@@ -247,5 +263,5 @@
   // vibrácia: na TV → do mobilu hráča (tvbridge nastaví window.__sfxVib), inak priamo (len kde to telefón podporuje)
   function vib(p) { try { if (window.__sfxVib) window.__sfxVib(p) } catch (e) {} }
 
-  window.SFX = { hit, land, roll, cup, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out } } };
+  window.SFX = { hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();

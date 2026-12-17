@@ -3288,8 +3288,8 @@ function startPlay(){
       if(!S.t){S.dv=Math.max(0,-(S.vz||0))*.5;S.sink=0;   // s tyčkou: loptička ostane vedľa nej, nie pod ňou
         const CP=S.oc?[S.oc.x,S.oc.y]:PIN;let ux=S.x-CP[0],uy=S.y-CP[1],ul=Math.hypot(ux,uy);if(ul<1e-3){ux=-Math.sin(S.aim);uy=-Math.cos(S.aim);ul=1}const o=S.oc||pin.visible||PINBRK?.0095+R+.003:0;S.dT=[CP[0]+ux/ul*o,CP[1]+uy/ul*o];
         // v339 (Martin): s tyčkou v jamke sa loptička niekedy pri páde zatočí okolo tyčky (podľa rýchlosti, doznie)
-        const sp=Math.hypot(S.vx||0,S.vy||0);S.sw=o&&!S.oc&&sp>.25&&Math.random()<.55?{a:Math.atan2(uy,ux),w:(Math.random()<.5?-1:1)*Math.min(22,5+sp*9),o}:null}
-      if(S.sw){const W2=S.sw;W2.a+=W2.w*dt;W2.w*=Math.exp(-2.6*dt);S.dT=[PIN[0]+Math.cos(W2.a)*W2.o,PIN[1]+Math.sin(W2.a)*W2.o];if(Math.abs(W2.w)<.8)S.sw=null}
+        const sp=Math.hypot(S.vx||0,S.vy||0);S.sw=o&&!S.oc&&sp>.25&&Math.random()<.55?{a:Math.atan2(uy,ux),w:(Math.random()<.5?-1:1)*Math.min(22,5+sp*9),o}:null;if(window.SFX)SFX.cupIn(Math.hypot(sp,S.dv||0),!!o)}
+      if(S.sw){const W2=S.sw;W2.a+=W2.w*dt;W2.w*=Math.exp(-2.6*dt);if(window.SFX)SFX.cupSwirl(Math.abs(W2.w)*W2.o);S.dT=[PIN[0]+Math.cos(W2.a)*W2.o,PIN[1]+Math.sin(W2.a)*W2.o];if(Math.abs(W2.w)<.8)S.sw=null}
       S.t+=dt;const fl=S.oc?S.oc.top+R-.097:gS(PIN[0],PIN[1])+R-.097,dT=S.dT||PIN;
       S.x+=(dT[0]-S.x)*Math.min(1,dt*9);S.y+=(dT[1]-S.y)*Math.min(1,dt*9);
       S.dv+=G*dt;S.z-=S.dv*dt;if(S.z<=fl){S.z=fl;if(window.SFX&&S.dv>.12)SFX.cup(S.dv/2);S.dv=S.dv>.45?-S.dv*.22:0}
