@@ -281,12 +281,13 @@ function onCtl(m, who) {
     case "cart": cartGo(); break;
     case "hole": { const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
     case "again": go(crs, hole, qi); break;
-    case "quality": go(crs, hole, (qi + 1) % QUAL.length); break;
+    case "quality": go(crs, hole, Number.isInteger(m.q) && m.q >= 0 && m.q < QUAL.length ? m.q : (qi + 1) % QUAL.length); break;   // v451: mobil posiela zvolenú kvalitu
     case "course": go(crs === "akademia" ? "apex" : "akademia", 1, qi); break;
   }
 }
 
 // ---------- hra → ovládač (len pri zmene) ----------
+let PHD = 0;
 function poll() {
   if (!last) { for (const k in LASTS) delete LASTS[k]; last = "1" }   // last="" = poslať všetkým znova
   const g = G(); let s;
@@ -299,6 +300,7 @@ function poll() {
   else if (!g) s = { t: "state", mode: "load", crs: COURSES[crs].n, hole, ql: QUAL[qi].n };
   else {
     const S = g.S, cl = g.CLUBS[S.club], res = $("p-res"), done = res && !res.hidden;
+    if (done && !PHD) { PHD = 1; ss("fl.tvph", String((+ss("fl.tvph") || 0) + 1)) }   // v451: počet dohraných jamiek na tejto TV (menu mobilu: ďalšia/predošlá/odznova až po prvej)
     const lie = S.lie === g.SURF.sand ? "sand" : S.lie === g.SURF.rough ? "rough" : "fair";
     let q = 1; if (S.mode === "aim" && !done) { try { q = cl.a ? g.tgtL() / (cl.c * S.lie.m) : Math.max(.04, Math.min(1, S.pN / S.pV || q)) } catch (e) {} }
     s = { t: "state", mode: done ? "done" : S.mode, crs: COURSES[crs].n, hole, club: cl.n, full: !!cl.a, carry: Math.round(cl.c * S.lie.m),
@@ -311,6 +313,7 @@ function poll() {
   if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
   if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0 } }); s.cur = MP.idle && MP.wf != null ? MP.wf : MP.cur; s.pc = MP.cur;   /* v450: „na rade“ = hráč, ktorého loptička je v hre (čakanie na jazdiaceho len keď hra stojí) */ s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   if (PEN && Date.now() - PEN.k < 6000 && !LOBBY) s.pen = PEN;
+  s.ph = +ss("fl.tvph") || 0;
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() });
