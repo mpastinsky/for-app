@@ -272,7 +272,8 @@ function onCtl(m, who) {
     case "prof": setProf(who, m.p); break;
     case "pull": if (who === MP.cur) MP.busy = performance.now(); break;   // hráč na TV práve ťahá loptičku – nikto mu TV nezoberie
     case "take": take(who); break;
-    case "mark": mark(who); break;   // v416: označiť / vrátiť loptičku na greene
+    case "mark": mark(who); break;
+    case "drive": driveNow(who); break;   // v453: hráč, ktorý nie je na rade, sa môže voziť vlastným vozíkom   // v416: označiť / vrátiť loptičku na greene
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": ovGo(0); break;
     case "rent": if (!OVP && window.__cartRideNow && G() && holeBusy()) { last = ""; break }   // v449: jazda už spustená v strážnej podmienke vyššie
@@ -290,6 +291,11 @@ function onCtl(m, who) {
 
 // ---------- hra → ovládač (len pri zmene) ----------
 let PHD = 0;
+// v453 (Martin 17.12.: „ak hráč č. 1 odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“): kto nie je na rade, môže kedykoľvek sadnúť do svojho vozíka (vlastné okno delenej TV)
+function canDrive(i) { const g = G(), p = MP.P[i], S = window.__split; return !!(g && !OVP && !LOBBY && MP.on && i !== MP.cur && online(i) && p && !p.done && p.s && p.s.cart && p.s.cart[0] && !riding(i) && S && S.on && S.add) }
+function driveNow(i) { if (!canDrive(i)) return; const p = MP.P[i], s = p.s, c = s.cart[0];
+  const r = { slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice(), gl: s.cart[2] || (s.cart[2] = []) };
+  const S = window.__split; if (S.add(r)) { s.rideDone = 0; if (S.lay) S.lay(); carts(); last = "" } }
 // v452 (Martin: „ani sme nezačali jamku, chcel som prehľad ihriska a dalo mi oznámenie…“): jamka prebieha = niekto už odpálil (alebo dohral) a niekto ešte nedohral
 function holeBusy() { const g = G(); if (!g || !MP.on || !MP.P.some(q => q && !q.done)) return false;
   return MP.P.some((q, i) => q && (q.done || (i === MP.cur ? g.S.strokes > 0 : q.s && q.s.strokes > 0))) }
@@ -316,7 +322,7 @@ function poll() {
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"), ab = u.querySelector(".act"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")); s.act = ab && !ab.hidden ? ab.textContent : "" } }   // v406: „Vyskúšať jamku M“ aj z hry jamky
   }
   if (LOBBY) { s = { t: "state", mode: "lobby", crs: COURSES[crs].n, hole, ql: QUAL[qi].n }; lobbyUI() }
-  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0 } }); s.cur = MP.idle && MP.wf != null ? MP.wf : MP.cur; s.pc = MP.cur;   /* v450: „na rade“ = hráč, ktorého loptička je v hre (čakanie na jazdiaceho len keď hra stojí) */ s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
+  if (LOBBY || MP.on || PL.length > 1 || (PL.length === 1 && prof(0))) { s.pl = PL.map((c, i) => { const p = MP.P[i]; return { c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: p ? (p.done ? p.n : i === MP.cur ? (g ? g.S.strokes : 0) : (p.s && p.s.strokes) || 0) : 0,   /* v401: počas jamky aktuálny počet úderov (predtým 0 až do dohrania) */ d: !!(p && p.done), on: online(i), gr: MP.on && i !== MP.cur && onGreen(i) ? 1 : 0, mk: p && p.mk ? 1 : 0, cr: canDrive(i) ? 1 : 0 } }); s.cur = MP.idle && MP.wf != null ? MP.wf : MP.cur; s.pc = MP.cur;   /* v450: „na rade“ = hráč, ktorého loptička je v hre (čakanie na jazdiaceho len keď hra stojí) */ s.free = MP.free ? 1 : 0; s.want = MP.want; if (MP.res) s.res = MP.res }
   if (PEN && Date.now() - PEN.k < 6000 && !LOBBY) s.pen = PEN;
   s.ph = +ss("fl.tvph") || 0; s.gid = GID;
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“

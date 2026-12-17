@@ -56,7 +56,9 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 .ctr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
 #kf{display:flex;gap:10px}#kf[hidden]{display:none}#ki{width:140px;font-size:30px;text-align:center;border-radius:12px;border:0;padding:10px;letter-spacing:4px;-webkit-user-select:text;user-select:text}
 #rx.hot{background:#2f9a55;box-shadow:0 0 0 3px #9ff0b4 inset}#ob button{font-size:22px;padding:20px}
-#me{position:fixed;left:0;right:0;top:0;height:26px;line-height:26px;text-align:center;font-size:15px;font-weight:700;z-index:9}body.mp .v,body.nm .v{top:26px}
+#me{position:fixed;left:0;right:0;top:0;height:26px;line-height:26px;text-align:center;font-size:15px;font-weight:700;z-index:9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+/* v453 (Martin 17.12.: „zle to ukazuje na niektorých telefónoch a nie je možné skrolovať“): obrazovky s tlačidlami sa dajú posúvať, nič sa neoreže */
+.v{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}#dv,#mv,#ovv,#wv,#pv,#ov{touch-action:pan-y}#dv button,#mv button,#ovv button,#wv button,#pv button,#ov button{touch-action:manipulation}.v>*{flex-shrink:0}#dv .ctr,#mv .ctr,#wv .ctr,#ov .ctr{flex:1 0 auto}#av,#rv{overflow:hidden}#av>#pull{flex:1 1 auto;min-height:160px}body.mp .v,body.nm .v{top:26px}
 #ds{white-space:pre-line}.hg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.hg button{padding:12px 0;font-size:18px}.ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
 </style>
 </head>
@@ -64,7 +66,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <div id="me" hidden></div>
 <!-- čakanie / let loptičky -->
 <div id="pen" hidden style="position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#b3261e;color:#fff;font:700 19px system-ui,sans-serif;padding:14px 16px;border-radius:14px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)"></div>
-<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button id="mark" hidden style="background:rgba(255,255,255,.12);color:#e9e2cf;font:600 .85rem system-ui;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);margin-top:18px;align-self:center">🪙 Označiť loptičku</button><button class="big" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button class="big" id="drv" hidden style="background:#1f6b3a">🚗 Jazdiť vozíkom</button><button id="mark" hidden style="background:rgba(255,255,255,.12);color:#e9e2cf;font:600 .85rem system-ui;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);margin-top:18px;align-self:center">🪙 Označiť loptičku</button><button class="big" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
 
 <!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile -->
 <div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
@@ -104,7 +106,7 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <div id="rv" class="v">
   <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button class="mn" style="flex:0 0 64px">☰</button></div>
   <button class="big" id="ra" hidden style="background:#2f9a55"></button><div style="flex:1"></div>
-  <button class="big" id="rx" style="align-self:flex-start;max-width:100%;font-size:19px;padding:16px 18px">🏌️ Vystúpiť a hrať ďalší úder</button>
+  <button class="big" id="rx" style="align-self:flex-start;max-width:100%;font-size:19px;padding:16px 18px">🏌️ Vystúpiť a hrať</button>
   <div class="pad"><div id="joy"><i>◀▶</i></div><button data-k="KeyS" class="brk">BRZDA<br>▼ cúvať</button><button data-k="KeyW" class="gas">PLYN<br>▲</button></div><p style="margin:0;text-align:center;opacity:.7;font-size:14px">Plyn + brzda naraz = šmyk na mieste</p>
 </div>
 
@@ -172,6 +174,7 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
   // v451 (Martin 17.12.): kým sa nedohrala žiadna jamka, v menu nie je ďalšia/predošlá/odznova; „Pokračovať“ len počas hry; „Požičať vozík“ len keď vozík nemáme (prehľad ihriska)
   {const inG=!!m.mode&&!/^(lobby|ov|load)$/.test(m.mode)||m.mode==="ride";for(const b of document.querySelectorAll("#mv .ph1"))b.hidden=!(m.ph>0);$("mback").hidden=!(inG&&m.ph>0);$("mrnb").hidden=m.mode!=="ov"}
   $("lgo").hidden=m.mode!=="lobby";
+  {const P=mp&&m.pl[m.me];$("drv").hidden=!(P&&P.cr&&m.mode!=="done"&&m.mode!=="load")}   // v453 (Martin 17.12.: „ak hráč odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“)
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
   if(m.mode==="lobby"){show("wv");$("wt").textContent="Čakáme na hráčov";$("ws").style.whiteSpace="pre-line";$("ws").textContent="Pripojení:\n"+(m.pl||[]).filter(p=>p.on).map(p=>"• "+p.n).join("\n")+"\n\nKeď sú všetci pripojení, stlač Štart.";return}
@@ -186,7 +189,7 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
     $("info").textContent="Jamka "+m.hole+" · do jamky "+(m.full?m.pin+" m":String(m.pin).replace(".",",")+" m")+" · úder "+(m.strokes+1)+(m.lie==="sand"?" · bunker":m.lie==="rough"?" · rough":"");
     $("p-ht").textContent=m.full?"Potiahni loptičku dole":"Potiahni dole – pat";if(pm!=="aim")layout()}
   else if(m.mode==="ov"){show("ovv")}
-  else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot);$("rx").textContent=m.ov?"↩ Vrátiť vozík":"🏌️ Vystúpiť a hrať ďalší úder";$("ra").hidden=!m.act;if(m.act&&$("ra").textContent!==m.act){$("ra").textContent=m.act;vib(30)}}
+  else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot);$("rx").textContent=m.ov?"↩ Vrátiť vozík":"🏌️ Vystúpiť a hrať";$("ra").hidden=!m.act;if(m.act&&$("ra").textContent!==m.act){$("ra").textContent=m.act;vib(30)}}
   else if(m.mode==="done"){show("dv");$("qd").textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs;
     if(mp&&m.res)$("ds").textContent=m.res.w+"\n"+m.res.l.join("\n")+"\n\nSpolu: "+m.res.t}
   else{show("wv");$("ws").style.whiteSpace=mp?"pre-line":"";$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=(m.msg||(m.crs?m.crs+" · jamka "+m.hole:""))+(mp&&m.mode!=="load"?"\n\n"+sc():"")}
@@ -277,7 +280,7 @@ for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;for(const 
 for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g,b:PB,gid:st&&st.gid||""};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
 for(const g of document.querySelectorAll(".hg"))for(let i=1;i<=+g.dataset.n;i++){const b=document.createElement("button");b.textContent=(g.dataset.c==="apex"?"":"A")+i;b.onclick=()=>{menu=0;NET.send({t:"play",c:g.dataset.c,h:i})};g.appendChild(b)}
 for(const b of document.querySelectorAll(".ovb"))b.onclick=()=>{menu=0;NET.send({t:"ov"})};for(const b of document.querySelectorAll(".rnb"))b.onclick=()=>{menu=0;NET.send({t:"rent"})};
-$("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});
+$("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});$("drv").onclick=()=>{NET.send({t:"drive"});vib(20)};
 $("mprof").onclick=()=>{menu=0;PED=1;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
