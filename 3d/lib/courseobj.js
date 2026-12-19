@@ -120,7 +120,8 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
   const yb=Zd-Zs-.6;bx(mWd,Ds+.3,-yb,Ws,(Ds-.3)/2,yb/2,0);
   for(const y of[-.18,-.36])bx(mWd3,.02,.025,Ws-.1,Ds+.005,y,0);
   for(const z of[-Ws/2+.6,-1.9,1.9,Ws/2-.6])bx(mBk,.06,hs,.06,Ds+.02,-hs/2,z);
-  const ns=3,tr=.32;for(const s of[-1,1])for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6,w=1.5;bx(mWd,w,h,tr,Ds-.9,-hs-.6+h/2,s*(Ws/2+tr*(i+.5)));}
+  // v458 (Martin): schody vpredu v rohoch pódia, schádzajú dopredu (k divákom)
+  const ns=3,tr=.32,sw=1.2;for(const s of[-1,1])for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6;bx(mWd,tr,h,sw,Ds+tr*(i+.5),-hs-.6+h/2,s*(Ws/2-sw/2))}
   // mušľa: profil zadnej steny prechádzajúcej oblúkom do strechy (vnútro béžové, vonkajšok čierny), rebrá čierne
   const prof=[];{const P0=[.05,0],P1=[.2,H*.45],C=[.3,H],P2=[1.9,H];prof.push(P0);for(let i=0;i<=12;i++){const t=i/12,u=1-t;prof.push([u*u*P1[0]+2*u*t*C[0]+t*t*P2[0],u*u*P1[1]+2*u*t*C[1]+t*t*P2[1]])}
     for(let i=1;i<=6;i++){const t=i/6;prof.push([P2[0]+(D-P2[0])*t,H-.2*t])}}
@@ -147,7 +148,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
     const hh=1.1;box((x0+x1)/2,hh,(z0+z1)/2,len,.05,.05);box((x0+x1)/2,.1,(z0+z1)/2,len,.03,.03);box((x0+x1)/2,.26,(z0+z1)/2,len,.02,.02);box((x0+x1)/2,hh-.16,(z0+z1)/2,len,.02,.02);
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
     const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
-  const xr=Ds-.06;rail(xr,-Ws/2+.03,xr,Ws/2-.03);for(const s of[-1,1])rail(xr-1.75,s*(Ws/2-.03),.5,s*(Ws/2-.03));
+  const xr=Ds-.06;rail(xr,-Ws/2+.03,xr,Ws/2-.03);rail(xr,-(Ws/2-.03),.5,-(Ws/2-.03));   // v458: bočné zábradlie len na severnej strane (južné v skutočnosti nie je)
   g.rotation.y=R;g.position.copy(W(px,py,Zs));out.push(g);
   // dlhá oblúková drevená terasa (sivé zvetrané dosky) na vrchu kopčeka – kúsky po ~1 m, okraj zakrytý doskou až po terén
   if(O.c){const gd=new THREE.Group(),C=O.c.map(p=>loc(p)),w=O.w||4,sm=[];for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],l=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(l));for(let j=(i>1?1:0);j<=k;j++){const t=j/k;sm.push([a0+(b0-a0)*t,a1+(b1-a1)*t])}}
