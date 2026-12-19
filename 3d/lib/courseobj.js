@@ -78,8 +78,14 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   for(const tu of[1.0,-.25]){const v=Wd/2+.75;put(new THREE.CylinderGeometry(.5,.5,.025,20),mGlass,tu,tz+.74,v);put(new THREE.CylinderGeometry(.22,.26,.28,12),mBlack,tu,tz+.2,v);
     for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;box(.035,.74,.035,mBlack,tu+Math.cos(a)*.36,tz+.37,v+Math.sin(a)*.36,false)}}
   // stohy čiernych stoličiek (6 a 5 kusov) pri okne
-  for(const[cu,n]of[[-1.45,6],[-2.15,5]]){const v=Wd/2+.45;for(let i=0;i<n;i++){const yy=tz+.45+i*.07;box(.5,.03,.48,mBlack,cu,yy,v+i*.01,i===n-1);box(.5,.5,.03,mBlack,cu,yy+.27,v-.24-i*.01,i===n-1)}
-    for(const su of[-1,1])for(const sv of[-1,1])box(.025,.45,.025,mBlack,cu+su*.23,tz+.22,v+sv*.22,false);for(const su of[-1,1])box(.03,.05+n*.07,.45,mBlack,cu+su*.25,tz+.66+n*.035,v,false)}
+  // v466 (Martin): stoh = samostatná skupina userData.chair → vozík aj loptička ho prevrátia / rozbijú (lib/chairbreak.js); g.userData.chairs
+  const chairs=[],chPM=new THREE.MeshBasicMaterial({visible:false});
+  for(const[cu,n]of[[-1.45,6],[-2.15,5]]){const v=Wd/2+.45,sg=new THREE.Group();sg.position.set(cu,tz,fs*v);sg.userData.chair=true;g.add(sg);chairs.push(sg);
+    const sb=(w,h,d,u,yy,vv,cs)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mBlack);o.position.set(u-cu,yy-tz,fs*(vv-v));o.castShadow=!!cs;o.receiveShadow=true;sg.add(o);return o};
+    for(let i=0;i<n;i++){const yy=tz+.45+i*.07;sb(.5,.03,.48,cu,yy,v+i*.01,i===n-1);sb(.5,.5,.03,cu,yy+.27,v-.24-i*.01,i===n-1)}
+    for(const su of[-1,1])for(const sv of[-1,1])sb(.025,.45,.025,cu+su*.23,tz+.22,v+sv*.22);for(const su of[-1,1])sb(.03,.05+n*.07,.45,cu+su*.25,tz+.66+n*.035,v);
+    const ph=.75+n*.07,px=new THREE.Mesh(new THREE.BoxGeometry(.56,ph,.56),chPM);px.position.y=ph/2;px.userData.chairProxy=true;px.userData.noMerge=true;sg.add(px)}
+  g.userData.chairs=chairs;
   // slnečník (zložený) na betónovom podstavci pred žalúziou
   {const uu=-2.5,v=Wd/2+1.0;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
    const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v)}
