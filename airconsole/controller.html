@@ -68,11 +68,12 @@ body:not(.swing) #p-meter{display:none}#p-meter.pre{visibility:hidden}
 <div id="pen" hidden style="position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#b3261e;color:#fff;font:700 19px system-ui,sans-serif;padding:14px 16px;border-radius:14px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)"></div>
 <div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button class="big" id="drv" hidden style="background:#1f6b3a">🚗 Jazdiť vozíkom</button><button id="mark" hidden style="background:rgba(255,255,255,.12);color:#e9e2cf;font:600 .85rem system-ui;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);margin-top:18px;align-self:center">🪙 Označiť loptičku</button><button class="big" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
 
-<!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile -->
+<!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile; v467: odpalisko sa dá zmeniť ručne (PT, profil .t) -->
 <div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
   <input id="pn" maxlength="14" placeholder="Meno" autocomplete="off" style="font-size:24px;text-align:center;border-radius:12px;border:0;padding:12px;width:80%;-webkit-user-select:text;user-select:text">
-  <p style="margin:14px 0 6px">Tvoja loptička</p><div id="pbl" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"></div><p id="pbt" style="opacity:.7;font-size:14px;margin:6px 0 0"></p></div>
-  <button class="big" data-g="m">👨 Muž · žlté odpalisko</button><button class="big" data-g="f" style="background:#8a2f3a">👩 Žena · červené odpalisko</button></div>
+  <p style="margin:14px 0 6px">Tvoja loptička</p><div id="pbl" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"></div><p id="pbt" style="opacity:.7;font-size:14px;margin:6px 0 0"></p>
+  <p style="margin:14px 0 6px">Odpalisko</p><div id="ptl" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"></div></div>
+  <button class="big" data-g="m">👨 Muž · <span class="tl">žlté</span> odpalisko</button><button class="big" data-g="f" style="background:#8a2f3a">👩 Žena · <span class="tl">červené</span> odpalisko</button></div>
 
 <!-- voľba z panelu v hre (voda, prevrátený/utopený vozík) -->
 <div id="ov" class="v"><div class="ctr"><h2 id="ot"></h2></div><div id="ob" style="display:flex;flex-direction:column;gap:10px"></div><button class="mn">☰ Menu</button></div>
@@ -155,6 +156,9 @@ const MPD=["🔵","🔴","🟡","🟣","🟠"];let PCUR=-1;
 // v413 (Martin 14.12.: „pred hrou daj na výber z 5 loptičiek“): každý hráč má svoju loptičku (farbu) – rovnakú nemôžu mať dvaja
 const BALLS=[{n:"Biela",b:"#ffffff",e:"⚪"},{n:"Žltá",b:"#ffe23a",e:"🟡"},{n:"Oranžová",b:"#ff8a2a",e:"🟠"},{n:"Červená",b:"#ff4040",e:"🔴"},{n:"Modrá",b:"#4f9dff",e:"🔵"}];
 let PB=PROF&&PROF.b!=null?PROF.b:null;
+// v467 (Martin 19.12.: žena dostala čierne odpalisko): predvolené odpalisko podľa pohlavia (žena červené, muž žlté), ručne sa dá zvoliť iné
+const TEES=[["","Podľa pohlavia","#2f6b4a"],["čierne","Čierne","#111"],["biele","Biele","#eee"],["žlté","Žlté","#ffd400"],["modré","Modré","#1f5fd0"],["červené","Červené","#e0312b"]];let PT=PROF&&PROF.t||"";
+function teeUI(){const box=$("ptl");if(!box)return;box.innerHTML="";for(const[k,l,c]of TEES){const b=document.createElement("button");b.textContent=l;b.style.cssText="font-size:15px;padding:9px 11px;border-radius:10px;border:3px solid "+(PT===k?"#fff":"transparent")+";background:"+(k?c:"#2f6b4a")+";color:"+(/^(biele|žlté)$/.test(k)?"#111":"#fff");b.onclick=()=>{PT=k;teeUI()};box.appendChild(b)}for(const b of document.querySelectorAll("#pv [data-g] .tl"))b.textContent=PT||(b.parentNode.dataset.g==="f"?"červené":"žlté")}
 function ballUI(){const m=st,me=m.me,tk=new Set((m.pl||[]).map((p,i)=>i!==me&&p.on&&p.bx>=0?p.bx:-1));if(PB!=null&&tk.has(PB))PB=null;const box=$("pbl");box.innerHTML="";
   BALLS.forEach((B,k)=>{const b=document.createElement("button"),t=tk.has(k);b.title=B.n;b.disabled=t;b.style.cssText="width:58px;height:58px;border-radius:50%;padding:0;background:radial-gradient(circle at 35% 30%,#fff 0,"+B.b+" 45%,"+B.b+" 70%,#0005 100%);border:4px solid "+(PB===k?"#2f9a55":"transparent")+";box-shadow:"+(PB===k?"0 0 0 3px #fff":"none")+";opacity:"+(t?.25:1);
     b.onclick=()=>{PB=k;ballUI()};box.appendChild(b)});$("pbt").textContent=PB!=null?BALLS[PB].e+" "+BALLS[PB].n+" loptička":"Vyber si loptičku (sivé už má iný hráč)"}
@@ -166,7 +170,7 @@ function render(pm){const m=st;$("wm").hidden=!m.mode;if(m.mode)$("kf").hidden=t
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
-  if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid&&m.mode==="lobby"))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();return}   // najprv meno a pohlavie
+  if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid&&m.mode==="lobby"))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();teeUI();return}   // najprv meno a pohlavie
   $("mfree").hidden=!mp;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
   $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
   {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
@@ -277,7 +281,7 @@ for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{const q=b.parentE
 for(const b of document.querySelectorAll(".qsel button"))b.onclick=()=>{b.parentElement.hidden=true;menu=0;NET.send({t:"quality",q:+b.dataset.q})};$("mx").onclick=()=>{menu=0;render()};
 for(const b of document.querySelectorAll(".rst"))b.onclick=()=>{menu=0;NET.send({t:"again"})};for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
 for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;for(const q of document.querySelectorAll(".qsel"))q.hidden=true;render()};$("mback").onclick=()=>{menu=0;render()};
-for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g,b:PB,gid:st&&st.gid||""};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
+for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g,t:PT,b:PB,gid:st&&st.gid||""};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
 for(const g of document.querySelectorAll(".hg"))for(let i=1;i<=+g.dataset.n;i++){const b=document.createElement("button");b.textContent=(g.dataset.c==="apex"?"":"A")+i;b.onclick=()=>{menu=0;NET.send({t:"play",c:g.dataset.c,h:i})};g.appendChild(b)}
 for(const b of document.querySelectorAll(".ovb"))b.onclick=()=>{menu=0;NET.send({t:"ov"})};for(const b of document.querySelectorAll(".rnb"))b.onclick=()=>{menu=0;NET.send({t:"rent"})};
 $("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});$("drv").onclick=()=>{NET.send({t:"drive"});vib(20)};
