@@ -172,6 +172,16 @@ for(const O of (DATA.objects||[])){if(O.t!=="shade")continue;const[x,y]=loc(O.p)
   const roof=new THREE.Mesh(new THREE.ConeGeometry(r,1.1,16,1,true),new THREE.MeshLambertMaterial({color:0xf1eadb,side:THREE.DoubleSide,flatShading:true}));roof.position.y=H+.45;roof.castShadow=true;g.add(roof);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.05,4,16),new THREE.MeshLambertMaterial({color:0xcfc6b2}));rim.rotation.x=Math.PI/2;rim.position.y=H-.1;g.add(rim);
   g.position.set(x,z,-y);out.push(g)}
+// v461 (Martin 19.12.: fotka búdky na javore pri chodníku medzi jamkami 7 a 9): vtáčia búdka na kmeni {t:"birdbox",p:[e,n] = kmeň stromu,h:výška spodku búdky nad zemou,off:polomer kmeňa,a:° smer otvoru od východu}
+// hranatá drevená búdka ~28 cm, šikmá strieška, tmavý štvorcový otvor hore vpredu, latka na kmeni
+for(const O of (DATA.objects||[])){if(O.t!=="birdbox")continue;const[x,y]=loc(O.p),z0=hL(x,y);if(z0==null||isNaN(z0))continue;const ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),g=new THREE.Group(),off=O.off||.18,bw=.28,bd=.24,bh=.3;
+  const mF=new THREE.MeshLambertMaterial({color:0xc2ad8e}),mS=new THREE.MeshLambertMaterial({color:0xa69378}),mD=new THREE.MeshBasicMaterial({color:0x1c1712});
+  const lat=new THREE.Mesh(new THREE.BoxGeometry(.03,.55,.07),mS);lat.position.set(off-.01,bh/2-.06,0);g.add(lat);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(bd,bh,bw),mS);box.position.set(off+.02+bd/2,bh/2,0);box.castShadow=true;g.add(box);
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(.012,bh,bw),mF);fr.position.set(off+.02+bd+.006,bh/2,0);g.add(fr);
+  const hole=new THREE.Mesh(new THREE.PlaneGeometry(.13,.11),mD);hole.rotation.y=Math.PI/2;hole.position.set(off+.02+bd+.014,bh-.09,.02);g.add(hole);
+  const rf=new THREE.Mesh(new THREE.BoxGeometry(bd+.1,.025,bw+.06),mS);rf.position.set(off+.02+bd/2+.03,bh+.025,0);rf.rotation.z=-.18;rf.castShadow=true;g.add(rf);
+  g.name="birdbox";g.rotation.y=R;g.position.copy(W(x,y,z0+(O.h||1.3)));out.push(g)}
 return out}
 export function buildShores(THREE,DATA,{loc,W,hL,inside}){const out=[];inside=inside||(()=>true);
 // kamene na okraji jazier (3D, nízke) a trstina (DATA.reeds: [[e,n,r]]) – podľa 3D záberov mapy.com (jamka 5)
