@@ -50,23 +50,29 @@ export async function courseMap(o) {
   document.body.appendChild(cv);
   const st = document.createElement("style"); st.textContent = `body.cartmode #cartui .cam{top:calc(env(safe-area-inset-top,0px) + ${SZ + 24}px)!important}body.cartmode #cartui .home{top:calc(env(safe-area-inset-top,0px) + ${SZ + 78}px)!important}
 body.cartmode #cartui .hud,body.cartmode #cartui .tst,body.cartmode #cartui .lean{left:12px!important;transform:none!important;max-width:calc(100% - ${SZ + 40}px);overflow:hidden;text-overflow:ellipsis}`; if (!tv) document.head.appendChild(st);
-  const c = cv.getContext("2d"); let fx = null, fy = null;
+  const c = cv.getContext("2d"); let fx = null, fy = null, vw = VW;
   const draw = () => {
     let s = null; try { s = o.get() } catch (e) {}
     if (!s || !s.f) { cv.style.display = "none"; return }
     cv.style.display = "";
     const tx = s.f[0] + off[0], ty = s.f[1] + off[1];
     if (fx == null || Math.hypot(tx - fx, ty - fy) > 300) { fx = tx; fy = ty } else { fx += (tx - fx) * .35; fy += (ty - fy) * .35 }
-    const k = SZ * dpr / VW, sx = X(fx) - VW / 2 * PX, sy = Y(fy) - VW / 2 * PX;
+    // v471: s.v = šírka okna v m (viac hráčov ďaleko od seba → mapa sa oddiali, aby boli vidieť všetci)
+    vw += ((s.v || VW) - vw) * .25;
+    const k = SZ * dpr / vw, sx = X(fx) - vw / 2 * PX, sy = Y(fy) - vw / 2 * PX;
     c.fillStyle = "#c9d7a6"; c.fillRect(0, 0, cv.width, cv.height);
-    c.drawImage(bg, sx, sy, VW * PX, VW * PX, 0, 0, cv.width, cv.height);
+    c.drawImage(bg, sx, sy, vw * PX, vw * PX, 0, 0, cv.width, cv.height);
+    // v471: písmeno hráča (loptička = v krúžku, vozík = odznak vedľa)
+    const lab = (x, y, rr, m) => { c.fillStyle = m.lt ? "#1d2a44" : "#fff"; c.font = `800 ${Math.round(rr * 1.25)}px system-ui,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(m.l, x, y + rr * .08) };
     const mx = e => (e + off[0] - fx) * k + cv.width / 2, my = n => (fy - n - off[1]) * k + cv.height / 2, r = dpr * (tv ? 1.5 : 1);
     for (const m of (s.m || []).slice().sort((a, b) => (a.t === "cart") - (b.t === "cart"))) {
       const x = mx(m.e), y = my(m.n);
       if (m.t === "pin") { c.strokeStyle = "#fff"; c.lineWidth = 1.5 * r; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 12 * r); c.stroke(); c.fillStyle = "#e0312b"; c.fillRect(x, y - 12 * r, 7 * r, 4.5 * r) }
       else if (m.t === "cart") { const th = m.th || 0, d = [Math.cos(th), -Math.sin(th)], q = [-d[1], d[0]], L = 9 * r, W = 6 * r;
         c.fillStyle = m.c || "#fff"; c.strokeStyle = "#14211a"; c.lineWidth = 1.6 * r; c.beginPath();
-        c.moveTo(x + d[0] * L, y + d[1] * L); c.lineTo(x - d[0] * L * .7 + q[0] * W, y - d[1] * L * .7 + q[1] * W); c.lineTo(x - d[0] * L * .35, y - d[1] * L * .35); c.lineTo(x - d[0] * L * .7 - q[0] * W, y - d[1] * L * .7 - q[1] * W); c.closePath(); c.fill(); c.stroke() }
+        c.moveTo(x + d[0] * L, y + d[1] * L); c.lineTo(x - d[0] * L * .7 + q[0] * W, y - d[1] * L * .7 + q[1] * W); c.lineTo(x - d[0] * L * .35, y - d[1] * L * .35); c.lineTo(x - d[0] * L * .7 - q[0] * W, y - d[1] * L * .7 - q[1] * W); c.closePath(); c.fill(); c.stroke();
+        if (m.l) { const a = -Math.PI / 4 + (m.k || 0) * Math.PI / 2, bx = x + Math.cos(a) * 12 * r, by = y + Math.sin(a) * 12 * r, br = 5.5 * r;   /* odznak každého hráča na inej strane – vozíky pri sebe sa neprekryjú */ c.fillStyle = m.c || "#fff"; c.strokeStyle = "#14211a"; c.lineWidth = 1.4 * r; c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill(); c.stroke(); lab(bx, by, br, m) } }
+      else if (m.l) { const br = (m.cur ? 7 : 6) * r; c.fillStyle = m.c || "#fff"; c.strokeStyle = m.cur ? "#fff" : "#14211a"; c.lineWidth = (m.cur ? 2.6 : 1.6) * r; c.beginPath(); c.arc(x, y, br, 0, 7); c.fill(); c.stroke(); lab(x, y, br, m) }
       else { c.fillStyle = m.c || "#fff"; c.strokeStyle = m.c && m.c !== "#fff" ? "#fff" : "#1d6fd6"; c.lineWidth = 1.6 * r; c.beginPath(); c.arc(x, y, 4 * r, 0, 7); c.fill(); c.stroke() } }
     c.fillStyle = "rgba(0,0,0,.45)"; c.font = `700 ${11 * r}px system-ui,sans-serif`; c.textAlign = "left"; c.textBaseline = "top"; c.fillText("S ↑", 6 * r, 5 * r);
   };
