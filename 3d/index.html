@@ -3021,7 +3021,7 @@ function startPlay(){
   function holed(){if(S.oc){wrongHole();return}S.mode="in";clearMarks();REC.G.end(PIN[0],PIN[1],0,"v jamke");REC.G.holed(hNum,S.strokes);$("p-shot").hidden=true;$("p-tgt").hidden=true;document.body.classList.add("done");$("h-s").textContent="Jamka dohraná";const n=S.strokes,d=n-PAR;
     const nm=n===1?"Hole in one!":{"-3":"Albatros!","-2":"Eagle!","-1":"Birdie!","0":"Par","1":"Bogey","2":"Double bogey"}[d]||(d>0?"+"+d:String(d));   // v278: par jamky (predtým natvrdo 3 → zlé hlásenie na par 4/5)
     const mpH=()=>!!(window.__mp&&window.__mp.holed&&window.__mp.holed(n));   // v378: pri hre viacerých hráčov na TV pokračuje ďalší hráč, výsledok až keď dohrajú všetci
-    cupFlash();if(window.SFX&&!S.oc){if(n===1)SFX.clap(60,3.2);else if(d<=-1)SFX.clap(26,2);else if(d===0)SFX.clap(9,1.2)}if(n===1){holeInOne();msg("");setTimeout(()=>{if(!mpH())showRes(n)},4200)}
+    cupFlash();/* v469 (Martin: škrípanie hneď po nahrávke jamky = syntetický potlesk SFX.clap) – po jamke ticho */if(n===1){holeInOne();msg("");setTimeout(()=>{if(!mpH())showRes(n)},4200)}
     else{msg(nm+" · "+n+(n<5?" údery":" úderov"));setTimeout(()=>{if(!mpH())showRes(n)},1600)}}
   // záblesk obruče jamky: jasný odlesk obehne okraj a jemná žiara sa rozšíri (2 malé priehľadné kruhy, len ~1,3 s)
   let FX=null;
