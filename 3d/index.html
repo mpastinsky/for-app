@@ -3312,7 +3312,7 @@ function startPlay(){
       // Vodorovne 2D: stred loptičky v medzikruží RI..RO od stredu jamky (vložka Ø 10,8 cm, loptička Ø 4,27 cm, tyčka Ø 1,9 cm), zvisle gravitácia + odraz od dna.
       const CP=S.oc?[S.oc.x,S.oc.y]:PIN,fl=(S.oc?S.oc.top:gS(PIN[0],PIN[1]))+R-.097,BR=.02135,RO=CUP-BR,pinIn=!!(S.oc||pin.visible||PINBRK),RI=pinIn?.0095+BR:0;
       if(!S.t){S.dv=Math.max(0,-(S.vz||0))*.5;S.sink=0;S.sw=null;S.dT=null;
-        let vx=S.vx||0,vy=S.vy||0;const sp=Math.hypot(vx,vy),k=sp>1.6?1.6/sp:1;S.cv=[vx*k*.9,vy*k*.9];S.cs=0;S.cw=0;S.clip=1;
+        let vx=S.vx||0,vy=S.vy||0;const sp=Math.hypot(vx,vy),k=sp>1.6?1.6/sp:1;S.cv=[vx*k*.9,vy*k*.9];S.cs=0;S.cw=0;S.clip=1;S.cupS=0;
         if(window.SFX)SFX.cupIn(Math.hypot(sp,S.dv||0),pinIn)}
       S.t+=dt;let px=S.x-CP[0],py=S.y-CP[1];const cv=S.cv,onF=S.z<=fl+1e-3;
       for(let i=0,n=4,h=dt/n;i<n;i++){
@@ -3321,13 +3321,14 @@ function startPlay(){
         if(r>RO&&r>1e-6){const nx=px/r,ny=py/r,vn=cv[0]*nx+cv[1]*ny;
           if(S.clip&&r>RO+.002){const r2=RO+(r-RO)*Math.exp(-h*16);px=nx*r2;py=ny*r2;if(vn>0){cv[0]-=vn*nx*.6;cv[1]-=vn*ny*.6}cv[0]-=nx*.8*h;cv[1]-=ny*.8*h}   // ešte prevísa cez okraj – skĺzne dnu
           else{px=nx*RO;py=ny*RO;if(vn>0){const e=onF?.35:.55,tx=-ny,ty=nx,vt=cv[0]*tx+cv[1]*ty;cv[0]-=(1+e)*vn*nx;cv[1]-=(1+e)*vn*ny;cv[0]-=tx*vt*.08;cv[1]-=ty*vt*.08;
-            S.cs+=vt/BR*.35+(Math.random()-.5)*vn*20;if(vn>.12){S.cw++;if(window.SFX)SFX.cup(Math.min(1,vn*.9));if(navigator.vibrate&&vn>.35)navigator.vibrate(8)}}}}
+            S.cs+=vt/BR*.35+(Math.random()-.5)*vn*20;if(vn>.12){S.cw++;if(navigator.vibrate&&vn>.35)navigator.vibrate(8)}}}}
         if(r<=RO+.002)S.clip=0;
-        if(RI&&r<RI){const nx=r>1e-6?px/r:1,ny=r>1e-6?py/r:0,vn=cv[0]*nx+cv[1]*ny;px=nx*RI;py=ny*RI;if(vn<0){cv[0]-=1.45*vn*nx;cv[1]-=1.45*vn*ny;S.cs-=vn/BR*.2;if(-vn>.12&&window.SFX)SFX.cup(Math.min(1,-vn*.7))}}}
+        if(RI&&r<RI){const nx=r>1e-6?px/r:1,ny=r>1e-6?py/r:0,vn=cv[0]*nx+cv[1]*ny;px=nx*RI;py=ny*RI;if(vn<0){cv[0]-=1.45*vn*nx;cv[1]-=1.45*vn*ny;S.cs-=vn/BR*.2;}}}
       S.x=CP[0]+px;S.y=CP[1]+py;
       ball.rotateOnWorldAxis(YUP,S.cs*dt);S.cs*=Math.exp(-(onF?2:.4)*dt);   // točenie okolo zvislej osi (vidno potlač)
-      const hs=Math.hypot(cv[0],cv[1]);if(onF&&hs>.04&&window.SFX)SFX.cupSwirl(hs);
-      S.dv+=G*dt;S.z-=S.dv*dt;if(S.z<=fl){S.z=fl;if(window.SFX&&S.dv>.12)SFX.cup(S.dv/2);S.dv=S.dv>.35?-S.dv*.3:0}
+      const hs=Math.hypot(cv[0],cv[1]);
+      S.dv+=G*dt;S.z-=S.dv*dt;if(S.z<=fl){S.z=fl;if(window.SFX&&S.dv>.12&&!S.cupS){S.cupS=1;SFX.cup(S.dv/2)}   /* v463 (Martin: zvláštny zvuk po zvuku jamky): nahrávka jamky len raz, žiadne ďalšie zvuky odrazov */
+      S.dv=S.dv>.35?-S.dv*.3:0}
       if(S.t>.9&&S.z<=fl+1e-3&&(hs<.025&&Math.abs(S.cs)<4||S.t>3.2)){S.z=fl;holed();return}}
     if(S.mode==="plug"){const P=S.pl;P.t+=dt;const f=Math.min(1,P.t/.3),e=1-(1-f)*(1-f);S.x=P.x+P.dx*P.d*e;S.y=P.y+P.dy*P.d*e;S.z=gS(S.x,S.y)+R;S.sinkF=P.f*e;if(f>=1){S.pl=null;stopBall()}return}
     if(S.mode==="fly"||S.mode==="roll"){S.t+=dt;
