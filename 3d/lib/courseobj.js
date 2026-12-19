@@ -1,6 +1,89 @@
 // v360: objekty areálu z DATA.objects (kôlne/chatky, patio so stolmi, tribúna, slnečník) a lem jazier (kamene, trstina).
 // Spoločné pre hru jamky (3d/index.html) a prehľad/vozík (3d/ihrisko.html), aby v prehľade nič nechýbalo a vyzeralo rovnako.
 // loc([e,n]) → miestne [x,y]; W(x,y,h) → THREE.Vector3; hL(x,y) = výška terénu; inside(x,y) = či bod patrí do scény.
+// v456 (Martin 19.12., fotky): občerstvenie „Halfway“ pri green 9 / odpaliskách 10 = zrubová chatka s hnedou plechovou škridlou, terasa z dlažby (rybia kosť),
+// 2 okrúhle sklenené stolíky, 2 stohy čiernych stoličiek, zložený béžový slnečník pri žalúzii. {t:"halfway",p,a(° os od východu, ku dverám),fa(° smer čela s terasou),L,W,h,rh,patio:[u0,u1,hĺbka]}
+// Čelo (od dverí): dvojkrídlové dvere so sklom, menu nad výdajným okienkom, menu nad mriežkou, veľké okno, hnedá rolovacia žalúzia; zadná stena a štíty hladké so zrubovými stĺpikmi.
+const HWT={};
+function hwCanvas(w,h,f){const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);return c}
+function hwTex(THREE,k){if(HWT[k])return HWT[k];let rs=7;const rr=()=>(rs=(rs*16807)%2147483647)/2147483647;let c;
+  if(k==="log")c=hwCanvas(256,256,(x,w,h)=>{const n=7,bh=h/n;for(let i=0;i<n;i++){const v=.9+rr()*.2;x.fillStyle=`rgb(${248*v|0},${204*v|0},${128*v|0})`;x.fillRect(0,i*bh,w,bh);
+      for(let j=0;j<14;j++){x.strokeStyle=`rgba(120,85,40,${.08+rr()*.12})`;x.beginPath();const y=i*bh+rr()*bh;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+rr()*4-2,w*.6,y+rr()*4-2,w,y);x.stroke()}
+      if(rr()<.5){x.fillStyle="rgba(110,70,30,.35)";x.beginPath();x.ellipse(rr()*w,i*bh+bh/2,3,2,0,0,7);x.fill()}
+      x.fillStyle="rgba(70,50,25,.55)";x.fillRect(0,i*bh,w,2);x.fillStyle="rgba(255,240,200,.25)";x.fillRect(0,i*bh+2,w,2)}});
+  else if(k==="roof")c=hwCanvas(128,128,(x,w,h)=>{x.fillStyle="#4a3933";x.fillRect(0,0,w,h);const rows=3,cols=6;
+      for(let r=0;r<rows;r++){const y=r*h/rows;const g=x.createLinearGradient(0,y,0,y+h/rows);g.addColorStop(0,"#5b4740");g.addColorStop(.8,"#46352f");g.addColorStop(1,"#2a1f1b");x.fillStyle=g;x.fillRect(0,y,w,h/rows);
+        for(let c2=0;c2<cols;c2++){const cx=c2*w/cols;const gg=x.createLinearGradient(cx,0,cx+w/cols,0);gg.addColorStop(0,"rgba(0,0,0,.25)");gg.addColorStop(.5,"rgba(255,255,255,.08)");gg.addColorStop(1,"rgba(0,0,0,.2)");x.fillStyle=gg;x.fillRect(cx,y,w/cols,h/rows)}}});
+  else if(k==="pave")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#8a8781";x.fillRect(0,0,w,h);const b=32;   // 256 px = 0,8 m, tehlička 20×10 cm, rybia kosť (mriežka (b,b),(2b,−2b) – periodická po 8b)
+      const br=(X,Y,W2,H2)=>{const v=.86+rr()*.18;x.fillStyle=`rgb(${200*v|0},${197*v|0},${190*v|0})`;x.fillRect(X+1.5,Y+1.5,W2-3,H2-3)};
+      for(let i=-6;i<=6;i++)for(let k2=-14;k2<=14;k2++){const X=i*2*b+k2*b,Y=-i*2*b+k2*b;if(X<-3*b||X>w+b||Y<-3*b||Y>h+b)continue;br(X,Y,2*b,b);br(X,Y+b,b,2*b)}
+      for(let k2=0;k2<40;k2++){x.fillStyle=`rgba(90,110,60,${.15+rr()*.25})`;x.fillRect(rr()*w,rr()*h,2+rr()*6,1+rr()*2)}});
+  else if(k==="menu")c=hwCanvas(96,160,(x,w,h)=>{x.fillStyle="#f7f5ef";x.fillRect(0,0,w,h);x.fillStyle="#555";x.font="bold 11px sans-serif";x.textAlign="center";x.fillText("APEX",w/2,18);x.fillText("GOLF.",w/2,30);
+      x.fillStyle="#b2524a";x.font="bold 8px sans-serif";x.fillText("HALFWAY",w/2,44);x.fillStyle="#888";for(let y=56;y<h-30;y+=7)x.fillRect(w*.25+rr()*8,y,w*.5-rr()*16,2);x.strokeStyle="#bbb";x.strokeRect(w*.2,h-26,22,18);x.strokeRect(w*.55,h-24,18,16)});
+  else if(k==="shutter")c=hwCanvas(32,128,(x,w,h)=>{for(let y=0;y<h;y+=4){x.fillStyle="#a8632e";x.fillRect(0,y,w,4);x.fillStyle="#7a4520";x.fillRect(0,y+3,w,1);x.fillStyle="#c27a3e";x.fillRect(0,y,w,1)}});
+  else if(k==="vent")c=hwCanvas(32,64,(x,w,h)=>{x.fillStyle="#d7d9da";x.fillRect(0,0,w,h);for(let y=2;y<h;y+=4){x.fillStyle="#9ea2a5";x.fillRect(1,y,w-2,1)}});
+  const t=new THREE.CanvasTexture(c);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return HWT[k]=t}
+// UV v metroch podľa polohy (textúra sa opakuje rovnako na každej stene bez ohľadu na rozmer)
+function hwUV(THREE,g,s,rot){g.computeVertexNormals&&!g.attributes.normal&&g.computeVertexNormals();const P=g.attributes.position,N=g.attributes.normal,uv=new Float32Array(P.count*2);
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),az=Math.abs(N.getZ(i));let u,v;
+    if(ay>ax&&ay>az){u=x;v=z;if(rot)[u,v]=[v,u]}else if(ax>=az){u=z;v=y}else{u=x;v=y}uv[i*2]=u/s;uv[i*2+1]=v/s}
+  g.setAttribute("uv",new THREE.BufferAttribute(uv,2));return g}
+export function buildHalfway(THREE,O,{loc,W,hL}){
+  const[x,y]=loc(O.p),A=O.a*Math.PI/180,F=(O.fa??O.a+90)*Math.PI/180,[ax,ay]=loc([O.p[0]+Math.cos(A),O.p[1]+Math.sin(A)]),[fx,fy]=loc([O.p[0]+Math.cos(F),O.p[1]+Math.sin(F)]);
+  const R=Math.atan2(ay-y,ax-x),fs=Math.sign((fx-x)*Math.sin(R)-(fy-y)*Math.cos(R))||1;   // lokálne +z = os otočená v smere hod. ručičiek; fs = znamienko čela
+  const L=O.L||6.8,Wd=O.W||4,H=O.h||2.25,rh=O.rh||1.15,pt=O.patio||[-3.3,4.6,4.4];
+  const loc2=(u,v)=>[x+Math.cos(R)*u+Math.sin(R)*fs*v,y+Math.sin(R)*u-Math.cos(R)*fs*v];   // u pozdĺž osi, v smerom k terase → miestne [x,y]
+  let z0=1e9;for(const[u,v]of[[-L/2,-Wd/2],[L/2,-Wd/2],[-L/2,Wd/2],[L/2,Wd/2],[pt[0],pt[2]],[pt[1],pt[2]]]){z0=Math.min(z0,hL(...loc2(u,v)))}
+  const g=new THREE.Group(),L3=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+  const mLog=L3(0xffffff,{map:hwTex(THREE,"log")}),mRoof=L3(0xffffff,{map:hwTex(THREE,"roof"),side:THREE.DoubleSide}),mPave=L3(0xffffff,{map:hwTex(THREE,"pave"),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
+    mTrim=L3(0xb08a55),mDark=L3(0x2f2723),mGlass=L3(0x1d2226),mSteel=L3(0x9a9da0),mBlack=L3(0x1b1b1c),mUmb=L3(0xd8c69a,{flatShading:true}),mBase=L3(0xe4e2dc),
+    mMenu=L3(0xffffff,{map:hwTex(THREE,"menu")}),mShut=L3(0xffffff,{map:hwTex(THREE,"shutter")}),mVent=L3(0xffffff,{map:hwTex(THREE,"vent")});
+  const put=(geo,m,u,yy,v,cs)=>{const o=new THREE.Mesh(geo,m);o.position.set(u,yy,fs*v);o.castShadow=cs!==false;o.receiveShadow=true;g.add(o);return o};
+  const box=(w,h,d,m,u,yy,v,cs,uvS)=>{const b=new THREE.BoxGeometry(w,h,d);if(uvS)hwUV(THREE,b,uvS);return put(b,m,u,yy,v,cs)};
+  const base=hL(x,y)-z0;   // podlaha chatky ~ 15 cm nad terénom v strede
+  const fl=Math.max(.12,base+.12);
+  // zrubové steny (od z0 – na svahu podmurovka zakrytá spodnými trámami)
+  box(L,H+fl,Wd,mLog,0,(H+fl)/2,0,true,1);
+  // vyčnievajúce konce trámov v rohoch a zrubové stĺpiky (priečky) na stenách
+  for(const su of[-1,1])for(const sv of[-1,1]){box(.34,H+fl-.05,.34,mLog,su*(L/2-.02),(H+fl)/2,sv*(Wd/2-.02),true,1)}
+  for(const u of[-1.05,1.65])box(.16,H+fl-.2,.16,mLog,u,(H+fl)/2-.1,Wd/2+.05,false,1);    // čelo (medzi dverami/menu, menu/okno)
+  for(const u of[-1.2,1.3])box(.16,H+fl-.2,.16,mLog,u,(H+fl)/2-.1,-Wd/2-.05,false,1);     // zadná stena
+  for(const su of[-1,1])box(.16,H+fl-.2,.16,mLog,su*(L/2+.05),(H+fl)/2-.1,0,false,1);     // štíty (stredný stĺpik)
+  // štíty (trojuholník zrubu) a strecha s presahom
+  {const sh=new THREE.Shape([new THREE.Vector2(-Wd/2,0),new THREE.Vector2(Wd/2,0),new THREE.Vector2(0,rh)]);const gg=new THREE.ExtrudeGeometry(sh,{depth:L,bevelEnabled:false});gg.translate(0,0,-L/2);gg.rotateY(Math.PI/2);hwUV(THREE,gg,1);put(gg,mLog,0,H+fl,0)}
+  const ov=.35,oe=.45,he=Wd/2+oe,dy=rh*he/(Wd/2),sl=Math.hypot(he,dy),ang=Math.atan2(rh,Wd/2);
+  for(const s of[-1,1]){const p=new THREE.BoxGeometry(L+2*ov,.05,sl);hwUV(THREE,p,1);const m=new THREE.Mesh(p,mRoof);m.castShadow=true;m.receiveShadow=true;
+    m.position.set(0,H+fl+rh-dy/2+.03,s*he/2);m.rotation.x=s*ang;g.add(m)}
+  box(L+2*ov,.08,.12,mDark,0,H+fl+rh+.03,0);                                   // hrebeň
+  for(const s of[-1,1]){const zz=he-.05,yy=H+fl+rh-dy+.03;const gu=new THREE.CylinderGeometry(.06,.06,L+2*ov,8);gu.rotateZ(Math.PI/2);put(gu,mDark,0,yy-.04,s*zz)}   // žľaby
+  for(const[su,sv]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const zz=Wd/2+.1,yy=H+fl-.4;box(.08,yy,.08,mDark,su*(L/2-.25),yy/2,sv*zz,false)}   // zvody
+  {const an=new THREE.CylinderGeometry(.012,.012,1.4,4);put(an,mSteel,.6,H+fl+rh+.7,0,false)}   // anténa (bleskozvod)
+  // čelo s terasou: dvere (dvojkrídlové, horná časť sklo s priečkami), menu + výdajné okienko, menu + mriežka, okno, žalúzia
+  const F0=Wd/2+.02;
+  {const du=2.55,dw=1.3;box(dw+.12,2.08,.05,mTrim,du,fl+1.04,F0);box(dw-.04,.9,.03,mGlass,du,fl+1.45,F0+.03,false);
+   for(const k of[-1,0,1])box(.05,.9,.04,mTrim,du+k*dw/4,fl+1.45,F0+.045,false);for(const k of[0,1])box(dw-.04,.04,.04,mTrim,du,fl+1.15+k*.3,F0+.045,false);
+   box(.03,2.0,.04,mDark,du+.02,fl+1.0,F0+.05,false);box(.12,.025,.05,mBlack,du+.12,fl+1.0,F0+.07,false)}
+  box(.62,.86,.02,mMenu,1.0,fl+1.55,F0+.03,false);box(.62,.5,.02,mGlass,1.0,fl+.85,F0+.03,false);box(.7,1.5,.03,mTrim,1.0,fl+1.27,F0+.01,false);
+  box(.62,.9,.02,mMenu,-.3,fl+1.55,F0+.03,false);box(.62,.9,.02,mVent,-.3,fl+.6,F0+.03,false);box(.7,1.92,.03,mTrim,-.3,fl+1.07,F0+.01,false);
+  box(.95,1.1,.03,mGlass,-1.85,fl+1.45,F0+.03,false);box(1.05,1.2,.03,mTrim,-1.85,fl+1.45,F0+.01,false);
+  box(.95,2.05,.04,mShut,-2.85,fl+1.02,F0+.02,false);box(1.0,.22,.2,mLog,-2.85,fl+2.1,F0+.1,false);
+  // terasa – dlažba (rybia kosť) pred čelom, presahuje za dverný koniec
+  const PC=[[pt[0],Wd/2],[pt[1],Wd/2],[pt[0],Wd/2+pt[2]],[pt[1],Wd/2+pt[2]],[(pt[0]+pt[1])/2,Wd/2+pt[2]/2]].map(q=>hL(...loc2(...q))-z0),tz=PC.reduce((a,b)=>a+b)/PC.length+.06;   // výška dlažby nad z0
+  {const nu=Math.ceil((pt[1]-pt[0])/.5),nv=Math.ceil(pt[2]/.5),P=[],UV=[],I=[];   // dlažba kopíruje terén (sieť 0,5 m, 4 cm nad zemou) – tenká, nie je prekážka (bldAdd)
+   for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=pt[0]+(pt[1]-pt[0])*i/nu,v=Wd/2-.05+(pt[2]+.05)*j/nv;P.push(u,hL(...loc2(u,v))-z0+.06,fs*v);UV.push(u/.8,v/.8)}
+   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;fs>0?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}
+   const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(P,3));pg.setAttribute("uv",new THREE.Float32BufferAttribute(UV,2));pg.setIndex(I);pg.computeVertexNormals();
+   const pm=new THREE.Mesh(pg,mPave);pm.receiveShadow=true;pm.renderOrder=1;g.add(pm)}
+  // stolíky: okrúhla sklenená doska, čierny ratanový podstavec, 4 nohy
+  for(const tu of[1.0,-.25]){const v=Wd/2+.75;put(new THREE.CylinderGeometry(.5,.5,.025,20),mGlass,tu,tz+.74,v);put(new THREE.CylinderGeometry(.22,.26,.28,12),mBlack,tu,tz+.2,v);
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;box(.035,.74,.035,mBlack,tu+Math.cos(a)*.36,tz+.37,v+Math.sin(a)*.36,false)}}
+  // stohy čiernych stoličiek (6 a 5 kusov) pri okne
+  for(const[cu,n]of[[-1.45,6],[-2.15,5]]){const v=Wd/2+.45;for(let i=0;i<n;i++){const yy=tz+.45+i*.07;box(.5,.03,.48,mBlack,cu,yy,v+i*.01,i===n-1);box(.5,.5,.03,mBlack,cu,yy+.27,v-.24-i*.01,i===n-1)}
+    for(const su of[-1,1])for(const sv of[-1,1])box(.025,.45,.025,mBlack,cu+su*.23,tz+.22,v+sv*.22,false);for(const su of[-1,1])box(.03,.05+n*.07,.45,mBlack,cu+su*.25,tz+.66+n*.035,v,false)}
+  // slnečník (zložený) na betónovom podstavci pred žalúziou
+  {const uu=-2.5,v=Wd/2+1.0;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
+   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v)}
+  g.rotation.y=R;g.position.copy(W(x,y,z0-.02));g.userData.halfway=1;return g}
 export function buildObjects(THREE,DATA,{loc,W,hL}){const out=[];
 // objekty z leteckých záberov (DATA.objects: [{t:"shade",p:[e,n],r}] – slnečník/prístrešok pri odpalisku)
 // hut: {t:"hut",p,L,W,a(° os L od východu),h(odkvap),rh(výška hrebeňa nad odkvapom),roof:"light"|"dark"|"red",wall:"wood",open:1 = len stĺpy} – kôlňa/prístrešok (jamka 9), drevená chatka s červenou strechou (jamka 15)
@@ -34,6 +117,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
   if(O.stairs){const[s0,s1]=O.stairs.map(p=>loc(p)),L=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]),ux=(s1[0]-s0[0])/L,uy=(s1[1]-s0[1])/L,R=Math.atan2(uy,ux),k=Math.max(3,Math.round(H/.18)),gz=hL(...s0),top=hL(...s1)-.15+H;
     for(let i=0;i<k;i++){const t=(i+.5)/k,h=Math.max(.05,gz+(top-gz)*(i+1)/k-gz),b=new THREE.Mesh(new THREE.BoxGeometry(L/k+.02,h,2.2),mWd);b.position.copy(W(s0[0]+ux*L*t,s0[1]+uy*L*t,gz+h/2));b.rotation.y=R;b.castShadow=true;g.add(b)}}
   out.push(g)}
+for(const O of (DATA.objects||[]))if(O.t==="halfway")out.push(buildHalfway(THREE,O,{loc,W,hL}));
 for(const O of (DATA.objects||[])){if(O.t!=="shade")continue;const[x,y]=loc(O.p),z=hL(x,y),r=O.r||3,H=2.7,g=new THREE.Group();
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,H,8),new THREE.MeshLambertMaterial({color:0x8a7a62}));pole.position.y=H/2;g.add(pole);
   const roof=new THREE.Mesh(new THREE.ConeGeometry(r,1.1,16,1,true),new THREE.MeshLambertMaterial({color:0xf1eadb,side:THREE.DoubleSide,flatShading:true}));roof.position.y=H+.45;roof.castShadow=true;g.add(roof);
@@ -62,8 +146,8 @@ export function mergeForOverview(THREE,root){root.updateMatrixWorld(true);const 
  for(const o of L){M.multiplyMatrices(inv,o.matrixWorld);const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(M);
   const k=o.material.uuid+"|"+o.castShadow+"|"+o.receiveShadow;let B=by.get(k);if(!B)by.set(k,B={m:o.material,cs:o.castShadow,rs:o.receiveShadow,L:[]});B.L.push(q);
   const p=new THREE.Mesh(o.geometry,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.userData.proxy=1;col.add(p);o.parent.remove(o)}
- for(const B of by.values()){let n=0;for(const q of B.L)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let a=0;
-  for(const q of B.L){P.set(q.attributes.position.array,a*3);N.set(q.attributes.normal.array,a*3);a+=q.attributes.position.count;q.dispose()}
-  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));
+ for(const B of by.values()){let n=0;for(const q of B.L)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=B.m.map?new Float32Array(n*2):null;let a=0;   // v456: + uv pre materiály s textúrou (chatka Halfway)
+  for(const q of B.L){P.set(q.attributes.position.array,a*3);N.set(q.attributes.normal.array,a*3);if(U&&q.attributes.uv)U.set(q.attributes.uv.array,a*2);a+=q.attributes.position.count;q.dispose()}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));if(U)g.setAttribute("uv",new THREE.BufferAttribute(U,2));
   const m=new THREE.Mesh(g,B.m);m.castShadow=B.cs;m.receiveShadow=B.rs;root.add(m)}
  return col}
