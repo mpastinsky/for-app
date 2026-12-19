@@ -404,6 +404,7 @@ const LEN=n1-n0,WID=e1-e0,dist=land?Math.max(LEN/2/(tv*asp),WID/2/tv)*1.08:Math.
 const home=land?{pos:W(cx-dist*.35,cn,dist),target:W(cx+dist*.03,cn,0)}:{pos:W(cx,cn-dist*.35-dist*.04,dist),target:W(cx,cn-dist*.04,0)};
 camera.position.copy(home.pos);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.copy(home.target);controls.enableDamping=true;controls.maxPolarAngle=1.5;controls.minDistance=5;   // v263 (Martin 26.11.): kamera môže ísť nižšie (bolo 1.35 / 8 m); pod terén ju nepustí strážca vo frame()
+if(Q.has("dbg"))window.__ov={camera,controls,W,hAt:(e,n)=>hAt(e,n)};   // v456: náhľady (testy)
 controls.maxDistance=dist*1.6;
 // rovnaké ovládanie kamery ako na Akadémii (koliesko ku kurzoru, rýchlosť, tlačidlá ＋ − vľavo dole)
 pcNav(controls,camera,renderer.domElement);controls.update();
