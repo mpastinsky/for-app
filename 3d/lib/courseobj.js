@@ -152,7 +152,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
     const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
   const xr=Ds-.06;rail(xr,-(Ws/2-1.2),xr,Ws/2-1.2);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
-  rail(xr,-(Ws/2-.03),.5,-(Ws/2-.03));   // v458: bočné zábradlie len na severnej strane (južné v skutočnosti nie je)
+  // v460 (Martin): bez bočného zábradlia
   g.rotation.y=R;g.position.copy(W(px,py,Zs));out.push(g);
   // dlhá oblúková drevená terasa (sivé zvetrané dosky) na vrchu kopčeka – kúsky po ~1 m, okraj zakrytý doskou až po terén
   if(O.c){const gd=new THREE.Group(),C=O.c.map(p=>loc(p)),w=O.w||4,sm=[];for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],l=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(l));for(let j=(i>1?1:0);j<=k;j++){const t=j/k;sm.push([a0+(b0-a0)*t,a1+(b1-a1)*t])}}
