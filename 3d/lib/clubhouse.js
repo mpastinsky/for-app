@@ -327,18 +327,22 @@ export function cartModel(THREE, o = {}) {
     list.push({ g: g1, m: K.tyre, x, z }, { g: g2, m: K.rim, x, z: z + s * .005 }, { g: new THREE.CylinderGeometry(.04, .04, .216, 10), m: K.dark, x, z: z + s * .005 });   // strieborný disk + stredová krytka
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; list.push({ g: new THREE.CylinderGeometry(.03, .03, .214, 7).translate(Math.cos(a) * .1, 0, Math.sin(a) * .1), m: K.dark, x, z: z + s * .005 }) } };   // 5 otvorov v disku
   const fixed = [], front = [];
-  for (const z of [-.56, .56]) { wheel(c, WR, z, fixed); wheel(c, WF, z, o.steer ? front : fixed) }
+  const rear = [];
+  for (const z of [-.56, .56]) { wheel(c, WR, z, o.steer ? rear : fixed); wheel(c, WF, z, o.steer ? front : fixed) }
   for (const w of fixed) put(w.g, w.m, w.x, R, w.z, Math.PI / 2);
   for (const m of mergeParts(THREE, parts)) c.add(m);
   // sklo a svetlá (vlastné materiály)
   { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.06), K.glass);   /* v364 (Martin): sklo cez celú prednú konštrukciu – šírka stĺpik po stĺpik (1,0 m), výška od kapoty po strechu; predtým šírka/výška naopak (0,75 m široké) */ gl.position.set(-.69, 1.42, 0); gl.rotation.set(0, Math.PI / 2, .23, "ZYX"); gl.userData.glass = 1; c.userData.glass = gl;   /* v363 (Martin: „daj sklo rovno“): najprv otočiť čelom dopredu, potom nakloniť ako stĺpiky – predtým sa obdĺžnik pootočil vo svojej rovine a hrany šli šikmo */ c.add(gl) }
-  { const b = new THREE.Mesh(new THREE.PlaneGeometry(.38, .075), decal(THREE, "cc")); b.position.set(-1.283, .71, 0); b.rotation.set(0, -Math.PI / 2, -.12, "YXZ"); c.add(b) }   // štítok „Club Car“ (čierny, zlaté písmo)
+  { const b = new THREE.Mesh(new THREE.PlaneGeometry(.38, .075), decal(THREE, "cc")); b.position.set(-1.283, .71, 0); b.rotation.set(0, -Math.PI / 2, 0); c.add(b) }   // štítok „Club Car“ (čierny, zlaté písmo)
   if (o.num != null) for (const z of [-1, 1]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(.17, .11), decal(THREE, String(o.num))); n.position.set(.42, .6, z * (SZ + .004)); n.rotation.y = z > 0 ? 0 : Math.PI; c.add(n) }   // ovál s číslom
   const pivots = [];
-  if (o.steer) for (const z of [-.56, .56]) { const pv = new THREE.Group(); pv.position.set(WF, R, z); c.add(pv); pivots.push(pv);
-    const sub = front.filter(w => w.z === z || Math.abs(w.z - z) < .01).map(w => { tmp.position.set(0, 0, w.z - z); tmp.rotation.set(Math.PI / 2, 0, 0); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); return { g: w.g, m: w.m, M: tmp.matrix.clone() } });
-    for (const m of mergeParts(THREE, sub)) pv.add(m) }
-  c.userData.front = pivots;
+  // v455 (Martin 19.12.: „kolesá pri pohybe stoja“): riadený vozík má všetky 4 kolesá samostatne – rotácia okolo osi (spin.rotation.z), predné navyše v otočnom čape
+  const spins = [];
+  if (o.steer) for (const [L, x, steer] of [[front, WF, 1], [rear, WR, 0]]) for (const z of [-.56, .56]) { const pv = new THREE.Group(); pv.position.set(x, R, z); c.add(pv); if (steer) pivots.push(pv);
+    const sp = new THREE.Group(); pv.add(sp); spins.push(sp);
+    const sub = L.filter(w => Math.abs(w.z - z) < .01).map(w => { tmp.position.set(0, 0, w.z - z); tmp.rotation.set(Math.PI / 2, 0, 0); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); return { g: w.g, m: w.m, M: tmp.matrix.clone() } });
+    for (const m of mergeParts(THREE, sub)) sp.add(m) }
+  c.userData.front = pivots; c.userData.spins = spins; c.userData.R = R;
   // v362: volant vozíka, ktorý sa dá riadiť, je samostatný a otáča sa (vidno ho z pohľadu od volantu); os stĺpika = lokálna os Z prstenca
   if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, -.27); hub.rotation.set(0, Math.PI / 2, .5); c.add(hub);
     const sw = new THREE.Group(); hub.add(sw); sw.add(new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 8, 24), K.dark));
