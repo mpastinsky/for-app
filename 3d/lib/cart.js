@@ -15,12 +15,23 @@ export function startCart(o) {
   const tunLoc = (T, x, y) => { const dx = x - T.e, dy = y - T.n; return [dx * T.d[0] + dy * T.d[1], dx * T.r[0] + dy * T.r[1]] };
   // v328 (Martin: „spadol som pod cestu“, „chodník hrboľatý“): dole = rovné dno + dlhá hladká rampa len v koridore otvoru (|b| < w/2);
   // hore (na moste) = úroveň cesty; steny podchodu (w/2 < |b| < ts) sú pevné od dna až po cestu
-  const hG = TUN.length ? (x, y) => { const h0 = o.hG(x, y);
+  const hG0 = TUN.length ? (x, y) => { const h0 = o.hG(x, y);
     for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(b) > T.ts + 3.5 || Math.abs(a) > T.Lt / 2 + T.ramp) continue;
       if (!tunLow) { if (Math.abs(a) < T.Lt / 2 + .4) return Math.max(h0, T.road); return h0 }   // most: cesta, nie diera do podchodu
       if (Math.abs(b) > T.w / 2 + .6 || Math.abs(b) > T.ts + 1) return h0;
       if (Math.abs(a) < T.Lt / 2 + .2) return T.floor + .03;   // vnútri rovné dno tunela
       return h0 + onPath0(x, y) } return h0 } : o.hG;   // rampy: hladký profil chodníka (o.hG = vyrovnaná výška chodníka, ako jeho pás)
+  // v472 (Martin: zasekávanie pri tribúne/Halfway, „vyjsť po schodoch a vyskočiť“): podlahy objektov (pódium, schody, terasa) – o.floors [{b:[x0,x1,y0,y1], h:(x,y)=>výška|null}]
+  // vozík ide po ich povrchu; strmý schod (> FL_STEP) je hrana, ktorú nevyjde; z okraja podlahy vozík spadne/vyletí (let, dopad na pruženie)
+  const FLS = (o.floors || []).filter(F => F && F.b && F.h), FL_STEP = .3;
+  const hFl = (x, y) => { let r = null; for (const F of FLS) if (x >= F.b[0] && x <= F.b[1] && y >= F.b[2] && y <= F.b[3]) { const h = F.h(x, y); if (h != null && (r == null || h > r)) r = h } return r };
+  const hG = FLS.length ? (x, y) => { const g = hG0(x, y), f = hFl(x, y); return f != null && f > g ? f : g } : hG0;
+  // hrana podlahy: bod p je o viac než FL_STEP vyššie než bod kúsok bližšie k stredu vozíka (stena pódia, nie schod)
+  const flWall = (e, n, th) => { if (!FLS.length) return false; const c = Math.cos(th), s = Math.sin(th);
+    for (const [a, b] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW], [HL + .05, 0], [-HL - .05, 0], [0, HW + .02], [0, -HW - .02]]) { const pe = e + c * a - s * b, pn = n + s * a + c * b, f = hFl(pe, pn); if (f == null) continue;
+      if (a * v < -.05 && b === 0 || a * v < -.05 && Math.abs(v) > .05 && a !== 0) continue;   // hrana za vozíkom ho pri jazde dopredu nedrží (a naopak)
+      const l = Math.hypot(a, b), k = .3 / l, h1 = hG(pe, pn), h0 = hG(pe - (c * a - s * b) * k, pn - (s * a + c * b) * k); if (h1 - h0 > FL_STEP && (yS == null || h1 - yS > FL_STEP)) return true }
+    return false };
   const tunWall = (x, y) => { for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(a) < T.Lt / 2 + .3 && Math.abs(b) > T.w / 2 - .05 && Math.abs(b) < T.ts && (tunLow || (yS ?? -1e9) < T.road - .6)) return true } return false };
   const V_PATH = 90 / 3.6, V_GRASS = 68 / 3.6, V_SAND = 27 / 3.6, V_WATER = 18 / 3.6, V_REV = 30 / 3.6,   // v316 (Martin): ďalších 1,5× (v310: 60/45/18/12)
       // v308: ešte rýchlejší, bunker povolený (pomalší)
@@ -86,6 +97,7 @@ export function startCart(o) {
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = TG.get(tk(a, b)); if (L) for (const [te, tn, r] of L) if (Math.hypot(te - x, tn - y) < r + .62) { hitTree = [te, tn, r]; return "🌳 Strom" } } }
     const H = coHit(e, n, th, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; return "🏠 Prekážka" }
     if (TUN.length) for (const [a3, b3] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW]]) if (tunWall(e + c * a3 - s * b3, n + s * a3 + c * b3)) return "🧱 Stena podchodu";
+    if (flWall(e, n, th)) return "🧱 Vysoký schod";
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
@@ -93,7 +105,12 @@ export function startCart(o) {
   let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipS = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
-  let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
+  let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0; let flDrop = false, lastHit = 0, wedgeT = 0;
+  // najbližšia voľná poloha (rovnaký smer, potom pootočený), kde sa dá pohnúť vpred aj vzad; r0 = min. posun
+  const pushOut = (r0 = 0) => { const ok = (a, b, t) => !hitAt(a, b, t) && (!hitAt(a + Math.cos(t) * .35, b + Math.sin(t) * .35, t) || !hitAt(a - Math.cos(t) * .35, b - Math.sin(t) * .35, t));
+    for (let r = Math.max(.25, r0); r <= 4; r += .25) for (const dt2 of [0, .5, -.5, 1.57]) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, t = th + dt2;
+      if (ok(pe, pn, t) && !inZ(WZ, pe, pn)) { e = pe; n = pn; th = t; v = 0; yS = null; toast("↔ Vozík vyslobodený"); return true } }
+    return false };   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   // v405: seek "keep" = vozík, ktorý hráč zaparkoval (v hre jamky / pred odchodom z prehľadu) – ostane presne tam, posunie sa len z budovy či vody
@@ -102,6 +119,7 @@ export function startCart(o) {
   if (!o.noOut) { const inside = coHit(e, n, th, CO); for (const C of inside) ghost.add(C);
     if (o.start.seek !== "keep") for (const d of [5, 4, 3]) { const pe = e + Math.cos(th) * d, pn = n + Math.sin(th) * d; ghost.clear(); if (!hitAt(pe, pn, th)) { e = pe; n = pn; break } for (const C of inside) ghost.add(C) }
     ghost.clear(); for (const C of coHit(e, n, th, CO)) ghost.add(C) }
+  else for (const C of coHit(e, n, th, CO)) ghost.add(C);   // v472: hra jamky – vozík zaparkovaný v objekte (napr. pri tribúne) sa nezasekne, kým z neho nevyjde
   // biele prerušované čiary jamiek počas jazdy preč
   const hidLines = []; if (o.hideLines !== false) scene.traverse(x => { if (x.isLine && x.visible && x.material && x.material.isLineDashedMaterial) { x.visible = false; hidLines.push(x) } });
   // stopy kolies na greene: jedna inštančná sieť (kruhový zásobník)
@@ -296,8 +314,14 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       let h = hitAt(ne, nn, nth);
       // v353: tenké objekty (tabule vzdialeností ~10 cm) – pri rýchlej jazde krok snímky (až ~1 m) by ich preskočil → medzikroky
       if (!h) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .25); for (let k = 1; k < ns; k++) { const f = k / ns, H = coHit(e + (ne - e) * f, n + (nn - n) * f, th + dth * f, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; h = "🏠 Prekážka"; break } } }
-      if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
-      else { const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
+      // v472 (Martin: vozík sa zasekáva pri tribúne a chatke Halfway): šikmý náraz do budovy/stola = vozík sa po nej zošmykne (natočí pozdĺž), nezastane ako pri čelnom náraze
+      let slid = false;
+      if (h && !air && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
+        for (const k of [.2, -.2, .4, -.4, .65, -.65]) { const t2 = nth + k * sg, e2 = e + Math.cos(t2) * d * Math.cos(k) * sg, n2 = n + Math.sin(t2) * d * Math.cos(k) * sg;
+          if (!hitAt(e2, n2, t2)) { e = e2; n = n2; th = t2; v *= Math.cos(k) * .97; slid = true; lastHit = now; break } } }
+      if (slid) h = null;
+      else if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
+      else { lastHit = now; const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
         if (gone) { v *= .8; if (window.SFX) SFX.chair(); toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v358: reťazec = vlastná hláška (stolička)
        
         const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700, h.startsWith("🌳") ? "tree" : /^🏠|^🧱|^🏛|^🏚|^⛺|^🛖/.test(h) ? "bld" : "post") : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
@@ -309,7 +333,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
     if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
       if (!bad) { if (now - goodT > 300) { goodT = now; good = [e, n, th, yS] } stuckT = 0 }
-      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && good) { [e, n, th, yS] = good; v = 0; stuckT = 0; toast("↩ Vozík vrátený na cestu") } } }
+      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && (good || true)) { if (!pushOut()) { if (good) { [e, n, th, yS] = good; toast("↩ Vozík vrátený na cestu") } } v = 0; stuckT = 0 } } }
+    // v472: zakliesnený medzi prekážkami (plyn drží, vozík stojí, vpred aj vzad narazí) → vysunie sa na najbližšie voľné miesto
+    if (!air && thr && Math.abs(v) < .3 && now - lastHit < 250 && hitAt(e + Math.cos(th) * .3, n + Math.sin(th) * .3, th) && hitAt(e - Math.cos(th) * .3, n - Math.sin(th) * .3, th)) { if (!wedgeT) wedgeT = now; else if (now - wedgeT > 1500) { wedgeT = 0; pushOut(.6) } } else if (!thr || Math.abs(v) > .6) wedgeT = 0;
     // výška a natočenie zo 4 kolies
     const c2 = Math.cos(th), s2 = Math.sin(th), wh = (a2, b2) => { const pe = e + c2 * a2 - s2 * b2, pn = n + s2 * a2 + c2 * b2; return hG(pe, pn) + onPath(pe, pn) };
     const hFL = wh(.75, .55), hFR = wh(.75, -.55), hRL = wh(-.75, .55), hRR = wh(-.75, -.55), yT = (hFL + hFR + hRL + hRR) / 4;
@@ -328,7 +354,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
       const la = .25, ae = e + Math.cos(th) * v * la, an = n + Math.sin(th) * v * la;   // 0,25 s dopredu: terén klesá viac než balistická dráha (+15 cm) → odlepenie
       if (Math.abs(v) > 9 && dt > 0 && now - landT > 800 && !tunLow && hG(ae, an) + onPath(ae, an) < yS + vYg * la - 4.9 * la * la - .35) { air = true; vY = Math.min(vYg, Math.abs(v) * .25); airP = 0 }   // v323: len prudký hrebeň, nie každá zmena sklonu; po dopade 0,8 s bez ďalšieho odlepenia   // v320 (Martin): len prirodzený skok – rýchlo cez hrebeň kopca vozík odletí, nespustí sa po svahu
+      else if (FLS.length && yS - yT > .2 && hFl(e, n) != null || flDrop && yS - yT > .2) { air = true; vY = Math.min(0, vYg); airP = 0 }   // v472: z okraja pódia/schodu vozík spadne (voľný pád, dopad na pruženie), nekĺže dolu po stene
       else { yS = yN; vYg = vYg + (vyN - vYg) * Math.min(1, dt * 10) } }
+    flDrop = FLS.length ? hFl(e, n) != null || hFl(e + Math.cos(th) * HL, n + Math.sin(th) * HL) != null || hFl(e - Math.cos(th) * HL, n - Math.sin(th) * HL) != null : false;
     // voda: čím ďalej od brehu, tým hlbšie; za ~3 m sa vozík utopí
     const wz2 = inZ(WZ, e, n), wd2 = wz2 ? edgeD(wz2.P, e, n) : 0; if (!air) sink += (Math.min(1.1, wd2 * .4) - sink) * Math.min(1, dt * 3);
     if (wz2 && !wz && !air) toast("💧 Pozor, voda! Ďalej od brehu sa vozík utopí");
@@ -441,5 +469,5 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     let tm = J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka";
     const hm = hurt(J, df, lon < -6.5 && df >= .5); if (hm) tm = hm;
     if (J > .8 && now - hitMsg > 900 && (!dead || dead === now)) { hitMsg = now; toast(tm) } return J };
-  return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, dmg, dead: !!dead, gl: GLS.length, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c) };
+  return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, info: () => ({ key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, dmg, dead: !!dead, gl: GLS.length, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c), hit: (a, b, c) => { const h = hitAt(a, b, c); return h && hitCO ? h + hitCO.map(C => { const p = new THREE.Vector3(); C.wb.getCenter(p); return ' [' + C.m.geometry.type + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' sz ' + C.wb.getSize(new THREE.Vector3()).toArray().map(x => x.toFixed(1)) + ']' }).join('') : h }, fl: (x, y) => hFl(x, y) };
 }
