@@ -152,7 +152,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
     const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
   const xr=Ds-.06;rail(xr,-(Ws/2-1.2),xr,Ws/2-1.2);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
-  rail(xr,-(Ws/2-.03),.5,-(Ws/2-.03));   // v458: bočné zábradlie len na severnej strane (južné v skutočnosti nie je)
+  // v460 (Martin): bez bočného zábradlia
   g.rotation.y=R;g.position.copy(W(px,py,Zs));out.push(g);
   // dlhá oblúková drevená terasa (sivé zvetrané dosky) na vrchu kopčeka – kúsky po ~1 m, okraj zakrytý doskou až po terén
   if(O.c){const gd=new THREE.Group(),C=O.c.map(p=>loc(p)),w=O.w||4,sm=[];for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],l=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(l));for(let j=(i>1?1:0);j<=k;j++){const t=j/k;sm.push([a0+(b0-a0)*t,a1+(b1-a1)*t])}}
@@ -172,7 +172,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="shade")continue;const[x,y]=loc(O.p)
   const roof=new THREE.Mesh(new THREE.ConeGeometry(r,1.1,16,1,true),new THREE.MeshLambertMaterial({color:0xf1eadb,side:THREE.DoubleSide,flatShading:true}));roof.position.y=H+.45;roof.castShadow=true;g.add(roof);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.05,4,16),new THREE.MeshLambertMaterial({color:0xcfc6b2}));rim.rotation.x=Math.PI/2;rim.position.y=H-.1;g.add(rim);
   g.position.set(x,z,-y);out.push(g)}
-// v460 (Martin 19.12.: fotka búdky na javore pri chodníku medzi jamkami 7 a 9): vtáčia búdka na kmeni {t:"birdbox",p:[e,n] = kmeň stromu,h:výška spodku búdky nad zemou,off:polomer kmeňa,a:° smer otvoru od východu}
+// v461 (Martin 19.12.: fotka búdky na javore pri chodníku medzi jamkami 7 a 9): vtáčia búdka na kmeni {t:"birdbox",p:[e,n] = kmeň stromu,h:výška spodku búdky nad zemou,off:polomer kmeňa,a:° smer otvoru od východu}
 // hranatá drevená búdka ~28 cm, šikmá strieška, tmavý štvorcový otvor hore vpredu, latka na kmeni
 for(const O of (DATA.objects||[])){if(O.t!=="birdbox")continue;const[x,y]=loc(O.p),z0=hL(x,y);if(z0==null||isNaN(z0))continue;const ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),g=new THREE.Group(),off=O.off||.18,bw=.28,bd=.24,bh=.3;
   const mF=new THREE.MeshLambertMaterial({color:0xc2ad8e}),mS=new THREE.MeshLambertMaterial({color:0xa69378}),mD=new THREE.MeshBasicMaterial({color:0x1c1712});

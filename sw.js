@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
-// v460: vtáčia búdka na javore pri chodníku medzi jamkami 7 a 9 (podľa Martinovej fotky), v prehľade aj v hre (lib/courseobj.js, DATA.objects t:"birdbox").
+// v461: vtáčia búdka na javore pri chodníku medzi jamkami 7 a 9 (podľa Martinovej fotky), v prehľade aj v hre (lib/courseobj.js, DATA.objects t:"birdbox").
+// v460: tribúna bez bočného zábradlia (Martin).
 // v459: tribúna – čelné zábradlie končí pri schodoch, pódium predĺžené na juh o 1,4 m so schodmi na konci, bez zábradlia tam , lamelový barový pult posunutý bližšie k stene , terasa na juh len po schody (Martin).
 // v458: tribúna – schody vpredu (k divákom), bez južného bočného zábradlia a terasa na juh len ~2,5 m za pódium (Martin).
 // v457: tribúna pri jamke 9/10 = javisko s mušľou podľa Martinových fotiek (čierne rebrá, béžový vnútrajšok, svietidlá, stožiar), pódium so zábradlím, lamelovým panelom a schodmi, oblúková drevená terasa na kopčeku.
@@ -128,7 +129,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v460";
+const CACHE = "for-v461";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
