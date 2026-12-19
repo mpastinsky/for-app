@@ -109,7 +109,7 @@ import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav,nav3} from "./lib/pcnav.js";
 import {makePheasant} from "./lib/pheasant.js";
-import {buildObjects,buildShores} from "./lib/courseobj.js";
+import {buildObjects,buildShores,cartColliders} from "./lib/courseobj.js";
 window.__st="3D modul spustený, načítavam dáta ihriska";
 
 // Akadémia Apex Golf, Báč. Terén z DMR 5.0 (ÚGKK SR, CC BY 4.0), greeny/bunkre/stromy obkreslené zo satelitu
@@ -1369,7 +1369,7 @@ const _spF2=[];function spCull(force){const SC=window.__split&&window.__split.on
     for(let i=0;i<n;i++){if(!vis[i])continue;if(far[i]){B.set(MX.subarray(i*16,i*16+16),b*16);BC.set(CO.subarray(i*3,i*3+3),b*3);b++}else{A.set(MX.subarray(i*16,i*16+16),a*16);AC.set(CO.subarray(i*3,i*3+3),a*3);a++}}
     for(const[M,k]of[[H,a],[Lo,b]]){if(!M)continue;for(const x of M){x.count=k;x.instanceMatrix.needsUpdate=true}M[0].instanceMatrix.array!==M[1].instanceMatrix.array&&M[1].instanceMatrix.array.set(M[0].instanceMatrix.array.subarray(0,k*16));M[1].instanceColor.needsUpdate=true}}}
 DATA.trees.forEach(([e,n,r,h,g,kc],k)=>{const[x,y]=loc([e,n]);if(SPC&&kc)spAdd(x,y,r,h,kc,k);else if(PROC[k])procTree(x,y,PROC[k]);else if(HQ&&PT&&!g){const kd=nPick(k,NKINDS),sc=procClone(x,y,kd,h,k*2.39);if(sc)NP[k]={kd,s:sc}}else if(g)bush(x,y,r,h,k);else tree(x,y,r,h,k)});
-const COBJ=buildObjects(THREE,DATA,{loc,W,hL});for(const g of COBJ){scene.add(g);bldAdd(g);const chM=[];for(const c of g.userData.chairs||[]){CHAIRS.push(c);c.traverse(o=>{if(o.isMesh)chM.push(o)})}mergeStatic(g,chM);if(chM.length)chbInit()}   // v360: kôlne, patio, tribúna, slnečník (lib/courseobj.js, spoločné s prehľadom)
+const COBJ=buildObjects(THREE,DATA,{loc,W,hL}),COFL=[],COBC=[];for(const g of COBJ){scene.add(g);bldAdd(g);if(g.userData.floors)COFL.push(...g.userData.floors);if(!g.isInstancedMesh){const cc=cartColliders(THREE,g);if(cc.children.length){scene.add(cc);COBC.push(cc)}}   /* v472: vozík v hre – kolízie objektov (kôlne, Halfway, tribúna) + podlahy pódia/schodov */const chM=[];for(const c of g.userData.chairs||[]){CHAIRS.push(c);c.traverse(o=>{if(o.isMesh)chM.push(o)})}mergeStatic(g,chM);if(chM.length)chbInit()}   // v360: kôlne, patio, tribúna, slnečník (lib/courseobj.js, spoločné s prehľadom)
 // portál tunela pod hlavnou cestou (k jamke 11): v okne jamky na jej detailnom teréne
 const TUNS=[];   // tunely v okne jamky (prelet podchodom na ďalšiu jamku, v248)
 if(AR)for(const O of (DATA.objects||[])){if(O.t!=="tunnel")continue;const[x,y]=loc(O.p);if(!inside(x,y))continue;const g=AR.M.buildTunnel(THREE,O,(e,n,h)=>W(...loc([e,n]),h),(e,n)=>hL(...loc([e,n])));scene.add(g);bldAdd(g,null,1);TUNS.push({O,g})}
@@ -2676,7 +2676,7 @@ function startPlay(){
         SP2.d[k]=M.startCart({THREE,scene,camera:cam,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
           tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,q)=>[px+4.5*Math.cos(q*Math.PI/6),py+4.5*Math.sin(q*Math.PI/6)]))],
           bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:r.cart[0],n:r.cart[1],th:r.cart[2]},glass:r.gl||[],glassSave:false,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť",bumps:TEEMK,
-          colliders:[...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],
+          floors:COFL,colliders:[...COBC,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],
           split:k+1,name:r.n,color:r.c,keyMap:KMAP[k],uiBox:{left:k%2?"50%":"0",right:"auto",width:"50%"},
           hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
           hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
@@ -2729,7 +2729,7 @@ function startPlay(){
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
       const D=M.startCart({THREE,scene,camera,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
         tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,k)=>[px+4.5*Math.cos(k*Math.PI/6),py+4.5*Math.sin(k*Math.PI/6)]))],
-        bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},glass:GL,glassSave:!GLMP,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,colliders:[...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS,...CARTX.filter(m=>m.visible)],onBump:(L,v,d)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8)SPILL.hit(v)},
+        bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},glass:GL,glassSave:!GLMP,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,floors:COFL,colliders:[...COBC,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS,...CARTX.filter(m=>m.visible)],onBump:(L,v,d)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8)SPILL.hit(v)},
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
         onEdge:TVM?null:cartEdge,menu:TVM||(window.__mp&&window.__mp.on)?null:cartMenu,flipNote:"Nový vozík ti pristavia pri odpalisku.",home:()=>CART0&&{e:CART0[0],n:CART0[1],th:CART0[2]},

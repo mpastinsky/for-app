@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v472: vozík sa nezasekáva pri tribúne a Halfway (kolízie po dieloch, kĺzanie po stene, vyslobodenie); po schodoch tribúny sa dá vyjsť na pódium a z okraja zoskočiť; schody až po trávu (Martin).
 // v471: minimapa na TV ukazuje loptičky aj vozíky VŠETKÝCH hráčov (farba + písmeno/číslo), oddiali sa, aby boli vidieť všetci (Martin).
 // v470: zvuk kolies vozíka zreteľne podľa povrchu (cesta, tráva, piesok, voda, green); dopad vozíka = tupý dopad kolies bez cinkania (Martin).
 // v469: po jamke bez potlesku (Martin: škrípavý zvuk po nahrávke jamky).
@@ -138,7 +139,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v471";
+const CACHE = "for-v472";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

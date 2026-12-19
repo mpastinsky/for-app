@@ -73,7 +73,7 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
    for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=pt[0]+(pt[1]-pt[0])*i/nu,v=Wd/2-.05+(pt[2]+.05)*j/nv;P.push(u,hL(...loc2(u,v))-z0+.06,fs*v);UV.push(u/.8,v/.8)}
    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;fs>0?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}
    const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(P,3));pg.setAttribute("uv",new THREE.Float32BufferAttribute(UV,2));pg.setIndex(I);pg.computeVertexNormals();
-   const pm=new THREE.Mesh(pg,mPave);pm.receiveShadow=true;pm.renderOrder=1;g.add(pm)}
+   const pm=new THREE.Mesh(pg,mPave);pm.receiveShadow=true;pm.renderOrder=1;pm.userData.noColl=1;g.add(pm)}   /* v472: dlažba kopíruje terén – vozík po nej len prejde (jej kváder na svahu ho zasekával) */
   // stolíky: okrúhla sklenená doska, čierny ratanový podstavec, 4 nohy
   for(const tu of[1.0,-.25]){const v=Wd/2+.75;put(new THREE.CylinderGeometry(.5,.5,.025,20),mGlass,tu,tz+.74,v);put(new THREE.CylinderGeometry(.22,.26,.28,12),mBlack,tu,tz+.2,v);
     for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;box(.035,.74,.035,mBlack,tu+Math.cos(a)*.36,tz+.37,v+Math.sin(a)*.36,false)}}
@@ -125,22 +125,31 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
   // pódium (doskový podest), schody po bokoch, tmavé stĺpiky na čele
   // v459 (Martin): pódium pokračuje na juh (−Z) o ex, južné schody sú až na jeho konci
   const ex=O.ex||0,zL=-Ws/2-ex,zR=Ws/2,zC=(zL+zR)/2,wS=zR-zL;
-  const yb=Zd-Zs-.6;bx(mWd,Ds+.3,-yb,wS,(Ds-.3)/2,yb/2,zC);
+  // v472 (Martin: vyjsť vozíkom po schodoch): podstavec pódia siaha až do terénu (vpredu bol kopček nižšie → pódium a schody viseli nad trávou)
+  let tmin=1e9;for(let X=-.3;X<=Ds;X+=.5)for(let Z=zL;Z<=zR+.01;Z+=.5)tmin=Math.min(tmin,hL(...P(X,Z)));
+  const yb=Math.min(Zd-Zs-.6,tmin-Zs-.15);bx(mWd,Ds+.3,-yb,wS,(Ds-.3)/2,yb/2,zC).userData.floor=1;
   for(const y of[-.18,-.36])bx(mWd3,.02,.025,wS-.1,Ds+.005,y,zC);
-  for(const z of[zL+1.25,-1.9,1.9,Ws/2-1.25])bx(mBk,.06,hs,.06,Ds+.02,-hs/2,z);
+  const sw=1.6;for(const z of[zL+sw+.05,-1.9,1.9,Ws/2-sw-.05])bx(mBk,.06,hs,.06,Ds+.02,-hs/2,z);
   // v458 (Martin): schody vpredu v rohoch pódia, schádzajú dopredu (k divákom)
-  const ns=3,tr=.32,sw=1.2;for(const s of[-1,1])for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6;bx(mWd,tr,h,sw,Ds+tr*(i+.5),-hs-.6+h/2,s>0?Ws/2-sw/2:zL+sw/2)}
+  // v472 (Martin: vyjsť vozíkom po schodoch): pôvodné 3 stupne z pódia na terasu + nové schody z predného okraja terasy až na trávu (stupeň ≤ 20 cm), šírka 1,6 m (vozík 1,16 m)
+  const tr=.32,ns=3,STR=[];let Xd=Ds+ns*tr;if(O.c)for(const q of O.c){const X=(q[0]-O.p[0])*Math.cos(ar)+(q[1]-O.p[1])*Math.sin(ar);Xd=Math.min(Xd===Ds+ns*tr?1e9:Xd,X+(O.w||4)/2)}Xd=Math.max(Xd,Ds+ns*tr);
+  const XdAt=zc=>{if(!O.c||O.c.length<2)return Xd;const Q=O.c.map(q=>{const dx=q[0]-O.p[0],dy=q[1]-O.p[1];return[dx*Math.cos(ar)+dy*Math.sin(ar),dx*Math.sin(ar)-dy*Math.cos(ar)]});   // [X,Z] osi terasy
+    let best=null;for(let i=1;i<Q.length;i++){const[a0,b0]=Q[i-1],[a1,b1]=Q[i],t=Math.max(0,Math.min(1,(zc-b0)/((b1-b0)||1e-9)));const X=a0+(a1-a0)*t,dz=Math.abs(zc-(b0+(b1-b0)*t));if(!best||dz<best[1])best=[X,dz]}return Math.max(Ds+ns*tr,best[0]+(O.w||4)/2)};
+  for(const s of[-1,1]){const zc=s>0?Ws/2-sw/2:zL+sw/2,Xd=XdAt(zc);for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6;bx(mWd,tr,h,sw,Ds+tr*(i+.5),-hs-.6+h/2,zc).userData.floor=1}
+    let n2=0,hf=Zd;for(;n2<14;n2++){hf=Math.min(hL(...P(Xd+n2*tr+.15,zc)),hL(...P(Xd+n2*tr+.45,zc)));if((Zd-hf)/(n2+1)<=.18)break}
+    const dz=Math.max(0,Zd-hf),hb=Zs-Math.min(hf,...[0,.5,1].map(k=>hL(...P(Xd+n2*tr*k,zc))))+.15;if(dz<.12)n2=0;STR.push({z0:zc-sw/2,z1:zc+sw/2,n2,dz,Xd});
+    for(let i=0;i<n2;i++){const top=-hs-dz*(i+1)/(n2+1);bx(mWd,tr,hb+top,sw,Xd+tr*(i+.5),(top-hb)/2,zc).userData.floor=1}}
   // mušľa: profil zadnej steny prechádzajúcej oblúkom do strechy (vnútro béžové, vonkajšok čierny), rebrá čierne
   const prof=[];{const P0=[.05,0],P1=[.2,H*.45],C=[.3,H],P2=[1.9,H];prof.push(P0);for(let i=0;i<=12;i++){const t=i/12,u=1-t;prof.push([u*u*P1[0]+2*u*t*C[0]+t*t*P2[0],u*u*P1[1]+2*u*t*C[1]+t*t*P2[1]])}
     for(let i=1;i<=6;i++){const t=i/6;prof.push([P2[0]+(D-P2[0])*t,H-.2*t])}}
   const nrm=prof.map((p,i)=>{const a=prof[Math.max(0,i-1)],b=prof[Math.min(prof.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dy/l,-dx/l]});   // dovnútra
   const rib=(o,z0,z1,m)=>{const pos=[];const q=prof.map((p,i)=>[p[0]+nrm[i][0]*o,p[1]+nrm[i][1]*o]);
     for(let i=1;i<q.length;i++){const[a0,a1]=q[i-1],[b0,b1]=q[i];pos.push(a0,a1,z0,b0,b1,z0,b0,b1,z1, a0,a1,z0,b0,b1,z1,a0,a1,z1)}
-    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,m);me.castShadow=me.receiveShadow=true;g.add(me);return me};
+    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,m);me.castShadow=me.receiveShadow=true;me.userData.noColl=1;g.add(me);return me};
   rib(0,Wd/2,-Wd/2,mBe);rib(-.12,-Wd/2,Wd/2,mBk2);   // vnútro (normála dovnútra) a vonkajšok (normála von)
   const band=(o0,o1,z,t,m)=>{const S=new THREE.Shape(),A=prof.map((p,i)=>[p[0]+nrm[i][0]*o0,p[1]+nrm[i][1]*o0]),B=prof.map((p,i)=>[p[0]+nrm[i][0]*o1,p[1]+nrm[i][1]*o1]).reverse();
     S.moveTo(...A[0]);for(const p of A.slice(1))S.lineTo(...p);for(const p of B)S.lineTo(...p);const ge=new THREE.ExtrudeGeometry(S,{depth:t,bevelEnabled:false,curveSegments:1});ge.translate(0,0,z-t/2);
-    const me=new THREE.Mesh(ge,m);me.castShadow=me.receiveShadow=true;g.add(me)};
+    const me=new THREE.Mesh(ge,m);me.castShadow=me.receiveShadow=true;me.userData.noColl=1;g.add(me)};
   const nb=O.bays||5;for(let i=0;i<=nb;i++){const z=-Wd/2+Wd*i/nb,end=i===0||i===nb;band(-.14,end?.3:.24,end?z+(i?-.11:.11):z,end?.22:.16,mBk)}
   bx(mBk,.12,.3,Wd+.1,D+.02,H-.32,0);   // čelo strechy
   bx(mBk,.16,.16,Wd,.26,H*.36,0);   // vodorovný trám v dolnej časti steny
@@ -157,8 +166,16 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
     const hh=1.1;box((x0+x1)/2,hh,(z0+z1)/2,len,.05,.05);box((x0+x1)/2,.1,(z0+z1)/2,len,.03,.03);box((x0+x1)/2,.26,(z0+z1)/2,len,.02,.02);box((x0+x1)/2,hh-.16,(z0+z1)/2,len,.02,.02);
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
     const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
-  const xr=Ds-.06;rail(xr,-(Ws/2-1.2),xr,Ws/2-1.2);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
+  const xr=Ds-.06;rail(xr,-(Ws/2-sw),xr,Ws/2-sw);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
   // v460 (Martin): bez bočného zábradlia
+  // v472 (Martin: vozík sa tu zasekával, chce vyjsť po schodoch a skočiť z pódia): oblúky mušle nie sú kváder cez celé pódium – pre vozík
+  // len zadná stena (cartBoxes); pódium, schody a terasa sú podlahy (userData.floors: výška povrchu v mieste [x,y] miestnej mapy, inak null)
+  g.userData.cartBoxes=[[.5,H*.5,Wd+.2,.1,H*.25,0]];
+  const toL=(x,y)=>[(x-px)*fx+(y-py)*fy,(x-px)*rx+(y-py)*ry],bb=(X0,X1,Z0,Z1)=>{const q=[P(X0,Z0),P(X1,Z0),P(X0,Z1),P(X1,Z1)];return[Math.min(...q.map(a=>a[0])),Math.max(...q.map(a=>a[0])),Math.min(...q.map(a=>a[1])),Math.max(...q.map(a=>a[1]))]};
+  const stX=Math.max(...STR.map(q=>q.Xd+q.n2*tr)),FL=[];
+  FL.push({b:bb(-.3,stX,zL,zR),h:(x,y)=>{const[X,Z]=toL(x,y);if(Z<zL||Z>zR||X<-.3)return null;if(X<=Ds)return Zs;
+    for(const q of STR)if(Z>=q.z0&&Z<=q.z1){if(X<Ds+ns*tr)return Zs-hs*(Math.floor((X-Ds)/tr)+1)/(ns+1);if(X>=q.Xd&&X<q.Xd+q.n2*tr)return Zd-q.dz*(Math.floor((X-q.Xd)/tr)+1)/(q.n2+1)}return null}});
+  g.userData.floors=FL;
   g.rotation.y=R;g.position.copy(W(px,py,Zs));out.push(g);
   // dlhá oblúková drevená terasa (sivé zvetrané dosky) na vrchu kopčeka – kúsky po ~1 m, okraj zakrytý doskou až po terén
   if(O.c){const gd=new THREE.Group(),C=O.c.map(p=>loc(p)),w=O.w||4,sm=[];for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],l=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(l));for(let j=(i>1?1:0);j<=k;j++){const t=j/k;sm.push([a0+(b0-a0)*t,a1+(b1-a1)*t])}}
@@ -171,7 +188,12 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
       const v=(p,h)=>{const q=W(p[0],p[1],h);return[q.x,q.y,q.z]},quad=(a,b,c,d)=>{pos.push(...a,...b,...c,...a,...c,...d)},gl=p=>hL(...p)-.25;
       quad(v(Lp,t0),v(Rp,t0),v(R2,t1),v(L2,t1));quad(v(Rp,t0),v(Rp,gl(Rp)),v(R2,gl(R2)),v(R2,t1));quad(v(L2,t1),v(L2,gl(L2)),v(Lp,gl(Lp)),v(Lp,t0));
       if(i===1)quad(v(Lp,t0),v(Lp,gl(Lp)),v(Rp,gl(Rp)),v(Rp,t0));if(i===sm.length-1)quad(v(R2,t1),v(R2,gl(R2)),v(L2,gl(L2)),v(L2,t1));
-      const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mWd2);me.receiveShadow=true;gd.add(me)}out.push(gd)}}
+      const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mWd2);me.receiveShadow=true;me.userData.floor=1;gd.add(me)}
+    // v472: terasa = podlaha pre vozík (výška dosiek pozdĺž osi, šírka w)
+    const xs=sm.map(p=>p[0]),ys=sm.map(p=>p[1]);gd.userData.floors=[{b:[Math.min(...xs)-w,Math.max(...xs)+w,Math.min(...ys)-w,Math.max(...ys)+w],h:(x,y)=>{let r=null;
+      for(let i=1;i<sm.length;i++){const[a0,a1]=sm[i-1],[b0,b1]=sm[i],vx=b0-a0,vy=b1-a1,l=vx*vx+vy*vy||1,t=((x-a0)*vx+(y-a1)*vy)/l;if(t<-.02||t>1.02)continue;
+        const d=Math.abs((x-a0)*vy-(y-a1)*vx)/Math.sqrt(l);if(d>w/2)continue;const h=top[i-1]+(top[i]-top[i-1])*Math.max(0,Math.min(1,t));if(r==null||h>r)r=h}return r}}];
+    out.push(gd)}}
 for(const O of (DATA.objects||[]))if(O.t==="halfway")out.push(buildHalfway(THREE,O,{loc,W,hL}));
 for(const O of (DATA.objects||[])){if(O.t!=="shade")continue;const[x,y]=loc(O.p),z=hL(x,y),r=O.r||3,H=2.7,g=new THREE.Group();
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,H,8),new THREE.MeshLambertMaterial({color:0x8a7a62}));pole.position.y=H/2;g.add(pole);
@@ -206,11 +228,20 @@ export function buildShores(THREE,DATA,{loc,W,hL,inside}){const out=[];inside=in
 return out}
 // Prehľad: diely objektu s rovnakým materiálom sa zlúčia do jednej siete (málo kresliacich volaní na iPhone).
 // Kolízie vozíka (lib/cart.js) potrebujú pôvodné diely ako samostatné kvádre → vráti aj neviditeľné náhrady (material.visible=false, nekreslia sa).
+// v472: neviditeľné kvádre len pre kolíziu vozíka (napr. zadná stena mušle tribúny) – root.userData.cartBoxes [[w,h,d,x,y,z]] v súradniciach skupiny
+export function cartProxies(THREE,root,hid){root.updateMatrixWorld(true);hid=hid||new THREE.MeshBasicMaterial({visible:false});return(root.userData.cartBoxes||[]).map(([w,h,d,x,y,z])=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);
+  const p=new THREE.Mesh(g,hid);p.matrixAutoUpdate=false;p.matrix.copy(root.matrixWorld);p.matrixWorld.copy(root.matrixWorld);p.userData.proxy=1;return p})}
+// v472: kolízne kvádre pre vozík v hre jamky – každý diel zvlášť (pred zlúčením podľa materiálu), bez podláh a dlažby
+export function cartColliders(THREE,root){root.updateMatrixWorld(true);const hid=new THREE.MeshBasicMaterial({visible:false}),col=new THREE.Group();col.matrixAutoUpdate=false;
+  root.traverse(o=>{if(!o.isMesh||o.userData.floor||o.userData.noColl)return;for(let q=o;q;q=q.parent)if(q.userData.chair)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,s=new THREE.Vector3(),c=new THREE.Vector3();b.getSize(s);b.getCenter(c);
+    const bg=new THREE.BoxGeometry(Math.max(s.x,.001),Math.max(s.y,.001),Math.max(s.z,.001));bg.translate(c.x,c.y,c.z);const p=new THREE.Mesh(bg,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.matrixWorld.copy(o.matrixWorld);if(o.userData.pad)p.userData.pad=o.userData.pad;col.add(p)});
+  col.add(...cartProxies(THREE,root,hid));return col}
 export function mergeForOverview(THREE,root){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),by=new Map(),col=new THREE.Group(),hid=new THREE.MeshBasicMaterial({visible:false}),M=new THREE.Matrix4(),L=[];
  root.traverse(o=>{if(o.isMesh)L.push(o)});
  for(const o of L){M.multiplyMatrices(inv,o.matrixWorld);const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(M);
   const k=o.material.uuid+"|"+o.castShadow+"|"+o.receiveShadow;let B=by.get(k);if(!B)by.set(k,B={m:o.material,cs:o.castShadow,rs:o.receiveShadow,L:[]});B.L.push(q);
-  const p=new THREE.Mesh(o.geometry,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.userData.proxy=1;col.add(p);o.parent.remove(o)}
+  if(!o.userData.floor&&!o.userData.noColl){const p=new THREE.Mesh(o.geometry,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.userData.proxy=1;col.add(p)}o.parent.remove(o)}
+ col.add(...cartProxies(THREE,root,hid));
  for(const B of by.values()){let n=0;for(const q of B.L)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=B.m.map?new Float32Array(n*2):null;let a=0;   // v456: + uv pre materiály s textúrou (chatka Halfway)
   for(const q of B.L){P.set(q.attributes.position.array,a*3);N.set(q.attributes.normal.array,a*3);if(U&&q.attributes.uv)U.set(q.attributes.uv.array,a*2);a+=q.attributes.position.count;q.dispose()}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));if(U)g.setAttribute("uv",new THREE.BufferAttribute(U,2));
