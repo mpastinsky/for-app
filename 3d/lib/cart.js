@@ -90,7 +90,7 @@ export function startCart(o) {
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
   const GLS = o.glass || loadGlass(); glassCracks(THREE, car, GLS);   // v408: prasknuté čelné sklo (od loptičky) ostáva, kým nedostaneš nový vozík
-  let inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
+  let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipS = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0;   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
@@ -371,6 +371,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     car.position.copy(W(e, n, yS + sq - sink + .62 * Math.abs(Math.sin(roll)) * .5 + (onS && thr || burn ? (Math.random() - .5) * .05 : 0)));
     fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
+    if (car.userData.spins) { wSpin += (air ? 0 : v) * dt / car.userData.R; for (const w of car.userData.spins) w.rotation.z = wSpin }   // v455: kolesá sa točia podľa rýchlosti
     if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW });   // v313: napr. odraz loptičky od vozíka v hre jamky
     // HUD
     if (o.act && ++actK % 10 === 1) { const A = o.act(e, n, th); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
@@ -379,7 +380,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (tst.style.opacity === "1" && now - msgT > 2200) tst.style.opacity = "0";
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
-    if (car.userData.wheel) car.userData.wheel.rotation.z = -st * 3.2;   // v362: volant sa točí so zatáčaním
+    if (car.userData.wheel) car.userData.wheel.rotation.z = st * 3.2;   // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw);
       ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, 1.25, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
