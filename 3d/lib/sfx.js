@@ -219,12 +219,12 @@
      šum kolies bol 1 s slučka bieleho šumu (počuť opakovanie) + náhodné kolísanie hlasitosti každú snímku; škáry každé 3 m pri 25 m/s = rapot.
      teraz: motor = nízky hrubý tón (pílová vlna + sínus + subharmonická na tej istej frekvencii → žiadne zázneje) cez low-pass,
      výška len mierne s rýchlosťou (95 → max ~180 Hz), hlasitosť plynulá (bez náhody); kolesá = 8 s hnedý šum s prelínaným švom, pomalý drift, škáry len do 8 m/s. */
-  let CNB = null;
-  function cartNoise() { if (CNB) return CNB; const R = ctx.sampleRate, L = R * 8, X = R | 0, b = ctx.createBuffer(1, L + X, R), d = b.getChannelData(0); let y = 0, m = 0;
-    for (let i = 0; i < L + X; i++) { y = y * .93 + (Math.random() * 2 - 1) * .3; d[i] = y; m = Math.max(m, Math.abs(y)) }
+  const CNB = {};
+  function cartNoise(k = .93) { if (CNB[k]) return CNB[k]; const R = ctx.sampleRate, L = R * 8, X = R | 0, b = ctx.createBuffer(1, L + X, R), d = b.getChannelData(0); let y = 0, m = 0;
+    for (let i = 0; i < L + X; i++) { y = y * k + (Math.random() * 2 - 1) * .3; d[i] = y; m = Math.max(m, Math.abs(y)) }
     const o = ctx.createBuffer(1, L, R), q = o.getChannelData(0); for (let i = 0; i < L; i++) q[i] = d[i + X] / m;
     for (let i = 0; i < X; i++) { const w = i / X; q[i] = (d[i + X] * w + d[i + L] * (1 - w)) / m }   // prelínanie konca do začiatku = bez zrazu
-    return CNB = o }
+    return CNB[k] = o }
   function cart(id, v, thr, dead, sf = "grass", grade = 0) {
     v = cl(fin(v), -40, 40); grade = cl(fin(grade), -1, 1);
     if (!ok()) return; let C = CARS[id]; const t = ctx.currentTime, sp = Math.abs(v), P = SURF[sf] || SURF.grass, pn = performance.now();
@@ -239,17 +239,34 @@
     C.lp.frequency.setTargetAtTime(520 + Math.min(1, sp / 25) * 280 + ld * 60, t, .4);
     const mgv = dead || sp < .05 && !load ? 0 : .002 + Math.min(1, sp / 12) * .002 + ld * .0008;
     C.mg.gain.setTargetAtTime(mgv, t, .4);
+    /* v470 (Martin 19.12.: „nepočujem rozdiel na rôznych povrchoch“): kolesá = 2 vrstvy (nízka hnedá + vysoká biela, obe 8 s bez slučky),
+       každý povrch iné pásmo a hlasitosť v 0,4–5 kHz (aj na iPhone reproduktore), nad hrubým motorom (~100–800 Hz):
+       chodník = hladký stály hukot ~800 Hz + jemné „tuk“ škár; tráva = šuchot ~2,8 kHz, pomaly sa vlní; piesok = drsné chrumkanie (highpass + husté zrnká);
+       voda = špliechanie ~1–1,5 kHz + čľupnutia; green/odpalisko = takmer ticho, jemný hladký šum. Pri prechode na iný povrch krátky signál povrchu. */
     const T = TIRE[sf] || TIRE.grass;
-    if (!C.tr) { const src = ctx.createBufferSource(); src.buffer = cartNoise(); src.loop = true; const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.Q.value = .5; const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out); src.start(0, Math.random() * 8); C.tr = { s: src, f, g, w: 1, jd: 0 } }
-    C.tr.w += ((1 + (Math.random() - .5) * T.wob * 2) - C.tr.w) * .03;   // veľmi pomalý plynulý drift, žiadne skoky
-    const tv = Math.min(1, sp / 8), tg = dead && sp < .05 ? 0 : T.g * tv * Math.sqrt(tv) * C.tr.w;
-    C.tr.f.frequency.setTargetAtTime(T.f * (.85 + .25 * tv), t, .5); C.tr.f.Q.setTargetAtTime(T.q, t, .5); C.tr.f.type = T.lp ? "lowpass" : "bandpass"; C.tr.g.gain.setTargetAtTime(tg, t, .4);
+    if (!C.tr) { const lay = (k) => { const src = ctx.createBufferSource(); src.buffer = cartNoise(k); src.loop = true; const f = ctx.createBiquadFilter(); const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out); src.start(0, Math.random() * 8); return { s: src, f, g } };
+      C.tr = { lo: lay(.93), hi: lay(0), w: 1, wt: 1, jd: 0, sf: sf } }
+    if (C.tr.sf !== sf) { const was = C.tr.sf; C.tr.sf = sf; if (was && sp > 1.5) surfCue(sf, Math.min(1, sp / 10)) }
+    if (Math.random() < .15) C.tr.wt = 1 + (Math.random() - .5) * 2 * T.dr; C.tr.w += (C.tr.wt - C.tr.w) * .12;   // pomalé nepravidelné vlnenie (nie periodické)
+    const tv = Math.min(1, sp / 8), tk = dead && sp < .05 ? 0 : tv * Math.sqrt(tv), set = (L, X, m) => { L.f.type = X[0]; L.f.frequency.setTargetAtTime(X[1] * (.85 + .3 * tv), t, .25); L.f.Q.setTargetAtTime(X[2], t, .25); L.g.gain.setTargetAtTime(X[3] * tk * m, t, .2) };
+    set(C.tr.lo, T.lo, 1); set(C.tr.hi, T.hi, C.tr.w);
     if (sp > .8 && sf !== "air") { const dt = .05;   // ~ 3 snímky
-      if (T.joint && sp < 8) { C.tr.jd += sp * dt; if (C.tr.jd > T.joint) { C.tr.jd -= T.joint * (.9 + Math.random() * .2); softJoint(Math.min(1, sp / 10) * .7) } }
-      if (T.grain && Math.random() < T.grain * tv * .5) { const u = now() + Math.random() * .04; nz(u, .008, "bandpass", 1800 + Math.random() * 1500, 2, .008 + Math.random() * .008) }
-      if (T.wet && Math.random() < .08 * tv) plopS() } }
-  const TIRE = { hard: { f: 650, q: .5, g: .006, wob: .05, joint: 3, lp: 1 }, grass: { f: 420, q: .5, g: .008, wob: .08, lp: 1 }, green: { f: 600, q: .5, g: .0025, wob: .04, lp: 1 }, tee: { f: 650, q: .5, g: .003, wob: .05, lp: 1 },
-    sand: { f: 900, q: .6, g: .008, wob: .1, grain: .5, lp: 1 }, water: { f: 600, q: .7, g: .009, wob: .15, wet: 1 }, air: { f: 600, q: .5, g: 0, wob: 0, lp: 1 } };
+      if (T.joint && sp < 14) { C.tr.jd += sp * dt; if (C.tr.jd > T.joint) { C.tr.jd -= T.joint * (.9 + Math.random() * .2); softJoint(Math.min(1, sp / 10)) } }
+      if (T.grain) for (let i = 0; i < 3; i++) if (Math.random() < T.grain * tv) { const u = now() + Math.random() * .05; nz(u, .006 + Math.random() * .006, "bandpass", 2500 + Math.random() * 3000, 2, (.02 + Math.random() * .02) * tv) }
+      if (T.bump && Math.random() < T.bump * tv) { const u = now(); tone(u, "sine", 320, 220, .05, .03 * tv); nz(u, .04, "bandpass", 900, 1, .02 * tv) }
+      if (T.wet && Math.random() < .2 * tv) plopS() } }
+  const TIRE = {
+    hard: { lo: ["bandpass", 800, .9, .016], hi: ["bandpass", 1700, 1.2, .003], dr: .03, joint: 3 },
+    grass: { lo: ["lowpass", 350, .6, .004], hi: ["bandpass", 2800, .9, .012], dr: .3, bump: .06 },
+    green: { lo: ["lowpass", 400, .6, .002], hi: ["bandpass", 1800, .7, .0015], dr: .05 },
+    tee: { lo: ["lowpass", 450, .6, .003], hi: ["bandpass", 2000, .7, .0025], dr: .08 },
+    sand: { lo: ["bandpass", 550, .8, .005], hi: ["highpass", 3200, .7, .010], dr: .2, grain: .6 },
+    water: { lo: ["bandpass", 950, .7, .012], hi: ["bandpass", 1500, .9, .010], dr: .45, wet: 1 },
+    air: { lo: ["lowpass", 400, .6, 0], hi: ["bandpass", 2000, .7, 0], dr: 0 } };
+  function surfCue(sf, a) { const t = now();   // krátky „prechod“: obrubník na cestu, zachrumkanie do piesku, žuchnutie do trávy
+    if (sf === "hard") { tone(t, "sine", 420, 300, .05, .05 * a); nz(t, .03, "bandpass", 1500, 1, .04 * a) }
+    else if (sf === "sand") { for (let i = 0; i < 8; i++) nz(t + Math.random() * .15, .01, "bandpass", 2500 + Math.random() * 3000, 2, .05 * a) }
+    else if (sf === "grass") nz(t, .18, "bandpass", 2600, .8, .04 * a, .03, 1500) }
   function softJoint(a) { if (!ok()) return; const t = now(); for (const d of [0, .07 + Math.random() * .03]) { tone(t + d, "sine", 380, 300, .04, .025 * a); nz(t + d, .02, "lowpass", 1200, .7, .02 * a) } }   // škára: predné + zadné koleso, jemne
   const RECS = { hard: { lp: 6000, r: 1, g: 1, wob: .02 }, grass: { lp: 2600, r: .98, g: .9, wob: .12 }, green: { lp: 2200, r: 1, g: .7, wob: .02 }, tee: { lp: 2400, r: 1, g: .75, wob: .04 },
     sand: { lp: 1500, r: .9, g: 1.1, wob: .2 }, water: { lp: 900, r: .85, g: 1.2, wob: .3 }, air: { lp: 5000, r: 1.15, g: .6, wob: 0 } };
@@ -267,7 +284,7 @@
   function cartOff(id) { const C = CARS[id]; if (!C) return; delete CARS[id]; if (!ctx) return; const t = ctx.currentTime;
     if (C.mg) C.mg.gain.setTargetAtTime(0, t, .05); for (const x of [C.m1, C.m2, C.m3]) if (x) { x.g.gain.setTargetAtTime(0, t, .05); try { x.o.stop(t + .4) } catch (e) {} }
     if (C.hs) { C.hs.g.gain.setTargetAtTime(0, t, .05); try { C.hs.s.stop(t + .4) } catch (e) {} }
-    if (C.tr) { C.tr.g.gain.setTargetAtTime(0, t, .05); try { C.tr.s.stop(t + .4) } catch (e) {} }
+    if (C.tr) for (const L of [C.tr.lo, C.tr.hi]) { L.g.gain.setTargetAtTime(0, t, .05); try { L.s.stop(t + .4) } catch (e) {} }
     if (C.rec) { C.rec.g.gain.setTargetAtTime(0, t, .05); try { C.rec.s.stop(t + .4) } catch (e) {} } }
   // v445 (Martin 17.12.): prevrátenie = jeho nahrávka „Heavy Car Impact SFX Glass Metal“ (náraz, plech, sklo; 1,28 s); hrá raz, keď vozík dopadne na bok
   const FLIP = { url: "flip.wav", offs: [0], len: 1.28, buf: null, st: 0, last: -1 };
@@ -284,7 +301,7 @@
   // v444 (Martin 17.12.: „tá prvá sekundová stopa je jediná správna“): náraz vozíka do stromu = prvý úder zo „sound of ax hits and rotten wood splitting“ (0,68–1,53 s)
   const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
-  function crash(J = 5, kind = "bld") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
+  function crash(J = 5, kind = "bld", sf = "grass") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
     if (kind === "bld") kind = "tree";   /* v466 (Martin): náraz vozíka do budovy (drevený domček Halfway a pod.) = rovnaký zvuk ako strom (bez listov); starý „bld“ zvuk a chrastenie (rattle) zrušené */
     loadS(TREE); if (kind === "tree" && TREE.buf) { sample(TREE, cl(.2 + a * .4, .2, .6), .92 + Math.random() * .16, 0); return }   /* v444: Martinova nahrávka (prvý úder sekery) */
     if (kind === "tree") { tone(t, "sine", 170 * b, 110 * b, .16, a * .55, .002); nz(t, .07, "bandpass", 650 * b, 2.5, a * .6); tone(t, "triangle", 420 * b, 310 * b, .09, a * .3, .001);
@@ -292,8 +309,13 @@
     if (kind === "cart") { for (const d of [0, .035 + Math.random() * .03]) { nz(t + d, .03, "bandpass", 1100 * b, 2.5, a * .55); tone(t + d, "triangle", 560 * b, 470 * b, .07, a * .3, .001) }
       tone(t, "sine", 130, 80, .12, a * .35); clubs(t, a, 3 + (a * 4 | 0)); return }
     if (kind === "post") { tone(t, "sine", 120, 80, .1, a * .35); for (const [f, g, d] of [[610, .2, .5], [1530, .12, .35], [2890, .07, .2]]) tone(t, "sine", f * b, f * b * .997, d, a * g, .001); nz(t, .015, "highpass", 2500, .7, a * .4); return }
-    if (kind === "land") { const k = cl(J / 12, .15, 1); tone(t, "sine", 95 * b, 60, .18, k * .5, .004); nz(t, .12, "lowpass", 700, .7, k * .35, .004, 250);   // pneumatiky + pruženie
-      tone(t + .04, "triangle", 300 * b, 480 * b, .16, k * .05, .03); clubs(t, k, 2 + (k * 4 | 0)); return }
+    if (kind === "land") { const k = cl(J / 12, .15, 1);   /* v470 (Martin 19.12.: „bez toho cinkania, len dopad kolies na trávu“): tupý dopad 4 kolies + pruženie, žiadne palice/plast; povrch mení farbu */
+      if (sf === "water") { water(true); return }
+      const P = { grass: [.9, 700, .55, 1300], green: [.8, 650, .4, 1100], hard: [1.15, 1400, .7, 2600], sand: [.7, 450, .5, 0] }[sf] || [.9, 700, .55, 1300];
+      for (const d of [0, .025 + Math.random() * .02]) { tone(t + d, "sine", 110 * P[0] * b, 60, .16, k * .5, .004); nz(t + d, .1, "lowpass", P[1], .7, k * P[2], .003, 250) }   /* predné + zadné kolesá */
+      if (P[3]) nz(t, .14, "bandpass", P[3], .8, k * .12, .01, P[3] * .6);   /* tráva = mäkký šuch, cesta = tvrdší „plesk“ */
+      if (sf === "sand") for (let i = 0; i < 10; i++) nz(t + Math.random() * .2, .01, "bandpass", 2500 + Math.random() * 3000, 2, k * .05);
+      return }
   }
   function glass() { vib([20, 30, 20]); if (!ok() || !gate("glass", 300)) return; const t = now();
     for (let i = 0; i < 9; i++) { const u = t + Math.random() * .25; nz(u, .012, "highpass", 4500, .7, .35); if (i < 4) tone(u, "sine", 3000 + Math.random() * 3000, 0, .1, .05) } }
