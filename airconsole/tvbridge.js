@@ -353,8 +353,9 @@ let PROF = jget("fl.tvprof", {});
 const prof = i => PROF[PL[i]] || null;
 const pname = i => { const p = prof(i); return p && p.n ? p.n : "Hráč " + (i + 1) };
 function teeOf(i) {   // index odpaliska hráča (alebo -1 = odpalisko stránky)
-  const g = G(), p = prof(i); if (!g || !g.TEE || !p || !p.g) return -1;
-  const k = g.TEE.N.indexOf(p.g === "f" ? "červené" : "žlté"); return k >= 0 && g.TEE.pads[k] ? k : -1;
+  const g = G(), p = prof(i); if (!g || !g.TEE || !p || (!p.g && !p.t)) return -1;
+  const ok = k => k >= 0 && g.TEE.pads[k] ? k : -1;   // v467: ručne zvolené odpalisko (p.t), inak podľa pohlavia (žena červené, muž žlté)
+  const m = p.t ? ok(g.TEE.N.indexOf(p.t)) : -1; return m >= 0 ? m : ok(g.TEE.N.indexOf(p.g === "f" ? "červené" : "žlté"));
 }
 function teeSnap(i) {   // začiatok jamky hráča: jeho odpalisko
   const g = G(), k = teeOf(i), o = Object.assign({}, MP.T0); if (k < 0 || k === g.TEE.i) return o;
@@ -370,7 +371,8 @@ function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
 function setProf(i, m) {
   const c = PL[i]; if (!c || !m) return; const n = String(m.n || "").trim().slice(0, 14), gg = m.g === "f" ? "f" : m.g === "m" ? "m" : "";
   const b = Number.isInteger(m.b) && m.b >= 0 && m.b < BALLS.length ? m.b : null;
-  const o = PROF[c]; if (o && o.n === n && o.g === gg && o.b === b) return; PROF[c] = { n, g: gg, b }; balls(); { const gg2 = G(); if (gg2 && MP.on) { tint(gg2.ball, MP.cur); ghosts() } else if (gg2 && i === 0) tint(gg2.ball, 0) } ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud();
+  const t = typeof m.t === "string" ? m.t.slice(0, 12) : "";
+  const o = PROF[c]; if (o && o.n === n && o.g === gg && o.b === b && (o.t || "") === t) return; PROF[c] = { n, g: gg, b, t }; balls(); { const gg2 = G(); if (gg2 && MP.on) { tint(gg2.ball, MP.cur); ghosts() } else if (gg2 && i === 0) tint(gg2.ball, 0) } ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud();
   const g = G(); if (g && !MP.T0) { ensureT0(); return }   // prepare použije už nový profil
   if (!g) return;
   // ešte neodpálil na tejto jamke → hneď na svoje odpalisko
@@ -424,7 +426,7 @@ window.__mp = {
     if (ROLL.length) { for (const r of ROLL) r.t0 = -1e9; rollTick() }   // odrazená loptička ešte dobieha → hneď na koniec dráhy
     if (!MP.on) { MP.on = true; MP.cur = 0; MP.P = [] }
     for (let i = 0; i < PL.length; i++) if (!MP.P[i]) MP.P[i] = { s: i === MP.cur && S.strokes > 0 ? snap(S) : teeSnap(i), done: false, n: 0 };   // hráč pridaný počas jamky začína z odpaliska
-    const cp = MP.P[MP.cur]; if (cp && !cp.done && !MP.drop) { cp.s = snap(S); if (S.mk) cp.mk = 1 } S.mk = 0; MP.drop = 0;   /* v417: marker hráča na rade prejde na jeho loptičku-ducha */   // po vypadnutí hráča na rade patrí S jemu, nie ďalšiemu
+    const cp = MP.P[MP.cur]; if (cp && !cp.done && !MP.drop) { if (S.strokes === 0 && S.tee) reTee(S, MP.cur); cp.s = snap(S);   /* v467: hráč na rade pred prvým úderom = jeho odpalisko (predtým sa uložilo odpalisko stránky = čierne) */ if (S.mk) cp.mk = 1 } S.mk = 0; MP.drop = 0;   /* v417: marker hráča na rade prejde na jeho loptičku-ducha */   // po vypadnutí hráča na rade patrí S jemu, nie ďalšiemu
     const nx = pick(); MP.idle = nx == null; if (nx == null) { last = ""; return true }
     const ch = nx !== MP.cur; MP.cur = nx; if (MP.P[nx].mk) { MP.P[nx].mk = 0; setTimeout(() => toast(dot(nx) + " " + pname(nx) + " vrátil loptičku na miesto markera"), 2300) }   /* v416: na rade → loptička sa vráti na miesto markera */ put(S, MP.P[nx].s); clubsFor(nx); balls(); tint(g.ball, nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
