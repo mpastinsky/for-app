@@ -117,11 +117,13 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
   const Zd=Math.max(zf+.15,za+.05-hs),Zs=Zd+hs;   // terasa okolo pódia, vrch pódia
   const bx=(m,w,h,d,x,y,z,ry0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);if(ry0)b.rotation.y=ry0;b.castShadow=b.receiveShadow=true;g.add(b);return b};
   // pódium (doskový podest), schody po bokoch, tmavé stĺpiky na čele
-  const yb=Zd-Zs-.6;bx(mWd,Ds+.3,-yb,Ws,(Ds-.3)/2,yb/2,0);
-  for(const y of[-.18,-.36])bx(mWd3,.02,.025,Ws-.1,Ds+.005,y,0);
-  for(const z of[-Ws/2+.6,-1.9,1.9,Ws/2-.6])bx(mBk,.06,hs,.06,Ds+.02,-hs/2,z);
+  // v459 (Martin): pódium pokračuje na juh (−Z) o ex, južné schody sú až na jeho konci
+  const ex=O.ex||0,zL=-Ws/2-ex,zR=Ws/2,zC=(zL+zR)/2,wS=zR-zL;
+  const yb=Zd-Zs-.6;bx(mWd,Ds+.3,-yb,wS,(Ds-.3)/2,yb/2,zC);
+  for(const y of[-.18,-.36])bx(mWd3,.02,.025,wS-.1,Ds+.005,y,zC);
+  for(const z of[zL+1.25,-1.9,1.9,Ws/2-1.25])bx(mBk,.06,hs,.06,Ds+.02,-hs/2,z);
   // v458 (Martin): schody vpredu v rohoch pódia, schádzajú dopredu (k divákom)
-  const ns=3,tr=.32,sw=1.2;for(const s of[-1,1])for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6;bx(mWd,tr,h,sw,Ds+tr*(i+.5),-hs-.6+h/2,s*(Ws/2-sw/2))}
+  const ns=3,tr=.32,sw=1.2;for(const s of[-1,1])for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6;bx(mWd,tr,h,sw,Ds+tr*(i+.5),-hs-.6+h/2,s>0?Ws/2-sw/2:zL+sw/2)}
   // mušľa: profil zadnej steny prechádzajúcej oblúkom do strechy (vnútro béžové, vonkajšok čierny), rebrá čierne
   const prof=[];{const P0=[.05,0],P1=[.2,H*.45],C=[.3,H],P2=[1.9,H];prof.push(P0);for(let i=0;i<=12;i++){const t=i/12,u=1-t;prof.push([u*u*P1[0]+2*u*t*C[0]+t*t*P2[0],u*u*P1[1]+2*u*t*C[1]+t*t*P2[1]])}
     for(let i=1;i<=6;i++){const t=i/6;prof.push([P2[0]+(D-P2[0])*t,H-.2*t])}}
@@ -142,13 +144,15 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
   {const zp=Wd/2-.35,pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,H+1.1,10),mSt);pole.position.set(-.45,(H+1.1)/2-.1,zp);pole.castShadow=true;g.add(pole);
    for(const[x2,dz]of[[.9,0],[.6,-.7]]){const a=new THREE.Vector3(-.45,H+.75,zp),b=new THREE.Vector3(x2,H+.05,zp+dz),m=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,a.distanceTo(b),5),mSt);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());g.add(m)}}
   // lamelový panel (čierny rám, hnedé vodorovné lamely) za zábradlím v strede čela
-  {const pw=3.8,ph=1.25,x=Ds-.3;bx(mBk,.3,ph,pw,x,ph/2,0);for(let k=0;k<11;k++)bx(mBr,.03,.075,pw-.16,x+.16,.1+k*(ph-.2)/10,0)}
+  // v459 (Martin): je to barový pult – bližšie k stene, za ním ostáva priestor pre barmana (~1,1 m)
+  {const pw=3.8,ph=1.15,dp=.55,x=1.55+dp/2;bx(mBk,dp,ph,pw,x,ph/2,0);bx(mBk,dp+.12,.05,pw+.1,x+.03,ph+.025,0);for(let k=0;k<10;k++)bx(mBr,.03,.075,pw-.16,x+dp/2+.01,.1+k*(ph-.2)/9,0)}
   // ozdobné železné zábradlie: celé čelo + boky za schodmi (stĺpiky, madlo, priečky, husté zvislé prúty – zlúčené do jednej siete na úsek)
   const rail=(x0,z0,x1,z1)=>{const pos=[],len=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/len,uz=(z1-z0)/len,box=(cx,cy,cz,sx,sy,sz)=>{const ge=new THREE.BoxGeometry(sx,sy,sz);ge.rotateY(-Math.atan2(uz,ux));ge.translate(cx,cy,cz);const a=ge.toNonIndexed().attributes.position.array;for(const v of a)pos.push(v);ge.dispose()};
     const hh=1.1;box((x0+x1)/2,hh,(z0+z1)/2,len,.05,.05);box((x0+x1)/2,.1,(z0+z1)/2,len,.03,.03);box((x0+x1)/2,.26,(z0+z1)/2,len,.02,.02);box((x0+x1)/2,hh-.16,(z0+z1)/2,len,.02,.02);
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
     const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
-  const xr=Ds-.06;rail(xr,-Ws/2+.03,xr,Ws/2-.03);rail(xr,-(Ws/2-.03),.5,-(Ws/2-.03));   // v458: bočné zábradlie len na severnej strane (južné v skutočnosti nie je)
+  const xr=Ds-.06;rail(xr,-(Ws/2-1.2),xr,Ws/2-1.2);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
+  rail(xr,-(Ws/2-.03),.5,-(Ws/2-.03));   // v458: bočné zábradlie len na severnej strane (južné v skutočnosti nie je)
   g.rotation.y=R;g.position.copy(W(px,py,Zs));out.push(g);
   // dlhá oblúková drevená terasa (sivé zvetrané dosky) na vrchu kopčeka – kúsky po ~1 m, okraj zakrytý doskou až po terén
   if(O.c){const gd=new THREE.Group(),C=O.c.map(p=>loc(p)),w=O.w||4,sm=[];for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],l=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(l));for(let j=(i>1?1:0);j<=k;j++){const t=j/k;sm.push([a0+(b0-a0)*t,a1+(b1-a1)*t])}}
