@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v457: tribúna pri jamke 9/10 = javisko s mušľou podľa Martinových fotiek (čierne rebrá, béžový vnútrajšok, svietidlá, stožiar), pódium so zábradlím, lamelovým panelom a schodmi, oblúková drevená terasa na kopčeku.
 // v456: občerstvenie Halfway pri green 9 / odpaliskách 10 podľa Martinových fotiek – zrubová chatka s hnedou plechovou škridlou, dvere, 2 menu, okienko, mriežka, okno, žalúzia, terasa z dlažby (rybia kosť) až k ceste, 2 sklenené stolíky, stohy stoličiek, zložený slnečník; cesta pri chatke posunutá podľa leteckej snímky.
 // v419: TV – odpalisko podľa pohlavia aj keď profil príde počas jazdy, špendlík nad loptičkou každého hráča, nižší let (v410 zdvih len pri skutočnej hrane), kto odpálil, jazdí vozíkom, kým druhý odpaľuje; prevrátenie vozíka nárazom len zo svahu dolu.
 // v417: zásah súperovej loptičky = +2 trestné rany kdekoľvek (nielen na greene), súperova loptička sa vráti na pôvodné miesto, hláška aj na mobile; marker loptičky aj pre hráča na rade a v hre jedného hráča (🪙 v hre aj na mobile, pri ďalšom pate sa loptička vráti).
@@ -124,7 +125,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v456";
+const CACHE = "for-v457";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

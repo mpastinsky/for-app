@@ -96,7 +96,6 @@ for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;const[x,y]=loc(O.p),a
   const sh=new THREE.Shape([new THREE.Vector2(-Wd/2-.35,0),new THREE.Vector2(Wd/2+.35,0),new THREE.Vector2(0,rh)]),rg=new THREE.ExtrudeGeometry(sh,{depth:L+.5,bevelEnabled:false});rg.translate(0,0,-(L+.5)/2);rg.rotateY(Math.PI/2);
   const rf=new THREE.Mesh(rg,mR);rf.position.y=H;rf.castShadow=true;g.add(rf);g.rotation.y=R;g.position.copy(W(x,y,z));out.push(g)}
 // v288 (Martin 3.12.: prístrešok pri jamke 9/10 nesedel): patio = betónová plocha so stolmi s lavicami {t:"patio",p,L,W,a,tables};
-// tribune = oblúková betónová tribúna (stupne stúpajú od západu k zadnej stene) s drevenými schodmi {t:"tribune",c:[[e,n]..] os,w,steps,h,stairs:[[e,n] dole,[e,n] hore]}
 for(const O of (DATA.objects||[])){if(O.t!=="patio")continue;const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),g=new THREE.Group();
   const mC=new THREE.MeshLambertMaterial({color:0xd9d6cf}),mT=new THREE.MeshLambertMaterial({color:0x9a6a3c});
   const pd=new THREE.Mesh(new THREE.BoxGeometry(O.L,.3,O.W),mC);pd.position.y=-.1;pd.receiveShadow=true;g.add(pd);
@@ -104,19 +103,64 @@ for(const O of (DATA.objects||[])){if(O.t!=="patio")continue;const[x,y]=loc(O.p)
     bx(.8,.05,1.8,0,.74,0);bx(.3,.04,1.8,-.6,.44,0);bx(.3,.04,1.8,.6,.44,0);for(const s of[-1,1])bx(1.5,.06,.08,0,.4,s*.7),bx(.08,.72,.08,s*.3,.37,s*.7),bx(.08,.72,.08,-s*.3,.37,-s*.7);
     t.position.x=dx;t.rotation.y=Math.PI/2;g.add(t)}
   g.rotation.y=R;g.position.copy(W(x,y,hL(x,y)));out.push(g)}
-for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE.Group(),mC=new THREE.MeshLambertMaterial({color:0xc7c3ba}),mC2=new THREE.MeshLambertMaterial({color:0xaaa59b}),mWd=new THREE.MeshLambertMaterial({color:0xb89668});
-  const C=O.c.map(p=>loc(p)),w=O.w||5,n=O.steps||3,H=O.h||1.5,seg=[];
-  // os vzorkovaná po ~1 m; normála na stranu „vyššie“ = zadná stena (východ = +x v ENU)
-  for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],L=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(L));for(let j=0;j<k;j++){const t0=j/k,t1=(j+1)/k;seg.push([a0+(b0-a0)*t0,a1+(b1-a1)*t0,a0+(b0-a0)*t1,a1+(b1-a1)*t1])}}
-  const e0=loc([0,0]),e1=loc([1,0]),ex=[e1[0]-e0[0],e1[1]-e0[1]];
-  for(const[ax,ay,bx,by]of seg){const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;let nx=-uy,ny=ux;if(nx*ex[0]+ny*ex[1]<0){nx=-nx;ny=-ny}
-    const mx=(ax+bx)/2,my=(ay+by)/2,R=Math.atan2(uy,ux);
-    const zs=Math.min(...[-1,0,1].map(q=>hL(mx+nx*q*w/2,my+ny*q*w/2)))-.15;
-    for(let i=0;i<n;i++){const o=-w/2+w*(i+.5)/n,hh=H*(i+1)/n+.15,b=new THREE.Mesh(new THREE.BoxGeometry(L+.12,hh,w/n),i%2?mC2:mC);
-      const px=mx+nx*o,py=my+ny*o;b.position.copy(W(px,py,zs+hh/2));b.rotation.y=R;b.castShadow=b.receiveShadow=true;g.add(b)}}
-  if(O.stairs){const[s0,s1]=O.stairs.map(p=>loc(p)),L=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]),ux=(s1[0]-s0[0])/L,uy=(s1[1]-s0[1])/L,R=Math.atan2(uy,ux),k=Math.max(3,Math.round(H/.18)),gz=hL(...s0),top=hL(...s1)-.15+H;
-    for(let i=0;i<k;i++){const t=(i+.5)/k,h=Math.max(.05,gz+(top-gz)*(i+1)/k-gz),b=new THREE.Mesh(new THREE.BoxGeometry(L/k+.02,h,2.2),mWd);b.position.copy(W(s0[0]+ux*L*t,s0[1]+uy*L*t,gz+h/2));b.rotation.y=R;b.castShadow=true;g.add(b)}}
-  out.push(g)}
+// v457 (Martin 19.12., fotky + letecký záber 2023): „tribúna“ pri jamke 9/10 je v skutočnosti javisko – zakrivená mušľa (čierne rebrá, béžový vnútrajšok,
+// nástenné svietidlá, stožiar a komín vzadu), drevené pódium s ozdobným železným zábradlím a hnedým lamelovým panelom vpredu, schody na bokoch,
+// pod ním dlhá oblúková drevená terasa na vrchu kopčeka. {t:"tribune",p:[e,n] stred zadnej steny,a:° smer otvorenia od východu,W,H,D (mušľa),Ws,Ds,hs (pódium),c:[[e,n]..] os terasy,w}
+for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE.Group(),L=(c)=>new THREE.MeshLambertMaterial({color:c}),
+  mBe=new THREE.MeshLambertMaterial({color:0xf0dba2,emissive:0x3a311c,side:THREE.DoubleSide}),mBk=L(0x1c1d1f),mBk2=new THREE.MeshLambertMaterial({color:0x1c1d1f,side:THREE.DoubleSide}),mWd=L(0x9f998c),mWd2=new THREE.MeshLambertMaterial({color:0x958b7b,side:THREE.DoubleSide}),mWd3=L(0x6f6a60),mFe=L(0x202725),mBr=L(0x5e2e22),mSt=L(0xa9adb2),mLa=L(0xd9dbdd);
+  const[px,py]=loc(O.p),ar=O.a*Math.PI/180,[qx,qy]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(qy-py,qx-px),fx=Math.cos(R),fy=Math.sin(R),rx=fy,ry=-fx;
+  const Wd=O.W||5.6,H=O.H||4,D=O.D||3.7,Ws=O.Ws||6.2,Ds=O.Ds||4,hs=O.hs||.55;
+  // miestne súradnice: X dopredu (otvorenie), Y hore, Z doprava; P(X,Z) → mapa
+  const P=(X,Z)=>[px+fx*X+rx*Z,py+fy*X+ry*Z];
+  let zf=-1e9,za=-1e9;for(const X of[-.3,Ds/2,Ds+1.2])for(const Z of[-Ws/2,0,Ws/2]){const h=hL(...P(X,Z));za=Math.max(za,h);if(X>Ds)zf=Math.max(zf,h)}
+  // vpredu stojí pódium nad svahom (čelo + terasa), vzadu je vrch pódia v úrovni trávy na vrchole kopčeka (ako na fotkách)
+  const Zd=Math.max(zf+.15,za+.05-hs),Zs=Zd+hs;   // terasa okolo pódia, vrch pódia
+  const bx=(m,w,h,d,x,y,z,ry0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);if(ry0)b.rotation.y=ry0;b.castShadow=b.receiveShadow=true;g.add(b);return b};
+  // pódium (doskový podest), schody po bokoch, tmavé stĺpiky na čele
+  const yb=Zd-Zs-.6;bx(mWd,Ds+.3,-yb,Ws,(Ds-.3)/2,yb/2,0);
+  for(const y of[-.18,-.36])bx(mWd3,.02,.025,Ws-.1,Ds+.005,y,0);
+  for(const z of[-Ws/2+.6,-1.9,1.9,Ws/2-.6])bx(mBk,.06,hs,.06,Ds+.02,-hs/2,z);
+  const ns=3,tr=.32;for(const s of[-1,1])for(let i=0;i<ns;i++){const h=hs*(ns-i)/(ns+1)+.6,w=1.5;bx(mWd,w,h,tr,Ds-.9,-hs-.6+h/2,s*(Ws/2+tr*(i+.5)));}
+  // mušľa: profil zadnej steny prechádzajúcej oblúkom do strechy (vnútro béžové, vonkajšok čierny), rebrá čierne
+  const prof=[];{const P0=[.05,0],P1=[.2,H*.45],C=[.3,H],P2=[1.9,H];prof.push(P0);for(let i=0;i<=12;i++){const t=i/12,u=1-t;prof.push([u*u*P1[0]+2*u*t*C[0]+t*t*P2[0],u*u*P1[1]+2*u*t*C[1]+t*t*P2[1]])}
+    for(let i=1;i<=6;i++){const t=i/6;prof.push([P2[0]+(D-P2[0])*t,H-.2*t])}}
+  const nrm=prof.map((p,i)=>{const a=prof[Math.max(0,i-1)],b=prof[Math.min(prof.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dy/l,-dx/l]});   // dovnútra
+  const rib=(o,z0,z1,m)=>{const pos=[];const q=prof.map((p,i)=>[p[0]+nrm[i][0]*o,p[1]+nrm[i][1]*o]);
+    for(let i=1;i<q.length;i++){const[a0,a1]=q[i-1],[b0,b1]=q[i];pos.push(a0,a1,z0,b0,b1,z0,b0,b1,z1, a0,a1,z0,b0,b1,z1,a0,a1,z1)}
+    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,m);me.castShadow=me.receiveShadow=true;g.add(me);return me};
+  rib(0,Wd/2,-Wd/2,mBe);rib(-.12,-Wd/2,Wd/2,mBk2);   // vnútro (normála dovnútra) a vonkajšok (normála von)
+  const band=(o0,o1,z,t,m)=>{const S=new THREE.Shape(),A=prof.map((p,i)=>[p[0]+nrm[i][0]*o0,p[1]+nrm[i][1]*o0]),B=prof.map((p,i)=>[p[0]+nrm[i][0]*o1,p[1]+nrm[i][1]*o1]).reverse();
+    S.moveTo(...A[0]);for(const p of A.slice(1))S.lineTo(...p);for(const p of B)S.lineTo(...p);const ge=new THREE.ExtrudeGeometry(S,{depth:t,bevelEnabled:false,curveSegments:1});ge.translate(0,0,z-t/2);
+    const me=new THREE.Mesh(ge,m);me.castShadow=me.receiveShadow=true;g.add(me)};
+  const nb=O.bays||5;for(let i=0;i<=nb;i++){const z=-Wd/2+Wd*i/nb,end=i===0||i===nb;band(-.14,end?.3:.24,end?z+(i?-.11:.11):z,end?.22:.16,mBk)}
+  bx(mBk,.12,.3,Wd+.1,D+.02,H-.32,0);   // čelo strechy
+  bx(mBk,.16,.16,Wd,.26,H*.36,0);   // vodorovný trám v dolnej časti steny
+  {const y=H*.62,x=.42;for(const s of[-1,1]){const b=bx(mBk,.06,1.2,.06,x,y,0);b.rotation.x=s*.72}bx(mBk,.08,.08,Wd/nb-.1,x,y+.45,0);bx(mBk,.08,.08,Wd/nb-.1,x,y-.45,0)}   // kríž v strednom poli
+  for(let i=0;i<nb;i++){const z=-Wd/2+Wd*(i+.5)/nb,c=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.26,8),mLa);c.position.set(.36,H*.5,z);g.add(c)}   // nástenné svietidlá
+  {const c=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.4,10),mSt);c.position.set(1.1,H+.15,-.6);g.add(c)}   // komín/odvetranie na streche
+  {const zp=Wd/2-.35,pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,H+1.1,10),mSt);pole.position.set(-.45,(H+1.1)/2-.1,zp);pole.castShadow=true;g.add(pole);
+   for(const[x2,dz]of[[.9,0],[.6,-.7]]){const a=new THREE.Vector3(-.45,H+.75,zp),b=new THREE.Vector3(x2,H+.05,zp+dz),m=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,a.distanceTo(b),5),mSt);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());g.add(m)}}
+  // lamelový panel (čierny rám, hnedé vodorovné lamely) za zábradlím v strede čela
+  {const pw=3.8,ph=1.25,x=Ds-.3;bx(mBk,.3,ph,pw,x,ph/2,0);for(let k=0;k<11;k++)bx(mBr,.03,.075,pw-.16,x+.16,.1+k*(ph-.2)/10,0)}
+  // ozdobné železné zábradlie: celé čelo + boky za schodmi (stĺpiky, madlo, priečky, husté zvislé prúty – zlúčené do jednej siete na úsek)
+  const rail=(x0,z0,x1,z1)=>{const pos=[],len=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/len,uz=(z1-z0)/len,box=(cx,cy,cz,sx,sy,sz)=>{const ge=new THREE.BoxGeometry(sx,sy,sz);ge.rotateY(-Math.atan2(uz,ux));ge.translate(cx,cy,cz);const a=ge.toNonIndexed().attributes.position.array;for(const v of a)pos.push(v);ge.dispose()};
+    const hh=1.1;box((x0+x1)/2,hh,(z0+z1)/2,len,.05,.05);box((x0+x1)/2,.1,(z0+z1)/2,len,.03,.03);box((x0+x1)/2,.26,(z0+z1)/2,len,.02,.02);box((x0+x1)/2,hh-.16,(z0+z1)/2,len,.02,.02);
+    const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
+    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
+  const xr=Ds-.06;rail(xr,-Ws/2+.03,xr,Ws/2-.03);for(const s of[-1,1])rail(xr-1.75,s*(Ws/2-.03),.5,s*(Ws/2-.03));
+  g.rotation.y=R;g.position.copy(W(px,py,Zs));out.push(g);
+  // dlhá oblúková drevená terasa (sivé zvetrané dosky) na vrchu kopčeka – kúsky po ~1 m, okraj zakrytý doskou až po terén
+  if(O.c){const gd=new THREE.Group(),C=O.c.map(p=>loc(p)),w=O.w||4,sm=[];for(let i=1;i<C.length;i++){const[a0,a1]=C[i-1],[b0,b1]=C[i],l=Math.hypot(b0-a0,b1-a1),k=Math.max(1,Math.round(l));for(let j=(i>1?1:0);j<=k;j++){const t=j/k;sm.push([a0+(b0-a0)*t,a1+(b1-a1)*t])}}
+    const N=sm.map((p,i)=>{const a=sm[Math.max(0,i-1)],b=sm[Math.min(sm.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l]});
+    let top=sm.map((p,i)=>{let m=-1e9;for(const q of[-.25,0,.25])m=Math.max(m,hL(p[0]+N[i][0]*w*q,p[1]+N[i][1]*w*q));return m+.12});
+    top=top.map((v,i)=>Math.max(...top.slice(Math.max(0,i-1),i+2)));
+    // pri pódiu je terasa rovná (rovnaká výška ako okolo pódia)
+    for(let i=0;i<sm.length;i++){const[x,y]=sm[i],X=(x-px)*fx+(y-py)*fy,Z=(x-px)*rx+(y-py)*ry;if(X>-1&&X<Ds+2&&Math.abs(Z)<Ws/2+1.6)top[i]=Zd}
+    for(let i=1;i<sm.length;i++){const pos=[],Lp=[sm[i-1][0]+N[i-1][0]*w/2,sm[i-1][1]+N[i-1][1]*w/2],Rp=[sm[i-1][0]-N[i-1][0]*w/2,sm[i-1][1]-N[i-1][1]*w/2],L2=[sm[i][0]+N[i][0]*w/2,sm[i][1]+N[i][1]*w/2],R2=[sm[i][0]-N[i][0]*w/2,sm[i][1]-N[i][1]*w/2],t0=top[i-1],t1=top[i];
+      const v=(p,h)=>{const q=W(p[0],p[1],h);return[q.x,q.y,q.z]},quad=(a,b,c,d)=>{pos.push(...a,...b,...c,...a,...c,...d)},gl=p=>hL(...p)-.25;
+      quad(v(Lp,t0),v(Rp,t0),v(R2,t1),v(L2,t1));quad(v(Rp,t0),v(Rp,gl(Rp)),v(R2,gl(R2)),v(R2,t1));quad(v(L2,t1),v(L2,gl(L2)),v(Lp,gl(Lp)),v(Lp,t0));
+      if(i===1)quad(v(Lp,t0),v(Lp,gl(Lp)),v(Rp,gl(Rp)),v(Rp,t0));if(i===sm.length-1)quad(v(R2,t1),v(R2,gl(R2)),v(L2,gl(L2)),v(L2,t1));
+      const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mWd2);me.receiveShadow=true;gd.add(me)}out.push(gd)}}
 for(const O of (DATA.objects||[]))if(O.t==="halfway")out.push(buildHalfway(THREE,O,{loc,W,hL}));
 for(const O of (DATA.objects||[])){if(O.t!=="shade")continue;const[x,y]=loc(O.p),z=hL(x,y),r=O.r||3,H=2.7,g=new THREE.Group();
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,H,8),new THREE.MeshLambertMaterial({color:0x8a7a62}));pole.position.y=H/2;g.add(pole);
