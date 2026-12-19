@@ -2356,7 +2356,7 @@ function startPlay(){
     x.fillStyle="#c0392b";x.font="bold 20px system-ui,sans-serif";x.fillText("1",Wd*.875,Ht/2);
     const mt=new THREE.CanvasTexture(cv),nt=new THREE.CanvasTexture(nc);mt.colorSpace=THREE.SRGBColorSpace;mt.anisotropy=nt.anisotropy=4;
     return new THREE.MeshStandardMaterial({transparent:true,map:mt,normalMap:nt,normalScale:new THREE.Vector2(1.1,1.1),color:0xffffff,roughness:.32,metalness:0,emissive:0x2a2a2a})})();
-  const ball=new THREE.Mesh(new THREE.SphereGeometry(.11,32,20),ballMat);const BALL_REAL=.02135/.11;ball.scale.setScalar(BALL_REAL);ball.castShadow=false;ball.renderOrder=7;scene.add(ball);
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.11,32,20),ballMat);const BALL_REAL=.02135/.11;ball.scale.setScalar(BALL_REAL);ball.castShadow=false;ball.renderOrder=7;scene.add(ball);const YUP=new THREE.Vector3(0,1,0);
   // mäkký tieň loptičky na tráve (green tiene z mapy nedostáva a mapa je na 4 cm loptičku príliš hrubá) – posunutý od slnka
   const bShadow=(()=>{const cv=document.createElement("canvas");cv.width=cv.height=64;const x=cv.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,"rgba(0,0,0,.75)");g.addColorStop(.45,"rgba(0,0,0,.5)");g.addColorStop(.8,"rgba(0,0,0,.1)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,64,64);
@@ -3158,7 +3158,8 @@ function startPlay(){
     {const k=Math.min(.1,.02+Math.abs(vn)*.014);PINW.vx-=nx*k*9;PINW.vy-=ny*k*9;PINW.on=1}
     if(navigator.vibrate)navigator.vibrate(20);
     const pDrop=low?(sp<1.1+1.4*head?1:0):(S.mode==="fly"&&(S.vz||0)<0&&h<.45?(sp<9?.6:.25):h<1.2&&sp<5?(1-sp/5)*(1-h/1.2)*.7*head:0);   // padajúca loptička pri spodku tyčky skončí v jamke (miesto vedľa tyčky)
-    if(Math.random()<pDrop){S.x=PIN[0]+nx*CUP*.5;S.y=PIN[1]+ny*CUP*.5;S.vx=S.vy=0;S.vz=Math.min(S.vz||0,0)*.3;S.mode="drop";S.t=0;S.sink=0;msg("Od tyčky do jamky! 🚩");return true}
+    if(Math.random()<pDrop){S.x=PIN[0]+nx*CUP*.5;S.y=PIN[1]+ny*CUP*.5;{const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.3*nx+tx*.7;S.vy=-vn*.3*ny+ty*.7}   /* v462: zvyšok rýchlosti → v jamke rachotí/krúži okolo tyčky */
+      S.vz=Math.min(S.vz||0,0)*.3;S.mode="drop";S.t=0;S.sink=0;msg("Od tyčky do jamky! 🚩");return true}
     const tx=S.vx-vn*nx,ty=S.vy-vn*ny,en=low?.3:.38,et=low?.55:.7;
     S.vx=-vn*en*nx+tx*et;S.vy=-vn*en*ny+ty*et;if(!low)S.vz=(S.vz||0)*.6;
     const out=Math.max(PINR,CAP+.006);S.x=PIN[0]+nx*out;S.y=PIN[1]+ny*out;S.inCup=1;   // mimo jamky, aby ju hneď znovu „nechytila“
@@ -3306,16 +3307,28 @@ function startPlay(){
       const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);cartHit(ox,oy,S.z);{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}const oz=S.z;S.z=gz;if(!S.bh){S.vz=0;if(stoneHit(ox,oy,oz)){if(S.mode!=="roll")return;if(S.vz>.25){S.mode="fly";S.nb=Math.max(1,S.nb||0);return}S.vz=0}}}
       if(MARKS.length&&!S.bh){const r=markHit(ox,oy,S.x,S.y,S.vx,S.vy,S.lm);if(r){S.vx=r[0];S.vy=r[1];S.lm=r[2];if(r[3]){S.bv=r[3];S.bh=1e-4}}}
       if(pinHit(ox,oy)){if(S.mode==="drop")return}else if((S.bh||0)<.02&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
-    else if(S.mode==="drop"){   // pád do jamky: gravitácia až na dno (10 cm), malé odrazenie, loptička ostane v jamke viditeľná
-      if(!S.t){S.dv=Math.max(0,-(S.vz||0))*.5;S.sink=0;   // s tyčkou: loptička ostane vedľa nej, nie pod ňou
-        const CP=S.oc?[S.oc.x,S.oc.y]:PIN;let ux=S.x-CP[0],uy=S.y-CP[1],ul=Math.hypot(ux,uy);if(ul<1e-3){ux=-Math.sin(S.aim);uy=-Math.cos(S.aim);ul=1}const o=S.oc||pin.visible||PINBRK?.0095+R+.003:0;S.dT=[CP[0]+ux/ul*o,CP[1]+uy/ul*o];
-        // v339 (Martin): s tyčkou v jamke sa loptička niekedy pri páde zatočí okolo tyčky (podľa rýchlosti, doznie)
-        const sp=Math.hypot(S.vx||0,S.vy||0);S.sw=o&&!S.oc&&sp>.25&&Math.random()<.55?{a:Math.atan2(uy,ux),w:(Math.random()<.5?-1:1)*Math.min(22,5+sp*9),o}:null;if(window.SFX)SFX.cupIn(Math.hypot(sp,S.dv||0),!!o)}
-      if(S.sw){const W2=S.sw;W2.a+=W2.w*dt;W2.w*=Math.exp(-2.6*dt);if(window.SFX)SFX.cupSwirl(Math.abs(W2.w)*W2.o);S.dT=[PIN[0]+Math.cos(W2.a)*W2.o,PIN[1]+Math.sin(W2.a)*W2.o];if(Math.abs(W2.w)<.8)S.sw=null}
-      S.t+=dt;const fl=S.oc?S.oc.top+R-.097:gS(PIN[0],PIN[1])+R-.097,dT=S.dT||PIN;
-      S.x+=(dT[0]-S.x)*Math.min(1,dt*9);S.y+=(dT[1]-S.y)*Math.min(1,dt*9);
-      S.dv+=G*dt;S.z-=S.dv*dt;if(S.z<=fl){S.z=fl;if(window.SFX&&S.dv>.12)SFX.cup(S.dv/2);S.dv=S.dv>.45?-S.dv*.22:0}
-      if(S.t>.85&&S.z<=fl+1e-3&&(!S.sw||S.t>2.2)){S.z=fl;holed();return}}
+    else if(S.mode==="drop"){   // pád do jamky: gravitácia až na dno (10 cm), loptička ostane v jamke viditeľná
+      // v462 (Martin 19.12., video): loptička v jamke rachotí – odráža sa o stenu vložky (aj o tyčku), krúži po okraji / okolo tyčky, točí sa a doznie na dne.
+      // Vodorovne 2D: stred loptičky v medzikruží RI..RO od stredu jamky (vložka Ø 10,8 cm, loptička Ø 4,27 cm, tyčka Ø 1,9 cm), zvisle gravitácia + odraz od dna.
+      const CP=S.oc?[S.oc.x,S.oc.y]:PIN,fl=(S.oc?S.oc.top:gS(PIN[0],PIN[1]))+R-.097,BR=.02135,RO=CUP-BR,pinIn=!!(S.oc||pin.visible||PINBRK),RI=pinIn?.0095+BR:0;
+      if(!S.t){S.dv=Math.max(0,-(S.vz||0))*.5;S.sink=0;S.sw=null;S.dT=null;
+        let vx=S.vx||0,vy=S.vy||0;const sp=Math.hypot(vx,vy),k=sp>1.6?1.6/sp:1;S.cv=[vx*k*.9,vy*k*.9];S.cs=0;S.cw=0;S.clip=1;
+        if(window.SFX)SFX.cupIn(Math.hypot(sp,S.dv||0),pinIn)}
+      S.t+=dt;let px=S.x-CP[0],py=S.y-CP[1];const cv=S.cv,onF=S.z<=fl+1e-3;
+      for(let i=0,n=4,h=dt/n;i<n;i++){
+        if(onF){const sp=Math.hypot(cv[0],cv[1]);if(sp>1e-4){const f=Math.max(0,1-(.22*h)/sp)*Math.exp(-1.3*h);cv[0]*=f;cv[1]*=f}}   // valenie po dne vložky
+        px+=cv[0]*h;py+=cv[1]*h;let r=Math.hypot(px,py);
+        if(r>RO&&r>1e-6){const nx=px/r,ny=py/r,vn=cv[0]*nx+cv[1]*ny;
+          if(S.clip&&r>RO+.002){const r2=RO+(r-RO)*Math.exp(-h*16);px=nx*r2;py=ny*r2;if(vn>0){cv[0]-=vn*nx*.6;cv[1]-=vn*ny*.6}cv[0]-=nx*.8*h;cv[1]-=ny*.8*h}   // ešte prevísa cez okraj – skĺzne dnu
+          else{px=nx*RO;py=ny*RO;if(vn>0){const e=onF?.35:.55,tx=-ny,ty=nx,vt=cv[0]*tx+cv[1]*ty;cv[0]-=(1+e)*vn*nx;cv[1]-=(1+e)*vn*ny;cv[0]-=tx*vt*.08;cv[1]-=ty*vt*.08;
+            S.cs+=vt/BR*.35+(Math.random()-.5)*vn*20;if(vn>.12){S.cw++;if(window.SFX)SFX.cup(Math.min(1,vn*.9));if(navigator.vibrate&&vn>.35)navigator.vibrate(8)}}}}
+        if(r<=RO+.002)S.clip=0;
+        if(RI&&r<RI){const nx=r>1e-6?px/r:1,ny=r>1e-6?py/r:0,vn=cv[0]*nx+cv[1]*ny;px=nx*RI;py=ny*RI;if(vn<0){cv[0]-=1.45*vn*nx;cv[1]-=1.45*vn*ny;S.cs-=vn/BR*.2;if(-vn>.12&&window.SFX)SFX.cup(Math.min(1,-vn*.7))}}}
+      S.x=CP[0]+px;S.y=CP[1]+py;
+      ball.rotateOnWorldAxis(YUP,S.cs*dt);S.cs*=Math.exp(-(onF?2:.4)*dt);   // točenie okolo zvislej osi (vidno potlač)
+      const hs=Math.hypot(cv[0],cv[1]);if(onF&&hs>.04&&window.SFX)SFX.cupSwirl(hs);
+      S.dv+=G*dt;S.z-=S.dv*dt;if(S.z<=fl){S.z=fl;if(window.SFX&&S.dv>.12)SFX.cup(S.dv/2);S.dv=S.dv>.35?-S.dv*.3:0}
+      if(S.t>.9&&S.z<=fl+1e-3&&(hs<.025&&Math.abs(S.cs)<4||S.t>3.2)){S.z=fl;holed();return}}
     if(S.mode==="plug"){const P=S.pl;P.t+=dt;const f=Math.min(1,P.t/.3),e=1-(1-f)*(1-f);S.x=P.x+P.dx*P.d*e;S.y=P.y+P.dy*P.d*e;S.z=gS(S.x,S.y)+R;S.sinkF=P.f*e;if(f>=1){S.pl=null;stopBall()}return}
     if(S.mode==="fly"||S.mode==="roll"){S.t+=dt;
       if(S.x<PX0+3||S.x>PX1-3||S.y<PY0+3||S.y>PY1-3){penalty("Mimo ihriska · trestná rana");return}
@@ -3351,7 +3364,7 @@ function startPlay(){
   function camGoal0(){S.low=0;const dx=Math.sin(S.aim),dy=Math.cos(S.aim);const onG=sdist(S.x,S.y,green)<4;
     // loptička padá do jamky: kamera sa priblíži k jamke (vidno loptičku zblízka aj záblesk obruče)
     if(S.mode==="drop"||S.mode==="in"){const CP=S.oc?[S.oc.x,S.oc.y]:PIN;if(!S.cd){const cx=camP.x-CP[0],cy=-camP.z-CP[1],l=Math.hypot(cx,cy)||1;S.cd=[cx/l,cy/l]}
-      const h=gS(CP[0],CP[1]);return[[CP[0]+S.cd[0]*.34,CP[1]+S.cd[1]*.34,h+.36],[CP[0],CP[1],h-.06]]}
+      const h=gS(CP[0],CP[1]);return[[CP[0]+S.cd[0]*.2,CP[1]+S.cd[1]*.2,h+.42],[CP[0],CP[1],h-.07]]}   // v462: strmšie zhora (ako na videu) – vidno dno jamky aj rachot o vložku
     // dopad do bunkra: kamera priletí bližšie k loptičke, aby bolo vidieť piesok
     if((S.mode==="wait"||S.mode==="plug")&&S.sandCam){const[fx,fy]=S.sandCam,h=gS(S.x,S.y);return[[S.x-fx*2.6+fy*1.2,S.y-fy*2.6-fx*1.2,h+1.4],[S.x,S.y,h+.1]]}
     if(S.mode==="fly"||S.mode==="roll"){const d=Math.max(1,Math.hypot(S.vx,S.vy));const fx=S.vx/d,fy=S.vy/d;
