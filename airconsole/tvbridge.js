@@ -634,15 +634,20 @@ function holeMk() {
     HM.a.scale.set(.034, .051, 1); HM.a.center.set(.5, 0); HM.a.renderOrder = 22;
     HM.r = new T.Mesh(new T.RingGeometry(.16, .24, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd400, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     HM.r.renderOrder = 3; g.scene.add(HM.a, HM.r);
+    // v474 (Martin 20.12.: „ak už je hráč blízko jamky, žltý kruh už nemusíme zobrazovať, jamku už vidíme“): krúžok aj šípka plynulo zmiznú,
+    // keď je kamera bližšie ako ~25 m (úplne preč pod 15 m); počíta sa zvlášť pre každú kameru, takže v delenej TV vidí krúžok len hráč, ktorý je ďaleko
+    const fade = c => Math.max(0, Math.min(1, (c.position.distanceTo(HM.r.position) - 15) / 10));
+    HM.r.onBeforeRender = (r, s, c) => { HM.r.material.opacity = HM.ro * fade(c) };
+    HM.a.onBeforeRender = (r, s, c) => { HM.a.material.opacity = fade(c) };
   }
   if (!HM.a) return;
   const vis = need && S.mode !== "in" && !document.body.classList.contains("done");
   HM.a.visible = HM.r.visible = vis; if (!vis) return;
   const px = g.PIN[0], py = g.PIN[1], z = g.gS(px, py), t = performance.now() / 1000;
-  HM.r.position.set(px, z + .05, -py); HM.r.material.opacity = .65 + .3 * Math.sin(t * 4);
+  HM.r.position.set(px, z + .05, -py); HM.ro = .65 + .3 * Math.sin(t * 4);
   const cams = [g.camera, ...((window.__split && window.__split.on && window.__split.cams) || [])].filter(Boolean), pv = HM.r.position;
-  const near = Math.min(...cams.map(c => c.position.distanceTo(pv)));
-  HM.a.visible = near > 6; HM.a.position.set(px, z + 2.4 + .25 * Math.sin(t * 3), -py);
+  const far = Math.max(...cams.map(c => c.position.distanceTo(pv)));
+  HM.a.visible = HM.r.visible = far > 15; HM.a.position.set(px, z + 2.4 + .25 * Math.sin(t * 3), -py);
 }
 function ghosts() {
   const g = G(); if (!g) return; const T = g.THREE; balls();
