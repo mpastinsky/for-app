@@ -87,7 +87,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 <!-- menu: kedykoľvek ďalšia jamka / znova / iné ihrisko -->
 <div id="mv" class="v"><button id="mx" style="align-self:flex-end;flex:0;padding:8px 16px">✕</button><div class="ctr"><h2>Menu</h2><p id="ms"></p><div class="sb"></div><p class="admn"></p></div>
   <button class="big" id="mback">▶ Pokračovať v hre</button><button class="big ph1 adm" data-h="1">Ďalšia jamka ›</button><button class="big rst ph1 adm">↺ Hrať jamku odznova</button>
-  <div class="row adm"><button data-h="-1" class="ph1">‹ Predošlá</button></div><div class="row adm"><button class="ovb">🗺 Prehľad ihriska</button><button class="rnb" id="mrnb">🚗 Požičať vozík</button></div><button class="qq adm">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" class="adm" hidden></button><button id="madm" class="adm" hidden>👑 Odovzdať správcu hry ďalšiemu</button></div>
+  <div class="row adm"><button data-h="-1" class="ph1">‹ Predošlá</button></div><div class="row adm"><button class="ovb">🗺 Prehľad ihriska</button><button class="rnb" id="mrnb">🚗 Požičať vozík</button></div><button class="qq adm">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div><button class="adm scb">📋 Zobraziť scorekartu na TV</button><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" class="adm" hidden></button><button id="madm" class="adm" hidden>👑 Odovzdať správcu hry ďalšiemu</button></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -119,7 +119,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 
 <!-- jamka dohraná -->
 <div id="dv" class="v"><div class="ctr"><h2 id="dt"></h2><p id="ds"></p><div class="sb"></div><p class="admn"></p></div>
-  <button class="big adm" data-h="1">Ďalšia jamka ›</button><button class="big rst adm">Zopakovať jamku</button><button class="big adm" id="dcart">🚗 Vozíkom na inú jamku</button>
+  <button class="big adm" data-h="1">Ďalšia jamka ›</button><button class="big rst adm">Zopakovať jamku</button><button class="big adm" id="dcart">🚗 Vozíkom na inú jamku</button><button class="big adm scb">📋 Zobraziť scorekartu na TV</button>
   <div class="row adm"><button data-h="-1">‹ Predošlá</button></div><button class="qq adm" id="qd">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div>
 </div>
 
@@ -193,7 +193,7 @@ function render(pm){const m=st;
   for(const b of document.querySelectorAll(".qq"))b.textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");for(const b of document.querySelectorAll(".qsel button"))b.classList.toggle("on",b.textContent===m.ql);   // v451 (Martin): len „Kvalita“, po kliknutí Nízka / Stredná / Vysoká
   // v451 (Martin 17.12.): kým sa nedohrala žiadna jamka, v menu nie je ďalšia/predošlá/odznova; „Pokračovať“ len počas hry; „Požičať vozík“ len keď vozík nemáme (prehľad ihriska)
   {const inG=!!m.mode&&!/^(lobby|ov|load)$/.test(m.mode)||m.mode==="ride";for(const b of document.querySelectorAll("#mv .ph1"))b.hidden=!(m.ph>0);$("mback").hidden=!(inG&&m.ph>0);$("mrnb").hidden=m.mode!=="ov"}
-  $("lgo").hidden=m.mode!=="lobby";
+  $("lgo").hidden=m.mode!=="lobby";for(const b of document.querySelectorAll(".scb")){b.hidden=m.mode==="lobby";b.textContent=m.sc?"✕ Skryť scorekartu na TV":"📋 Zobraziť scorekartu na TV"}   // v475: správca – scorekarta skupiny na TV
   {const P=mp&&m.pl[m.me];$("drv").hidden=!(P&&P.cr&&m.mode!=="done"&&m.mode!=="load")}   // v453 (Martin 17.12.: „ak hráč odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“)
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
@@ -301,6 +301,7 @@ for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==n
 for(const g of document.querySelectorAll(".hg"))for(let i=1;i<=+g.dataset.n;i++){const b=document.createElement("button");b.textContent=(g.dataset.c==="apex"?"":"A")+i;b.onclick=()=>{menu=0;NET.send({t:"play",c:g.dataset.c,h:i})};g.appendChild(b)}
 for(const b of document.querySelectorAll(".ovb"))b.onclick=()=>{menu=0;NET.send({t:"ov"})};for(const b of document.querySelectorAll(".rnb"))b.onclick=()=>{menu=0;NET.send({t:"rent"})};
 $("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});$("drv").onclick=()=>{NET.send({t:"drive"});vib(20)};
+for(const b of document.querySelectorAll(".scb"))b.onclick=()=>{NET.send({t:"sc",v:st.sc?0:1});vib(20)};
 $("madm").onclick=()=>{menu=0;NET.send({t:"adm"});render()};$("mprof").onclick=()=>{menu=0;PED=1;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
