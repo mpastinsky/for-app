@@ -2583,7 +2583,9 @@ function startPlay(){
   window.__cartMP={get:()=>[CARTPOSE&&CARTPOSE.slice(),CART0&&CART0.slice(),GL],set:v=>{CARTPOSE=v&&v[0]?v[0].slice():null;CART0=v&&v[1]?v[1].slice():null;GLMP=1;GL=v?(v[2]||(v[2]=[])):[];if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false},
    others:L=>{L=(L||[]).filter(Boolean);if(!CMOD)return;while(CARTX.length<L.length){const m=CMOD.cartModel(THREE,{rental:true});scene.add(m);CARTX.push(m)}
     CARTX.forEach((m,i)=>{const P=L[i];m.visible=!!P;if(P){m.position.copy(W(P[0],P[1],gS(P[0],P[1])));m.rotation.set(0,P[2]+Math.PI,0);m.userData.pose=P;CMOD.glassCracks(THREE,m,P.gl||[])}})}};
-  const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,gS(x,y)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=true;CMOD.glassCracks(THREE,CARTP,GL)};
+  // v474: hráč na rade práve šoféruje vo svojom okne delenej TV → jeho zaparkovaný vozík sa neukazuje (inak 2 vozíky jedného hráča)
+  const curRides=()=>{const SP=window.__split,M=window.__mp;return !!(SP&&SP.on&&SP.add&&M&&M.on&&SP.pl.some((p,k)=>p&&p.slot===M.idx&&SP.d[k]))};
+  const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,gS(x,y)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=!curRides();CMOD.glassCracks(THREE,CARTP,GL)};
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
   // v349 (Martin 11.12.: „pri akadémii sa s vozíkom neviem dostať ďalej, sprístupni vždy celé ihrisko“): na okraji okna jamky
   // vozík plynulo pokračuje v prehľade celého areálu (ihrisko.html) na tom istom mieste a v tom istom smere (cp = e,n,smer v ENU 18-ky)
@@ -2688,6 +2690,8 @@ function startPlay(){
             if(S.mode==="ride"){S.mode="wait";lay();prepare()}lay()}});
         {const d=SP2.d[k];if(d&&d.ui){const A=mkArr(r.c);d.ui.appendChild(A);const bp=W(r.ball[0],r.ball[1],gS(r.ball[0],r.ball[1])+.05);
           d.arrT=()=>{const st=d.state(),w=d.ui.clientWidth,h=d.ui.clientHeight;if(!w||!h||!SP2.V.some(v=>v.k===k)){A.style.display="none";return}edgeArr(A,cam,bp,w,h,"⚪ "+Math.round(toBall(st.e,st.n))+" m",Math.min(150,h*.22))}}}   // v468: šípka k loptičke hráča v jeho okne
+        // v474 (Martin 20.12.: „po ďalšej jamke 3 vozíky na odpalisku pri 2 hráčoch“): zaparkované vozíky ostatných podľa hráča (nie podľa polohy) – kto šoféruje, nemá aj zaparkovaný
+        try{if(window.__mp&&window.__mp.carts)window.__mp.carts()}catch(e){}if(CARTP&&r.slot===(window.__mp&&window.__mp.idx))CARTP.visible=false;
         lay()};
       SP2.add=r=>{if(!SP2.on)return false;let k=SP2.pl.findIndex(p=>p&&p.slot===r.slot);if(k<0||SP2.d[k]){k=-1;for(let q=0;q<4;q++)if(!SP2.d[q]){k=q;break}}if(k<0||SP2.d[k])return false;
         for(const m of CARTX)if(m.visible&&m.userData.pose&&r.cart&&Math.hypot(m.userData.pose[0]-r.cart[0],m.userData.pose[1]-r.cart[1])<.5)m.visible=false;
