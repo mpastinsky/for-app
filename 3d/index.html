@@ -2678,7 +2678,7 @@ function startPlay(){
         SP2.d[k]=M.startCart({THREE,scene,camera:cam,renderer,W,hG:(x,y)=>gS(x,y),trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
           tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,q)=>[px+4.5*Math.cos(q*Math.PI/6),py+4.5*Math.sin(q*Math.PI/6)]))],
           bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:r.cart[0],n:r.cart[1],th:r.cart[2]},glass:r.gl||[],glassSave:false,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť",bumps:TEEMK,
-          floors:COFL,colliders:[...COBC,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],
+          floors:COFL,colliders:[...COBC,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],onTick:P=>pinCart(P,t=>{const d=SP2.d[k];if(d&&d.toast)d.toast(t)}),
           split:k+1,name:r.n,color:r.c,keyMap:KMAP[k],uiBox:{left:k%2?"50%":"0",right:"auto",width:"50%"},
           hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
           hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
@@ -2690,7 +2690,7 @@ function startPlay(){
             if(S.mode==="ride"){S.mode="wait";lay();prepare()}lay()}});
         {const d=SP2.d[k];if(d&&d.ui){const A=mkArr(r.c);d.ui.appendChild(A);const bp=W(r.ball[0],r.ball[1],gS(r.ball[0],r.ball[1])+.05);
           d.arrT=()=>{const st=d.state(),w=d.ui.clientWidth,h=d.ui.clientHeight;if(!w||!h||!SP2.V.some(v=>v.k===k)){A.style.display="none";return}edgeArr(A,cam,bp,w,h,"⚪ "+Math.round(toBall(st.e,st.n))+" m",Math.min(150,h*.22))}}}   // v468: šípka k loptičke hráča v jeho okne
-        // v474 (Martin 20.12.: „po ďalšej jamke 3 vozíky na odpalisku pri 2 hráčoch“): zaparkované vozíky ostatných podľa hráča (nie podľa polohy) – kto šoféruje, nemá aj zaparkovaný
+        // v477 (Martin 20.12.: „po ďalšej jamke 3 vozíky na odpalisku pri 2 hráčoch“): zaparkované vozíky ostatných podľa hráča (nie podľa polohy) – kto šoféruje, nemá aj zaparkovaný
         try{if(window.__mp&&window.__mp.carts)window.__mp.carts()}catch(e){}if(CARTP&&r.slot===(window.__mp&&window.__mp.idx))CARTP.visible=false;
         lay()};
       SP2.add=r=>{if(!SP2.on)return false;let k=SP2.pl.findIndex(p=>p&&p.slot===r.slot);if(k<0||SP2.d[k]){k=-1;for(let q=0;q<4;q++)if(!SP2.d[q]){k=q;break}}if(k<0||SP2.d[k])return false;
@@ -2807,10 +2807,12 @@ function startPlay(){
     const vn=S.vx*nx+S.vy*ny;if(vn>=0&&!crossed)return false;S.x=cx+nx*rc*1.02;S.y=cy+ny*rc*1.02;
     if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.45*nx+tx*.8;S.vy=-vn*.45*ny+ty*.8;if(vn<-3&&!S.hop)S.vz=Math.max(S.vz||0,Math.min(1.5,-vn*.12))}
     if(-vn>1){msg("Odraz od zlomenej tyčky");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)}return true}
-  function cartPush(P){CARXY=[P.e,P.n];stkCart(P);if(STK)STK.cart(P,b=>{if(CBT)CBT(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});
+  // v477 (Martin 20.12.: „tyčka je pre vozík priehľadná“): tyčky lámu aj vozíky delenej TV (predtým len hlavný vozík) a vlastná tyčka sa zlomí už pri pomalej jazde
+  function pinCart(P,cb){stkCart(P);if(STK)STK.cart(P,b=>{if(cb)cb(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});
     if(!PINBRK&&pin.visible){const c=Math.cos(P.th),s=Math.sin(P.th),rx=PIN[0]-P.e,ry=PIN[1]-P.n,a=rx*c+ry*s,b=-rx*s+ry*c;   // v330: tyčka v obryse vozíka
-      if(Math.abs(a)<P.hL+.05&&Math.abs(b)<P.hW+.03){const sg=P.v<0?-1:1;if(Math.abs(P.v)>1.4){pinBreak(c*sg,s*sg,Math.abs(P.v));if(CBT)CBT("💥 Zlomil si tyčku")}
-        else if(!PINW.on){PINW.vx+=c*sg*.25;PINW.vy+=s*sg*.25;PINW.on=1}}}
+      if(Math.abs(a)<P.hL+.05&&Math.abs(b)<P.hW+.03){const sg=P.v<0?-1:1;if(Math.abs(P.v)>.5){pinBreak(c*sg,s*sg,Math.max(1.5,Math.abs(P.v)));if(cb)cb("💥 Zlomil si tyčku")}
+        else if(!PINW.on){PINW.vx+=c*sg*.25;PINW.vy+=s*sg*.25;PINW.on=1}}}}
+  function cartPush(P){CARXY=[P.e,P.n];pinCart(P,CBT);
     if(S.mode!=="ride"||S.z-gS(S.x,S.y)-R>1.9)return;const H=cartOut(P.e,P.n,P.th,P.hL+.17,P.hW+.06);if(!H)return;
     const c=Math.cos(P.th),s=Math.sin(P.th),rx=S.x-P.e,ry=S.y-P.n,vcx=P.v*c-P.w*ry,vcy=P.v*s+P.w*rx,vn=(vcx-S.vx)*H.Nx+(vcy-S.vy)*H.Ny;   // rýchlosť bodu vozíka pri loptičke
     if(!S.cb)S.cb={x:S.x,y:S.y,z:S.z,sinkF:S.sinkF||0};S.cbm=1;S.sinkF=0;S.sink=0;
@@ -2915,7 +2917,7 @@ function startPlay(){
     // loptička
     mg.fillStyle="#fff";mg.strokeStyle="#1d6fd6";mg.lineWidth=1.5;mg.beginPath();mg.arc(mx(S.x),my(S.y),3,0,7);mg.fill();mg.stroke()}
   const tv=new THREE.Vector3();
-  function hudTick(){mapF++;if(arcM.visible)arcW();if(ring.visible)rollD.scale.setScalar(Math.min(5,Math.max(.2,camera.position.distanceTo(rollD.position)/26)));if(ring.visible)ring.scale.setScalar(Math.min(5,Math.max(.15,camera.position.distanceTo(ring.position)/22)));   // v235 (Martin: pri veľkom zoome krúžok menší, aby sa dalo mieriť presne do jamky): min. mierka 1 → .15
+  function hudTick(){mapF++;if(arcM.visible)arcW();if(ring.visible)rollD.scale.setScalar(Math.min(5,Math.max(.2,camera.position.distanceTo(rollD.position)/26)));if(ring.visible)ring.scale.setScalar(Math.min(S.view===3?14:5,Math.max(.15,camera.position.distanceTo(ring.position)/22)));   // v235 (Martin: pri veľkom zoome krúžok menší, aby sa dalo mieriť presne do jamky): min. mierka 1 → .15
     if(mapDirty||((S.mode==="fly"||S.mode==="roll")&&mapF%3===0)){drawMap();mapDirty=0}
     const T=$("p-tgt");if(S.mode!=="aim"){T.hidden=true;return}
     const putt=!CLUBS[S.club].a,X=putt?PIN[0]:TG.x,Y=putt?PIN[1]:TG.y,el=gS(X,Y)-gS(S.x,S.y);
@@ -3389,6 +3391,7 @@ function startPlay(){
       if((S.mode==="roll"||S.hop)&&!CLUBS[S.club].a&&S.view===2){const hz=Math.max(gS(S.x,S.y),gS(PIN[0],PIN[1]));return[[S.x-fx*2.6,S.y-fy*2.6,hz+1.5],[S.x+fx*2,S.y+fy*2,gS(S.x+fx*2,S.y+fy*2)]]}   // pat zhora
       if((S.mode==="roll"||S.hop)&&!CLUBS[S.club].a){S.low=1;return[[S.x-fx*1.3,S.y-fy*1.3,gS(S.x,S.y)+.42],[S.x+fx*2.5,S.y+fy*2.5,gS(S.x+fx*2.5,S.y+fy*2.5)]]}   // pat: kamera nízko za loptičkou
       return[[S.x-fx*7-1,S.y-fy*7,S.z+3],[S.x,S.y,S.z]]}
+    if(S.view===3)return holeTop();   // v477 (Martin 20.12.): celá jamka úplne zhora – smer na jamku je hore na obrazovke
     if(S.view===1){return[[S.x-dx*20,S.y-dy*20,S.z+40],[S.x+dx*Math.min(toPin(),120)*.6,S.y+dy*Math.min(toPin(),120)*.6,gS(PIN[0],PIN[1])]]}
     // pat zhora: kamera vyššie za loptičkou, nad úrovňou loptičky aj jamky – vidno jamku aj v kopci
     if(!CLUBS[S.club].a&&S.mode!=="fly"&&S.view===2){const L=Math.min(toPin(),10),hz=Math.max(gS(S.x,S.y),gS(PIN[0],PIN[1]));
@@ -3398,6 +3401,16 @@ function startPlay(){
     if(onG){const L=Math.min(Math.max(toPin(),2),12);return[[S.x-dx*4.5,S.y-dy*4.5,S.z+1.7],[S.x+dx*L,S.y+dy*L,gS(S.x+dx*L,S.y+dy*L)]]}
     // za loptičkou: kamera rovno za loptičkou v smere mierenia (na mobile aj na počítači, bez bočného posunu)
     return[[S.x-dx*9,S.y-dy*9,S.z+3.2],[S.x+dx*40,S.y+dy*40,gS(S.x+dx*40,S.y+dy*40)+1]]}
+  // v477: pohľad úplne zhora na celú jamku (odpaliská, loptička, green, cieľový krúžok). Výška sa dopočíta tak, aby sa všetko zmestilo na obrazovku
+  // (na výšku aj na šírku podľa pomeru strán); camera.up = smer na jamku + zvislica, takže smer na jamku je na obrazovke hore aj počas preletu.
+  let V3H=0;const V3U=new THREE.Vector3(0,1,0),UPY=new THREE.Vector3(0,1,0),V3P=(DATA.pads[hNum]||[]).map(loc);if(Q.has("dbg"))window.__ht=()=>({r:holeTop(),V3P,PIN,asp:camera.aspect,fov:camera.fov,h:V3H});
+  function holeTop(){let ux=PIN[0]-S.x,uy=PIN[1]-S.y,l=Math.hypot(ux,uy);if(l<5&&V3P.length){ux=PIN[0]-V3P[0][0];uy=PIN[1]-V3P[0][1];l=Math.hypot(ux,uy)}if(l<1){ux=0;uy=1;l=1}ux/=l;uy/=l;
+    const P=[[S.x,S.y],PIN,...V3P,...green];if(CLUBS[S.club].a&&TG)P.push([TG.x,TG.y]);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,hz=-1e9;
+    for(const[x,y]of P){const a=x*ux+y*uy,b=x*uy-y*ux;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b);hz=Math.max(hz,gS(x,y))}
+    const m=10,La=(a1-a0+2*m)/.7,Lb=Math.max(b1-b0+2*m,40),cb=(b0+b1)/2,t=Math.tan(27.5*Math.PI/180),
+      h=Math.max(La/2/t,Lb/2/(t*camera.aspect))*1.04,ca=(a0+a1)/2+.05*2*h*t,cx=ca*ux+cb*uy,cy=ca*uy-cb*ux;V3H=h;V3U.set(ux,1,-uy).normalize();   // hore aj dole je panel → výška obrazu ~70 %, obsah mierne nižšie
+    return[[cx-ux*h*.002,cy-uy*h*.002,hz+h],[cx,cy,gS(cx,cy)]]}
+  const FOG0=scene.fog?[scene.fog.near,scene.fog.far]:null;
   // let a kotúľanie po plnom údere: kamera drží stály odstup za loptičkou v smere mierenia (offset sa mení len plynulo, žiadne skoky)
   let CO=null,CT=null;const _cv=new THREE.Vector3();
   function clipN(x,y,z,dB){if(dB<4)return 1;const hit=OBST.some(o=>(x-o.x)**2+(y-o.y)**2<(o.r+3)**2&&z<o.z1&&z>o.z0-4);return Math.max(1,Math.min(hit?5:2.5,dB-3))}   // v280: aj bez stromu v OBST (kríky pri vode, rákosie) sa nevykreslí nič bližšie než 2,5 m pred kamerou
@@ -3416,8 +3429,9 @@ function startPlay(){
     // v279 (Martin 30.11.: strom pred odpaliskom stále zakrýva záber; posun kamery k loptičke na PC skryl loptičku): kamera ostane, kde je,
     // ale lístie bližšie než ~5 m pred kamerou sa nevykreslí (väčšia blízka rovina), ak je kamera pod/v korune stromu. Loptička (8+ m) ostane vidno.
     S.clip=CLUBS[S.club].a&&!S.zoom&&!S.low&&!S.cd?clipN(P.x,-P.z,P.y,Math.hypot(P.x-S.x,-P.z-S.y)):1;
-    const k=snap?1:1-Math.exp(-dt*(S.mode==="fly"?2.2:S.cd?2.6:4));camP.lerp(P,k);camT.lerp(T,k);camera.position.copy(camP);camera.lookAt(camT);
-    {const nr=(S.low||S.cd)?.06:S.clip||1,fv=S.low===2?40:55,f2=snap?fv:camera.fov+(fv-camera.fov)*k;if(camera.near!==nr||Math.abs(camera.fov-f2)>.01){camera.near=nr;camera.fov=f2;camera.updateProjectionMatrix()}}}
+    const k=snap?1:1-Math.exp(-dt*(S.mode==="fly"?2.2:S.cd?2.6:4));camP.lerp(P,k);camT.lerp(T,k);camera.position.copy(camP);camera.up.copy(S.view===3?V3U:UPY);camera.lookAt(camT);
+    {const nr=(S.low||S.cd)?.06:S.clip||1,fv=S.low===2?40:55,f2=snap?fv:camera.fov+(fv-camera.fov)*k;if(camera.near!==nr||Math.abs(camera.fov-f2)>.01){camera.near=nr;camera.fov=f2;camera.updateProjectionMatrix()}}
+    if(FOG0){const fx=S.view===3?V3H:0;if(scene.fog.near!==FOG0[0]+fx){scene.fog.near=FOG0[0]+fx;scene.fog.far=FOG0[1]+fx}}}
   // ovládanie
   // ÚDER (v289, Martin 7.12. podľa vzoru): chyť loptičku (krúžok pod ňou) a potiahni ju DOLE = sila; počas ťahania ručička kmitá po oblúku,
   // čím silnejšie potiahnutie, tým rýchlejšie. Pustenie = úder: ručička v zelenom strede = rovno, mimo stredu = hák/slajs a strata dĺžky.
@@ -3522,13 +3536,14 @@ function startPlay(){
   // oprava pitchmarku: len keď hráč sám chce (tlačidlo sa ukáže, kým na greene nejaký je); oprava = posledný (vlastný) pitchmark zmizne
   $("p-fix").onclick=e=>{e.stopPropagation();const m=MARKS.pop();if(!m)return;S.pDirty=1;pvKey="";let t=0;const g=m.mesh;(function an(){t+=.06;g.scale.setScalar(Math.max(.01,1-t));if(t<1)requestAnimationFrame(an);else scene.remove(g)})();
     msg("Pitchmark opravený ✓");setTimeout(()=>{if($("p-msg").textContent.startsWith("Pitchmark"))msg("")},1500);fixVis();if(S.mode==="aim"){S.lm=markAt(S.x,S.y);info()}};
-  $("p-z").onclick=()=>{if(S.mode!=="aim")return;if(S.orb){orbOff();S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();msg("Pohľad za loptičkou");setTimeout(()=>{if($("p-msg").textContent==="Pohľad za loptičkou")msg("")},1300);return}S.zoom=S.zoom>.5?0:1;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();
-    msg(S.zoom?(CLUBS[S.club].a?"Pohľad na dopad · ťahaj = posun, krúžok = cieľ, 2 prsty = otočiť a priblížiť":"Pohľad na jamku · ťahaj = posun, 2 prsty = otočiť a priblížiť"):"Pohľad za loptičkou");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1800)};
+  $("p-z").onclick=()=>{if(S.mode!=="aim")return;if(S.orb){orbOff();S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();msg("Pohľad za loptičkou");setTimeout(()=>{if($("p-msg").textContent==="Pohľad za loptičkou")msg("")},1300);return}const wasZ=S.zoom>.5;   // v477 (Martin 20.12.): 🔍 prepína za loptičkou → dopad → celá jamka zhora → za loptičkou
+    if(wasZ){S.zoom=0;S.view=3}else if(S.view===3){S.view=0}else{S.view=0;S.zoom=1}S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();
+    msg(S.view===3?"Celá jamka zhora":S.zoom?(CLUBS[S.club].a?"Pohľad na dopad · ťahaj = posun, krúžok = cieľ, 2 prsty = otočiť a priblížiť":"Pohľad na jamku · ťahaj = posun, 2 prsty = otočiť a priblížiť"):"Pohľad za loptičkou");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1800)};
   // VOĽNÝ ZOOM PRI MIERENÍ (Martin 23.11., 2×: „zoom ide len po žltej osi“): koliesko / touchpad na PC a dva prsty na mobile prepnú kameru
   // na OrbitControls – presne to isté ovládanie ako prehľad Akadémie (lib/pcnav.js: zoom ku kurzoru, otáčanie, posun), na oboch okruhoch, pri údere aj pate.
   // Mierenie ostáva: dopadovú zónu sa dá chytiť a ťahať, ◀ ▶ otáča smer. ↩ alebo ďalší úder = späť za loptičku.
   // Mimo voľného režimu je OrbitControls zapnutý len „nastražený“ (bez posunu/otáčania/zoomu), aby zachytil začiatok gesta dvoch prstov.
-  function orbOn(){if(S.orb||S.mode!=="aim"||SW)return;S.orb=1;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;camera.position.copy(camP);controls.target.copy(camT);
+  function orbOn(){if(S.orb||S.mode!=="aim"||SW)return;S.orb=1;camera.up.set(0,1,0);S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;camera.position.copy(camP);controls.target.copy(camT);
     controls.minDistance=.8;controls.maxDistance=CRS==="apex"?400:650;controls.enabled=true;controls.enableZoom=controls.enablePan=controls.enableRotate=true;controls.update();info()}
   function orbOff(){if(!S.orb)return;S.orb=0;controls.enableZoom=controls.enablePan=controls.enableRotate=false;info()}
   // malé tlačidlá kamery (lib/pcnav.js) aj pri mierení – stlačenie prepne na voľnú kameru (Martin 27.11.)
@@ -3548,8 +3563,8 @@ function startPlay(){
   let rsT=0;$("p-rs").onclick=()=>{if(S.mode==="in")return;const now=Date.now();if(now-rsT>3000){rsT=now;msg("Ťukni ↺ ešte raz = začať jamku znova");setTimeout(()=>{if($("p-msg").textContent.startsWith("Ťukni ↺"))msg("")},3000);return}
     forNav(ONE?`?${CQ}h=${hNum}&t=${tIdx}&play=1&one=1${OVQ}`:`?${CQ}h=${hNum}&t=${tIdx}&play=1${SC.length?"&sc="+SC.join("-"):""}`)};   // v384: cez forNav (na TV si odkaz ponechá ovládanie mobilom)
   // v234 (Martin 25.11.: 🔍 a 👁 robia to isté) – 🔍 skryté; 👁 pri priblížení (dva prsty / koliesko) najprv vráti pohľad za loptičku
-  $("p-v").onclick=()=>{if(S.mode==="aim"&&(S.orb||S.zoom>.5)){$("p-z").onclick();return}const putt=!CLUBS[S.club].a;S.view=putt?(S.view===0?2:S.view===2?1:0):(S.view===1?0:1);
-    S.zoom=0;msg({0:putt?"Pohľad zblízka":"Pohľad za loptičkou",1:"Prehľad zhora",2:"Pohľad zhora na jamku"}[S.view]);const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)};
+  $("p-v").onclick=()=>{if(S.mode==="aim"&&(S.orb||S.zoom>.5)){$("p-z").onclick();return}const putt=!CLUBS[S.club].a;S.view=putt?(S.view===0?2:S.view===2?1:S.view===1?3:0):(S.view===0?1:S.view===1?3:0);   // v477: + celá jamka zhora
+    S.zoom=0;msg({0:putt?"Pohľad zblízka":"Pohľad za loptičkou",1:"Prehľad zhora",2:"Pohľad zhora na jamku",3:"Celá jamka zhora"}[S.view]);const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)};
   // potiahnutie prstom po scéne = mierenie
   let drag=null,tap=null,dY=null;const tRay=new THREE.Raycaster(),tV=new THREE.Vector2();
   let dragT=false;const tgtHit=(cx,cy)=>{tV.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);tRay.setFromCamera(tV,camera);const h=tRay.intersectObject(ground)[0];if(!h)return h;
