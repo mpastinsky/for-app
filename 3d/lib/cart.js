@@ -128,7 +128,7 @@ export function startCart(o) {
   if (!scene.userData.cartMk) { scene.userData.cartMk = mkMesh; mkMesh.count = 0; mkMesh.userData.i = 0; mkMesh.frustumCulled = false; mkMesh.renderOrder = 2; scene.add(mkMesh) }
   const mkM = new THREE.Matrix4(), mkQ = new THREE.Quaternion(), mkS = new THREE.Vector3(1, 1, 1), UPV = new THREE.Vector3(0, 1, 0);
   const mkC = new THREE.Color(); if (!mkMesh.instanceColor) mkMesh.setColorAt(0, mkC.set(0xffffff));
-  const addMark = (pe, pn, ang, col) => { mkQ.setFromAxisAngle(UPV, ang); mkM.compose(W(pe, pn, hG(pe, pn) + .04), mkQ, mkS); const mkI = mkMesh.userData.i; mkMesh.setMatrixAt(mkI % MK, mkM); mkMesh.setColorAt(mkI % MK, mkC.set(col)); mkMesh.instanceColor.needsUpdate = true; mkMesh.userData.i = mkI + 1; mkMesh.count = Math.min(MK, mkI + 1); mkMesh.instanceMatrix.needsUpdate = true };
+  const addMark = (pe, pn, ang, col) => { mkQ.setFromAxisAngle(UPV, ang); mkM.compose(W(pe, pn, hG(pe, pn) + .04), mkQ, mkS); const mkI = mkMesh.userData.i; mkMesh.setMatrixAt(mkI % MK, mkM); mkMesh.setColorAt(mkI % MK, mkC.set(col)); mkMesh.instanceColor.needsUpdate = true; mkMesh.userData.i = mkI + 1; mkMesh.count = Math.min(MK, mkI + 1); mkMesh.instanceMatrix.needsUpdate = true; if (window.__cartMark) try { window.__cartMark(pe, pn) } catch (e) {} };   // v473: TV počíta stopy pri jamke (šípka nad jamkou)
   // čľapnutie pri utopení: rozširujúce sa kruhy na hladine
   const rings = [];
   // v308: padajúce lístie pri náraze do stromu (ako pri zásahu loptičkou v hre) a piesok spod kolies v bunkri
