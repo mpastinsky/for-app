@@ -445,6 +445,7 @@ function pick() {
 // v393: zaparkované vozíky ostatných hráčov (každý hráč má na jamke svoj vozík)
 function carts() { if (!window.__cartMP) return; window.__cartMP.others(MP.P.map((p, i) => i !== MP.cur && !riding(i) && p && p.s && p.s.cart && p.s.cart[0] && Object.assign(p.s.cart[0].slice(), { gl: p.s.cart[2] || (p.s.cart[2] = []) })).filter(Boolean)) }
 window.__mp = {
+  carts() { carts() },   // v474: hra po spustení jazdy v delenej TV prepočíta zaparkované vozíky (podľa hráča)
   get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
   // v449 (Martin 17.12.: „obrazovka je už len rozdvojená, potom zas na 3 časti“): delená TV má počas jamky stále jedno okno na každého hráča
   slots() { return MP.on ? MP.P.map((p, i) => p ? i : -1).filter(i => i >= 0).slice(0, MAXP) : [] },
