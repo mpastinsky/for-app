@@ -224,7 +224,7 @@ let SLABTEX = null;
 function slabTex(THREE) {
   if (SLABTEX) return SLABTEX;
   const cv = document.createElement("canvas"); cv.width = cv.height = 512; const g = cv.getContext("2d"); let sd = 29; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
-  g.fillStyle = "#dcd8ce"; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = "#ebe8df"; g.fillRect(0, 0, 512, 512);   // v504: tón ako chodníky (Martin: rovnaký materiál)
   for (let k = 0; k < 16000; k++) { const v = r(); g.fillStyle = v < .45 ? "rgba(90,88,80,.10)" : v < .8 ? "rgba(255,255,250,.14)" : "rgba(60,58,52,.14)"; g.fillRect(r() * 512, r() * 512, 1 + r() * 1.6, 1 + r() * 1.6) }
   for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${110 + r() * 20 | 0},${108 + r() * 16 | 0},96,.07)`; g.beginPath(); g.ellipse(r() * 512, r() * 512, 15 + r() * 40, 15 + r() * 40, r() * 3, 0, 7); g.fill() }
   g.fillStyle = "rgba(70,68,60,.45)"; g.fillRect(0, 0, 512, 2); g.fillRect(0, 0, 2, 512);   // škáry (platňa 5 m = celá textúra)
@@ -251,7 +251,7 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
     if (uz * vx - ux * vz < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t } }
   const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); gg.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
   gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); gg.computeVertexNormals();
-  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: slabTex(THREE), color: 0xd6d2c8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
+  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: slabTex(THREE), color: 0xd9d5ca, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
   m.receiveShadow = true; m.renderOrder = 1; G.add(m);
   // v498: trávnaté ostrovčeky v parkovisku (Q.isl) = zvýšený trávnik 15 cm s betónovým obrubníkom
   const IV = [], II = [], CV = [], CI = [];
