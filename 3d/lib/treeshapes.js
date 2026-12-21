@@ -1,7 +1,7 @@
 // Jednoduché (low-poly) stromy podľa druhu pre vzdialené okolie (lib/areal.js) a 3D prehľad 18-ky (ihrisko.html).
 // Druh = kód v apex.json trees[k][5]: a agát, d dub, l lipa, j javor, b borovica, t tuja, k ker, s smrek. Bez kódu = obyčajný listnáč.
 // Všetky stromy = 4 inštancované objekty (koruna guľa, koruna kužeľ, kmeň).
-const COL = { a: [.24, .42, .27], d: [.29, .42, .19], l: [.27, .44, .22], j: [.25, .46, .23], b: [.31, .34, .17], t: [.33, .38, .15], k: [.27, .4, .19], s: [.45, .2, .26] };
+const COL = { a: [.24, .42, .27], d: [.29, .42, .19], l: [.27, .44, .22], j: [.25, .46, .23], b: [.31, .34, .17], t: [.33, .38, .15], k: [.27, .4, .19], s: [.34, .32, .26] };
 // list: [[e, n, r, h, kc], …]; at(e, n, z) → Vector3 v scéne; hAt(e, n) → výška terénu
 export function lowTrees(THREE, list, at, hAt, o = {}) {
   const R = [], C = [], T = [];
