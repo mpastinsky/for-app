@@ -306,8 +306,9 @@ const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i
  let sd2=7;const r2=()=>((sd2=(sd2*16807)%2147483647)/2147483647);
  // v361 (Martin 12.12.: „nedávajme nič zjednodušené“): pás stromov (woods) hustý ako v hre – 130 stromov na pás (predtým mriežka 8 m = 4–88 stromov);
  // hájiky (groves) majú vlastné stromy nižšie (rovnaký generátor ako v hre)
- let wk=0;(AKD.woods||[]).forEach((P,wi)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-   for(let k=0,n=0;k<3000&&n<130;k++){const px=x0+r2()*(x1-x0),py=y0+r2()*(y1-y0),br=3+r2()*2.5,bh=10+r2()*7;if(!pip(P,px,py))continue;n++;const[e,nn]=akp([px,py]);AKTR.push([e,nn,br*.8,bh,0,akk(wk++,wi===1)])}})}
+ // v483: preriedené lesy (AKD.woodsThin[wi] = {max, gap}) – tie isté body ako v hre akadémie, len podmnožina s rozostupom
+ let wk=0;(AKD.woods||[]).forEach((P,wi)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),WT=(AKD.woodsThin||[])[wi],WP=[];
+   for(let k=0,n=0;k<3000&&n<130;k++){const px=x0+r2()*(x1-x0),py=y0+r2()*(y1-y0),br=3+r2()*2.5,bh=10+r2()*7;if(!pip(P,px,py))continue;n++;if(WT){if(WP.length>=WT.max||WP.some(q=>Math.hypot(px-q[0],py-q[1])<WT.gap))continue;WP.push([px,py])}const[e,nn]=akp([px,py]);AKTR.push([e,nn,br*.8,bh,0,akk(wk++,wi===1)])}})}
 // v359 (Martin 11.12.: „prečo sa nezobrazujú všetky kríky pri prenájme vozíka?“): prehľad kreslil len DATA.trees + stromy akadémie.
 // Chýbali: živé ploty z tují (18-ka DATA.hedges, akadémia AKD.hedges), kríky akadémie (AKD.shrubs) a kríky pod hájikmi (groves.shrubs).
 // Body sa počítajú rovnako ako v hre (3d/index.html: HEDGES, groves, shrubs) a idú do toho istého zoznamu stromov → rovnaké LOD/culling aj kolízie vozíka.

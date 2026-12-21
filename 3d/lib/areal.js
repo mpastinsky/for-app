@@ -501,8 +501,9 @@ export async function buildAreal(THREE, o) {
   if (AK) { for (const t of AK.trees || []) { const [e, n] = akp(t); addT(e, n, t[2] || 3.5, t[3] || 10, own !== "apex") }
     for (const t of AK.row || []) { const [e, n] = akp(t); addT(e, n, 2.6, 8, own !== "apex") }
     let s2 = 7; const r2 = () => ((s2 = (s2 * 16807) % 2147483647) / 2147483647), pip = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++)if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
-    for (const P of [...(AK.woods || []), ...(AK.groves || []).map(G => G.p)]) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
-      for (let x = Math.min(...xs); x < Math.max(...xs); x += 8) for (let y = Math.min(...ys); y < Math.max(...ys); y += 8) { const px = x + (r2() - .5) * 6, py = y + (r2() - .5) * 6; if (pip(P, px, py)) { const [e, n] = akp([px, py]); addT(e, n, 3 + r2() * 1.5, 9 + r2() * 4, own !== "apex") } } } }
+    // v483: preriedené lesy akadémie (AK.woodsThin[wi] = {max, gap}) aj v okolí jamiek 18-ky
+    [...(AK.woods || []), ...(AK.groves || []).map(G => G.p)].forEach((P, wi) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), WT = (AK.woodsThin || [])[wi], WP = [];
+      for (let x = Math.min(...xs); x < Math.max(...xs); x += 8) for (let y = Math.min(...ys); y < Math.max(...ys); y += 8) { const px = x + (r2() - .5) * 6, py = y + (r2() - .5) * 6; if (pip(P, px, py)) { if (WT && wi < (AK.woods || []).length) { if (WP.length >= WT.max || WP.some(q => Math.hypot(px - q[0], py - q[1]) < WT.gap)) continue; WP.push([px, py]) } const [e, n] = akp([px, py]); addT(e, n, 3 + r2() * 1.5, 9 + r2() * 4, own !== "apex") } } }) }
   if (TR.length) { const { lowTrees } = await import("./treeshapes.js");   // tvar a farba podľa druhu (apex.json trees[k][5])
     for (const I of lowTrees(THREE, TR, V, hA)) G.add(I) }
   // --- vlajky na ostatných greenoch (18-ka červené, akadémia tmavomodré), aktuálna jamka má svoju
