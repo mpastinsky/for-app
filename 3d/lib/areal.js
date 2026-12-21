@@ -253,6 +253,23 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
   gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); gg.computeVertexNormals();
   const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: slabTex(THREE), color: 0xd6d2c8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
   m.receiveShadow = true; m.renderOrder = 1; G.add(m);
+  // v498: trávnaté ostrovčeky v parkovisku (Q.isl) = zvýšený trávnik 15 cm s betónovým obrubníkom
+  const IV = [], II = [], CV = [], CI = [];
+  for (const Q of paved || []) for (const H of (Q.mesh && Q.isl) || []) {
+    if (o.clip && !H.every(p => o.clip(p[0], p[1]))) continue;
+    const z = H.map(p => Math.max(gm(p[0], p[1]), ground(p[0], p[1])) + off), hi = .15, b0 = IV.length / 3;
+    H.forEach((p, i) => { const q = pos(p[0], p[1], z[i] + hi); IV.push(q.x, q.y, q.z) });
+    for (const t of THREE.ShapeUtils.triangulateShape(H.map(p => new THREE.Vector2(p[0], p[1])), [])) {
+      const a = b0 + t[0], b = b0 + t[1], c = b0 + t[2], ux = IV[b * 3] - IV[a * 3], uz = IV[b * 3 + 2] - IV[a * 3 + 2], vx = IV[c * 3] - IV[a * 3], vz = IV[c * 3 + 2] - IV[a * 3 + 2];
+      if (uz * vx - ux * vz < 0) II.push(a, c, b); else II.push(a, b, c) }
+    for (let i = 0; i < H.length; i++) { const A = H[i], B = H[(i + 1) % H.length], za = z[i], zb = z[(i + 1) % H.length], c0 = CV.length / 3;
+      for (const [p, h] of [[A, za - .05], [B, zb - .05], [B, zb + hi + .01], [A, za + hi + .01]]) { const q = pos(p[0], p[1], h); CV.push(q.x, q.y, q.z) }
+      CI.push(c0, c0 + 1, c0 + 2, c0, c0 + 2, c0 + 3) } }
+  if (II.length) {
+    const g1 = new THREE.BufferGeometry(); g1.setAttribute("position", new THREE.Float32BufferAttribute(IV, 3)); g1.setIndex(II); g1.computeVertexNormals();
+    const mi = new THREE.Mesh(g1, new THREE.MeshLambertMaterial({ color: 0x557636, fog: o.fog !== false })); mi.receiveShadow = true; G.add(mi);
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(CV, 3)); g2.setIndex(CI); g2.computeVertexNormals();
+    const mc = new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ color: 0xc9c5bb, side: THREE.DoubleSide, fog: o.fog !== false })); mc.receiveShadow = true; G.add(mc) }
   return G;
 }
 // --- v255: výškový profil chodníkov a zarovnanie terénu pod nimi (Martin 25.11.: chodníky pri podjazde hrboľaté, prerušované, presakuje tráva).
