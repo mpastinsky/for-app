@@ -3841,9 +3841,12 @@ function qTick(dt){if(Q.has("q")||QF.l>=2||!dt)return;QF.warm+=dt;if(QF.warm<3)r
 const FPS=Q.has("fps")?(()=>{const d=document.createElement("div");d.style.cssText="position:fixed;right:6px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:3000;background:rgba(0,0,0,.65);color:#fff;font:11px/1.35 ui-monospace,monospace;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre";document.body.appendChild(d);
   let n=0,t=0,mx=0,ld=0;return(dt,now)=>{if(!dt)return;if(!ld)ld=(now/1000).toFixed(1);n++;t+=dt;mx=Math.max(mx,dt);if(t<1)return;const I=renderer.info.render;
   d.textContent=`${(n/t).toFixed(0)} fps · max ${(mx*1000|0)} ms\n${I.calls} draw · ${(I.triangles/1000|0)}k tri\n${renderer.domElement.width}×${renderer.domElement.height} pr ${renderer.getPixelRatio()} q${QF.l}\nnačítanie ${ld} s`;n=0;t=0;mx=0}})():null;
-// nová verzia appky: service worker sa hneď aktualizuje a stránka sa raz obnoví
+// nová verzia appky: service worker sa hneď aktualizuje (stránka sa kvôli nemu už neobnovuje – v478)
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("../sw.js",{scope:"../"}).then(r=>r.update()).catch(()=>{});
-  let rl=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(rl)return;rl=true;if(Q.has("tv"))return;location.reload()})}   /* v400 (Martin: „občas sa ocitnem vozíkom na začiatku“): na TV sa hra uprostred jamky neobnoví – nová verzia sa načíta pri ďalšej jamke */
+}
+/* v478 (Martin: „po načítaní jamky občas pri ťahaní loptičky sekne a jamka sa načíta znova“): nová verzia service workera sa nainštalovala
+   na pozadí a po jej prevzatí (controllerchange) sa hra uprostred jamky obnovila. Stránky a skripty idú aj tak najprv zo siete
+   (sw.js, v395), takže táto stránka už je najnovšia – v hre sa už nikdy neobnovuje, nová verzia dát sa prejaví pri ďalšom načítaní. */   /* v400 (Martin: „občas sa ocitnem vozíkom na začiatku“): na TV sa hra uprostred jamky neobnoví – nová verzia sa načíta pri ďalšej jamke */
 </script>
 </body>
 </html>
