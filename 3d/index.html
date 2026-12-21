@@ -126,6 +126,9 @@ const DATA=await (await fetch(CRS+".json")).json();window.__st="dáta ihriska na
 // okolie areálu (Martin 24.11.): dáta druhého ihriska + nízky terén celého areálu; akadémii pridáme plochy 18-ky, ktoré zasahujú do jej okna
 // 18-ka: stromy podľa druhov (apex.json trees[k][5]; borovica, tuja, agát, javor, dub, lipa, ker) – lib/species.js, akadémia ho nepoužíva
 const SPC=!HQ&&DATA.trees.some(t=>t[5])?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null;
+// v502 (Martin 21.12.: „raz sú tuje rovné, raz ohnuté, raz cez ne prejdem vozíkom, inokedy nie“): akadémia kreslila živý plot z tují vlastnými krami h1–h3 bez kolízie s vozíkom,
+// prehľad/vozík (ihrisko.html) druhom „tuja“ s kolíziou. Teraz aj hra akadémie berie tuje z lib/species.js (ten istý model, rovnaké kolízie) – SPK = generátor druhov pre plot.
+const SPK=SPC||(HQ&&(DATA.hedges||[]).length?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null);
 const AR=await import("./lib/areal.js").then(M=>M.loadAreal(CRS,DATA).then(A=>A&&{M,A})).catch(e=>{console.warn(e);return null});
 if(AR)AR.M.injectForeign(DATA,AR.A);
 const READY=DATA.ready||DATA.gc.map((_,i)=>i+1),LASTH=READY[READY.length-1];
@@ -1332,10 +1335,10 @@ function procClone(x,y,kind,h,rot,lv){if(!inside(x,y))return null;const P=PT.PAR
 const PLOD=[];function pcLod(){const SC=window.__split&&window.__split.on&&window.__split.cams,p=camera.position;for(const L of PLOD){const d=SC?Math.min(...SC.map(c=>Math.hypot(c.position.x-L.p.x,c.position.z-L.p.z))):Math.hypot(p.x-L.p.x,p.z-L.p.z),f=L.far?(d>L.fd-10?1:0):(d>L.fd+10?1:0);if(f===L.far)continue;L.far=f;for(const o of L.hi)o.visible=!f;for(const o of L.lo)o.visible=!!f}}
 // druhy (18-ka): stromy v ploche hrania = samostatné kópie (môžu sa zprehľadniť pred loptičkou), ostatné = inštancie (2 objekty na druh → málo draw callov, iPhone)
 const SPI={};
-function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPC.KIND[kc]||"dub",z=hL(x,y),near=inPlay(x,y,r+4),lv=PMOB?(near||inPlay(x,y,r+40)?3:2):3,K=SPC.kit(kind,lv);
+function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPK.KIND[kc]||"dub",z=hL(x,y),near=inPlay(x,y,r+4),lv=PMOB?(near||inPlay(x,y,r+40)?3:2):3,K=SPK.kit(kind,lv);
   const s=Math.max(.3,Math.min(2.2,h/K.H)),fx=Math.max(kc==="t"?.8:.72,Math.min(kc==="t"?1.25:1.4,2*r/(K.W*s))),rot=(k*2.39)%6.283;
   TRUNKS.push([x,y,Math.max(.12,K.P.rad0*1.2*s*fx),z+Math.max(1,K.P.len[0]*s*.6),kc,h,r]);   /* v385: druh, výška, koruna – malým kríkom vozík prejde (lib/cart.js) */
-  if(near){const g=new THREE.Group(),wm=K.wm.clone(),lm=SPC.leafMip(K.lm.clone());lm.userData={aT:K.lm.userData.aT};g.add(new THREE.Mesh(K.wg,wm),new THREE.Mesh(K.lg,lm));g.children.forEach(o=>{o.castShadow=true;o.receiveShadow=true});
+  if(near){const g=new THREE.Group(),wm=K.wm.clone(),lm=SPK.leafMip(K.lm.clone());lm.userData={aT:K.lm.userData.aT};g.add(new THREE.Mesh(K.wg,wm),new THREE.Mesh(K.lg,lm));g.children.forEach(o=>{o.castShadow=true;o.receiveShadow=true});
     g.scale.set(s*fx,s,s*fx);g.rotation.y=rot;g.position.copy(W(x,y,z));scene.add(g);g.updateMatrixWorld(true);
     FADE.push({m:[g.children[1],g.children[0]],c:W(x,y,z+h*.6),b:W(x,y,z+h*.25),r:Math.max(1,r*1.1),op:1});return}
   (SPI[kind+lv]=SPI[kind+lv]||{K,L:[]}).L.push([x,y,z,s,fx,rot,k])}
@@ -1351,8 +1354,8 @@ function spBuild(){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new TH
   for(const{K,L}of Object.values(SPI)){const n=L.length,MX=new Float32Array(n*16),CO=new Float32Array(n*3),SP=new Float32Array(n*4);
     L.forEach(([x,y,z,s,fx,r,k],i)=>{q.setFromAxisAngle(Y,r);S.set(s*fx,s,s*fx);const p=W(x,y,z);m.compose(p,q,S);m.toArray(MX,i*16);const v=.86+((k*53)%17)/60;CO.set([v,v*(.97+((k*31)%7)/100),v*.95],i*3);
       SP[i*4]=p.x;SP[i*4+1]=p.y+K.H*s*.5;SP[i*4+2]=p.z;SP[i*4+3]=.6*Math.max(K.H*s,K.W*s*fx)+2});
-    const G={n,MX,CO,SP,hi:mk(K,n,1),lo:K.lite===3?mk(SPC.kit(K.kind,2),n,1):null,key:""};
-    if(!PMOB){const K2=K.lite===3?SPC.kit(K.kind,2):K,sh=[new THREE.InstancedMesh(K2.wg,K2.wm,n),new THREE.InstancedMesh(K2.lg,K2.lm,n)];   // tieňová kópia: všetky stromy, len pre slnko
+    const G={n,MX,CO,SP,hi:mk(K,n,1),lo:K.lite===3?mk(SPK.kit(K.kind,2),n,1):null,key:""};
+    if(!PMOB){const K2=K.lite===3?SPK.kit(K.kind,2):K,sh=[new THREE.InstancedMesh(K2.wg,K2.wm,n),new THREE.InstancedMesh(K2.lg,K2.lm,n)];   // tieňová kópia: všetky stromy, len pre slnko
       for(const x of sh){x.instanceMatrix.array.set(MX);x.instanceMatrix.needsUpdate=true;x.computeBoundingSphere();x.castShadow=true;x.onBeforeRender=spNoCam;x.onAfterRender=spNoCamEnd;scene.add(x)}G.sh=sh}
     SPG.push(G)}
   for(const k in SPI)delete SPI[k];   // dá sa zavolať znova (stromy okolia pridané neskôr)
@@ -1380,16 +1383,16 @@ function hSegD(e,n,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],l=vx*vx+vy*vy,t=Math.max
 function nearHedge(e,n,d){return HEDGES.some(H=>H.p.some((q,i)=>i>0&&hSegD(e,n,H.p[i-1],q)<d))}
 const HEDGE_PTS=[];   // body pozdĺž plotu (miestne x,y) – pre kolíziu loptičky
 // plot = rad samostatných vysokých úzkych kríkov s medzerami (Martinov vzor): viac tenkých kmeňov od zeme, riedke lístie; 3 varianty z generátora, ďalšie sú kópie
-{const VAR=HQ&&PT?["h1","h2","h3"].map(kd=>PT.build(kd,TVL?3:undefined)):null;
+{const VAR=HQ&&PT&&!SPK?["h1","h2","h3"].map(kd=>PT.build(kd,TVL?3:undefined)):null;
  const hm=HQ?null:leafV.clone();
  let k=0;HEDGES.forEach(H=>{const h=H.h||3,w=H.w||1.2,gap=H.gap||1.6;for(let i=1;i<H.p.length;i++){const a=H.p[i-1],b=H.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/gap));
    for(let j=0;j<=n;j++){if(j===0&&i>1)continue;k++;if(H.skip&&j>0&&j<n&&(k*7919%97)/97<H.skip)continue;/* občas medzera v plote (Martin 22.11.) */const sh=((k*53)%11)/11-.5,t=Math.max(0,Math.min(1,(j+(j>0&&j<n?sh*.25:0))/n)),e=a[0]+(b[0]-a[0])*t,nn=a[1]+(b[1]-a[1])*t,[x,y]=loc([e,nn]);if(!inside(x,y))continue;
      const[x2,y2]=loc(b),[x1,y1]=loc(a),ang=Math.atan2(y2-y1,x2-x1),z=hL(x,y),hs=(.9+((k*37)%9)/40)*h/3.3;HEDGE_PTS.push([x,y,w*.45,z+.5,z+h*hs]);
      if(VAR){const v=VAR[k%3],g=v.grp.clone();g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.userData=Object.assign({},o.material.userData)}});g.scale.setScalar(hs);g.rotation.y=ang+(k%2?Math.PI:0)+sh*.3;g.position.copy(W(x,y,z));scene.add(g);g.updateMatrixWorld(true);
        FADE.push({m:[g.children[1],g.children[0]],c:W(x,y,z+h*.6),b:W(x,y,z+.8),r:1,op:1})}
-     else if(SPC)spAdd(x,y,w*.6,3.3*hs,"t",k+5000);
+     else if(SPK)spAdd(x,y,w*.6,3.3*hs,"t",k+5000);
      else{const m=new THREE.Mesh(CROWNS.tall[k%3]||CROWNS.round[k%6],hm);m.scale.set(.6,h*.5,.5);m.rotation.y=ang;m.position.copy(W(x,y,z+h*.55));m.castShadow=true;scene.add(m)}}}})}
-if(SPC)spBuild();
+if(SPK)spBuild();
 // rad stromov pozdĺž okraja (vpravo od jednotky): obyčajné listnaté stromy
 DATA.row.forEach((p,k)=>{const[x,y]=loc(p),h=6.2+((k*53)%15)/10;if(HQ&&PT)procClone(x,y,nPick(k+100,NROW),h,k*1.7+.4);else tree(x,y,1.9+((k*37)%10)/12,h,k+100)});   // rad pri plote: menšie stromy (podľa satelitu)
 // --- hájiky (DATA.groves, Martin 22.11.): husto stromy n1–n6 + nízke kríky pod nimi, napr. za odpaliskom 2 vpravo a vpravo od greenu 1.

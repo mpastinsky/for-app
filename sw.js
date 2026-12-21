@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v502: akadémia – živý plot z tují aj v hre z lib/species.js (rovnaký model a kolízia vozíka ako v prehľade; predtým kry h1–h3 bez kolízie)
 // v502: chodníky okolo nádvoria + smreky podľa mapy.com 2017, parkovisko posunuté o 3 m do rámca snímky 2017
 // v501: tuje (druh „tuja“) rovné – vetvy boli v jednej skrutkovici okolo kmeňa (2π/n na vetvu) → pokrivené stĺpy; teraz zlatý uhol (whorl)
 // v500: za kaštieľom len 3 vysoké smreky (podľa Martinových fotiek), 54 odhadnutých stromov z v498 odstránených
