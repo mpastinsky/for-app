@@ -120,7 +120,8 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     const mHedge = M({ color: 0x3f6a2c }); for (const s of [-1, 1]) { const hg = new THREE.Mesh(new THREE.BoxGeometry(C.wing - U0 - 4, .9, .7), mHedge); hg.position.copy(P3((U0 + C.wing) / 2 + 2, c + s * (b1 - b0) * .47, .45)); hg.rotation.y = RU; G.add(hg) }
     // v500 (Martin 21.12., fotky + street view): 3 vysoké modrasté smreky na trávniku za nádvorím – 1 vľavo od chodníka, 2 vpravo (druhý ďalej a bližšie k parkovisku)
     const mSpr = M({ color: 0x3b5a4e, flatShading: true }), mTr = M({ color: 0x5a3f28 });
-    for (const [du, dc, H] of [[7, -4.5, 20], [6, 5.5, 19], [10, 9.5, 17.5]]) { const p = P3(C.wing + du, c + dc, 0); const tr = new THREE.Mesh(new THREE.CylinderGeometry(.22, .38, 5, 6), mTr); tr.position.set(p.x, p.y + 2.5, p.z); G.add(tr);
+    // v502: polohy smrekov zo snímky mapy.com 2017 (C.spruces = [e, n, výška])
+    for (const [e, n, H] of C.spruces || [[7, -4.5, 20], [6, 5.5, 19], [10, 9.5, 17.5]].map(([du, dc, h]) => [...at(C.wing + du, c + dc), h])) { const p = pos(e, n, base); const tr = new THREE.Mesh(new THREE.CylinderGeometry(.22, .38, 5, 6), mTr); tr.position.set(p.x, p.y + 2.5, p.z); G.add(tr);
       const k = H / 20; for (let i = 0; i < 6; i++) { const cn = new THREE.Mesh(new THREE.ConeGeometry((3.6 - i * .55) * k, (5 - i * .35) * k, 9), mSpr); cn.position.set(p.x, p.y + (4.5 + i * 2.6) * k, p.z); cn.castShadow = true; G.add(cn) } } }
   // ---- okolie podľa Martinových fotiek (25.11.2026; novšie než mapy.com) ----
   const grp = (e, n, rot = RU) => { const g = new THREE.Group(); g.position.copy(pos(e, n, ground(e, n))); g.rotation.y = rot; G.add(g); return g };
