@@ -205,7 +205,16 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     for (const [z, y, w, h] of [[0, 1.2, .08, 2.4], [-.6, 1.2, .07, 2.4], [.6, 1.2, .07, 2.4], [0, 2.42, 1.3, .07], [0, Hs + .55, 2 * W2, .07]]) add(g, new THREE.BoxGeometry(.05, h, w), mWhite, -.1, y, z);
     add(g, new THREE.BoxGeometry(1.4, .16, 4.4), M({ color: 0xd6ccb5, roughness: .95 }), -.7, .08, 0) }
   // kamenná studňa (foto 2)
-  if (C.well) { const g = grp(...C.well); add(g, new THREE.CylinderGeometry(.85, .9, .7, 14), M({ color: 0x9a948a, roughness: 1 }), 0, .35, 0); add(g, new THREE.CylinderGeometry(.62, .62, .05, 14), mDark, 0, .71, 0) }
+  // v489: otvor zakrytý kovovou mrežou (Martin 21.12.) – tmavá šachta + rám + mriežka 1 InstancedMesh (2 draw cally navyše)
+  if (C.well) { const g = grp(...C.well); add(g, new THREE.CylinderGeometry(.85, .9, .7, 14), M({ color: 0x9a948a, roughness: 1 }), 0, .35, 0);
+    add(g, new THREE.CylinderGeometry(.62, .62, .02, 14), M({ color: 0x0d0c0b, roughness: 1 }), 0, .705, 0);
+    const mIron = M({ color: 0x4a4e54, roughness: .5, metalness: .6 }), R = .6, S = .11, W = .022, H = .025, Y = .73;
+    const ring = add(g, new THREE.TorusGeometry(R, .028, 4, 20), mIron, 0, Y, 0); ring.rotation.x = Math.PI / 2;
+    const offs = []; for (let x = -R + S / 2; x < R; x += S) offs.push(x);
+    const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, H, W), mIron, offs.length * 2), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p3 = new THREE.Vector3();
+    let k = 0; for (const rot of [0, Math.PI / 2]) { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot); for (const o of offs) { const len = 2 * Math.sqrt(Math.max(0, R * R - o * o));
+      p3.set(rot ? o : 0, Y + (rot ? H * .5 : 0), rot ? 0 : o); sc.set(len, 1, 1); bars.setMatrixAt(k++, mt.compose(p3, q, sc)) } }
+    bars.castShadow = bars.receiveShadow = true; g.add(bars) }
   // menšie budovy (Garden room a sála): krémová omietka, oblúkové okná/dvere na dlhých stranách (foto 4, 6), tmavohnedá sedlová strecha
   const archTex = cv(128, 128, (g, w, h) => { g.fillStyle = "#f1e2b4"; g.fillRect(0, 0, w, h); g.fillStyle = "#e2d4a8"; g.fillRect(0, h - 8, w, 8);
     g.fillStyle = "#fbf6ea"; g.beginPath(); g.moveTo(36, h - 8); g.lineTo(36, 52); g.arc(64, 52, 28, Math.PI, 0); g.lineTo(92, h - 8); g.fill();
