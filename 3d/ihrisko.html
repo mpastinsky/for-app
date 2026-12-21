@@ -412,7 +412,7 @@ const LEN=n1-n0,WID=e1-e0,dist=land?Math.max(LEN/2/(tv*asp),WID/2/tv)*1.08:Math.
 const home=land?{pos:W(cx-dist*.35,cn,dist),target:W(cx+dist*.03,cn,0)}:{pos:W(cx,cn-dist*.35-dist*.04,dist),target:W(cx,cn-dist*.04,0)};
 camera.position.copy(home.pos);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.copy(home.target);controls.enableDamping=true;controls.maxPolarAngle=1.5;controls.minDistance=5;   // v263 (Martin 26.11.): kamera môže ísť nižšie (bolo 1.35 / 8 m); pod terén ju nepustí strážca vo frame()
-if(Q.has("dbg"))window.__ov={camera,controls,W,hAt:(e,n)=>hAt(e,n)};   // v456: náhľady (testy)
+if(Q.has("dbg"))window.__ov={camera,controls,scene,renderer,hMesh,W,hAt:(e,n)=>hAt(e,n)};   // v456: náhľady (testy)
 controls.maxDistance=dist*1.6;
 // rovnaké ovládanie kamery ako na Akadémii (koliesko ku kurzoru, rýchlosť, tlačidlá ＋ − vľavo dole)
 pcNav(controls,camera,renderer.domElement);controls.update();
@@ -448,10 +448,12 @@ if(RG){const R=RG,pts=[...R.fan,...R.tee,...((DATA.practice&&DATA.practice.range
  // v246 (Martin: range príliš zelený): rovnaké tónovanie ako hlavná textúra (multiply ~0,765 + screen 60 → c' = 60 + 0,585·c), len kreslené pixely
  {const im=x2.getImageData(0,0,c2.width,c2.height),d=im.data;for(let k=0;k<d.length;k+=4)if(d[k+3]){d[k]=60+.585*d[k];d[k+1]=60+.585*d[k+1];d[k+2]=60+.585*d[k+2]}x2.putImageData(im,0,0)}
  // priehľadné mimo nakreslených prvkov: maska = len pixely, ktoré sme kreslili (plátno je inak prázdne)
- const NXr=Math.ceil((a1-a0)/2),NYr=Math.ceil((b1-b0)/2),geo=new THREE.PlaneGeometry(a1-a0,b1-b0,NXr,NYr);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
- for(let k=0;k<p.count;k++){const e=p.getX(k)+(a0+a1)/2,n=-p.getZ(k)+(b0+b1)/2;p.setXYZ(k,e,hAt(e,n)+.15,-n)}
+ // v485 (Martin 21.12.: „vozík akoby pod zemou“ na range a pri greene pri range): obtlač bola 15 cm nad terénom (hrubá sieť 2 m, bilineárne) + polygonOffset -2,
+ // vozík ide po presnej sieti terénu → kolesá sa zabárali do obtlače. Teraz sieť 1 m po presnej výške terénu vrátane tvaru bunkrov (ako vozík), len +3 cm.
+ const NXr=Math.ceil(a1-a0),NYr=Math.ceil(b1-b0),geo=new THREE.PlaneGeometry(a1-a0,b1-b0,NXr,NYr);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
+ for(let k=0;k<p.count;k++){const e=p.getX(k)+(a0+a1)/2,n=-p.getZ(k)+(b0+b1)/2;p.setXYZ(k,e,hMesh(e,n)+BKR.bump(e,n)+.03,-n)}geo.computeVertexNormals();
  const tex=new THREE.CanvasTexture(c2);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
- const dm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,transparent:true,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2}));scene.add(dm);
+ const dm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,transparent:true,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));dm.renderOrder=-1;scene.add(dm);
  // strecha nad časťou línie len ak je v dátach (Martin 24.11.: na range už strecha nie je)
  const T0=R.tee[0],T1=R.tee[R.tee.length-1],ang=Math.atan2(T1[1]-T0[1],T1[0]-T0[0]);
  if(R.roof){const[A,B]=[R.roof.a,R.roof.b],L=Math.hypot(B[0]-A[0],B[1]-A[1]),mid=[(A[0]+B[0])/2,(A[1]+B[1])/2],ra=Math.atan2(B[1]-A[1],B[0]-A[0]);
