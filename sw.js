@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v488: studňa pri kaštieli má na otvore kovovú mrežu (tmavá šachta, rám, mriežka)
 // v487: do prístreškov sa dá zaparkovať (kolízia len zadná stena), zaparkované vozíky sa dajú odtlačiť nárazom prenajatého vozíka
 // v486: prenájom vozíka štartuje presne na mieste zaparkovaného vozíka v prístrešku (ten zmizne); viac hráčov vezme predné vozíky v poradí od klubovne (4 hráči = 4 predné)
 // v485: vozík sa už nezabára pri driving range (obtlač range ide presne po teréne), falošný bunker pri greene pri range zmazaný, strom posunutý z greenu
@@ -152,7 +153,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v487";
+const CACHE = "for-v488";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
