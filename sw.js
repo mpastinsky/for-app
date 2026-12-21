@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v502: chodníky okolo nádvoria + smreky podľa mapy.com 2017, parkovisko posunuté o 3 m do rámca snímky 2017
 // v501: tuje (druh „tuja“) rovné – vetvy boli v jednej skrutkovici okolo kmeňa (2π/n na vetvu) → pokrivené stĺpy; teraz zlatý uhol (whorl)
 // v500: za kaštieľom len 3 vysoké smreky (podľa Martinových fotiek), 54 odhadnutých stromov z v498 odstránených
 // v499: výsledok jamky v hre viacerých hráčov bez textového bloku (remíza/údery/Spolu) – to isté ukazuje modrý sumár a scorekarta (airconsole/tvbridge.js patchRes)
@@ -166,7 +167,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v501";
+const CACHE = "for-v502";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
