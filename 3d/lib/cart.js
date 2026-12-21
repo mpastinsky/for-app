@@ -115,7 +115,7 @@ export function startCart(o) {
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   // v405: seek "keep" = vozík, ktorý hráč zaparkoval (v hre jamky / pred odchodom z prehľadu) – ostane presne tam, posunie sa len z budovy či vody
   if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && (o.start.seek === "keep" || !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn))) { e = pe; n = pn; break } }
-  // v307: vozík pristavený pred prístreškom (už vonku, celý vidno), ak je tam voľno; v485: prenájom zaparkovaného vozíka (start.park) = štart presne na jeho mieste v prístrešku
+  // v307: vozík pristavený pred prístreškom (už vonku, celý vidno), ak je tam voľno; v486: prenájom zaparkovaného vozíka (start.park) = štart presne na jeho mieste v prístrešku
   if (!o.noOut) { const inside = coHit(e, n, th, CO); for (const C of inside) ghost.add(C);
     if (o.start.seek !== "keep" && !o.start.park) for (const d of [5, 4, 3]) { const pe = e + Math.cos(th) * d, pn = n + Math.sin(th) * d; ghost.clear(); if (!hitAt(pe, pn, th)) { e = pe; n = pn; break } for (const C of inside) ghost.add(C) }
     ghost.clear(); for (const C of coHit(e, n, th, CO)) ghost.add(C) }
@@ -238,7 +238,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   // v391: náraz od iného vozíka – bočný šmyk (ex, ey m/s), točenie (wy rad/s), spomaľuje trenie pneumatík
   let ex = 0, ey = 0, wy = 0, hitMsg = 0, dmg = 0, dmgT = 0, dead = 0;
   let t0 = performance.now(), first = true, stopped = false, tStart = t0;
-  let inPark = !!o.start.park;   // v485: štart v prístrešku (zaparkovaný vozík) – kým z neho nevyjde, kamera spredu-zboku, aby strecha nezakryla vozík
+  let inPark = !!o.start.park;   // v486: štart v prístrešku (zaparkovaný vozík) – kým z neho nevyjde, kamera spredu-zboku, aby strecha nezakryla vozík
   const cp = camera.position.clone(), ct = new THREE.Vector3(), lookT = new THREE.Vector3(), lookS = (o.look0 || camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20))).clone();
   const rc = new THREE.Raycaster(), rd = new THREE.Vector3();
   function drown() {   // vozík ostal ďaleko od brehu: čľapnutie, ponorenie, hláška a späť na prehľad
@@ -415,7 +415,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, 1.25, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
-    if (inPark && (!ghost.size || Math.hypot(e - o.start.e, n - o.start.n) > 3.5)) { inPark = false; tStart = now - 600 }   // v485: vyšiel z prístrešku → kamera plynulo za vozík
+    if (inPark && (!ghost.size || Math.hypot(e - o.start.e, n - o.start.n) > 3.5)) { inPark = false; tStart = now - 600 }   // v486: vyšiel z prístrešku → kamera plynulo za vozík
     const sp = Math.min(1, Math.abs(v) / V_PATH), D = (camFar ? 15 : 6.5) + sp * 2.5, Hc = (camFar ? 7 : 2.7) + sp * .8, cy = inPark ? th + Math.PI + .75 : th + camYaw, ce = e - Math.cos(cy) * D, cn = n - Math.sin(cy) * D;
     ct.copy(W(ce, cn, Math.max(yS + Hc, hG(ce, cn) + 1.2)));
     lookT.copy(inPark ? W(e, n, yS + .9) : W(e + Math.cos(cy) * 4, n + Math.sin(cy) * 4, yS + 1.2));
