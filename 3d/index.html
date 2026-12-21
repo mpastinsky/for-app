@@ -1413,10 +1413,11 @@ const WC={};function woodsBuild(D=WOODI){const BK={};for(const[key,L]of Object.e
     for(const o of[W1,L1]){o.frustumCulled=false;o.castShadow=false;o.receiveShadow=!PMOB;o.count=0;scene.add(o)}
     SPG.push({n,MX,CO,SP,hi:[W1,L1],lo:null,key:""})}
   for(const k in D)delete D[k];if(SPG.length)spCull(true)}
-DATA.woods.forEach((wd,wi)=>{const xs=wd.map(p=>p[0]),yy=wd.map(p=>p[1]);let n=0;const park=false;   // za odpaliskom 3: park s vysokými borovicami a listnáčmi (podľa fotky)
+// v483 (Martin 21.12.: „v skutočnosti tu nie je tak veľa stromov, len sú veľké a košaté“): les medzi Kaštieľom a akadémiou (woods[2]) preriedený – DATA.woodsThin[wi] = {max, gap}: rovnaké náhodné body ako predtým, len podmnožina s rozostupom
+DATA.woods.forEach((wd,wi)=>{const xs=wd.map(p=>p[0]),yy=wd.map(p=>p[1]);let n=0;const park=false,WT=(DATA.woodsThin||[])[wi],WP=[];   // za odpaliskom 3: park s vysokými borovicami a listnáčmi (podľa fotky)
   for(let k=0;k<3000&&n<(park?34:WOODI?(PMOB?85:130):90);k++){const e=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),nn=Math.min(...yy)+rnd()*(Math.max(...yy)-Math.min(...yy));
     if(!inPoly([e,nn],wd))continue;const[x,y]=loc([e,nn]);if(y<-3&&y>-30&&Math.abs(x)<10)continue;   // za odpaliskom nechaj miesto pre kameru
-    n++;if(park){if(k%5<2)pine(x,y,2.6+rnd()*1.6,15+rnd()*6,k);else tree(x,y,2.6+rnd()*1.8,13+rnd()*6,k)}else{const br=3+rnd()*2.5,bh=10+rnd()*7;if(!nearHedge(e,nn,1.2)&&!(DATA.woods_clear||[]).some(P=>inPoly([e,nn],P))){if(WOODI)woodsAdd(x,y,bh,k,wi);else bush(x,y,br,bh,k)}}}});
+    n++;if(park){if(k%5<2)pine(x,y,2.6+rnd()*1.6,15+rnd()*6,k);else tree(x,y,2.6+rnd()*1.8,13+rnd()*6,k)}else{const br=3+rnd()*2.5,bh=10+rnd()*7;if(WT){if(WP.length>=WT.max||WP.some(q=>Math.hypot(e-q[0],nn-q[1])<WT.gap))continue;WP.push([e,nn])}if(!nearHedge(e,nn,1.2)&&!(DATA.woods_clear||[]).some(P=>inPoly([e,nn],P))){if(WOODI)woodsAdd(x,y,bh,k,wi);else bush(x,y,br,bh,k)}}}});
 if(WOODI)woodsBuild();if(HQ&&PT)pcBuild();mergeFar();   // pri živom plote nič veľké; woods_clear = miesta, kde podľa satelitu stromy nie sú (pri odpalisku 3 za plotom)
 
 // --- nízke kríky (len na určených miestach)
