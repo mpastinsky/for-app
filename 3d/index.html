@@ -126,7 +126,7 @@ const DATA=await (await fetch(CRS+".json")).json();window.__st="dáta ihriska na
 // okolie areálu (Martin 24.11.): dáta druhého ihriska + nízky terén celého areálu; akadémii pridáme plochy 18-ky, ktoré zasahujú do jej okna
 // 18-ka: stromy podľa druhov (apex.json trees[k][5]; borovica, tuja, agát, javor, dub, lipa, ker) – lib/species.js, akadémia ho nepoužíva
 const SPC=!HQ&&DATA.trees.some(t=>t[5])?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null;
-// v502 (Martin 21.12.: „raz sú tuje rovné, raz ohnuté, raz cez ne prejdem vozíkom, inokedy nie“): akadémia kreslila živý plot z tují vlastnými krami h1–h3 bez kolízie s vozíkom,
+// v503 (Martin 21.12.: „raz sú tuje rovné, raz ohnuté, raz cez ne prejdem vozíkom, inokedy nie“): akadémia kreslila živý plot z tují vlastnými krami h1–h3 bez kolízie s vozíkom,
 // prehľad/vozík (ihrisko.html) druhom „tuja“ s kolíziou. Teraz aj hra akadémie berie tuje z lib/species.js (ten istý model, rovnaké kolízie) – SPK = generátor druhov pre plot.
 const SPK=SPC||(HQ&&(DATA.hedges||[]).length?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null);
 const AR=await import("./lib/areal.js").then(M=>M.loadAreal(CRS,DATA).then(A=>A&&{M,A})).catch(e=>{console.warn(e);return null});
