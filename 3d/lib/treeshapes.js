@@ -7,7 +7,8 @@ export function lowTrees(THREE, list, at, hAt, o = {}) {
   const R = [], C = [], T = [];
   list.forEach(([e, n, r, h, kc], ix) => {
     const z = hAt(e, n);
-    if (kc === "t" || kc === "s") { const rr = kc === "t" ? Math.min(r, 1.3) : Math.max(r, h * .26); C.push([e, n, z + h * .06, rr, h * .94, kc, ix]); T.push([e, n, z, h * .1, ix]); }
+    if (kc === "t") { C.push([e, n, z + h * .06, Math.min(r, 1.3), h * .94, kc, ix]); T.push([e, n, z, h * .1, ix]); }
+    else if (kc === "s") { C.push([e, n, z + h * .33, Math.max(r, h * .28), h * .67, kc, ix]); T.push([e, n, z, h * .4, ix]); }   // v505: smrek má holý kmeň do ~1/3 výšky (Martinova fotka)
     else if (kc === "k") R.push([e, n, z + h * .45, r * 1.1, h * .55, kc, ix]);
     else if (kc === "b") { const ch = h * .2; R.push([e, n, z + h - ch, r * 1.05, ch, kc, ix]); T.push([e, n, z, h - ch * 1.2, ix]); }
     else { const ch = Math.max(r * 1.1, h * .42); R.push([e, n, z + h - ch, r * 1.05, ch, kc, ix]); T.push([e, n, z, h - ch + .6, ix]); }

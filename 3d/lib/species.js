@@ -482,7 +482,7 @@ function generate(P,seed){
         phi+=(level===0&&!P.whorl?(Math.PI*2/nc):2.399963)+(R()-.5)*0.6;
         var ang=P.angle[level+1]*DEG*(0.75+0.5*R());
         var dir=childDir(dirs[ni],ang,phi);
-        var lenC=P.len[level+1]*(0.7+0.6*R())*(1-P.tipShrink*(level===0?0:t));if(level===0&&P.cone)lenC*=Math.max(.06,1-P.cone*t);
+        var lenC=P.len[level+1]*(0.7+0.6*R())*(1-P.tipShrink*(level===0?0:t));if(level===0&&P.cone)lenC*=Math.max(.06,1-P.cone*t);if(level>0&&P.kidRel)lenC*=Math.min(1,.35+.65*len/P.len[level]);
         var rC=Math.max(P.minR,radii[ni]*P.radRatio[level+1]);
         branch(pts[ni],dir,lenC,rC,level+1);
       }
@@ -594,11 +594,20 @@ TX.scale=leafCluster(128,128,19,(g,r)=>{ /* tuja: ploché šupinaté vetvičky (
   fan(64,124,0,96,0);fan(64,124,-.35,70,1);fan(64,124,.35,70,1)});
 const pad=a=>{while(a.length<6)a.push(a[a.length-1]);return a};
 function addKind(k,P,L){["len","seg","taper","wobble","tropism","spread","kids","kidStart","angle","radRatio"].forEach(n=>P[n]=pad(P[n]));PARAMS[k]=P;LEAF[k]=L}
-addKind("smrek",{whorl:1,woodMax:0,cx:0,cy:8,cz:0,rx:3.3,ry:7.6,rz:3.3,maxLevel:2,maxSeg:40000,minR:.006,pull:0,rad0:.3,lean:[0,0],
-  len:[14.6,3.3,1.2],seg:[14,4,2],taper:[.1,.4,.4],wobble:[.01,.05,.1],tropism:[0,-.04,-.03],spread:[0,0,0],
-  kids:[44,4,0],kidStart:[.06,.3,0],angle:[0,96,40,40],radRatio:[0,.22,.5,.5],tipShrink:.3,cone:1.0,leaderAng:0,leaderLen:.25,leaderRad:.6,
-  barkColor:0x6d5a4a,twigColor:0x55463a,leafLevel:1,leafProb:.95,maxLeaves:1100},
-  {tex:"needle",leafW:2.4,leafH:2.1,leafSpread:.25,followDir:.7,randDir:.7,hang:.15,faceUp:.9,hue:.47,hueVar:.03,sat:.22,lum:.36,lumVar:.07});
+/* v505 (Martin 21.12., fotka modrastého smreka): vysoký rovný kmeň holý do ~40 % výšky, riedke poschodia takmer vodorovných konárov,
+   konce mierne prevísajú, na nich husté chochle ihličia, medzi poschodiami vidno kmeň a oblohu; nepravidelná pyramída, modrozelená. */
+TX.spruce=leafCluster(128,128,29,(g,r)=>{ /* chochol (kartička visí zvislo, horný okraj sveta = spodok plátna): vodorovná vetvička, z nej prevísajúce zhluky ihličia s medzerami */
+  g.translate(0,128);g.scale(1,-1);g.lineCap="round";const ty=40,yy=x=>ty+(x-64)*(x-64)/900-((x-64)/64)*4;
+  for(let c=0;c<6;c++){const cx=16+c*19+(r()-.5)*8,cw=7+r()*7,cl=22+r()*55*(c%2?.7:1);
+    for(let i=0;i<70;i++){const x=cx+(r()-.5)*2*cw,y0=yy(x)+(r()-.5)*4,L=cl*(.35+.65*r())*(1-Math.abs(x-cx)/(cw*1.3)),a=(r()-.5)*.7+(x-cx)/cw*.25,v=Math.floor(150+r()*100);
+      if(L<3)continue;g.strokeStyle="rgb("+v+","+v+","+v+")";g.lineWidth=1.2+r()*.9;g.beginPath();g.moveTo(x,y0);
+      if(r()<.18){g.lineTo(x+Math.sin(a)*L*.3,y0-L*.35)}else{g.quadraticCurveTo(x+Math.sin(a)*L*.4,y0+L*.45,x+Math.sin(a)*L*.75,y0+L)}g.stroke()}}
+  g.strokeStyle="rgb(100,100,100)";g.lineWidth=2.6;g.beginPath();g.moveTo(6,yy(6));for(let x=6;x<=122;x+=8)g.lineTo(x,yy(x));g.stroke()});
+addKind("smrek",{whorl:true,woodMax:2,kidRel:1,cx:0,cy:11,cz:0,rx:7,ry:11,rz:7,maxLevel:2,maxSeg:40000,minR:.008,pull:0,rad0:.42,lean:[0,0],
+  len:[19.4,8.0,2.2],seg:[13,7,4],taper:[.08,.2,.35],wobble:[.012,.07,.16],tropism:[0,-.06,-.12],spread:[0,0,0],
+  kids:[27,7,0],kidStart:[.38,.4,0],angle:[0,88,55,40],radRatio:[0,.24,.42,.5],tipShrink:.2,cone:.82,leaderAng:0,leaderLen:.2,leaderRad:.6,
+  barkColor:0x857565,twigColor:0x4a3d34,leafLevel:2,leafProb:1,maxLeaves:3000},
+  {tex:"spruce",leafW:1.2,leafH:1.1,leafSpread:.12,followDir:.12,randDir:.25,hang:1.4,faceUp:0,hue:.44,hueVar:.02,sat:.3,lum:.27,lumVar:.05});
 addKind("borovica",{cx:0,cy:11,cz:0,rx:3.6,ry:2.6,rz:3.4,maxLevel:3,maxSeg:40000,minR:.006,pull:1.3,rad0:.26,lean:[.03,0],
   len:[9.6,3.6,1.6,.8],seg:[8,5,3,2],taper:[.5,.4,.4,.4],wobble:[.02,.1,.16,.2],tropism:[0,.05,.06,.04],spread:[0,.04,.04,.03],
   kids:[9,4,3,0],kidStart:[.7,.3,.3,0],angle:[0,62,45,40],radRatio:[0,.45,.55,.6],tipShrink:.35,leaderAng:6,leaderLen:.8,leaderRad:.7,
