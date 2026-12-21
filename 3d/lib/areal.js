@@ -217,7 +217,7 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
     const m = new THREE.Mesh(gg, mat); m.receiveShadow = true; m.renderOrder = ro; G.add(m) });
   return G;
 }
-// --- v493: betónové parkovisko ako 3D plocha (Martin 21.12.: „daj tam normálny betón“; maľované v textúre terénu bolo rozmazané).
+// --- v494: betónové parkovisko ako 3D plocha (Martin 21.12.: „daj tam normálny betón“; maľované v textúre terénu bolo rozmazané).
 // paved: [{t:"parking", mesh:1, p:[[e,n],…]}] – mriežka 2 m orezaná polygónom (Sutherland–Hodgman bunkou), výška = terén (presná sieť) + off;
 // textúra betónových platní 5×5 m (škáry), po obvode tmavší obrubník. o: {off, clip(e,n), mesh(e,n)}
 let SLABTEX = null;
@@ -575,7 +575,7 @@ export async function buildAreal(THREE, o) {
   const wsx = Math.floor((X1 - X0) / 2), wsy = Math.floor((Y1 - Y0) / 2), hWin = gridTri((i, j) => hL(X0 + i * (X1 - X0) / wsx, Y1 - j * (Y1 - Y0) / wsy), X0, Y1, (X1 - X0) / wsx, -(Y1 - Y0) / wsy, wsx + 1, wsy + 1, "\\");
   const hMesh = (e, n) => { const [x, y] = L(e, n); return inWin(x, y, 1) ? hWin(x, y) + H0 : gridH(e, n) };
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
-  G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v493
+  G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v494
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
   let CLB = null, CH = null;
