@@ -353,7 +353,7 @@ function pathNet(list, mains) {
         const N = [[a[0] + (b[0] - a[0]) * hi, a[1] + (b[1] - a[1]) * hi], ...Q.slice(i + 1)]; A.p = k ? N.reverse() : N; A[key] = "t"; continue } }
     // T: iný chodník blízko (nie jeho koniec) → koniec na jeho os
     let best = null; P.forEach(B => { if (B === A) return; for (let i = 1; i < B.p.length; i++) { const r = prj(pt, B.p[i - 1], B.p[i]); if (r.d < (B.w || 2.4) / 2 + 2.5 && (!best || r.d < best.d)) best = Object.assign(r, { B }) } });
-    if (!best) { A[key] = "free"; continue }
+    if (!best) { A[key] = A.sq ? "flat" : "free"; continue }   // v510: sq = rovný koniec bez zúženia (krátka spojka pred vchodom)
     if (hw > 1.75 || D(best.q, end(best.B, 0)) < .6 || D(best.q, end(best.B, 1)) < .6) { A[key] = "hub"; continue }   // široké plochy a styk pri konci: len čapica
     const Q = k ? A.p.slice().reverse() : A.p.slice(); Q[0] = best.q; while (Q.length > 2 && D(Q[0], Q[1]) < 1.2) Q.splice(1, 1);
     // v305 (Martin 9.12.: zúbky pri ostrom Y-napojení): rozšírené ústie pod ostrým uhlom vytŕča cez okraj druhého chodníka –
