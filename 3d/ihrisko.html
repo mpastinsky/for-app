@@ -594,6 +594,22 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    for(const[a,b]of[[0,3.4],[0,-3.4],[-4,3.4],[-4,-3.4],[4,3.4],[4,-3.4],[0,6.8],[0,-6.8],[-5,0],[6,0],[-4,6.8],[-4,-6.8],[4,6.8],[4,-6.8]]){const pe=s0.e+c*a-sn*b,pn=s0.n+sn*a+c*b;
     if(D0.free(pe,pn,s0.th)&&Math.abs(hAt(pe,pn)-hAt(s0.e,s0.n))<1.5&&oth.every(o=>Math.hypot(o.e-pe,o.n-pn)>2.8))return{e:pe,n:pn,th:s0.th}}return{e:s0.e-sn*3.4,n:s0.n+c*3.4,th:s0.th}};
   const camK=k=>{const c=SPL.cams[k]||(SPL.cams[k]=new THREE.PerspectiveCamera(50,1,5,8000));c.position.copy(camera.position);c.quaternion.copy(camera.quaternion);c.aspect=innerWidth/2/innerHeight;c.updateProjectionMatrix();return c};
+  // v487 (Martin 21.12.: „umožni interakciu stojatých vozíkov s vozíkom prenajatým“): zaparkované vozíky = telesá ako vozíky hráčov (cartduo) – náraz ich odtlačí a roztočí,
+  // zabrzdené (ručná brzda) rýchlo zastanú, zadnú stenu prístrešku, budovy a stromy neprejdú; statickou prekážkou už nie sú
+  const PKB=new Map(),pkW=new THREE.Vector3(),pkD=new THREE.Vector3();let pkT=0;for(const c of CL.carts||[])c.traverse(m=>{if(m.isMesh)m.userData.noColl=1});
+  const pkBody=c=>{let B=PKB.get(c);if(B)return B;c.getWorldPosition(pkW);pkD.set(-1,0,0).transformDirection(c.matrixWorld);
+   B={c,e:pkW.x,n:-pkW.z,th:Math.atan2(-pkD.z,pkD.x),ex:0,ey:0,w:0,moved:false,state(){return{e:B.e,n:B.n,th:B.th,v:0,ex:B.ex,ey:B.ey,w:B.w}},
+    kick(dvE,dvN,dw,de,dn){B.ex+=dvE;B.ey+=dvN;B.w+=dw;B.e+=de;B.n+=dn;B.moved=true}};PKB.set(c,B);return B};
+  window.__parkTick=()=>{const now=performance.now(),dt=pkT?Math.min(.05,(now-pkT)/1000):0;pkT=now;
+   const L=SPL.on?SPL.d.filter(Boolean):DRV?[DRV]:[];if(!L.length)return;const S=L.map(d=>d.state());
+   const near=(CL.carts||[]).filter(c=>{if(!c.visible)return false;const B=PKB.get(c);if(B)return B.moved||S.some(s=>Math.hypot(s.e-B.e,s.n-B.n)<7);c.getWorldPosition(pkW);return S.some(s=>Math.hypot(s.e-pkW.x,s.n+pkW.z)<7)}).map(pkBody);
+   if(!near.length)return;const e0=near.map(B=>[B.e,B.n,B.th]);RC([...L,...near]);
+   for(let i=0;i<near.length;i++){const B=near[i];if(!B.moved)continue;
+    B.th+=B.w*dt;const ne=B.e+B.ex*dt,nn=B.n+B.ey*dt;
+    if(L[0].free(ne,nn,B.th)){B.e=ne;B.n=nn}else if(!L[0].free(B.e,B.n,B.th)){[B.e,B.n,B.th]=e0[i];B.ex=B.ey=B.w=0}else{B.ex*=-.2;B.ey*=-.2;B.w*=.5}
+    const sp=Math.hypot(B.ex,B.ey),dv=6*dt;if(sp<=dv){B.ex=B.ey=0}else{B.ex-=B.ex/sp*dv;B.ey-=B.ey/sp*dv}B.w*=Math.exp(-4*dt);if(Math.abs(B.w)<.02)B.w=0;
+    if(B.c.parent!==scene)scene.add(B.c);B.c.position.copy(W(B.e,B.n,hMesh(B.e,B.n)));B.c.rotation.set(0,B.th-Math.PI,0);
+    if(!B.ex&&!B.ey&&!B.w)B.moved=false}};
   let RC=()=>0;import("./lib/cartduo.js").then(M=>{RC=M.resolveCarts}).catch(e=>console.warn(e));
   // vykreslenie: ľavá a pravá polovica tou istou scénou, každá svojou kamerou (žiadna druhá scéna ani iframe)
   window.__splitR=()=>{if(!SPL.on||!SL)return false;if(!SPL.V.length)splitLay();const V=SPL.V.filter(v=>SPL.cams[v.k]).map(v=>({cam:SPL.cams[v.k],r:v.r}));if(!V.length)return false;SL.render(renderer,scene,V);return true};
@@ -724,7 +740,7 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
 
 // v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
 let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick)window.__cartTick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}if(window.__flagTick)window.__flagTick(performance.now()/1000);DTL.tick();TRD.tick();BKR.tick();if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick){window.__cartTick();if(window.__parkTick)window.__parkTick()}if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}if(window.__flagTick)window.__flagTick(performance.now()/1000);DTL.tick();TRD.tick();BKR.tick();if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}
