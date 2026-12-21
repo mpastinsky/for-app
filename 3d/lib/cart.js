@@ -321,7 +321,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       if (!h) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .25); for (let k = 1; k < ns; k++) { const f = k / ns, H = coHit(e + (ne - e) * f, n + (nn - n) * f, th + dth * f, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; h = "🏠 Prekážka"; break } } }
       // v472 (Martin: vozík sa zasekáva pri tribúne a chatke Halfway): šikmý náraz do budovy/stola = vozík sa po nej zošmykne (natočí pozdĺž), nezastane ako pri čelnom náraze
       let slid = false;
-      if (h && !air && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
+      // v497 (Martin: „metrovníky sa nedajú zlomiť“): zlomiteľné objekty (tabule vzdialeností, stoličky) sa nezošmyknú – inak sa vozík
+      // pri jemnom prieniku (60 fps = malý krok) vždy odklonil, onBump sa nezavolal a tabuľa/stolička sa nikdy nezlomila
+      const brk = hitCO && o.onBump && hitCO.some(C => { for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
+      if (h && !air && !brk && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
         for (const k of [.2, -.2, .4, -.4, .65, -.65]) { const t2 = nth + k * sg, e2 = e + Math.cos(t2) * d * Math.cos(k) * sg, n2 = n + Math.sin(t2) * d * Math.cos(k) * sg;
           if (!hitAt(e2, n2, t2)) { e = e2; n = n2; th = t2; v *= Math.cos(k) * .97; slid = true; lastHit = now; break } } }
       if (slid) h = null;
