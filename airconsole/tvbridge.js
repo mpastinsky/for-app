@@ -527,7 +527,8 @@ function board() {
 }
 function patchRes() {
   const r = $("p-res"); if (!r || !MP.res) return; const h = r.querySelector("h2"), d = h && h.nextElementSibling;
-  if (d) d.innerHTML = "<b style=\"font-size:1.15em\">" + MP.res.w + "</b><br>" + MP.res.l.join("<br>") + "<br><small>Spolu: " + MP.res.t + "</small>";
+  // v499 (Martin 21.12.: „toto môžeš aj odstrániť, zobrazuje to scorekarta a modrý sumár“): textový blok výsledku (remíza/údery/Spolu) preč – riadok pod nadpisom sa odstráni
+  if (d && d.tagName === "DIV") d.remove();
 }
 // v380 (Martin 13.12.: „súčasné hranie naraz, loptičky nech navzájom interagujú“):
 // voľné poradie – hráč, ktorý nie je na TV, ťukne „Hrám ja“: ak loptička stojí a hráč na TV práve neťahá, TV hneď prepne na neho; inak bude ďalší.
