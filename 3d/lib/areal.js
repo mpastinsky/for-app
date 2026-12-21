@@ -217,6 +217,44 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
     const m = new THREE.Mesh(gg, mat); m.receiveShadow = true; m.renderOrder = ro; G.add(m) });
   return G;
 }
+// --- v494: betónové parkovisko ako 3D plocha (Martin 21.12.: „daj tam normálny betón“; maľované v textúre terénu bolo rozmazané).
+// paved: [{t:"parking", mesh:1, p:[[e,n],…]}] – mriežka 2 m orezaná polygónom (Sutherland–Hodgman bunkou), výška = terén (presná sieť) + off;
+// textúra betónových platní 5×5 m (škáry), po obvode tmavší obrubník. o: {off, clip(e,n), mesh(e,n)}
+let SLABTEX = null;
+function slabTex(THREE) {
+  if (SLABTEX) return SLABTEX;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 512; const g = cv.getContext("2d"); let sd = 29; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = "#dcd8ce"; g.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 16000; k++) { const v = r(); g.fillStyle = v < .45 ? "rgba(90,88,80,.10)" : v < .8 ? "rgba(255,255,250,.14)" : "rgba(60,58,52,.14)"; g.fillRect(r() * 512, r() * 512, 1 + r() * 1.6, 1 + r() * 1.6) }
+  for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${110 + r() * 20 | 0},${108 + r() * 16 | 0},96,.07)`; g.beginPath(); g.ellipse(r() * 512, r() * 512, 15 + r() * 40, 15 + r() * 40, r() * 3, 0, 7); g.fill() }
+  g.fillStyle = "rgba(70,68,60,.45)"; g.fillRect(0, 0, 512, 2); g.fillRect(0, 0, 2, 512);   // škáry (platňa 5 m = celá textúra)
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; SLABTEX = t; return t;
+}
+export function buildPaved(THREE, paved, pos, ground, o = {}) {
+  const G = new THREE.Group(), off = o.off ?? .08, CS = 2, SL = 5, gm = o.mesh || ground, V = [], U = [], I = [];
+  const clipCell = (P, x0, y0, x1, y1) => { let out = P;
+    for (const [ax, lim, ge] of [[0, x0, 1], [0, x1, 0], [1, y0, 1], [1, y1, 0]]) { const inp = out; out = []; if (!inp.length) break;
+      const ins = q => ge ? q[ax] >= lim : q[ax] <= lim;
+      for (let i = 0; i < inp.length; i++) { const A = inp[(i + inp.length - 1) % inp.length], B = inp[i], ia = ins(A), ib = ins(B);
+        if (ia !== ib) { const t = (lim - A[ax]) / (B[ax] - A[ax]); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]) } if (ib) out.push(B) } }
+    return out };
+  const vt = (e, n) => { const p = pos(e, n, Math.max(gm(e, n), ground(e, n)) + off); V.push(p.x, p.y, p.z); U.push(e / SL, n / SL); return V.length / 3 - 1 };
+  for (const Q of paved || []) { if (!Q.mesh || !Q.p || Q.p.length < 3) continue;
+    const xs = Q.p.map(p => p[0]), ys = Q.p.map(p => p[1]);
+    for (let x = Math.floor(Math.min(...xs) / CS) * CS; x < Math.max(...xs); x += CS) for (let y = Math.floor(Math.min(...ys) / CS) * CS; y < Math.max(...ys); y += CS) {
+      if (o.clip && !o.clip(x + CS / 2, y + CS / 2)) continue;
+      const C = clipCell(Q.p, x, y, x + CS, y + CS); if (C.length < 3) continue;
+      const tri = THREE.ShapeUtils.triangulateShape(C.map(p => new THREE.Vector2(p[0], p[1])), []), b = C.map(p => vt(p[0], p[1]));
+      for (const t of tri) I.push(b[t[0]], b[t[1]], b[t[2]]) } }
+  if (!I.length) return G;
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
+    if (uz * vx - ux * vz < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t } }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); gg.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+  gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); gg.computeVertexNormals();
+  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: slabTex(THREE), color: 0xd6d2c8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
+  m.receiveShadow = true; m.renderOrder = 1; G.add(m);
+  return G;
+}
 // --- v255: výškový profil chodníkov a zarovnanie terénu pod nimi (Martin 25.11.: chodníky pri podjazde hrboľaté, prerušované, presakuje tráva).
 // Profil: priemer terénu na osi a na okrajoch, vyhladený pozdĺž (≈ σ 4 m); v tuneli pod cestou pripnutý na jeho dno.
 // lev(e,n,h): terén v páse chodníka (+ margin) = profil, ďalej plynulý prechod (fall) späť na pôvodný terén – chodník je zarezaný/nasypaný ako v skutočnosti.
@@ -537,6 +575,7 @@ export async function buildAreal(THREE, o) {
   const wsx = Math.floor((X1 - X0) / 2), wsy = Math.floor((Y1 - Y0) / 2), hWin = gridTri((i, j) => hL(X0 + i * (X1 - X0) / wsx, Y1 - j * (Y1 - Y0) / wsy), X0, Y1, (X1 - X0) / wsx, -(Y1 - Y0) / wsy, wsx + 1, wsy + 1, "\\");
   const hMesh = (e, n) => { const [x, y] = L(e, n); return inWin(x, y, 1) ? hWin(x, y) + H0 : gridH(e, n) };
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
+  G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v494
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
   let CLB = null, CH = null;
