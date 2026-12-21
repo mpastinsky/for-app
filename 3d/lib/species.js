@@ -607,7 +607,7 @@ addKind("smrek",{whorl:true,woodMax:2,kidRel:1,cx:0,cy:11,cz:0,rx:7,ry:11,rz:7,m
   len:[19.4,8.0,2.2],seg:[13,7,4],taper:[.08,.2,.35],wobble:[.012,.07,.16],tropism:[0,-.06,-.12],spread:[0,0,0],
   kids:[27,7,0],kidStart:[.38,.4,0],angle:[0,88,55,40],radRatio:[0,.24,.42,.5],tipShrink:.2,cone:.82,leaderAng:0,leaderLen:.2,leaderRad:.6,
   barkColor:0x857565,twigColor:0x4a3d34,leafLevel:2,leafProb:1,maxLeaves:3000},
-  {tex:"spruce",leafW:1.2,leafH:1.1,leafSpread:.12,followDir:.12,randDir:.25,hang:1.4,faceUp:0,hue:.44,hueVar:.02,sat:.3,lum:.27,lumVar:.05});
+  {tex:"spruce",leafW:1.2,leafH:1.1,leafSpread:.12,followDir:.12,randDir:.25,hang:1.4,faceUp:0,hue:.33,hueVar:.02,sat:.42,lum:.28,lumVar:.05});   // v507 (Martin): zelenšie
 addKind("borovica",{cx:0,cy:11,cz:0,rx:3.6,ry:2.6,rz:3.4,maxLevel:3,maxSeg:40000,minR:.006,pull:1.3,rad0:.26,lean:[.03,0],
   len:[9.6,3.6,1.6,.8],seg:[8,5,3,2],taper:[.5,.4,.4,.4],wobble:[.02,.1,.16,.2],tropism:[0,.05,.06,.04],spread:[0,.04,.04,.03],
   kids:[9,4,3,0],kidStart:[.7,.3,.3,0],angle:[0,62,45,40],radRatio:[0,.45,.55,.6],tipShrink:.35,leaderAng:6,leaderLen:.8,leaderRad:.7,
