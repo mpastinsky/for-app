@@ -302,7 +302,7 @@
   const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
   function crash(J = 5, kind = "bld", sf = "grass") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
-    if (kind === "bld") kind = "tree";   /* v466 (Martin): náraz vozíka do budovy (drevený domček Halfway a pod.) = rovnaký zvuk ako strom (bez listov); starý „bld“ zvuk a chrastenie (rattle) zrušené */
+    if (kind === "bld" || kind === "cart") kind = "tree";   /* v495 (Martin 21.12.: „ten zvuk pri narazení do vozíkov je nejaký zlý“): od v487 išiel náraz do zaparkovaného vozíka cez kick() s kind "cart" = syntetické „tok-tok“ + cinkanie palíc; vrátené na zvuk spred v487 (Martinova nahrávka ako budova/strom) */   /* v466 (Martin): náraz vozíka do budovy (drevený domček Halfway a pod.) = rovnaký zvuk ako strom (bez listov); starý „bld“ zvuk a chrastenie (rattle) zrušené */
     loadS(TREE); if (kind === "tree" && TREE.buf) { sample(TREE, cl(.2 + a * .4, .2, .6), .92 + Math.random() * .16, 0); return }   /* v444: Martinova nahrávka (prvý úder sekery) */
     if (kind === "tree") { tone(t, "sine", 170 * b, 110 * b, .16, a * .55, .002); nz(t, .07, "bandpass", 650 * b, 2.5, a * .6); tone(t, "triangle", 420 * b, 310 * b, .09, a * .3, .001);
       nz(t + .005, .03, "bandpass", 2400 * b, 2, a * .25); return }
