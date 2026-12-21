@@ -158,7 +158,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   const mSlat = M({ map: slatTex, roughness: .75 }), mPlinth = M({ color: 0xc3c4c2, roughness: .7 }), mTopD = M({ color: 0x2b2826, roughness: .35 }), mInner = M({ color: 0xb9b5ae, roughness: .8, side: THREE.DoubleSide });
   const barDoors = [], mHid = new THREE.MeshBasicMaterial({ visible: false });
   function bar(g) { const R = 2.5, Ri = 2.02, HB = 1.1, PL = .16, GAP = .36;   // polomer, vnútorná stena, výška dosky, sokel, uhol otvoru dverí (~0,9 m)
-    g.updateMatrixWorld(true); const cc = at(C.wing / 2, C.L / 2), lc = g.worldToLocal(pos(cc[0], cc[1], 0)), ad = C.barDoor != null ? C.barDoor * Math.PI / 180 : Math.atan2(lc.z, lc.x);   // v493: C.barDoor = uhol dverí v stupňoch (lokálne), podľa Martinovej značky 136°   // smer dverí ku klubovni (lokálne x,z)
+    g.updateMatrixWorld(true); const cc = at(C.wing / 2, C.L / 2), lc = g.worldToLocal(pos(cc[0], cc[1], 0)), ad = C.barDoor != null ? C.barDoor * Math.PI / 180 : Math.atan2(lc.z, lc.x);   // v496: C.barDoor = uhol dverí v stupňoch (lokálne); 195° = k cvičným greenom (Martin)   // smer dverí ku klubovni (lokálne x,z)
     const a0 = ad + GAP / 2, aL = Math.PI * 2 - GAP;   // pult = oblúk od a0 dĺžky aL (mimo otvoru)
     const th = a => Math.PI / 2 - a;                   // náš uhol (x=cos,z=sin) -> theta CylinderGeometry (x=sin,z=cos), smer theta opačný
     const arcCyl = (r, h, y, as, al, mat, seg) => { const geo = new THREE.CylinderGeometry(r, r, h, seg, 1, true, th(as + al), al); return add(g, geo, mat, 0, y, 0) };
