@@ -2718,7 +2718,8 @@ function startPlay(){
   // v406 (Martin 14.12.: „ak kliknem vyskúšať jamku, ale potom idem preč vozíkom, nefixujme hru na danú jamku“): pri skúšaní jamky (one=1, jeden hráč)
   // sa vozíkom dá odísť – v ploche inej jamky (pri odpalisku 28 m, koridor hry 38 m / akadémia 22 m) a ďaleko od vlastnej loptičky ponuka
   // „⛳ Vyskúšať jamku M“; aj „Vystúpiť“ tam otvorí tú jamku (vozík zaparkovaný tam, kde hráč vystúpil). Pôvodná jamka sa nedohráva, bez trestu.
-  function rideAway(e,n){if(!ONE||(window.__mp&&window.__mp.on)||Math.hypot(e-S.x,n-S.y)<40)return null;
+  function rideAway(e,n){if(!ONE||S.strokes||(window.__mp&&window.__mp.on)||Math.hypot(e-S.x,n-S.y)<40)return null;   /* v480 (Martin 21.12.): rozohraná jamka (už odpálil) → žiadna ponuka inej jamky */
+
     let best=null,bd=28;for(const h of READY){if(h===hNum)continue;for(const q of (DATA.pads[h]||[])){const[x,y]=loc(q),d=Math.hypot(x-e,y-n);if(d<bd){bd=d;best=h}}}
     if(best)return best;let cd=1e9,ch=null;const lim=CRS==="apex"?38:22;
     for(const h of READY){const pd=DATA.pads[h]||[],T=pd[tIdx]||pd[0],G=DATA.gc[h-1];if(!T||!G)continue;const L=DATA.line&&DATA.line[h],P=(L&&L.length>2?[T,...L.slice(1,-1),G]:[T,G]).map(loc);
