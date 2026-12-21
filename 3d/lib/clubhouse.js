@@ -124,7 +124,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   // ---- okolie podľa Martinových fotiek (25.11.2026; novšie než mapy.com) ----
   const grp = (e, n, rot = RU) => { const g = new THREE.Group(); g.position.copy(pos(e, n, ground(e, n))); g.rotation.y = rot; G.add(g); return g };
   const add = (g, geo, mat, x = 0, y = 0, z = 0, hit = false) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); if (hit) hits.push(m); return m };
-  const mSteelD = M({ color: 0x3a3a3a, roughness: .5 }), mBlk = M({ color: 0x24211f, roughness: .55, side: THREE.DoubleSide }), mOch = M({ color: 0xd8a952, roughness: .7, side: THREE.DoubleSide }), mSteel = M({ color: 0xb4b6b8, metalness: .5, roughness: .4 });
+  const mSteelD = M({ color: 0x3a3a3a, roughness: .5 }), mBlk = M({ color: 0x24211f, roughness: .55, side: THREE.DoubleSide }), mOch = M({ color: 0xeaa246, roughness: .7, side: THREE.DoubleSide }), mSteel = M({ color: 0xb4b6b8, metalness: .5, roughness: .4 });
   const mCable = new THREE.LineBasicMaterial({ color: 0x8f9396 });
   // štvorcové slnečníky: terasa pred kaštieľom béžové (foto 6), nádvorie čierne/krémové (foto 5)
   const sqUmb = (g, x, z, w, col) => { add(g, new THREE.CylinderGeometry(.05, .05, 2.7, 5), mPole, x, 1.35, z);
@@ -142,11 +142,51 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   for (const [e, n] of C.tents || []) table(grp(e, n));
   for (const [a, b, k] of C.cups || []) { const [e, n] = at(a, C.L / 2 + b), g = new THREE.Group(); g.position.copy(pos(e, n, base + .06)); g.rotation.y = RU; G.add(g); sqUmb(g, 0, 0, 3.6, k ? 0xe9e3cf : 0x262524) }
   // "hríby" (foto 1–3): lievikový stĺp z čiernych rebier so žltými klinmi, 6-ramenná strecha (hore čierna, spodok okrový), oceľový stožiar s lanami; pod severným okrúhly drevený bar
-  const funTex = cv(256, 64, (g, w, h) => { g.fillStyle = "#1f1d1b"; g.fillRect(0, 0, w, h); g.fillStyle = "#d6a54e"; for (let i = 0; i < 6; i++) { const x0 = (i + .5) * w / 6, hw = w / 12 * .7; g.beginPath(); g.moveTo(x0 - 1, h); g.lineTo(x0 + 1, h); g.lineTo(x0 + hw, 0); g.lineTo(x0 - hw, 0); g.closePath(); g.fill() } });
+  const funTex = cv(256, 64, (g, w, h) => { g.fillStyle = "#1f1d1b"; g.fillRect(0, 0, w, h); g.fillStyle = "#e6a346"; for (let i = 0; i < 6; i++) { const x0 = (i + .5) * w / 6, hw = w / 12 * .7; g.beginPath(); g.moveTo(x0 - 1, h); g.lineTo(x0 + 1, h); g.lineTo(x0 + hw, 0); g.lineTo(x0 - hw, 0); g.closePath(); g.fill() } });
   funTex.wrapT = THREE.ClampToEdgeWrapping;
   const woodTex = cv(128, 32, (g, w, h) => { g.fillStyle = "#6e4a33"; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 4) { g.fillStyle = x % 8 ? "#5a3a27" : "#7d5640"; g.fillRect(x, 0, 2, h) } g.fillStyle = "#3b2a20"; g.fillRect(0, 0, w, 3) });
   woodTex.repeat.set(6, 1);
   const mFun = M({ map: funTex, roughness: .6, side: THREE.DoubleSide }), mBar = M({ map: woodTex, roughness: .8 });
+  // v491 (Martin 21.12. + foto): obruč pod severným hríbom je BAR – dutý prstenec (pult), vo vnútri miesto pre barmana, dvierka + zdvíhacia doska pultu.
+  // Obklad = vodorovné svetlé drevené latky, svetlosivý sokel, tmavá pracovná doska s presahom, vnútri nižší sivý pracovný pult a kávovar.
+  // Dvere: smer ku klubovni (na fotke nie sú vidieť – odhad). Otvárajú sa, keď je kamera/vozík do ~5 m, alebo klikom (barDoors). Neviditeľné kvádre = kolízia vozíka
+  // (aj cez otvor dverí, vozík sa doň nezmestí); loptička v hre naráža do skutočnej steny (noBall na kvádroch a dverách).
+  const slatTex = cv(512, 128, (g, w, h) => { g.fillStyle = "#8a6a4a"; g.fillRect(0, 0, w, h); const n = 14, sh = h / n;   // 14 latiek na dlaždicu, dlhé kusy so škárou
+    for (let k = 0; k < n; k++) { let x = -Math.random() * 200; while (x < w) { const L = 180 + Math.random() * 160, l = 72 + Math.random() * 10 | 0;
+      g.fillStyle = `hsl(${30 + Math.random() * 6},${42 + Math.random() * 12}%,${l}%)`; g.fillRect(x, k * sh + 1.2, L - 1.5, sh - 2.6);
+      g.fillStyle = "rgba(140,95,50,.16)"; for (let q = 0; q < 6; q++) g.fillRect(x + Math.random() * L, k * sh + 1.5 + Math.random() * (sh - 4), 14 + Math.random() * 30, .9); x += L } } });
+  const mSlat = M({ map: slatTex, roughness: .75 }), mPlinth = M({ color: 0xc3c4c2, roughness: .7 }), mTopD = M({ color: 0x2b2826, roughness: .35 }), mInner = M({ color: 0xb9b5ae, roughness: .8, side: THREE.DoubleSide });
+  const barDoors = [], mHid = new THREE.MeshBasicMaterial({ visible: false });
+  function bar(g) { const R = 2.5, Ri = 2.02, HB = 1.1, PL = .16, GAP = .36;   // polomer, vnútorná stena, výška dosky, sokel, uhol otvoru dverí (~0,9 m)
+    g.updateMatrixWorld(true); const cc = at(C.wing / 2, C.L / 2), lc = g.worldToLocal(pos(cc[0], cc[1], 0)), ad = Math.atan2(lc.z, lc.x);   // smer dverí ku klubovni (lokálne x,z)
+    const a0 = ad + GAP / 2, aL = Math.PI * 2 - GAP;   // pult = oblúk od a0 dĺžky aL (mimo otvoru)
+    const th = a => Math.PI / 2 - a;                   // náš uhol (x=cos,z=sin) -> theta CylinderGeometry (x=sin,z=cos), smer theta opačný
+    const arcCyl = (r, h, y, as, al, mat, seg) => { const geo = new THREE.CylinderGeometry(r, r, h, seg, 1, true, th(as + al), al); return add(g, geo, mat, 0, y, 0) };
+    const sl = arcCyl(R, HB - PL, PL + (HB - PL) / 2, a0, aL, mSlat, 48); sl.userData.noColl = 1; slatTex.repeat.set(4, 1.6);
+    arcCyl(R - .05, PL, PL / 2, a0, aL, mPlinth, 48).userData.noColl = 1;
+    arcCyl(Ri, HB - .05, (HB - .05) / 2, a0, aL, mInner, 40).userData.noColl = 1;
+    const ann = (r1, r2, as, al, d, mat, y) => { const sh = new THREE.Shape(); sh.absarc(0, 0, r2, as, as + al, false); sh.absarc(0, 0, r1, as + al, as, true);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 40 }); geo.rotateX(Math.PI / 2); geo.translate(0, y + d, 0); return add(g, geo, mat) };   // shape (x,y) -> (x,z) po rotácii
+    ann(Ri - .06, R + .1, a0, aL, .06, mTopD, HB).userData.noColl = 1;                 // tmavá doska s presahom von
+    ann(Ri - .48, Ri, a0 + .1, aL - .2, .05, mInner, .86).userData.noColl = 1;         // vnútorný nižší pracovný pult (spodok zakrytý vnútornou stenou)
+    for (const a of [a0, a0 + aL]) { const b = add(g, new THREE.BoxGeometry(R - Ri, HB, .05), mInner, Math.cos(a) * (R + Ri) / 2, HB / 2, Math.sin(a) * (R + Ri) / 2); b.rotation.y = -a; b.userData.noColl = 1 }   // čelá pri dverách
+    { const a = ad + Math.PI * .8, x = Math.cos(a) * (Ri - .25), z = Math.sin(a) * (Ri - .25), k = add(g, new THREE.BoxGeometry(.42, .38, .36), M({ color: 0x2a2a2a, roughness: .4, metalness: .4 }), x, 1.12 + .19, z); k.rotation.y = -a; k.userData.noColl = 1;
+      const f = add(g, new THREE.BoxGeometry(.06, .16, .3), M({ color: 0xa82a22, roughness: .4 }), x + Math.cos(a) * .2, 1.12 + .26, z + Math.sin(a) * .2); f.rotation.y = -a; f.userData.noColl = 1 }   // kávovar (foto)
+    // kolízia: 18 neviditeľných kvádrov pozdĺž pultu (x = radiálne, z = tangenta) + 1 v otvore dverí (vozík sa dnu nezmestí)
+    const box = (as, al) => { const am = as + al / 2, len = 2 * R * Math.sin(al / 2) + .06, m = new THREE.Mesh(new THREE.BoxGeometry(R - Ri + .1, HB + .06, len), mHid);
+      m.position.set(Math.cos(am) * (R + Ri) / 2, (HB + .06) / 2, Math.sin(am) * (R + Ri) / 2); m.rotation.y = -am; m.userData.noBall = 1; g.add(m) };
+    for (let k = 0; k < 18; k++) box(a0 + aL * k / 18, aL / 18); box(ad - GAP / 2, GAP);
+    // dvierka z latiek (pánt pri a0, otvárajú sa von) + zdvíhacia doska pultu nad nimi (pánt pri druhom okraji otvoru, zdvihne sa nahor)
+    const ga = ad - GAP / 2 + .01, gl = GAP - .02, hA = ga + gl, hx = Math.cos(hA) * R, hz = Math.sin(hA) * R, DH = HB - PL - .08;
+    const dsh = new THREE.Shape(); dsh.absarc(0, 0, R, ga, hA, false); dsh.absarc(0, 0, R - .05, hA, ga, true);
+    const dg = new THREE.ExtrudeGeometry(dsh, { depth: DH, bevelEnabled: false, curveSegments: 8 }); dg.rotateX(Math.PI / 2); dg.translate(-hx, DH, -hz);
+    { const uv = dg.attributes.uv, P = dg.attributes.position; for (let q = 0; q < uv.count; q++) uv.setXY(q, Math.atan2(P.getZ(q) + hz, P.getX(q) + hx) / (Math.PI * 2), P.getY(q) / (HB - PL)) }   // latky ako na stene
+    const dP = new THREE.Group(); dP.position.set(hx, PL, hz); g.add(dP);
+    const dm = new THREE.Mesh(dg, mSlat); dm.castShadow = true; dm.userData.noColl = 1; dm.userData.noBall = 1; dP.add(dm);
+    const fP = new THREE.Group(); fP.rotation.order = "YXZ"; fP.position.set(Math.cos(ga) * (R + Ri) / 2, HB, Math.sin(ga) * (R + Ri) / 2); fP.rotation.y = -ga; g.add(fP);
+    const fw = 2 * R * Math.sin(gl / 2), fm = new THREE.Mesh(new THREE.BoxGeometry(R - Ri + .16, .06, fw), mTopD); fm.geometry.translate(.02, .03, fw / 2); fm.castShadow = true; fm.userData.noColl = 1; fm.userData.noBall = 1; fP.add(fm);
+    const mid = new THREE.Vector3(Math.cos(ad) * R - hx, 0, Math.sin(ad) * R - hz).applyAxisAngle(new THREE.Vector3(0, 1, 0), .4), sgn = Math.hypot(mid.x + hx, mid.z + hz) > R ? 1 : -1;   // von = stred dverí sa vzdiali
+    barDoors.push({ g, dP, fP, k: 0, man: null, sgn, c: new THREE.Vector3(Math.cos(ad) * (R + .8), .9, Math.sin(ad) * (R + .8)), meshes: [dm, fm], w: new THREE.Vector3() }) }
   C.umbrellas.forEach(([e, n, r], i) => { const g = grp(e, n, RU + Math.PI / 6), H0 = 3.75, rf = 3.0;
     const prof = []; for (let k = 0; k <= 10; k++) { const t = k / 10; prof.push(new THREE.Vector2(.75 + (rf - .75) * Math.pow(t, 2.4), H0 * t)) }
     add(g, new THREE.LatheGeometry(prof, 24), mFun, 0, 0, 0, true);
@@ -160,9 +200,9 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     add(g, new THREE.CylinderGeometry(.09, .12, 3.2, 8), mSteel, 0, H0 + 1.5, 0);
     const L = []; for (let k = 0; k < 6; k++) { const t = k / 6 * Math.PI * 2; L.push(0, H0 + 3, 0, Math.cos(t) * r * .7, H0 + .25, Math.sin(t) * r * .7) }
     const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(L, 3)); g.add(new THREE.LineSegments(lg, mCable));
-    if (i === (C.bar ?? 0)) { add(g, new THREE.CylinderGeometry(2.5, 2.5, 1.15, 28, 1, true), mBar, 0, .58, 0, true); add(g, new THREE.CylinderGeometry(2.55, 2.55, .06, 28), mDark, 0, 1.17, 0) } });
+    if (i === (C.bar ?? 0)) bar(g) });
   // oblúkové prístrešky na vozíky (foto 2, 7, 8): tmavé zahnuté rebrá, béžová plachta, otvorené k ihrisku; dĺžka s pozdĺž hlavného krídla
-  const mHid = new THREE.MeshBasicMaterial({ visible: false });
+  // (mHid je definovaný vyššie pri bare)
   const mMem = M({ color: 0xe7c98c, roughness: .9, side: THREE.DoubleSide });
   const hood = (D, Hh) => { const P = []; for (let k = 0; k <= 12; k++) { const t = k / 12, ang2 = t * Math.PI / 2; P.push([D / 2 - D * (1 - Math.cos(ang2)) * .95, 1.7 + (Hh - 1.7) * Math.sin(ang2)]) } P.unshift([D / 2, 0]); return P };
   function shelter(g, len, D = 3.4, Hh = 3.0) { const P = hood(D, Hh), bays = Math.max(1, Math.round(len / 2.4)), arr = [];
@@ -232,7 +272,17 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     const roof = new THREE.Mesh(rg, mShedRoof); roof.position.set(p.x, p.y + eh, p.z); roof.rotation.y = R; roof.castShadow = true; G.add(roof) }
   G.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow || false } });
   const center = at(C.wing / 2, C.L / 2);
-  return { group: G, hits, carts, chairs, center, top: base + E + H };
+  // v491: dvere baru – tick(body[]) každý snímok (kamera / vozík bližšie ako 5 m = otvoriť), toggle(obj) po kliku na dvere/dosku
+  const barApi = { meshes: barDoors.flatMap(D => D.meshes),
+    toggle(o) { for (const D of barDoors) if (D.meshes.includes(o)) { D.man = D.k > .5 ? 0 : 1; D.manT = performance.now(); return true } return false },
+    tick(pts) { const t = performance.now(), dt = Math.min(.1, (t - (barApi.t0 || t)) / 1000); barApi.t0 = t;
+      for (const D of barDoors) { D.g.localToWorld(D.w.copy(D.c)); let near = false; for (const p of pts || []) if (p && p.distanceTo(D.w) < 5) near = true;
+        if (D.man != null && t - D.manT > 12000) D.man = null;   // ručné otvorenie/zatvorenie platí 12 s, potom znova podľa blízkosti
+        const want = D.man != null ? D.man : near ? 1 : 0; if (Math.abs(want - D.k) < 1e-4) continue;
+        D.k = want > D.k ? Math.min(want, D.k + dt / 1.2) : Math.max(want, D.k - dt / 1.2);
+        const f = Math.min(1, D.k * 2), d = Math.max(0, (D.k - .3) / .7), ez = x => x * x * (3 - 2 * x);
+        D.fP.rotation.x = -ez(f) * 1.62; D.dP.rotation.y = D.sgn * ez(d) * 1.7 } } };
+  return { group: G, hits, carts, chairs, center, top: base + E + H, bar: barDoors.length ? barApi : null };
 }
 
 // golfový vozík: v311 podľa fotky skutočného vozíka z ihriska (Club Car, Martin 9.12.) – biela karoséria aj sedadlá, sivé nárazníky a prahy,
