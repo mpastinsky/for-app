@@ -614,7 +614,8 @@ addKind("vrba",{cx:0,cy:5,cz:0,rx:5.2,ry:5.2,rz:5.2,maxLevel:3,maxSeg:40000,minR
   kids:[5,4,4,0],kidStart:[.8,.35,.25,0],angle:[0,38,62,70],radRatio:[0,.55,.4,.5],tipShrink:.3,leaderAng:6,leaderLen:1,leaderRad:.75,
   barkColor:0x6a5f52,twigColor:0x8a7a4a,leafLevel:2,leafProb:.95,maxLeaves:800},
   {tex:"willow",leafW:.35,leafH:1.5,leafSpread:.25,followDir:.2,randDir:.3,hang:1.6,faceUp:.3,hue:.23,hueVar:.03,sat:.6,lum:.27,lumVar:.07});
-addKind("tuja",{woodMax:0,cx:0,cy:2.7,cz:0,rx:.75,ry:2.55,rz:.75,maxLevel:2,maxSeg:40000,minR:.005,pull:3,rad0:.08,lean:[0,0],
+// v501 (Martin 21.12.: „tuje také pokrivené?“): bez whorl išli vetvy kmeňa po jednej skrutkovici (2π/34 na vetvu) → stĺp vyzeral skrútený/zlomený; zlatý uhol = rovný stĺp
+addKind("tuja",{whorl:true,woodMax:0,cx:0,cy:2.7,cz:0,rx:.75,ry:2.55,rz:.75,maxLevel:2,maxSeg:40000,minR:.005,pull:3,rad0:.08,lean:[0,0],
   len:[4.9,1.0,.45],seg:[9,3,2],taper:[.2,.4,.4],wobble:[.01,.08,.12],tropism:[0,.16,.1],spread:[0,0,0],
   kids:[34,3,0],kidStart:[.04,.3,0],angle:[0,32,40,40],radRatio:[0,.45,.5,.5],tipShrink:.2,cone:.55,leaderAng:0,leaderLen:.3,leaderRad:.6,
   barkColor:0x6a5040,twigColor:0x5a4636,leafLevel:1,leafProb:.95,maxLeaves:700},
