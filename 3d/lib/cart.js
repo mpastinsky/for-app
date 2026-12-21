@@ -81,6 +81,7 @@ export function startCart(o) {
     if (m.userData.pad) { const q = m.userData.pad; for (const a of ["x", "z"]) if (b.max[a] - b.min[a] < .5) { b.min[a] -= q; b.max[a] += q } }   // v353: tenká tabuľa – hrubší kváder
     CO.push({ m, b, inv: m.matrixWorld.clone().invert(), wb: tmpB.clone().expandByScalar(2.5) }) });
   const B0 = o.bounds, pv = new THREE.Vector3(), pl = new THREE.Vector3();
+  let curPose = null;
   const ghost = new Set();   // objekty, v ktorých vozík stojí na začiatku (prístrešok) – kým z nich nevyjde, nebrzdia
   const coHit = (e, n, th, list) => { const c = Math.cos(th), s = Math.sin(th), g = hG(e, n), wp = W(e, n, g), out = [];
     for (const C of list) { if (C.m.userData.noColl || !C.wb.containsPoint(pv.set(wp.x, C.wb.min.y + .1, wp.z))) continue;
@@ -95,7 +96,9 @@ export function startCart(o) {
     for (const k of [HL - .1, 0, -HL + .1]) { const x = e + c * k, y = n + s * k; for (const B of BL) if (x > B.b[0] && x < B.b[1] && y > B.b[2] && y < B.b[3] && pip(B.P, x, y)) return B.m }
     for (const k of [-.8, 0, .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = TG.get(tk(a, b)); if (L) for (const [te, tn, r] of L) if (Math.hypot(te - x, tn - y) < r + .62) { hitTree = [te, tn, r]; return "🌳 Strom" } } }
-    const H = coHit(e, n, th, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; return "🏠 Prekážka" }
+    let H = coHit(e, n, th, CO).filter(C => !ghost.has(C));
+    if (H.length && curPose) { const P = curPose(); if (coHit(P[0], P[1], P[2], CO).length) { for (const C of H) ghost.add(C); H = [] } }   // v488: vozík už v prekážke (napr. zadná stena prístrešku po šmyku/odtlačení) – smie z nej vyjsť, nezasekne sa
+    if (H.length) { hitCO = H; return "🏠 Prekážka" }
     if (TUN.length) for (const [a3, b3] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW]]) if (tunWall(e + c * a3 - s * b3, n + s * a3 + c * b3)) return "🧱 Stena podchodu";
     if (flWall(e, n, th)) return "🧱 Vysoký schod";
     return null };
@@ -105,6 +108,7 @@ export function startCart(o) {
   let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipS = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
+  curPose = () => [e, n, th];
   let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0; let flDrop = false, lastHit = 0, wedgeT = 0;
   // najbližšia voľná poloha (rovnaký smer, potom pootočený), kde sa dá pohnúť vpred aj vzad; r0 = min. posun
   const pushOut = (r0 = 0) => { const ok = (a, b, t) => !hitAt(a, b, t) && (!hitAt(a + Math.cos(t) * .35, b + Math.sin(t) * .35, t) || !hitAt(a - Math.cos(t) * .35, b - Math.sin(t) * .35, t));
@@ -415,8 +419,8 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, 1.25, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
-    if (inPark && (!ghost.size || Math.hypot(e - o.start.e, n - o.start.n) > 3.5)) { inPark = false; tStart = now - 600 }   // v486: vyšiel z prístrešku → kamera plynulo za vozík
-    const sp = Math.min(1, Math.abs(v) / V_PATH), D = (camFar ? 15 : 6.5) + sp * 2.5, Hc = (camFar ? 7 : 2.7) + sp * .8, cy = inPark ? th + Math.PI + .75 : th + camYaw, ce = e - Math.cos(cy) * D, cn = n - Math.sin(cy) * D;
+    if (inPark && (Math.abs(v) > .4 || Math.hypot(e - o.start.e, n - o.start.n) > .6)) { inPark = false; tStart = now - 600 }   /* v488 (Martin): kamera spredu, kým sa vozík nezačne hýbať */   // v486: vyšiel z prístrešku → kamera plynulo za vozík
+    const sp = Math.min(1, Math.abs(v) / V_PATH), D = (camFar ? 15 : 6.5) + sp * 2.5, Hc = (camFar ? 7 : 2.7) + sp * .8, cy = inPark ? th + Math.PI + .35 : th + camYaw, ce = e - Math.cos(cy) * D, cn = n - Math.sin(cy) * D;
     ct.copy(W(ce, cn, Math.max(yS + Hc, hG(ce, cn) + 1.2)));
     lookT.copy(inPark ? W(e, n, yS + .9) : W(e + Math.cos(cy) * 4, n + Math.sin(cy) * 4, yS + 1.2));
     // budova / prístrešok medzi vozíkom a kamerou → kamera bližšie k vozíku (vozík vždy vidno)

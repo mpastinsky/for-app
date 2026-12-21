@@ -205,7 +205,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     for (const [z, y, w, h] of [[0, 1.2, .08, 2.4], [-.6, 1.2, .07, 2.4], [.6, 1.2, .07, 2.4], [0, 2.42, 1.3, .07], [0, Hs + .55, 2 * W2, .07]]) add(g, new THREE.BoxGeometry(.05, h, w), mWhite, -.1, y, z);
     add(g, new THREE.BoxGeometry(1.4, .16, 4.4), M({ color: 0xd6ccb5, roughness: .95 }), -.7, .08, 0) }
   // kamenná studňa (foto 2)
-  // v488: otvor zakrytý kovovou mrežou (Martin 21.12.) – tmavá šachta + rám + mriežka 1 InstancedMesh (2 draw cally navyše)
+  // v489: otvor zakrytý kovovou mrežou (Martin 21.12.) – tmavá šachta + rám + mriežka 1 InstancedMesh (2 draw cally navyše)
   if (C.well) { const g = grp(...C.well); add(g, new THREE.CylinderGeometry(.85, .9, .7, 14), M({ color: 0x9a948a, roughness: 1 }), 0, .35, 0);
     add(g, new THREE.CylinderGeometry(.62, .62, .02, 14), M({ color: 0x0d0c0b, roughness: 1 }), 0, .705, 0);
     const mIron = M({ color: 0x4a4e54, roughness: .5, metalness: .6 }), R = .6, S = .11, W = .022, H = .025, Y = .73;
