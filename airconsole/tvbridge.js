@@ -675,10 +675,17 @@ function ghosts() {
 // tabuľka hráčov na TV (vľavo dole) + oznámenie, kto je na rade
 const MH = document.createElement("div"); MH.id = "tvmp"; MH.hidden = true;
 const TT = document.createElement("div"); TT.id = "tvt"; TT.hidden = true;
-css.textContent += `#tvmp{position:fixed;left:12px;bottom:8px;z-index:5001;font:600 17px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:12px;pointer-events:none;line-height:1.5}
-#tvmp .on{color:#fff}#tvmp .off{opacity:.5}#tvmp i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;border:2px solid #fff;vertical-align:-1px}
-#tvmp table{border-collapse:collapse}#tvmp td,#tvmp th{padding:2px 8px;text-align:left;white-space:nowrap}#tvmp th{font-size:13px;font-weight:600;opacity:.7}#tvmp td:nth-child(n+3){text-align:right}#tvmp tr.cur td:first-child{border-radius:9px 0 0 9px}#tvmp tr.cur td:last-child{border-radius:0 9px 9px 0}#tvmp small{font-size:13px;opacity:.85}
-body.split2 #tvmp:not([hidden]){display:block!important;left:50%;bottom:auto;top:58px;transform:translateX(-50%);font-size:15px;padding:5px 10px;background:rgba(0,0,0,.5);line-height:1.35}body.split2 #tvmp th{font-size:11px}body.split2 #tvmp>div{display:none}
+css.textContent += `#tvmp{position:fixed;left:12px;bottom:8px;z-index:5001;font:700 17px "Arial Narrow","Roboto Condensed","Helvetica Neue",system-ui,sans-serif;font-stretch:condensed;color:#fff;pointer-events:none;line-height:1.3;box-shadow:0 4px 18px rgba(0,0,0,.5);min-width:15em}
+#tvmp .on{color:#fff;background:#0f2a55;padding:.25em .7em}#tvmp i{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-right:.4em;border:1.5px solid #fff;vertical-align:.05em}
+#tvmp .tt{background:#f4f2ea;color:#0f2a55;font:700 1.15em Georgia,"Times New Roman",serif;text-align:center;padding:.22em .8em;letter-spacing:.02em}
+#tvmp .st{background:#0f2a55;color:#fff;text-align:center;font-size:1em;padding:.2em .8em;border-bottom:2px solid #f4f2ea}
+#tvmp table{border-collapse:collapse;width:100%;background:#0f2a55}#tvmp td{padding:.14em .35em;white-space:nowrap;color:#fff;font-weight:700;border-top:1px solid #1e4380;font-size:1.05em;text-transform:uppercase;letter-spacing:.01em}
+#tvmp td.p{width:1.6em;text-align:right;padding-left:.5em;font-size:.95em;color:#dfe6f3}#tvmp td.n{padding-right:1em}
+#tvmp td.s{width:2.6em;text-align:center;padding:.12em .2em}#tvmp td.s b{display:block;background:#fff;color:#0f2a55;font-weight:800;padding:0 .3em;font-variant-numeric:tabular-nums}
+#tvmp td.h{width:1.6em;text-align:center;font-size:.95em;color:#dfe6f3;font-variant-numeric:tabular-nums}
+#tvmp tr.cur{background:#0a1f40}#tvmp tr.cur td.n{color:#ffc21a}#tvmp tr.cur td.s b{background:#ffc21a;color:#0f2a55}#tvmp tr.off td{opacity:.45}
+#tvmp .vr{font:400 12px system-ui;opacity:.6;padding:2px 6px;background:rgba(0,0,0,.4);text-transform:none}
+body.split2 #tvmp:not([hidden]){display:block!important;left:50%;bottom:auto;top:58px;transform:translateX(-50%);font-size:14px}body.split2 #tvmp .vr{display:none}
 body.done #tvmp{display:none!important}#tvcur[hidden]{display:none!important}#tvcur{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:5002;font:800 24px system-ui,sans-serif;padding:7px 22px;border-radius:999px;pointer-events:none;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 16px rgba(0,0,0,.45);animation:tvcP 1.6s ease-in-out infinite;white-space:nowrap}
 @keyframes tvcP{50%{box-shadow:0 0 0 6px rgba(255,255,255,.35),0 4px 16px rgba(0,0,0,.45)}}
 #tvt{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:5002;font:700 34px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:12px 26px;border-radius:16px;pointer-events:none}`;
@@ -701,11 +708,17 @@ function mpHud() {
   const g = G(); MH.hidden = false; const one = PL.length < 2, cu = turnI(), A = admI(), esc = t => String(t).replace(/</g, "&lt;");
   // v473: tabuľka skóre – poradie podľa súčtu (voči paru), 👑 = správca, 🏆 = vedie, zvýraznený riadok = hráč na rade; odpojení ostávajú (sivo)
   const B = LOBBY || !g ? null : board();
-  if (!B) MH.innerHTML = ON.map(i => `<div class="on"><i style="background:${PCOL[i]}"></i>${esc(pname(i))}${i === A && !one ? " 👑" : ""}</div>`).join("");
-  else MH.innerHTML = `<table><tr class="hd"><th></th><th>Hráč</th><th>Jamka</th><th>Spolu</th></tr>` + B.map(r => { const me = !one && r.i === cu && !r.d;
-    return `<tr class="${me ? "cur" : ""}${r.on ? "" : " off"}"${me ? ` style="background:${r.c};color:${r.lt ? "#1d2a44" : "#fff"}"` : ""}><td>${me ? "▶" : ""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}${r.ld === 1 ? " 🏆" : r.ld === 2 ? " 🤝" : ""}${r.i === A && !one ? " 👑" : ""}${r.on ? "" : " 📵"}</td>` +
-      `<td>${r.h == null ? "–" : (r.d ? "✓ " : "") + r.h}</td><td>${r.ho ? r.t + (r.dp != null ? " <small>(" + tpar(r.dp) + ")</small>" : "") : "–"}</td></tr>` }).join("") + `</table>`;
-  MH.innerHTML += VER ? `<div style="font-size:12px;opacity:.6">${VER}</div>` : "";
+  // v479 (Martin 21.12.: „skóre daj takýmto štýlom“ – PGA TOUR tabuľka): názov ihriska, pás „Jamka N · Par P“, poradie (pri zhode len prvý),
+  // MENO veľkými, biely box so skóre voči paru, vpravo údery na jamke; hráč na rade = zlaté meno + zlatý box
+  const tt = `<div class="tt">${esc(COURSES[crs].n)}</div><div class="st">Jamka ${(crs === "akademia" ? "A" : "") + hole}${g && g.PAR ? " · Par " + g.PAR : ""}</div>`;
+  if (!B) MH.innerHTML = tt + ON.map(i => `<div class="on"><i style="background:${PCOL[i]}"></i>${esc(pname(i)).toUpperCase()}${i === A && !one ? " 👑" : ""}</div>`).join("");
+  else { const mh = Math.max(0, ...B.map(r => r.ho)), key = r => r.dp != null ? r.dp : r.t; let lk = null, pos = 0;
+    MH.innerHTML = tt + `<table>` + B.map((r, k) => { const me = !one && r.i === cu && !r.d;
+      let ps = ""; if (mh > 0 && r.ho === mh && B.length > 1) { const kk = key(r); if (kk !== lk) { pos = k + 1; ps = pos; lk = kk } }   // pri zhode číslo len pri prvom
+      const sc = !r.ho ? "E" : r.dp != null ? tpar(r.dp) : r.t;
+      return `<tr class="${me ? "cur" : ""}${r.on ? "" : " off"}"><td class="p">${ps}</td><td class="n"><i style="background:${r.c}"></i>${esc(r.n).toUpperCase()}${r.i === A && !one ? " 👑" : ""}${r.on ? "" : " 📵"}</td>` +
+        `<td class="s"><b>${sc}</b></td><td class="h">${r.h == null ? "–" : (r.d ? "✓" : "") + r.h}</td></tr>` }).join("") + `</table>` }
+  MH.innerHTML += VER ? `<div class="vr">${VER}</div>` : "";
 }
 setInterval(mpHud, 1000);
 // v475 (Martin 20.12.: „u administrátora nevidím možnosť zobraziť pre skupinu scorekartu“): scorekarta všetkých hráčov cez celú TV – zapína/vypína správca z mobilu
