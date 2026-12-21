@@ -711,14 +711,16 @@ function mpHud() {
   // v479 (Martin 21.12.: „skóre daj takýmto štýlom“ – PGA TOUR tabuľka): názov ihriska, pás „Jamka N · Par P“, poradie (pri zhode len prvý),
   // MENO veľkými, biely box so skóre voči paru, vpravo údery na jamke; hráč na rade = zlaté meno + zlatý box
   const tt = `<div class="tt">${esc(COURSES[crs].n)}</div><div class="st">Jamka ${(crs === "akademia" ? "A" : "") + hole}${g && g.PAR ? " · Par " + g.PAR : ""}</div>`;
-  if (!B) MH.innerHTML = tt + ON.map(i => `<div class="on"><i style="background:${PCOL[i]}"></i>${esc(pname(i)).toUpperCase()}${i === A && !one ? " 👑" : ""}</div>`).join("");
+  let H;   // v482: HTML sa skladá do reťazca a do stránky ide len pri zmene (predtým 2× innerHTML každú sekundu = prekreslenie tabuľky nad 3D → zásek)
+  if (!B) H = tt + ON.map(i => `<div class="on"><i style="background:${PCOL[i]}"></i>${esc(pname(i)).toUpperCase()}${i === A && !one ? " 👑" : ""}</div>`).join("");
   else { const mh = Math.max(0, ...B.map(r => r.ho)), key = r => r.dp != null ? r.dp : r.t; let lk = null, pos = 0;
-    MH.innerHTML = tt + `<table>` + B.map((r, k) => { const me = !one && r.i === cu && !r.d;
+    H = tt + `<table>` + B.map((r, k) => { const me = !one && r.i === cu && !r.d;
       let ps = ""; if (mh > 0 && r.ho === mh && B.length > 1) { const kk = key(r); if (kk !== lk) { pos = k + 1; ps = pos; lk = kk } }   // pri zhode číslo len pri prvom
       const sc = !r.ho ? "E" : r.dp != null ? tpar(r.dp) : r.t;
       return `<tr class="${me ? "cur" : ""}${r.on ? "" : " off"}"><td class="p">${ps}</td><td class="n"><i style="background:${r.c}"></i>${esc(r.n).toUpperCase()}${r.i === A && !one ? " 👑" : ""}${r.on ? "" : " 📵"}</td>` +
         `<td class="s"><b>${sc}</b></td><td class="h">${r.h == null ? "–" : (r.d ? "✓" : "") + r.h}</td></tr>` }).join("") + `</table>` }
-  MH.innerHTML += VER ? `<div class="vr">${VER}</div>` : "";
+  H += VER ? `<div class="vr">${VER}</div>` : "";
+  if (MH.__h !== H) { MH.innerHTML = H; MH.__h = H }
 }
 setInterval(mpHud, 1000);
 // v475 (Martin 20.12.: „u administrátora nevidím možnosť zobraziť pre skupinu scorekartu“): scorekarta všetkých hráčov cez celú TV – zapína/vypína správca z mobilu

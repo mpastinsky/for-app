@@ -271,7 +271,9 @@ const BKR=(()=>{const seen=new Set(),L=[];
   const cv=document.createElement("canvas");cv.width=Math.round(w*SPX);cv.height=Math.round(h*SPX);const g=cv.getContext("2d");paintMap(g,ea,eb,na,nb,true,1+((ea*7919+na*104729)>>>0)%2147483646);
   // tieňovanie tvaru (piesok a val), 4 px/m – ako v hre
   {const sw=w*4,sh=h*4,hc=document.createElement("canvas");hc.width=sw;hc.height=sh;const hx=hc.getContext("2d"),im=hx.createImageData(sw,sh),L0=[-.5,.55,.67],ee=.25;
-   for(let j=0;j<sh;j++){const y=nb-(j+.5)/4;for(let i=0;i<sw;i++){const x=ea+(i+.5)/4,dx=(bump(x+ee,y)-bump(x-ee,y))/(2*ee)*2,dy=(bump(x,y+ee)-bump(x,y-ee))/(2*ee)*2,nn=Math.hypot(dx,dy,1);
+   // v482 (Martin 21.12.: seká hneď po požičaní vozíka): výška tvaru sa zráta raz na mriežke (body ±ee = susedné pixely), nie 4× na pixel – rovnaký výsledok, ~4× rýchlejšie
+   const gw=sw+2,gh=sh+2,GB=new Float32Array(gw*gh);for(let j=0;j<gh;j++){const y=nb-(j-.5)/4;for(let i=0;i<gw;i++)GB[j*gw+i]=bump(ea+(i-.5)/4,y)}
+   for(let j=0;j<sh;j++){for(let i=0;i<sw;i++){const o=(j+1)*gw+i+1,dx=(GB[o+1]-GB[o-1])/(2*ee)*2,dy=(GB[o-gw]-GB[o+gw])/(2*ee)*2,nn=Math.hypot(dx,dy,1);
      const v=Math.max(0,(-dx*L0[0]-dy*L0[1]+L0[2])/nn)/L0[2],k=(j*sw+i)*4,val=Math.max(0,Math.min(255,128+(v-1)*240));im.data[k]=im.data[k+1]=im.data[k+2]=val;im.data[k+3]=255}}
    hx.putImageData(im,0,0);g.save();g.globalCompositeOperation="soft-light";g.globalAlpha=.6;g.drawImage(hc,0,0,cv.width,cv.height);g.restore()}
   // okraj záplaty do stratena (2 m)
@@ -282,9 +284,13 @@ const BKR=(()=>{const seen=new Set(),L=[];
   const m=new THREE.Mesh(geo,GD.grassDetail(new THREE.MeshLambertMaterial({map:tex,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),.12));m.renderOrder=1;scene.add(m);meshes.push(m);return m}
  // stavia sa po pár bunkroch za snímok (najbližšie ku kamere prvé), aby sa prehľad otvoril hneď; do jazdy vozíkom (ready) sú hotové všetky
  BK.forEach(B=>q.push(B));let sorted=false;const MS=[];
- const tick=()=>{if(!q.length)return;if(!sorted){const c=camera.position;q.sort((A,B)=>Math.hypot(A.bb[0]-c.x,A.bb[2]+c.z)-Math.hypot(B.bb[0]-c.x,B.bb[2]+c.z));sorted=true}
-  const t0=performance.now();while(q.length&&performance.now()-t0<8)make(q.shift());MS.push(Math.round(performance.now()-t0))};
- const ready=()=>{while(q.length)make(q.shift())};
+ const bd=(A,x,y)=>Math.hypot(Math.max(A.bb[0]-x,0,x-A.bb[1]),Math.max(A.bb[2]-y,0,y-A.bb[3]));let srt=0;
+ // v482: poradie sa každú pol sekundu preráta podľa polohy kamery (vozík ide ďalej) – najbližšie bunkre prvé; za snímok najviac ~6 ms, aspoň 1 bunker
+ const tick=()=>{if(!q.length)return;const now=performance.now();if(!sorted||now-srt>500){const c=camera.position;q.sort((A,B)=>bd(A,c.x,-c.z)-bd(B,c.x,-c.z));sorted=true;srt=now}
+  const t0=performance.now();do make(q.shift());while(q.length&&performance.now()-t0<6);MS.push(Math.round(performance.now()-t0))};
+ // v482 (Martin 21.12.: „seká hneď po požičaní vozíka“): pri požičaní sa predtým postavili naraz VŠETKY bunkre (~2 s zamrznutia na slabšom stroji);
+ // teraz len tie do r m od štartu, ostatné postupne v tick() (výška pre vozík ide z bump(), nie zo záplat, takže jazda je rovnaká)
+ const ready=(e,n,r)=>{if(e==null){while(q.length)make(q.shift());return}for(let i=q.length-1;i>=0;i--)if(bd(q[i],e,n)<r)make(q.splice(i,1)[0]);sorted=false};
  return{bump,tick,ready,info:()=>({n:BK.length,built:meshes.length,ms:MS.slice(-6)})}})();
 {let lostT=0;renderer.domElement.addEventListener("webglcontextlost",()=>{lostT=Date.now();setTimeout(()=>{if(lostT&&!window.__stopped){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}
    if(Date.now()-t>60000){try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}location.reload()}}},5000)});   // neobnovil sa do 5 s → jedno znovunačítanie (najviac raz za minútu)
@@ -509,8 +515,8 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    scene.updateMatrixWorld(true);let pc=null,pd=1e9;for(const c of CL.carts||[]){if(!c.visible||sp&&sp.used&&sp.used.has(c))continue;c.getWorldPosition(wp);const d=Math.hypot(wp.x-door[0],-wp.z-door[1]);if(d<pd){pd=d;pc=c}}
    if(!pc)return;if(sp&&sp.used&&pc.isObject3D)sp.used.add(pc);pc.getWorldPosition(wp);dir.set(-1,0,0).transformDirection(pc.matrixWorld);
    const FG=club&&typeof club==="object"?club:club==="club"?null:fromGreen();if(FG)pc={visible:true};   // v318: po prevrátení nový vozík vždy pri klubovni
-   const M=await import("./lib/cart.js");await TRD.ready();BKR.ready();if(sp&&!sp.alive())return;pc.visible=false;
-   {const S0=FG||{e:wp.x,n:-wp.z};DTL.prefetch(S0.e,S0.n,9)}   // v360: ostrá zem okolo štartu hneď, nie postupne počas jazdy
+   const M=await import("./lib/cart.js");await TRD.ready();if(sp&&!sp.alive())return;pc.visible=false;
+   {const S0=FG||{e:wp.x,n:-wp.z};BKR.ready(S0.e,S0.n,60);DTL.prefetch(S0.e,S0.n,9)}   // v360: ostrá zem okolo štartu hneď, nie postupne počas jazdy
    // v307 (Martin 9.12.): voda a greeny sa dajú prejsť (utopenie / stopy kolies v lib/cart.js), bunkre ostávajú zakázané
    const water=DATA.water,greens=[...DATA.greens.filter(Boolean),...((DATA.practice&&DATA.practice.greens)||[]),...((DATA.practice&&DATA.practice.rangeGreens)||[]),...(AKD?AKD.greens.map(P=>P.map(akp)):[])],
     sand=[...DATA.bunkers,...(DATA.clubBunkers||[]),...(DATA.rangeBunkers||[]),...(AKD?AKD.bunkers.map(B=>(B.p||B).map(akp)):[])].map(P=>P.p||P),blocks=[],   // v308: aj bunker sa dá prejsť
