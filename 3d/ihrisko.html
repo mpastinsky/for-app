@@ -129,7 +129,6 @@ const RG=DATA.range;
 function drawRange(g,tx,ty,S,fine){const R=RG,pth=P=>{g.beginPath();P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)));g.closePath()},
   line=P=>{g.beginPath();P.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)))};
  if(!fine){for(const t of R.targets){g.beginPath();g.ellipse(tx(t[0]),ty(t[1]),t[2]*S,t[3]*S,0,0,7);g.fillStyle="#7fb653";g.fill()}
- for(const r of R.rings){g.beginPath();g.arc(tx(r[0]),ty(r[1]),1.6*S,0,7);g.lineWidth=Math.max(1,.35*S);g.strokeStyle="#e8efe0";g.stroke()}
  pth(R.grassTee);g.fillStyle="#7cb84e";g.fill();line(R.grassTeeLine);g.lineCap=g.lineJoin="round";g.lineWidth=2*S;g.strokeStyle="#9a9f86";g.stroke()}
  // kosené pásy rovnobežne s odpaliskovou líniou (strana k lúke)
  const T=R.tee,mc=R.fan.reduce((a,p)=>[a[0]+p[0]/R.fan.length,a[1]+p[1]/R.fan.length],[0,0]);
