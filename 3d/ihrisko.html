@@ -102,6 +102,17 @@ for(const O of (DATA.objects||[]).filter(O=>O.t==="tunnel")){const ar=O.a*Math.P
     const k=Math.max(0,Math.min(1,(Math.abs(a)-Lt/2)/RL)),k2=k*k*(3-2*k),tgt=F+(he[a<0?0:1]-F)*k2,wb=b<=W0?1:1-(b-W0)/(W1-W0),wa=Math.abs(a)<Lt/2+RL-4?1:(Lt/2+RL-Math.abs(a))/4,kk=Math.min(wb,wa);
     const q=j*NX+i;if(Math.abs(a)<Lt/2+.5){if(b<=ts)HS[q]=F;continue}   // pod mostom a stenami celé dno (inak hrubá sieť 4 m zdvihne dno do násypu)
     HS[q]=HS[q]+(tgt-HS[q])*kk}}
+// v522 (Martin 22.12.: „prečo máme čierne kolíky na jamke 3 v kopci?“): odpaliská sú rovné plošiny aj v prehľade a pri jazde vozíkom (hra ich rovná od v227, TEEPL).
+// Sieť má 4 m, preto sa na výšku plošiny (medián terénu pod ňou) dajú všetky uzly buniek, ktoré plocha pretína; okolo 5 m mäkký prechod. Chodníky majú prednosť (nižšie).
+{const inT=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i];if((b[1]>y)!==(a[1]>y)&&x<(a[0]-b[0])*(y-b[1])/(a[1]-b[1])+b[0])c=!c}return c};
+ const TB=(DATA.teeboxes||[]).map(T=>T.p);for(const h of READY)for(const[pe,pn]of DATA.pads[h])if(!TB.some(P=>inT(pe,pn,P)))TB.push(Array.from({length:12},(_,k)=>[pe+4.5*Math.cos(k*Math.PI/6),pn+4.5*Math.sin(k*Math.PI/6)]));
+ const ws=new Map(),add=(k,w,z)=>{const o=ws.get(k)||[0,0,0];o[0]=Math.max(o[0],w);const q=w*w*w*w;o[1]+=q;o[2]+=q*z;ws.set(k,o)};
+ for(const P of TB){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),hs=[],core=new Set(),pt=(x,y)=>{const i=Math.floor((x-e0)/ST),j=Math.floor((y-n0)/ST);if(i<0||j<0||i>NX-2||j>NY-2)return;for(const k of[j*NX+i,j*NX+i+1,(j+1)*NX+i,(j+1)*NX+i+1])core.add(k)};
+  for(let x=x0;x<=x1;x+=.5)for(let y=y0;y<=y1;y+=.5)if(inT(x,y,P)){const h=hENU(x,y);if(h!=null)hs.push((h-HM)*EX);pt(x,y)}
+  for(const[x,y]of P)pt(x,y);if(!hs.length)continue;hs.sort((a,b)=>a-b);const z=hs[hs.length>>1];
+  for(let j=Math.max(0,Math.floor((y0-n0)/ST)-3);j<=Math.min(NY-1,Math.ceil((y1-n0)/ST)+3);j++)for(let i=Math.max(0,Math.floor((x0-e0)/ST)-3);i<=Math.min(NX-1,Math.ceil((x1-e0)/ST)+3);i++){const k=j*NX+i;if(core.has(k)){add(k,1,z);continue}
+   let d=1e9;for(const q of core)d=Math.min(d,Math.hypot((q%NX-i)*ST,((q/NX|0)-j)*ST));const t=d/9;if(t<1)add(k,1-t*t*(3-2*t),z)}}
+ for(const[k,[w,sw,sz]]of ws)HS[k]+=(sz/sw-HS[k])*w}
 // v255: terén pod chodníkmi zarovnaný na ich vyhladený profil (inak hrboľaté a presakovala tráva)
 const AM=await import("./lib/areal.js");
 const PLV=(()=>{const R=HS.slice(),hR=(e,n)=>{let i=(e-e0)/ST,j=(n-n0)/ST;i=Math.max(0,Math.min(NX-1.001,i));j=Math.max(0,Math.min(NY-1.001,j));const i0=i|0,j0=j|0,fi=i-i0,fj=j-j0,k=j0*NX+i0;
@@ -389,7 +400,7 @@ const TMK=[];{const add=(pads,G,cols)=>pads.forEach((p,j)=>{const dx=G[0]-p[0],d
  for(const h of READY){const L=DATA.line&&DATA.line[h],A=L&&L.length>2?L[1]:DATA.gc[h-1];if(DATA.pads[h]&&A)add(DATA.pads[h],A,TEE_C)}
  if(AKD)for(const h of [1,2,3])if(AKD.pads[h])add(AKD.pads[h].map(akp),akp(AKD.gc[h-1]),["#ffffff","#ffd400","#e0312b"]);
  const im=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,10,8),new THREE.MeshLambertMaterial(),TMK.length),m=new THREE.Matrix4(),c=new THREE.Color();
- TMK.forEach(([e,n,col],k)=>{m.makeTranslation(e,hAt(e,n)+.1,-n);im.setMatrixAt(k,m);im.setColorAt(k,c.set(col))});scene.add(im);if(Q.has("dbg"))window.__tmk=TMK}
+ TMK.forEach(([e,n,col],k)=>{m.makeTranslation(e,hMesh(e,n)+.1,-n);im.setMatrixAt(k,m);im.setColorAt(k,c.set(col))});scene.add(im);if(Q.has("dbg"))window.__tmk=TMK}
 // čiary odpalisko → zlom → green a čísla jamiek
 const labels=[];
 for(const h of READY){const t=DATA.pads[h][tIdx],b=DATA.bend&&DATA.bend[h],gc=DATA.gc[h-1],pts=b?[t,b,gc]:[t,gc];const arr=[];
