@@ -238,7 +238,7 @@ function slabTex(THREE) {
 // v516 (Martin 22.12., fotka): chodníky a parkovisko za kaštieľom = sivá zámková dlažba v tvare „I“ (kosť, 20 × 14 cm), rady posunuté o pol kusa,
 // pozdĺžne škáry vlnité (konce kusov vystupujú, stred je zúžený), tmavé škáry miestami s machom/pieskom. Textúra = 5 kusov × 6 radov (1,0 × 0,85 m), bezšvová.
 let BEHTEX = null; export const BEH_U = 1.0, BEH_V = .852;
-function behTex(THREE) {
+export function behTex(THREE) {
   if (BEHTEX) return BEHTEX;
   const NX = 5, NY = 6, PX = 1024, PY = 1024, L = PX / NX, H = PY / NY, A = H * .08, cv = document.createElement("canvas"); cv.width = PX; cv.height = PY; const g = cv.getContext("2d");
   let sd = 4242; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -407,7 +407,7 @@ function pathNet(list, mains) {
       const a = k ? A.p : A.p.slice().reverse(), b = kj ? B.p.slice().reverse() : B.p;
       A.p = [...a, ...b.slice(1)]; A.w = Math.max(A.w || 2.4, B.w || 2.4); P.splice(j, 1); ch = true; break } }
   for (const A of P) for (const k of [0, 1]) { const key = k ? "e1" : "e0", pt = end(A, k), hw = (A.w || 2.4) / 2;
-    if (endsAt(pt).length > 1) { A[key] = "hub"; continue }
+    const EA = endsAt(pt); if (EA.length > 1) { A[key] = EA.length === 2 && EA.some(([j]) => (P[j].tex || "") !== (A.tex || "")) ? "flat" : "hub"; continue }   // v517: zmena materiálu na tom istom chodníku = rovný rez
     // hlavná cesta: skrátiť na okraj vozovky
     let mr = null; for (const R of mains) for (let i = 1; i < R.p.length; i++) { const r = prj(pt, R.p[i - 1], R.p[i]); if (r.d < (R.w || 9) / 2 + 1.5 && (!mr || r.d < mr.d)) mr = Object.assign(r, { R }) }
     if (mr) { const Q = k ? A.p.slice().reverse() : A.p, rw = (mr.R.w || 9) / 2 - .3, dR = p => Math.min(...mr.R.p.slice(1).map((b, i) => prj(p, mr.R.p[i], b).d));
