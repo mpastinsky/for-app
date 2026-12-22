@@ -264,30 +264,11 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     if (i === (C.bar ?? 0)) bar(g) });
   // oblúkové prístrešky na vozíky (foto 2, 7, 8): tmavé zahnuté rebrá, béžová plachta, otvorené k ihrisku; dĺžka s pozdĺž hlavného krídla
   // (mHid je definovaný vyššie pri bare)
-  const mMem = M({ color: 0xe7c98c, roughness: .9, side: THREE.DoubleSide });
-  const hood = (D, Hh) => { const P = []; for (let k = 0; k <= 12; k++) { const t = k / 12, ang2 = t * Math.PI / 2; P.push([D / 2 - D * (1 - Math.cos(ang2)) * .95, 1.7 + (Hh - 1.7) * Math.sin(ang2)]) } P.unshift([D / 2, 0]); return P };
-  function shelter(g, len, D = 3.4, Hh = 3.0) { const P = hood(D, Hh), bays = Math.max(1, Math.round(len / 2.4)), arr = [];
-    for (let k = 0; k < P.length - 1; k++) { const [x0, y0] = P[k], [x1, y1] = P[k + 1]; arr.push(x0, y0, -len / 2, x1, y1, -len / 2, x1, y1, len / 2, x0, y0, -len / 2, x1, y1, len / 2, x0, y0, len / 2) }
-    const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3)); gg.computeVertexNormals(); add(g, gg, mMem, 0, 0, 0, true).userData.noColl = 1;
-    const curve = new THREE.CatmullRomCurve3(P.map(([x, y]) => new THREE.Vector3(x + .03, y + .05, 0))), rg = new THREE.TubeGeometry(curve, 16, .09, 5, false);
-    for (let b = 0; b <= bays; b++) add(g, rg, mBlk, 0, 0, -len / 2 + b * len / bays).userData.noColl = 1;
-    add(g, new THREE.BoxGeometry(.5, .1, len + .3), mBlk, P[P.length - 1][0] + .2, Hh + .02, 0).userData.noColl = 1;
-    // v487 (Martin: „už sa tam nedá zaparkovať“): vozík narazí len do zadnej steny, otvorenou stranou a bokmi pod strechu vojde (neviditeľný kváder)
-    const wb = new THREE.Mesh(new THREE.BoxGeometry(.3, 1.7, len + .2), mHid); wb.position.set(D / 2 + .05, .85, 0); wb.userData.cartWall = 1; g.add(wb) }
-  // [e, n, šírka, rot]: rot=1 → otvor k hríbom/terase, rot=2 → opačne; dvojice stoja chrbtami k sebe (Martin 25.11.); každý prístrešok 2 rebrá-polia ≈ 2 vozíky
-  // golfové vozíky (Martin 25.11.): biele, strecha na 4 stĺpikoch, prídou čelom von z prístrešku; zopár miest voľných
-  // v306: model vozíka je spoločný s prenájmom vozíka (cartModel nižšie); parkované vozíky sa vracajú v carts (klik = ponuka prenájmu)
-  const carts = [];
-  const cart = (g, x, z) => { const c = cartModel(THREE, { num: carts.length + 1 }); c.position.set(x, 0, z); g.add(c); carts.push(c) };
-  (C.pergolas || []).forEach(([e, n, s, r], i) => { const g = grp(e, n, RU + (r === 1 ? Math.PI / 2 : r === 2 ? -Math.PI / 2 : 0)); shelter(g, s);
-    for (const k of [0, 1]) if ((i * 2 + k) % 5 !== 3) cart(g, .1, (k ? 1 : -1) * s / 4) });
-  // presklený obchod / pro shop – v519 (Martin 22.12., detailná fotka od terasy + letecká snímka): dva dlhé oblúkové prístrešky chrbtami k sebe rovnobežne s u,
-  // každý 6 lepených drevených rebier (5 polí) s okrovou plachtou. Pod prvým (vyložený k vchodu, −v) stojí sklenená predajňa v 3 stredných poliach – 3 veľké tabule
-  // na dlhej strane, 2 na čele; krajné polia a druhý prístrešok (k parkovisku, +v) sú otvorené. Medzi nimi 2 oceľové stožiare so vzperami.
-  // Lokálne: x = u, z = −v; w = vzdialenosť od chrbta prístrešku von. C.shop = [e, n, dĺžka]
-  if (C.shop) { const [e, n, s] = C.shop, g = grp(e, n), bay = s / 5, X = bay * 1.5, WG = 3.3, YB = .28, YT = 2.4, YH = 2.84;
-    const mRib = M({ color: 0x54392a, roughness: .6 }), mFrm = M({ color: 0x35261d, roughness: .6 }), mTube = M({ color: 0xe4e3dc, roughness: .45 }), mBin = M({ color: 0x94734c }), mBeam = M({ color: 0x5e4230, roughness: .7 });
-    const mCloth = M({ color: 0xe9c886, roughness: .9, side: THREE.DoubleSide, emissive: 0xc98a3a, emissiveIntensity: .22 });   // plachta presvitá – zospodu nesmie byť tmavá
+  // drevený prístrešok (v519 pro shop, v520 aj prístrešky na vozíky – Martin 22.12., na fotke sú rovnaké): dva oblúky chrbtami k sebe pozdĺž lokálnej osi x,
+  // dĺžka s, n polí (n + 1 lepených rebier), okrová plachta, oceľové stožiare v x = ±mx so vzperami. Vráti diely (parts) na doplnenie a zlúčenie cez mergeParts
+  const mRib = M({ color: 0x54392a, roughness: .6 }), mFrm = M({ color: 0x35261d, roughness: .6 }), mTube = M({ color: 0xe4e3dc, roughness: .45 }), mBin = M({ color: 0x94734c }), mBeam = M({ color: 0x5e4230, roughness: .7 });
+  const mCloth = M({ color: 0xe9c886, roughness: .9, side: THREE.DoubleSide, emissive: 0xc98a3a, emissiveIntensity: .22 });   // plachta presvitá – zospodu nesmie byť tmavá
+  function woodHoods(g, s, n, mx) { const bay = s / n;
     const parts = [], tmp = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0);
     const put = (geo, m, x = 0, y = 0, z = 0, ry = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(0, ry, 0); tmp.updateMatrix(); parts.push({ g: geo, m, M: tmp.matrix.clone() }) };
     const box = (m, w, h, d, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry);
@@ -301,15 +282,35 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     const near = (L, y) => L.find(q => q[1] >= y) || L[L.length - 1];
     for (const sg of [1, -1]) {                                              // 1 = prístrešok nad predajňou (−v), −1 = otvorený (+v)
       const cl = [];
-      for (let b = 0; b <= 5; b++) { const x = -s / 2 + b * bay, rg = new THREE.ExtrudeGeometry(ribS, { depth: .14, bevelEnabled: false }); rg.translate(0, 0, -.07); put(rg, mRib, x, 0, 0, -sg * Math.PI / 2) }
+      for (let b = 0; b <= n; b++) { const x = -s / 2 + b * bay, rg = new THREE.ExtrudeGeometry(ribS, { depth: .14, bevelEnabled: false }); rg.translate(0, 0, -.07); put(rg, mRib, x, 0, 0, -sg * Math.PI / 2) }
       for (let k = 0; k < N; k++) { const [w0, y0] = mid[k], [w1, y1] = mid[k + 1]; if (y1 < .4) continue; const z0 = w0 * sg, z1 = w1 * sg; cl.push(-s / 2, y0, z0, -s / 2, y1, z1, s / 2, y1, z1, -s / 2, y0, z0, s / 2, y1, z1, s / 2, y0, z0) }
       const cg = new THREE.BufferGeometry(); cg.setAttribute("position", new THREE.Float32BufferAttribute(cl, 3)); cg.computeVertexNormals(); add(g, cg, mCloth, 0, 0, 0, true).userData.noColl = 1;
       for (const [w, y] of [near(inn, .42), near(inn, 1.6), inn[17], inn[N - 2]]) box(mRib, s, .1, .1, 0, y + .06, w * sg);       // pozdĺžne priečky medzi rebrami
-      for (let b = 0; b < 5; b++) { const x0 = -s / 2 + b * bay + .1, x1 = x0 + bay - .2, A = near(inn, .5), B = near(inn, 1.6), D = inn[14];     // zavetrovacie lanká do X
+      for (let b = 0; b < n; b++) { const x0 = -s / 2 + b * bay + .1, x1 = x0 + bay - .2, A = near(inn, .5), B = near(inn, 1.6), D = inn[14];     // zavetrovacie lanká do X
         for (const [p, q] of [[A, B], [B, D]]) { rod(mSteel, .008, [x0, p[1], p[0] * sg], [x1, q[1], q[0] * sg]); rod(mSteel, .008, [x1, p[1], p[0] * sg], [x0, q[1], q[0] * sg]) } } }
     // stožiare v medzere medzi prístreškami a rúrkové vzpery na rebrá
-    for (const x of [-X, X]) { put(new THREE.CylinderGeometry(.13, .13, 4.5, 14), mTube, x, 1.95, 0);
+    for (const x of [-mx, mx]) { put(new THREE.CylinderGeometry(.13, .13, 4.5, 14), mTube, x, 1.95, 0);
       for (const sg of [1, -1]) for (const dx of [-bay, bay]) rod(mTube, .035, [x, 4.0, 0], [x + dx * .98, 3.36, 2.5 * sg]) }
+    return { parts, put, box, rod, inn, near } }
+  // [e, n, šírka, rot]: rot=1 → otvor k hríbom/terase, rot=2 → opačne; dvojice stoja chrbtami k sebe (Martin 25.11.); každý prístrešok 2 rebrá-polia ≈ 2 vozíky
+  // golfové vozíky (Martin 25.11.): biele, strecha na 4 stĺpikoch, prídou čelom von z prístrešku; zopár miest voľných
+  // v306: model vozíka je spoločný s prenájmom vozíka (cartModel nižšie); parkované vozíky sa vracajú v carts (klik = ponuka prenájmu)
+  const carts = [];
+  const cart = (g, x, z) => { const c = cartModel(THREE, { num: carts.length + 1 }); c.position.set(x, 0, z); g.add(c); carts.push(c) };
+  (C.pergolas || []).forEach(([e, n, s, r], i, L) => {
+    const g = grp(e, n, RU + (r === 1 ? Math.PI / 2 : r === 2 ? -Math.PI / 2 : 0));
+    for (const k of [0, 1]) if ((i * 2 + k) % 5 !== 3) cart(g, -.4, (k ? 1 : -1) * s / 4);
+    if (i % 2) return;                                                        // konštrukcia je spoločná pre dvojicu (rot 1 + rot 2)
+    const q = L[i + 1], h = grp((e + q[0]) / 2, (n + q[1]) / 2);
+    for (const m of mergeParts(THREE, woodHoods(h, s, 4, s / 4).parts)) { m.receiveShadow = true; m.userData.noColl = 1; h.add(m) }
+    // v487 (Martin: „už sa tam nedá zaparkovať“): vozík narazí len do chrbta, otvorenou stranou a bokmi pod strechu vojde (neviditeľný kváder)
+    const wb = new THREE.Mesh(new THREE.BoxGeometry(s + .2, 1.7, .8), mHid); wb.position.set(0, .85, 0); wb.userData.cartWall = 1; wb.userData.noBall = 1; h.add(wb) });
+  // presklený obchod / pro shop – v519 (Martin 22.12., detailná fotka od terasy + letecká snímka): dva dlhé oblúkové prístrešky chrbtami k sebe rovnobežne s u,
+  // každý 6 lepených drevených rebier (5 polí) s okrovou plachtou. Pod prvým (vyložený k vchodu, −v) stojí sklenená predajňa v 3 stredných poliach – 3 veľké tabule
+  // na dlhej strane, 2 na čele; krajné polia a druhý prístrešok (k parkovisku, +v) sú otvorené. Medzi nimi 2 oceľové stožiare so vzperami.
+  // Lokálne: x = u, z = −v; w = vzdialenosť od chrbta prístrešku von. C.shop = [e, n, dĺžka]
+  if (C.shop) { const [e, n, s] = C.shop, g = grp(e, n), bay = s / 5, X = bay * 1.5, WG = 3.3, YB = .28, YT = 2.4, YH = 2.84;
+    const { parts, put, box, rod, inn, near } = woodHoods(g, s, 5, X);
     // rám predajne: sokel, stĺpiky, vysoký drevený veniec
     box(mFrm, 2 * X + .1, YB + .3, .14, 0, (YB - .3) / 2, WG); box(mBeam, 2 * X + .16, YH - YT, .16, 0, (YH + YT) / 2, WG);
     for (let k = 0; k <= 3; k++) box(mFrm, k % 3 ? .12 : .18, YH - YB, .18, -X + k * bay, (YH + YB) / 2, WG);
