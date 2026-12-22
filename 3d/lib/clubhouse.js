@@ -281,21 +281,77 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   const cart = (g, x, z) => { const c = cartModel(THREE, { num: carts.length + 1 }); c.position.set(x, 0, z); g.add(c); carts.push(c) };
   (C.pergolas || []).forEach(([e, n, s, r], i) => { const g = grp(e, n, RU + (r === 1 ? Math.PI / 2 : r === 2 ? -Math.PI / 2 : 0)); shelter(g, s);
     for (const k of [0, 1]) if ((i * 2 + k) % 5 !== 3) cart(g, .1, (k ? 1 : -1) * s / 4) });
-  // presklený obchod / pro shop (foto 7): sklenená kocka s tmavými rámami, plochá tmavá strecha, na konci oblúkové rebro s plachtou, stožiar s lanami
-  if (C.shop) { const [e, n, s] = C.shop, g = grp(e, n), D = 4.6, hh = 2.7;
-    const shopTex = cv(128, 64, (x, w, h) => { x.fillStyle = "#7f9a8a"; x.fillRect(0, 0, w, h); x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(0, 0, w, h * .45); x.fillStyle = "#26221f"; for (let i = 0; i <= 4; i++)x.fillRect(i * w / 4 - 2, 0, 4, h); x.fillRect(0, 0, w, 4); x.fillRect(0, h - 6, w, 6) });
-    shopTex.repeat.set(s / 5, 1); const mSG = M({ map: shopTex, roughness: .2, metalness: .3 });
-    add(g, new THREE.BoxGeometry(D, hh, s - 2.2), [mSG, mSG, mBlk, mBlk, mSG, mSG], 0, hh / 2, -1.1, true);
-    // strecha (Martin 25.11. foto): drevená doska s trámami vo výške vrcholu oblúka, plynulo nadväzuje na oblúk na konci a kryje celé sklo
-    const zb = s / 2 - 1.9, D2 = 2.4, Hr = hh + .5, z0 = -s / 2 - .4, z1 = zb - D2 * .95 + .05, mWoodD = M({ color: 0x4a3222, roughness: .8 });
-    add(g, new THREE.BoxGeometry(D + .5, .14, z1 - z0), [mWoodD, mWoodD, mWoodD, mMem, mWoodD, mWoodD], 0, Hr + .03, (z0 + z1) / 2, true);
-    for (let k = 0; k <= 4; k++) add(g, new THREE.BoxGeometry(D + .5, .16, .14), mWoodD, 0, Hr - .1, z0 + .1 + k * (z1 - z0 - .2) / 4);
-    add(g, new THREE.BoxGeometry(D, Hr - hh, .12), mWoodD, 0, (hh + Hr) / 2, -s / 2 + .06);
-    // na konci dva oblúkové prístrešky chrbtami k sebe (Martin 25.11. foto): prvý strechou nad sklom, druhý otvorený von
-    for (const [r, dz, H2] of [[-Math.PI / 2, -D2 / 2, Hr], [Math.PI / 2, D2 / 2, hh + .1]]) { const eg = new THREE.Group(); eg.position.set(0, 0, zb + dz); eg.rotation.y = r; g.add(eg); shelter(eg, D + .3, D2, H2) }
-    add(g, new THREE.CylinderGeometry(.08, .1, 2.2, 8), mSteel, 0, hh + 1.1, s / 2 - 2.4);
-    const L = []; for (const [x, z] of [[-D / 2, -s / 2], [D / 2, -s / 2], [-D / 2, s / 2 - 1], [D / 2, s / 2 - 1]]) L.push(0, hh + 2.1, s / 2 - 2.4, x, Hr + .1, z);
-    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(L, 3)); g.add(new THREE.LineSegments(lg, mCable)) }
+  // presklený obchod / pro shop – v519 (Martin 22.12., detailná fotka od terasy + letecká snímka): dva dlhé oblúkové prístrešky chrbtami k sebe rovnobežne s u,
+  // každý 6 lepených drevených rebier (5 polí) s okrovou plachtou. Pod prvým (vyložený k vchodu, −v) stojí sklenená predajňa v 3 stredných poliach – 3 veľké tabule
+  // na dlhej strane, 2 na čele; krajné polia a druhý prístrešok (k parkovisku, +v) sú otvorené. Medzi nimi 2 oceľové stožiare so vzperami.
+  // Lokálne: x = u, z = −v; w = vzdialenosť od chrbta prístrešku von. C.shop = [e, n, dĺžka]
+  if (C.shop) { const [e, n, s] = C.shop, g = grp(e, n), bay = s / 5, X = bay * 1.5, WG = 3.3, YB = .28, YT = 2.4, YH = 2.84;
+    const mRib = M({ color: 0x54392a, roughness: .6 }), mFrm = M({ color: 0x35261d, roughness: .6 }), mTube = M({ color: 0xe4e3dc, roughness: .45 }), mBin = M({ color: 0x94734c }), mBeam = M({ color: 0x5e4230, roughness: .7 });
+    const mCloth = M({ color: 0xe9c886, roughness: .9, side: THREE.DoubleSide, emissive: 0xc98a3a, emissiveIntensity: .22 });   // plachta presvitá – zospodu nesmie byť tmavá
+    const parts = [], tmp = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0);
+    const put = (geo, m, x = 0, y = 0, z = 0, ry = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(0, ry, 0); tmp.updateMatrix(); parts.push({ g: geo, m, M: tmp.matrix.clone() }) };
+    const box = (m, w, h, d, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry);
+    const rod = (m, r, a, b) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(Y, d.normalize());
+      parts.push({ g: new THREE.CylinderGeometry(r, r, L, 6), m, M: new THREE.Matrix4().compose(A.addScaledVector(d, L / 2), q, new THREE.Vector3(1, 1, 1)) }) };
+    // profil rebra [w, y]: takmer zvislá noha, oblúk, mierne klesajúca konzola; vnútorná hrana = odsadenie o výšku rebra (ku koncu sa zužuje)
+    const crv = new THREE.CatmullRomCurve3([[.15, -.3], [.2, .7], [.33, 1.55], [.6, 2.3], [1.08, 2.92], [1.8, 3.27], [2.6, 3.35], [3.4, 3.25], [4.15, 3.03]].map(([w, y]) => new THREE.Vector3(w, y, 0)));
+    const N = 28, out = [], inn = [], mid = [];
+    for (let k = 0; k <= N; k++) { const t = k / N, q = crv.getPoint(t), d = crv.getTangent(t), h = .32 - .1 * t; out.push([q.x, q.y]); inn.push([q.x + d.y * h, q.y - d.x * h]); mid.push([q.x + d.y * .1, q.y - d.x * .1]) }
+    const ribS = new THREE.Shape([...out, ...inn.slice().reverse()].map(([w, y]) => new THREE.Vector2(w, y)));
+    const near = (L, y) => L.find(q => q[1] >= y) || L[L.length - 1];
+    for (const sg of [1, -1]) {                                              // 1 = prístrešok nad predajňou (−v), −1 = otvorený (+v)
+      const cl = [];
+      for (let b = 0; b <= 5; b++) { const x = -s / 2 + b * bay, rg = new THREE.ExtrudeGeometry(ribS, { depth: .14, bevelEnabled: false }); rg.translate(0, 0, -.07); put(rg, mRib, x, 0, 0, -sg * Math.PI / 2) }
+      for (let k = 0; k < N; k++) { const [w0, y0] = mid[k], [w1, y1] = mid[k + 1]; if (y1 < .4) continue; const z0 = w0 * sg, z1 = w1 * sg; cl.push(-s / 2, y0, z0, -s / 2, y1, z1, s / 2, y1, z1, -s / 2, y0, z0, s / 2, y1, z1, s / 2, y0, z0) }
+      const cg = new THREE.BufferGeometry(); cg.setAttribute("position", new THREE.Float32BufferAttribute(cl, 3)); cg.computeVertexNormals(); add(g, cg, mCloth, 0, 0, 0, true).userData.noColl = 1;
+      for (const [w, y] of [near(inn, .42), near(inn, 1.6), inn[17], inn[N - 2]]) box(mRib, s, .1, .1, 0, y + .06, w * sg);       // pozdĺžne priečky medzi rebrami
+      for (let b = 0; b < 5; b++) { const x0 = -s / 2 + b * bay + .1, x1 = x0 + bay - .2, A = near(inn, .5), B = near(inn, 1.6), D = inn[14];     // zavetrovacie lanká do X
+        for (const [p, q] of [[A, B], [B, D]]) { rod(mSteel, .008, [x0, p[1], p[0] * sg], [x1, q[1], q[0] * sg]); rod(mSteel, .008, [x1, p[1], p[0] * sg], [x0, q[1], q[0] * sg]) } } }
+    // stožiare v medzere medzi prístreškami a rúrkové vzpery na rebrá
+    for (const x of [-X, X]) { put(new THREE.CylinderGeometry(.13, .13, 4.5, 14), mTube, x, 1.95, 0);
+      for (const sg of [1, -1]) for (const dx of [-bay, bay]) rod(mTube, .035, [x, 4.0, 0], [x + dx * .98, 3.36, 2.5 * sg]) }
+    // rám predajne: sokel, stĺpiky, vysoký drevený veniec
+    box(mFrm, 2 * X + .1, YB + .3, .14, 0, (YB - .3) / 2, WG); box(mBeam, 2 * X + .16, YH - YT, .16, 0, (YH + YT) / 2, WG);
+    for (let k = 0; k <= 3; k++) box(mFrm, k % 3 ? .12 : .18, YH - YB, .18, -X + k * bay, (YH + YB) / 2, WG);
+    for (const x of [-X, X]) { const w0 = .5, wb = near(inn, YT)[0] + .1, wm = 1.95;
+      box(mFrm, .14, YB + .3, WG - w0, x, (YB - .3) / 2, (WG + w0) / 2); box(mFrm, .15, YH - YT, WG - wb, x, (YH + YT) / 2, (WG + wb) / 2); box(mFrm, .12, YT - YB, .12, x, (YT + YB) / 2, wm);
+      const o = x + Math.sign(x) * .12; rod(mSteel, .014, [o, YH - .2, WG - .16], [o, YB - .02, wm + .12]);                               // tiahla so strieborným terčom
+      rod(mSteel, .014, [x * .97, YH - .2, WG + .12], [x / 3, YB - .02, WG + .12]);
+      for (const [px, py, pz] of [[o, YH - .2, WG - .16], [o, YB - .02, wm + .12], [x * .97, YH - .2, WG + .12], [x / 3, YB - .02, WG + .12]]) put(new THREE.SphereGeometry(.05, 8, 6), mSteel, px, py, pz) }
+    // sklo: odraz oblohy, stromov a trávnika (ako na fotke), cez čelo lepšie vidno dnu
+    const reflTex = cv(512, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(150,185,215,.75)"); gr.addColorStop(.42, "rgba(205,220,226,.7)"); c.fillStyle = gr; c.fillRect(0, 0, w, h * .6);
+      for (let i = 0; i < 260; i++) { const x = Math.random() * w, k = .5 + .5 * Math.sin(x / 31) * Math.sin(x / 83 + 1); c.fillStyle = `rgba(${38 + Math.random() * 30 | 0},${58 + Math.random() * 36 | 0},${30 + Math.random() * 18 | 0},.6)`; c.beginPath(); c.arc(x, h * (.6 - Math.random() * (.08 + .24 * k)), 5 + Math.random() * 9, 0, 7); c.fill() }
+      const g2 = c.createLinearGradient(0, h * .6, 0, h); g2.addColorStop(0, "rgba(78,104,40,.75)"); g2.addColorStop(1, "rgba(92,128,44,.55)"); c.clearRect(0, h * .6, w, h * .4); c.fillStyle = g2; c.fillRect(0, h * .6, w, h * .4) });
+    const mGl = o => new THREE.MeshStandardMaterial({ map: reflTex, transparent: true, opacity: o, roughness: .12, metalness: .1, depthWrite: false });
+    const glass = (geo, m, x, y, z, ry) => { const q = add(g, geo, m, x, y, z, true); q.rotation.y = ry; q.castShadow = false; q.userData.noColl = 1 };
+    glass(new THREE.PlaneGeometry(2 * X, YT - YB), mGl(.95), 0, (YT + YB) / 2, WG, 0);
+    const es = new THREE.Shape([[WG, YB], [WG, YT], ...inn.filter(q => q[1] > YB && q[1] < YT).reverse(), [near(inn, YB)[0], YB]].map(([w, y]) => new THREE.Vector2(w, y))), mE = mGl(.42);
+    for (const sx of [1, -1]) { const eg = new THREE.ShapeGeometry(es), Q = eg.attributes.position, U = eg.attributes.uv; for (let i = 0; i < Q.count; i++) { U.setXY(i, Q.getX(i) / 5, (Q.getY(i) - YB) / (YT - YB)) }
+      eg.rotateY(-Math.PI / 2); if (sx > 0) { const I = eg.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t } eg.computeVertexNormals() }   // čelá smerujú von
+      glass(eg, mE, sx * X, 0, 0, 0) }
+    // vnútro: podlaha, police so šiltovkami, vešiaky s oblečením, drevený stojan (stolička s tabuľou) v rohu
+    const ip = parts.length, mFl = M({ color: 0x9a7a55 }), mShelf = M({ color: 0xb98a52 }), cols = [0xf2f2ee, 0xf2f2ee, 0xc8392e, 0x2b3038, 0x8a8f94, 0xf08a2a].map(c => M({ color: c, roughness: .95 }));
+    box(mFl, 2 * X - .1, .3, WG - .6, 0, YB - .17, (WG + .5) / 2);
+    box(mShelf, 2 * X - .5, .06, .45, 0, 1.75, 1.0); box(mShelf, 2 * X - .5, .5, .5, 0, YB + .22, 1.0);
+    for (let k = 0; k < 13; k++) put(new THREE.SphereGeometry(.11, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), cols[k * 5 % 6], -X + .5 + k * (2 * X - 1) / 12, 1.78, 1.0);
+    const shirts = (x0, x1, z0, z1, n) => { rod(mSteel, .015, [x0, 1.62, z0], [x1, 1.62, z1]); const ry = Math.atan2(-(z1 - z0), x1 - x0);
+      for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, m = cols[(k * 7 + n) % 11 % 6]; box(m, .05, .68, .4, x, 1.2, z, ry + .15 * Math.sin(k * 3)); box(m, .05, .2, .66, x, 1.44, z, ry + .15 * Math.sin(k * 3)) } };
+    for (const sx of [1, -1]) shirts(sx * (X - .45), sx * (X - .45), 1.0, 2.0, 8); shirts(-1.5, 1.5, 1.45, 1.45, 18);
+    for (const dz of [-.2, .2]) { rod(mShelf, .025, [X - .35, YB, 2.75 + dz], [X - .5, 1.75, 2.75 + dz * .3]); rod(mShelf, .025, [X - .75, YB, 2.75 + dz], [X - .5, 1.75, 2.75 + dz * .3]) } box(mShelf, .04, .75, .5, X - .42, 1.3, 2.75);
+    const inner = parts.splice(ip);
+    // biele kamienky okolo sokla a pri nohách druhého prístrešku
+    const pebTex = cv(128, 128, (c, w, h) => { c.fillStyle = "#bdb9ae"; c.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const l = 82 + Math.random() * 16 | 0; c.fillStyle = `hsl(42,14%,${l}%)`; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 3 + Math.random() * 3, 2 + Math.random() * 2, Math.random() * 3, 0, 7); c.fill() } });
+    const mPeb = M({ map: pebTex, roughness: 1 });
+    const peb = (x0, x1, z0, z1) => { const pg = new THREE.BoxGeometry(x1 - x0, .4, z1 - z0), P = pg.attributes.position, U = pg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / .9, P.getZ(i) / .9); const q = add(g, pg, mPeb, (x0 + x1) / 2, -.16, (z0 + z1) / 2); q.castShadow = false; q.userData.noColl = 1 };
+    peb(-X - .4, X + .4, WG, WG + .4); for (const sx of [1, -1]) peb(Math.min(sx * X, sx * (X + .4)), Math.max(sx * X, sx * (X + .4)), .6, WG); peb(-s / 2 - .3, s / 2 + .3, -.6, .6);
+    // informačná tabuľa so strieškou pri otvorenom prístrešku a dva drevené koše
+    for (const dx of [-.75, .75]) box(mFrm, .1, 2.3, .1, 4 + dx, .95, -3.05); box(mBeam, 1.5, 1.15, .07, 4, 1.42, -3.05); box(mFrm, 1.85, .07, .4, 4, 2.12, -3.05);
+    for (let k = 0; k < 9; k++) box(mFrm, 1.4, .012, .09, 4, .93 + k * .125, -3.05);
+    for (const x of [3.6, 4.4]) { box(mShelf, .46, .72, .46, x, .46, -6.1); for (let k = 0; k < 5; k++) for (const [dx, dz] of [[k * .11 - .22, .24], [k * .11 - .22, -.24], [.24, k * .11 - .22], [-.24, k * .11 - .22]]) box(mBin, dz === .24 || dz === -.24 ? .07 : .025, .8, dz === .24 || dz === -.24 ? .025 : .07, x + dx, .48, -6.1 + dz) }
+    for (const m of mergeParts(THREE, parts)) { m.receiveShadow = true; m.userData.noColl = 1; g.add(m); hits.push(m) }
+    for (const m of mergeParts(THREE, inner)) { m.castShadow = false; m.userData.noColl = 1; m.userData.noBall = 1; g.add(m) }
+    // kolízie vozíka: predajňa, chrbty prístreškov a tabuľa (neviditeľné kvádre); loptička naráža do skutočných dielov
+    for (const [w, h, d, x, z] of [[2 * X + .2, 2.4, WG - .1, 0, (WG + .2) / 2], [s + .1, 1.7, .9, 0, 0], [1.6, 2, .2, 4, -3.05], [1.3, .85, .5, 4, -6.1]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mHid); q.position.set(x, h / 2, z); q.userData.noBall = 1; g.add(q) } }
   // hlavný vstup (street view): kamenný oblúk okolo presklených dverí v strede SZ fasády, schodík; C.door = v (m od W rohu)
   if (C.door != null) { const g = new THREE.Group(); g.position.copy(P3(0, C.door, 0)); g.rotation.y = RU; G.add(g);
     const W2 = 1.75, Hs = 2.6, out = new THREE.Shape(); out.moveTo(-W2 - .35, 0); out.lineTo(-W2 - .35, Hs); out.absarc(0, Hs, W2 + .35, Math.PI, 0, true); out.lineTo(W2 + .35, 0); out.lineTo(-W2 - .35, 0);

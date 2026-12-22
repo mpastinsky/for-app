@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v519: pro shop pri kaštieli podľa Martinovej fotky a leteckej snímky (dva dlhé drevené prístrešky chrbtami k sebe, sklenená predajňa s 3 + 2 tabuľami, správna orientácia)
 // v518: zvuk na dlažbách pri kaštieli a Halfway – vozík aj loptička znejú inak na zámkovej dlažbe a na travertíne (predtým ako tráva); v hre jamky aj betónové chodníky
 // v517: dlažba podľa Martinových máp – sivá zámková (nádvorie, pás pri ceste, výjazd, chodníky pri chatách a parkom), travertín (aj okolo severného rohu, pod prístreškami a k nim)
 // v516: dlažba pri kaštieli podľa fotiek – travertín (plocha pod hríbmi, chodník k vchodu, terasa pri fasáde), vzadu sivá zámková dlažba (chodníky, parkovisko)
@@ -183,7 +184,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v518";
+const CACHE = "for-v519";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
