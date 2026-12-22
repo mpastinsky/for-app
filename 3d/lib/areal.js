@@ -390,6 +390,30 @@ export function pathAvoid(AP, AK, AKO) {
 // typy pre buildPaths: chodníky + príjazd/rampy z area.roads (hlavnú cestu kreslí buildRoad)
 const PNET = new WeakMap();
 export const pathList = AP => { let L = PNET.get(AP); if (!L) { const R = (AP.area && AP.area.roads) || []; L = pathNet([...(AP.paths || []), ...R.filter(r => r.t !== "main")], R.filter(r => r.t === "main")); PNET.set(AP, L) } return L };
+// v518 (Martin 22.12.: „uprav zvuk na tých dlažbách, myslím, že sa teraz nemení“): druh tvrdého povrchu v bode (ENU 18-ky) pre zvuk vozíka a loptičky:
+// "beh" = zámková dlažba (nádvorie, parkovisko, chodníky pri kaštieli, terasa Halfway), "trav" = travertín, "hard" = betón / asfalt, null = mimo.
+// Predtým sa plochy (paved), nádvorie a terasa Halfway nerátali vôbec – vozík na nich znel ako na tráve; v hre jamky ani chodníky.
+export function paveLookup(AP) {
+  const PL = pavePolys(AP), C = 8, SG = new Map(), key = (i, j) => i * 100003 + j;
+  for (const P of [...pathList(AP), ...((AP.area && AP.area.roads) || []).filter(r => r.t === "main")]) { const h = (P.w || (P.t === "main" ? 9 : 2.4)) / 2 + .1, k = P.tex || "hard";
+    for (let i = 1; i < P.p.length; i++) { const a = P.p[i - 1], b = P.p[i], s = [a[0], a[1], b[0], b[1], h, k];
+      for (let x = Math.floor((Math.min(a[0], b[0]) - h) / C); x <= Math.floor((Math.max(a[0], b[0]) + h) / C); x++)
+        for (let y = Math.floor((Math.min(a[1], b[1]) - h) / C); y <= Math.floor((Math.max(a[1], b[1]) + h) / C); y++) { const q = key(x, y); let L = SG.get(q); if (!L) SG.set(q, L = []); L.push(s) } } }
+  return (e, n) => {
+    for (const Q of PL) { const b = Q.b; if (e > b[0] && e < b[1] && n > b[2] && n < b[3] && inP(Q.p, e, n) && !Q.isl.some(H => inP(H, e, n))) return Q.k }
+    const L = SG.get(key(Math.floor(e / C), Math.floor(n / C))); if (!L) return null; let best = null, bd = 1;
+    for (const [ax, ay, bx, by, h, k] of L) { const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((e - ax) * vx + (n - ay) * vy) / l)), d = Math.hypot(e - ax - vx * t, n - ay - vy * t) / h; if (d < bd) { bd = d; best = k } }
+    return best } }
+const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
+// polygóny dlažieb: paved + nádvorie kaštieľa (bez trávnikov pri krídlach; rozmery ako v lib/clubhouse.js) + terasa Halfway (lib/courseobj.js); x: 1 = nie je v AP.paved
+export function pavePolys(AP) {
+  const L = (AP.paved || []).filter(Q => Q.p && Q.p.length > 2).map(Q => ({ p: Q.p, k: Q.tex || "hard", isl: (Q.isl || []).map(H => H.p || H) })), K = AP.clubhouse;
+  if (K && K.v) { const v = K.v, u = [v[1], -v[0]], U0 = K.ww + 8.7, U1 = K.wing, UG = U0 + .8 * (U1 - U0), b0 = K.ww, b1 = K.L - K.ww, g = (b1 - b0) / 16;
+    L.push({ x: 1, k: "beh", isl: [], p: [[U0, b0 + g], [UG, b0 + g], [UG, b0], [U1, b0], [U1, b1], [UG, b1], [UG, b1 - g], [U0, b1 - g]].map(([a, b]) => [K.o[0] + u[0] * a + v[0] * b, K.o[1] + u[1] * a + v[1] * b]) }) }
+  for (const O of AP.objects || []) if (O.t === "halfway") { const A = O.a * Math.PI / 180, F = (O.fa ?? O.a + 90) * Math.PI / 180, w = (O.W || 4) / 2, t = O.patio || [-3.3, 4.6, 4.4];
+    L.push({ x: 1, k: "beh", isl: [], p: [[t[0], w], [t[1], w], [t[1], w + t[2]], [t[0], w + t[2]]].map(([a, b]) => [O.p[0] + Math.cos(A) * a + Math.cos(F) * b, O.p[1] + Math.sin(A) * a + Math.sin(F) * b]) }) }
+  for (const Q of L) { const xs = Q.p.map(p => p[0]), ys = Q.p.map(p => p[1]); Q.b = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] }
+  return L }
 // v276 (Martin 28.11.: chodníky „zle zakončené“ – oblé čapice uprostred, presahy cez iný chodník, dvojité pásy): sieť chodníkov.
 // 1) úseky, ktoré na seba nadväzujú (spoločný koniec len dvoch, rovnaký typ/šírka) = jeden pás, oblúk v zlome namiesto dvoch čapíc;
 // 2) koniec pri inom chodníku (T) sa pritiahne na jeho os (preč presah aj medzera) → e0/e1 = "t" (bez čapice, rozšírené ústie);
