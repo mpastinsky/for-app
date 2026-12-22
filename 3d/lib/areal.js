@@ -165,7 +165,7 @@ function pathSamples(P, step) {
 // o: {off, step, clip(e,n) -> bool, avoid:[polygóny bunkrov/greenov] (pás sa tam preruší), fog}
 export function buildPaths(THREE, paths, pos, ground, o = {}) {
   const off = o.off ?? .06, step = o.step || 1, G = new THREE.Group(), V = [], U = [], U1 = [], C = [], IE = [], IC = [], IB = [], IT = [], col = new THREE.Color();
-  let pca = 1, psa = 0, psu = 1, psv = 1, po = off;   // dlažba (Pp.tex "beh" | "trav", smer radov Pp.ang °): uv1 = rovinné súradnice, vzor ide plynulo cez zalomenia aj na susednú plochu; Pp.off = vlastná výška
+  let alg = false, pca = 1, psa = 0, psu = 1, psv = 1, po = off;   // dlažba (Pp.tex "beh" | "trav", smer radov Pp.ang °; v521: bez ang = rady kolmo na chodník, vzor sleduje zákruty): uv1 = rovinné súradnice, vzor ide plynulo cez zalomenia aj na susednú plochu; Pp.off = vlastná výška
   const AV = (o.avoid || []).filter(P => P && P.length > 2).map(P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return { P, b: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] } });
   const sdP = (P, x, y) => { let m = 1e9, c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = [P[j], P[i]];
       if ((b[1] > y) !== (a[1] > y) && x < (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1]) + b[0]) c = !c;
@@ -174,14 +174,14 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
   // v255 (Martin: chodníky hrboľaté, presakuje tráva): výška = vyhladený pozdĺžny profil (pathLevel), naprieč rovno;
   // nikdy nie pod skutočnou sieťou terénu (o.mesh = presná výška trojuholníkov), aby tráva nepresvitala
   const LV = o.level, gm = o.mesh || ground; let hc = null, al = 1;
-  const vert = (e, n, u, v) => { const g0 = gm(e, n), p = pos(e, n, (hc == null ? Math.max(g0, ground(e, n)) : Math.max(hc, g0)) + po); V.push(p.x, p.y, p.z); U.push(u, v); U1.push((e * pca + n * psa) / psu, (-e * psa + n * pca) / psv); C.push(col.r, col.g, col.b, al); return V.length / 3 - 1 };
+  const vert = (e, n, u, v, x = 0) => { const g0 = gm(e, n), p = pos(e, n, (hc == null ? Math.max(g0, ground(e, n)) : Math.max(hc, g0)) + po); V.push(p.x, p.y, p.z); U.push(u, v); if (alg) U1.push(x / psu, v * PATH_TL / psv); else U1.push((e * pca + n * psa) / psu, (-e * psa + n * pca) / psv); C.push(col.r, col.g, col.b, al); return V.length / 3 - 1 };
   const hcOf = q => { if (!LV) return null; const r = LV.query(q.e, q.n); return r && r.w > .5 ? r.h : null };
   const sst = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   // v276: dve vrstvy – najprv okraje (tráva → lem) všetkých chodníkov, potom betón všetkých navrch. Kde sa chodníky stretnú/križujú,
   // betón jedného prekryje lem druhého → plynulé napojenie bez čiar a čapíc cez betón.
   for (const Pp of paths || []) { if (!Pp.p || Pp.p.length < 2) continue;
     const w = Pp.w || 2.4, hw0 = w / 2, S = pathSamples(Pp.p, step), L = S[S.length - 1].s, ty = [Pp.e0 || "hub", Pp.e1 || "hub"];
-    const trv = Pp.tex === "trav", IC0 = trv ? IT : Pp.tex === "beh" ? IB : IC; col.setHex(IC0 !== IC ? 0xffffff : PATHC[Pp.t] || PATHC.path); [psu, psv] = trv ? [TRAV_M, TRAV_M] : [BEH_U, BEH_V]; po = Pp.off ?? off; { const a = (Pp.ang || 0) * Math.PI / 180; pca = Math.cos(a); psa = Math.sin(a) }
+    const trv = Pp.tex === "trav", IC0 = trv ? IT : Pp.tex === "beh" ? IB : IC; col.setHex(IC0 !== IC ? 0xffffff : PATHC[Pp.t] || PATHC.path); [psu, psv] = trv ? [TRAV_M, TRAV_M] : [BEH_U, BEH_V]; po = Pp.off ?? off; alg = Pp.ang == null; { const a = (Pp.ang || 0) * Math.PI / 180; pca = Math.cos(a); psa = Math.sin(a) }
     const ok = S.map(q => (!o.clip || o.clip(q.e, q.n)) && !blocked(q.e, q.n, hw0 + .25));
     // šírka a priehľadnosť pozdĺž: voľný koniec sa zúži na 60 % a stratí (posledné ~4 m), ústie do iného chodníka/cesty sa rozšíri (oblé rohy)
     const shape = (q, d0, d1, cut0, cut1) => { let k = 1, a = 1;
@@ -193,14 +193,14 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
       return [k, a] };
     let run = [];
     const cap = (q, dir, v0, k, a) => {   // polkruhové ukončenie (oblé ako reálny chodník)
-      const hw = hw0 * k; hc = hcOf(q); al = a; const c = vert(q.e, q.n, .5, v0), nx = -q.uy, ny = q.ux, R = [hw - PATH_E, hw, hw + PATH_F], UU = [PU[3], PU[4], PU[5]], NA = 8, ring = [];
+      const hw = hw0 * k; hc = hcOf(q); al = a; const c = vert(q.e, q.n, .5, v0, 0), nx = -q.uy, ny = q.ux, R = [hw - PATH_E, hw, hw + PATH_F], UU = [PU[3], PU[4], PU[5]], NA = 8, ring = [];
       for (let k2 = 0; k2 <= NA; k2++) { const an = Math.PI * k2 / NA, ca = Math.cos(an), sa = Math.sin(an) * dir;   // od pravej strany cez čelo k ľavej
-        ring.push(R.map((r, j) => vert(q.e + (nx * ca + q.ux * sa) * r, q.n + (ny * ca + q.uy * sa) * r, UU[j], v0 + sa * r / PATH_TL))) }
+        ring.push(R.map((r, j) => vert(q.e + (nx * ca + q.ux * sa) * r, q.n + (ny * ca + q.uy * sa) * r, UU[j], v0 + sa * r / PATH_TL, ca * r))) }
       for (let k2 = 0; k2 < NA; k2++) { const A = ring[k2], B = ring[k2 + 1]; IC0.push(c, A[0], B[0]); for (let j = 0; j < 2; j++) IE.push(A[j], A[j + 1], B[j + 1], A[j], B[j + 1], B[j]) } };
     const flush = () => { if (run.length < 3) { run = []; return } const base = [], i0 = run[0], i1 = run[run.length - 1], c0 = i0 > 0, c1 = i1 < S.length - 1, sa = S[i0].s, sb = S[i1].s;
       const sh = run.map(i => { const q = S[i]; return shape(q, c0 ? q.s - sa : q.s, c1 ? sb - q.s : L - q.s, c0, c1) });
       run.forEach((i, m) => { const q = S[i], nx = -q.uy, ny = q.ux, [k, a] = sh[m], hw = hw0 * k, xs = [-hw - PATH_F, -hw, -hw + PATH_E, hw - PATH_E, hw, hw + PATH_F]; hc = hcOf(q); al = a;
-        base.push(xs.map((x, j) => vert(q.e + nx * x, q.n + ny * x, PU[j], q.s / PATH_TL))) });
+        base.push(xs.map((x, j) => vert(q.e + nx * x, q.n + ny * x, PU[j], q.s / PATH_TL, x))) });
       for (let k = 1; k < base.length; k++) for (let j = 0; j < 5; j++) { const a = base[k - 1][j], b = base[k - 1][j + 1], c = base[k][j], d = base[k][j + 1]; (j === 2 || trv && j > 0 && j < 4 ? IC0 : IE).push(a, b, c, b, d, c) }
       const q0 = S[i0], q1 = S[i1];
       const capK = (t, s0) => t === "j" ? [1, s0[1]] : s0;   // v305: ústie užšieho chodníka do širšieho – malá čapica (vyplní kút), nie rozšírená
@@ -427,11 +427,11 @@ function pathNet(list, mains) {
   for (let ch = true; ch;) { ch = false;
     for (let i = 0; i < P.length && !ch; i++) for (const k of [0, 1]) { const A = P[i], E = endsAt(end(A, k)); if (E.length !== 2) continue;
       const [j, kj] = E.find(([j, kk]) => j !== i || kk !== k); if (j === i) continue; const B = P[j];
-      if ((A.t || "path") !== (B.t || "path") || (A.tex || "") !== (B.tex || "") || Math.abs((A.w || 2.4) - (B.w || 2.4)) > .3) continue;
+      if ((A.t || "path") !== (B.t || "path") || (A.tex || "") !== (B.tex || "") || A.ang !== B.ang || Math.abs((A.w || 2.4) - (B.w || 2.4)) > .3) continue;
       const a = k ? A.p : A.p.slice().reverse(), b = kj ? B.p.slice().reverse() : B.p;
       A.p = [...a, ...b.slice(1)]; A.w = Math.max(A.w || 2.4, B.w || 2.4); P.splice(j, 1); ch = true; break } }
   for (const A of P) for (const k of [0, 1]) { const key = k ? "e1" : "e0", pt = end(A, k), hw = (A.w || 2.4) / 2;
-    const EA = endsAt(pt); if (EA.length > 1) { A[key] = EA.length === 2 && EA.some(([j]) => (P[j].tex || "") !== (A.tex || "")) ? "flat" : "hub"; continue }   // v517: zmena materiálu na tom istom chodníku = rovný rez
+    const EA = endsAt(pt); if (EA.length > 1) { A[key] = EA.length === 2 && EA.some(([j]) => (P[j].tex || "") !== (A.tex || "") || P[j].ang !== A.ang) ? "flat" : "hub"; continue }   // v517: zmena materiálu na tom istom chodníku = rovný rez
     // hlavná cesta: skrátiť na okraj vozovky
     let mr = null; for (const R of mains) for (let i = 1; i < R.p.length; i++) { const r = prj(pt, R.p[i - 1], R.p[i]); if (r.d < (R.w || 9) / 2 + 1.5 && (!mr || r.d < mr.d)) mr = Object.assign(r, { R }) }
     if (mr) { const Q = k ? A.p.slice().reverse() : A.p, rw = (mr.R.w || 9) / 2 - .3, dR = p => Math.min(...mr.R.p.slice(1).map((b, i) => prj(p, mr.R.p[i], b).d));
