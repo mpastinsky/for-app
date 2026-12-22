@@ -14,27 +14,42 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   const cv = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t };
   // fasáda podľa fotky vchodu (Martin 25.11.): žltkastá omietka, okná s hrubým bielym ostením a parapetom, 1 okno na podlažie v každej osi,
   // okná nad sebou v rovnakých osiach, nikdy cez seba (predtým sa 2-okenná dlaždica opakovala 2× na výšku -> 4 rady na 2 podlažia)
-  const winDraw = (g, cx, y0, s) => {   // cx, y0 = stred a spodok okna v px, s = px na meter
-    const ww2 = 1.12 * s, wh = 1.7 * s, fr = .24 * s, x = cx - ww2 / 2, y = y0 - wh;
-    g.fillStyle = "#f7f5ee"; g.fillRect(x - fr, y - fr, ww2 + 2 * fr, wh + 2 * fr);                    // ostenie
-    g.fillStyle = "#dcd6c6"; g.fillRect(x - fr * .35, y - fr * .35, ww2 + fr * .7, wh + fr * .7);     // tieň vnútornej hrany ostenia
-    g.fillStyle = "#f7f5ee"; g.fillRect(x - fr * 1.25, y0 + fr * .6, ww2 + fr * 2.5, .1 * s);          // parapet
-    g.fillStyle = "#3f4c55"; g.fillRect(x, y, ww2, wh);                                                // sklo
-    g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(x, y, ww2, wh * .45);
-    g.fillStyle = "#fbfbf8"; const b = Math.max(1, .07 * s); g.fillRect(x, y, ww2, b); g.fillRect(x, y0 - b, ww2, b); g.fillRect(x, y, b, wh); g.fillRect(x + ww2 - b, y, b, wh);
-    g.fillRect(cx - b / 2, y, b, wh); g.fillRect(x, y + wh * .3, ww2, b) };                           // stredný stĺpik + priečka
-  const wallTex = cv(128, 128, (g, w, h) => { g.fillStyle = "#f5e098"; g.fillRect(0, 0, w, h); g.fillStyle = "#e9e4d6"; g.fillRect(0, h - 12, w, 12); winDraw(g, 64, 92, 30) });
+  // v515 (Martin 22.12., detailná fotka okna): široká biela šambrána (hore so sivým nádychom), zapustené ostenie (svetlá pravá strana, tieň hore),
+  // biely rám s hrubšou spodnou priečkou, 2×3 tabule s tenkými priečkami, tmavé sklo, plechový parapet s tieňom. Kreslené v pixeloch fotky (k = m/px).
+  const winDraw = (g, cx, y0, s) => {   // cx, y0 = stred a spodok rámu okna v px, s = px na meter
+    const k = 1.12 / 395, f = s * k; g.save(); g.translate(cx - 567.5 * f, y0 - 895 * f); g.scale(f, f);
+    const R = (c, x0, y0_, x1, y1) => { g.fillStyle = c; g.fillRect(x0, y0_, x1 - x0, y1 - y0_) };
+    R("#f3f2ea", 275, 150, 890, 980);                                   // šambrána
+    R("rgba(150,150,135,.18)", 300, 155, 880, 185);                     // zašpinená horná hrana šambrány
+    R("rgba(120,115,95,.16)", 275, 965, 890, 980);
+    R("#dfe0d6", 355, 235, 825, 905);                                   // ostenie (zapustené)
+    R("#f8f8f3", 765, 245, 825, 905);                                   // osvetlená pravá strana ostenia
+    R("#cdcfc3", 355, 235, 825, 270);                                   // tieň pod horným nadpražím
+    R("#fbfbf7", 370, 280, 765, 895);                                   // rám okna
+    const gr = g.createLinearGradient(0, 293, 0, 822); gr.addColorStop(0, "#3a3836"); gr.addColorStop(.55, "#4b4843"); gr.addColorStop(1, "#37342f");
+    g.fillStyle = gr; g.fillRect(385, 293, 363, 529);                   // sklo
+    g.fillStyle = "rgba(205,200,185,.22)"; g.beginPath(); g.moveTo(610, 420); g.lineTo(700, 380); g.lineTo(748, 520); g.lineTo(748, 822); g.lineTo(600, 822); g.closePath(); g.fill();   // odlesk/záclona vpravo
+    R("#d9d7cf", 556, 293, 570, 822); R("#d9d7cf", 385, 461, 748, 474); R("#d9d7cf", 385, 642, 748, 655);   // priečky 2×3
+    R("rgba(0,0,0,.18)", 385, 293, 748, 300);
+    R("#ebebe6", 345, 893, 840, 913); R("rgba(60,55,40,.28)", 352, 913, 835, 925);   // parapet + tieň pod ním
+    g.restore() };
+  // biele dvojkrídlové bočné dvere do krídel z nádvoria (street view): plné spodky, hore sklo, nad nimi svietidlo
+  const doorDraw = (g, cx, y0, s) => { const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(cx + x * s, y0 - (y + h) * s, w * s, h * s) };
+    R("#d8c684", -.86, 0, 1.72, 2.4); R("#f7f6f0", -.76, .06, 1.52, 2.24); R("#c9c8c0", -.015, .06, .03, 2.24);
+    for (const x of [-.64, .12]) { R("#dddcd4", x - .03, .97, .58, 1.21); R("#6d6f6c", x, 1.0, .52, 1.15); R("#e6e5dd", x, .2, .52, .62) }
+    R("#8e8e8a", .05, 1.0, .04, .16); R("#77756e", -.13, 2.68, .26, .2); R("#fff3cf", -.09, 2.66, .18, .06) };
+  const wallTex = cv(256, 256, (g, w, h) => { g.fillStyle = "#f5e098"; g.fillRect(0, 0, w, h); g.fillStyle = "#e9e4d6"; g.fillRect(0, h - 24, w, 24); winDraw(g, 128, 184, 60) });
   // celá stena krídla ako jedna textúra: osi okien rovnomerne, alebo od vchodu (door = m od začiatku steny), nad vchodom len horné okno
-  const facadeTex = (len, H, door) => { const s = Math.min(24, 2048 / len), W2 = Math.round(len * s), H2 = Math.round(H * s), BAY = 4.2;
+  const facadeTex = (len, H, door, side) => { const s = Math.min(32, 4096 / len), W2 = Math.round(len * s), H2 = Math.round(H * s), BAY = 4.2;
     let xs = []; if (door != null) { for (let x = door; x > 1.7; x -= BAY) xs.push(x); for (let x = door + BAY; x < len - 1.7; x += BAY) xs.push(x) }
     else { const n = Math.max(1, Math.round(len / BAY)); for (let i = 0; i < n; i++) xs.push((i + .5) * len / n) }
     return cv(W2, H2, (g, w, h) => { g.fillStyle = "#f5e098"; g.fillRect(0, 0, w, h); g.fillStyle = "#e9e4d6"; g.fillRect(0, h - .45 * s, w, .45 * s);
       g.fillStyle = "#efe2a6"; g.fillRect(0, 0, w, .28 * s); g.fillStyle = "#f3e7b8"; g.fillRect(0, h - H / 2 * s - .12 * s, w, .16 * s);   // rímsa pod strechou, kordónová rímsa medzi podlažiami
-      for (const x of xs) { if (door == null || Math.abs(x - door) > .5) winDraw(g, x * s, h - 1.0 * s, s); winDraw(g, x * s, h - (H / 2 + 1.25) * s, s) } }) };
+      for (const x of xs) { if (side != null && Math.abs(x - side) < 1) doorDraw(g, x * s, h, s); else if (door == null || Math.abs(x - door) > .5) winDraw(g, x * s, h - 1.0 * s, s); winDraw(g, x * s, h - (H / 2 + 1.1) * s, s) } }) };
   const roofTex = cv(64, 64, (g, w, h) => { g.fillStyle = "#d9692f"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) { g.fillStyle = "rgba(120,40,10,.35)"; g.fillRect(0, y, w, 1.5) } for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? "255,170,110" : "150,60,25"},.25)`; g.fillRect(Math.random() * w, Math.random() * h, 6, 3) } });
   const glassTex = cv(64, 64, (g, w, h) => { g.fillStyle = "#9fb9c4"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, 0, w, h / 2); g.fillStyle = "#f4f4f0"; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 3, h); g.fillRect(0, 0, w, 3); g.fillRect(0, h / 2, w, 3) });
   const mGlass = M({ map: glassTex, roughness: .25, metalness: .2 });
-  const SHADE = 0x6a5622, mWall = M({ map: wallTex, emissive: SHADE }), mRoof = M({ map: roofTex, roughness: .9 }), mRoofB = M({ map: roofTex, roughness: .9 }), mFlat = M({ color: 0x4d535b, roughness: .6 }), mCream = M({ color: 0xf1ead8, side: THREE.DoubleSide }), mPole = M({ color: 0x8a8a86 }), mWood = M({ color: 0x8a6a48 }), mDark = M({ color: 0x5b4a3c }), mWhite = M({ color: 0xfafafa, side: THREE.DoubleSide });
+  const LIT = (map, k) => ({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: k }), mWall = M(LIT(wallTex, .5)), mRoof = M({ map: roofTex, roughness: .9 }), mRoofB = M({ map: roofTex, roughness: .9 }), mFlat = M({ color: 0x4d535b, roughness: .6 }), mCream = M({ color: 0xf1ead8, side: THREE.DoubleSide }), mPole = M({ color: 0x8a8a86 }), mWood = M({ color: 0x8a6a48 }), mDark = M({ color: 0x5b4a3c }), mWhite = M({ color: 0xfafafa, side: THREE.DoubleSide });
   // valbová strecha nad obdĺžnikom a×b (a pozdĺž lokálneho x), výška hr
   function hipRoof(a, b, hr, mat) {
     const r = Math.min(a, b) / 2, P = [[-a / 2, 0, -b / 2], [a / 2, 0, -b / 2], [a / 2, 0, b / 2], [-a / 2, 0, b / 2]];
@@ -44,6 +59,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     else { tri(P[0], R[0], P[1]); tri(P[1], R[0], R[1]); tri(P[1], R[1], P[2]); tri(P[2], R[1], P[3]); tri(P[3], R[1], R[0]); tri(P[3], R[0], P[0]) }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; return m }
+  const ww = C.ww, E = C.eave, H = C.roof, sdU = ww + (C.wing - ww) * .7, svc = [[sdU, ww], [sdU, C.L - ww]];   // svc = bočné dvere na nádvorí (os 4. okna krídla)
   // krídlo: kváder + valbová strecha; (a0..a1) v smere u, (b0..b1) v smere v
   function wing(a0, a1, b0, b1, eave, hr, roofM = mRoof) {
     const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2, A = a1 - a0, B = b1 - b0, [e, n] = at(ca, cb), p = pos(e, n, base);
@@ -58,10 +74,10 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
       const dx = pb.x - pa.x, dz = pb.z - pa.z, len = Math.hypot(dx, dz); let door = null;
       if (dp) { const t = ((dp.x - pa.x) * dx + (dp.z - pa.z) * dz) / len, off = Math.abs((dp.x - pa.x) * dz - (dp.z - pa.z) * dx) / len; if (off < 1.5 && t > 0 && t < len) door = t }
       const nx = dz / len, nz = -dx / len, cx = (pa.x + pb.x) / 2 - body.position.x, cz = (pa.z + pb.z) / 2 - body.position.z, sg = nx * cx + nz * cz > 0 ? 1 : -1;   // vonkajšia normála steny
-      mats.push(M({ map: facadeTex(len, eave, door), emissive: sg * (nx * -.8 + nz * -.6) < 0 ? SHADE : 0x2a2208 })) }   // stena odvrátená od slnka (SZ) – teplejší odtieň, inak v tieni olivovozelená (Martin 26.11.)
+      const side = svc.map(q => { const w = pos(...at(...q), base), t = ((w.x - pa.x) * dx + (w.z - pa.z) * dz) / len; return Math.abs((w.x - pa.x) * dz - (w.z - pa.z) * dx) / len < .5 && t > 0 && t < len ? t : null }).find(t => t != null);
+      mats.push(M(LIT(facadeTex(len, eave, door, side), side != null ? .58 : sg * (nx * -.8 + nz * -.6) < 0 ? .5 : .12))) }   // stena odvrátená od slnka (SZ) žiari vlastnou textúrou – v515: predtým plochý SHADE farbil aj sklá do oranžova
     body.material = mats;
     return body }
-  const ww = C.ww, E = C.eave, H = C.roof;
   wing(0, ww, 0, C.L, E, H);                                   // hlavné krídlo (SZ fasáda k ihrisku, terasa)
   wing(ww - .01, C.wing, C.L - ww, C.L, E, H);                 // severné krídlo
   wing(ww - .01, C.wing, 0, ww, E, H);                         // južné krídlo
@@ -76,48 +92,90 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   // v263 podľa fotiek nádvoria (Martin 26.11.: street view + foto 5): presklená sála má ROVNÉ čelo do nádvoria so štítom – strmý stredný štít so špicom,
   // po stranách miernejšie skosené strechy; žltá omietka, veľké sklá s bielymi rámami, stredný žltý pilier, vchod vpravo od neho; po bokoch nízke žlté spojovacie časti
   const c = C.L / 2, b0 = ww, b1 = C.L - ww, uF = ww + 9.5, d = uF - ww - .8, hl = 4.0, hh = 4.6;   // uF = čelo sály, d = hĺbka nízkej prístavby
-  const mLow = M({ color: 0x8e8a82, roughness: .8 });
+  const mLow = M({ color: 0x5b6067, roughness: .7 });   // tmavá plechová strecha (dron)
+  const lowTex = cv(192, 256, (g, w, h) => { const S = 64, Y = y => h - y * S; g.fillStyle = "#f5e098"; g.fillRect(0, 0, w, h); g.fillStyle = "#cfc7ac"; g.fillRect(0, Y(.4), w, .4 * S); g.fillStyle = "#5e584c"; g.fillRect(0, 0, w, 5);
+    g.fillStyle = "#fbfbf7"; g.fillRect(.55 * S, Y(2.3), 1.9 * S, 1.75 * S); const gr = g.createLinearGradient(0, Y(2.2), 0, Y(.65)); gr.addColorStop(0, "#5d6a71"); gr.addColorStop(1, "#33383a"); g.fillStyle = gr; g.fillRect(.63 * S, Y(2.22), 1.74 * S, 1.59 * S); g.fillStyle = "#fbfbf7"; g.fillRect(1.47 * S, Y(2.22), 5, 1.59 * S) });
+  const lowW = c - 7.0 - b0;   // viditeľná šírka nízkej časti vedľa sály: jedno veľké okno (street view, foto 5)
+  mesh([b0, b1 - lowW].flatMap(v0 => [[[ww + d + .03, v0, 0], [ww + d + .03, v0 + lowW, 0], [ww + d + .03, v0 + lowW, hl]], [[ww + d + .03, v0, 0], [ww + d + .03, v0 + lowW, hl], [ww + d + .03, v0, hl]]]), M(LIT(lowTex, .5)), [0, 1].flatMap(() => [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]));
   walls([[ww, b0], [ww + d, b0], [ww + d, b1], [ww, b1]], 0, hl, mWall);
   mesh([[[ww, b0, hh], [ww + d, b0, hl], [ww + d, b1, hl]], [[ww, b0, hh], [ww + d, b1, hl], [ww, b1, hh]]], mLow);
-  const gw = 6.6, PR = [[-gw, 4.6], [-2.4, 7.4], [0, 10.0], [2.4, 7.4], [gw, 4.6]], u0 = ww + 1.5;   // profil strechy (x od stredu, výška)
+  // v515 (Martin 22.12., street view + foto 5): štít sály – strmý stred so špicom, kde končí pilier, po stranách miernejšie; profil podľa foto 5
+  // (polšírka : výška ≈ 0,8). Okná: pri pilieri vysoké so šikmým vrchom, úzke okno, veľké trojdielne presklenie; vchod vpravo od piliera.
+  const gw = 7.0, PK = 9.3, PR = [[-gw, 4.4], [-2.15, 6.75], [0, PK], [2.15, 6.75], [gw, 4.4]], u0 = ww + 1.5;   // profil strechy (x od stredu, výška)
   const roofH = x => { for (let i = 0; i < PR.length - 1; i++) { const [x0, h0] = PR[i], [x1, h1] = PR[i + 1]; if (x <= x1) return h0 + (h1 - h0) * (x - x0) / (x1 - x0) } return PR[PR.length - 1][1] };
-  const YEL = "#f3dc8c", S2 = 48, FW = Math.round(2 * gw * S2), FH = Math.round(10.2 * S2);
-  const hallTex = cv(FW, FH, (g, w, h) => { const X = x => (x + gw) * S2, Y = y => h - y * S2;
-    g.fillStyle = YEL; g.fillRect(0, 0, w, h); g.fillStyle = "#e4cf86"; g.fillRect(0, Y(.3), w, .3 * S2);   // sokel
-    g.save(); g.beginPath(); g.moveTo(X(-gw), Y(0)); for (const [x, y] of PR) g.lineTo(X(x), Y(y - .55)); g.lineTo(X(gw), Y(0)); g.closePath(); g.clip();
-    const pane = (x0, x1, y0, y1, nx, ny) => { g.fillStyle = "#fbfbf7"; g.fillRect(X(x0) - 3, Y(y1) - 3, X(x1) - X(x0) + 6, Y(y0) - Y(y1) + 6);
-      const gr = g.createLinearGradient(0, Y(y1), 0, Y(y0)); gr.addColorStop(0, "#c3d6e0"); gr.addColorStop(.5, "#97acb8"); gr.addColorStop(1, "#6d7f88"); g.fillStyle = gr; g.fillRect(X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1));
-      g.fillStyle = "#fbfbf7"; for (let k = 1; k < nx; k++) g.fillRect(X(x0 + (x1 - x0) * k / nx) - 2, Y(y1), 4, Y(y0) - Y(y1)); for (const yy of ny) g.fillRect(X(x0), Y(yy) - 2, X(x1) - X(x0), 4) };
+  const YEL = "#f4e1a0", S2 = 72, FW = Math.round(2 * gw * S2), FH = Math.round((PK + .2) * S2), BAND = .7;
+  const hallTex = cv(FW, FH, (g, w, h) => { const X = x => (x + gw) * S2, Y = y => h - y * S2, top = x => roofH(x) - BAND;
+    g.fillStyle = YEL; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#e3d6a8"; g.fillRect(0, Y(.35), w, .35 * S2);                                   // sokel
+    g.strokeStyle = "#5e584c"; g.lineWidth = 4; g.beginPath(); PR.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](X(x), Y(y) + 2)); g.stroke();   // plechové oplechovanie hrany
+    g.strokeStyle = "rgba(120,100,50,.18)"; g.lineWidth = 10; g.beginPath(); PR.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](X(x), Y(y - .28))); g.stroke();   // tieň pod presahom
+    // okenný otvor = polygón (spodok, vrch podľa hrany strechy alebo rovný), biely rám, sklo s odrazom oblohy, vnútri tmavšie, priečky
+    const bay = (x0, x1, y0, y1, mul, tr, o = {}) => {
+      const tp = x => Math.min(y1, top(x)), poly = [[x0, y0], [x1, y0], [x1, tp(x1)]]; if (x0 < 0 !== x1 < 0) poly.push([0, tp(0)]); poly.push([x0, tp(x0)]);
+      const path = () => { g.beginPath(); poly.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](X(x), Y(y))); g.closePath() };
+      path(); g.strokeStyle = "#fbfbf7"; g.lineWidth = 9; g.lineJoin = "miter"; g.stroke();
+      g.save(); path(); g.clip(); const yt = Math.max(tp(x0), tp(x1));
+      const gr = g.createLinearGradient(0, Y(yt), 0, Y(y0)); gr.addColorStop(0, "#cfe0ea"); gr.addColorStop(.45, "#9fb4c0"); gr.addColorStop(.75, "#6f7f88"); gr.addColorStop(1, "#4d575c");
+      g.fillStyle = gr; g.fillRect(X(x0), Y(yt), X(x1) - X(x0), Y(y0) - Y(yt));
+      if (o.beams) { g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 7; for (let k = 0; k < 4; k++) { const yy = 3.0 + k * .55; g.beginPath(); g.moveTo(X(x0 + .2), Y(yy)); g.lineTo(X(x0 + 1.6), Y(yy + .9)); g.stroke() } }   // odraz strešných nosníkov (street view)
+      if (o.tables) { for (let x = x0 + .5; x < x1 - .3; x += 1.25) { g.fillStyle = "#3a2e26"; g.fillRect(X(x - .32), Y(1.0), .14 * S2, .55 * S2); g.fillRect(X(x + .2), Y(1.0), .14 * S2, .55 * S2);   // stoličky
+        g.fillStyle = "#f2f0ea"; g.fillRect(X(x - .3), Y(.8), .6 * S2, .12 * S2); g.fillStyle = "#e4e1d8"; g.fillRect(X(x - .3), Y(.68), .6 * S2, .3 * S2) } }   // stoly s bielymi obrusmi
+      g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(X(x0), Y(yt), X(x1) - X(x0), (Y(y0) - Y(yt)) * .4);
+      g.fillStyle = "#fbfbf7"; for (let k = 1; k < mul; k++) g.fillRect(X(x0 + (x1 - x0) * k / mul) - 3, Y(yt), 6, Y(y0) - Y(yt)); for (const yy of tr) g.fillRect(X(x0), Y(yy) - 3, X(x1) - X(x0), 6);
+      g.restore() };
     for (const s of [-1, 1]) { const P = (a, b) => s < 0 ? [-b, -a] : [a, b];
-      pane(...P(.85, 1.95), s > 0 ? 0 : .3, 9.6, 1, [2.4, 4.6, 6.8]);          // vysoké sklá pri strednom pilieri (vpravo dole vchod)
-      pane(...P(2.35, 2.95), .3, 8.2, 1, [2.4, 4.6]);                           // úzke okno
-      pane(...P(3.3, 6.15), .3, 6.6, 3, [2.5, 2.8]) }                           // veľké presklenie sály
-    g.restore();
-    g.fillStyle = "#fbfbf7"; g.fillRect(X(.85), Y(2.35), X(1.95) - X(.85), 5); g.fillRect(X(1.4) - 2, Y(2.35), 4, 2.35 * S2);   // dvere
-    g.fillStyle = "#3a3a3a"; for (const x of [-.55, .55]) g.fillRect(X(x) - 4, Y(2.9), 8, 12) });                               // lampy pri vchode
-  hallTex.wrapS = hallTex.wrapT = THREE.ClampToEdgeWrapping;
-  const mYel = M({ color: 0xf3dc8c, emissive: SHADE, side: THREE.DoubleSide });
-  { const T = [], U = [], uvOf = (x, y) => [(x + gw) / (2 * gw), y / 10.2];
+      if (s < 0) bay(...P(.68, 1.55), .45, 99, 1, [2.6, 4.5]); else bay(...P(.68, 1.55), 2.45, 99, 1, [4.5]);   // vysoké okná pri pilieri; vpravo nad vchodom
+      bay(...P(2.13, 2.78), .66, 5.75, 1, [2.4, 4.4, 5.3]);                                                    // úzke okno
+      bay(...P(3.18, 6.7), .6, 99, 3, [1.95], { beams: true, tables: true }) }                               // veľké presklenie sály
+    // vchod: dvojkrídlové presklené dvere v bielom ráme, nad nimi nadpražie, madlá
+    g.fillStyle = "#fbfbf7"; g.fillRect(X(.72), Y(2.2), X(2.05) - X(.72), 2.2 * S2);
+    const dg = g.createLinearGradient(0, Y(2.1), 0, Y(0)); dg.addColorStop(0, "#7d8f99"); dg.addColorStop(1, "#3f4549"); g.fillStyle = dg;
+    for (const [a, b] of [[.8, 1.36], [1.41, 1.97]]) g.fillRect(X(a), Y(2.12), X(b) - X(a), 2.04 * S2);
+    g.fillStyle = "#c9ccce"; for (const x of [1.31, 1.46]) g.fillRect(X(x) - 2, Y(1.4), 4, .6 * S2);
+    g.fillStyle = "#e9e6dc"; g.fillRect(X(.72), Y(.08), X(2.05) - X(.72), .08 * S2);                   // prah
+    g.fillStyle = "#1f4f8a"; g.fillRect(X(.55) - 0, Y(1.75), .12 * S2, .16 * S2) });                // tabuľka pri dverách
+  hallTex.wrapS = hallTex.wrapT = THREE.ClampToEdgeWrapping; hallTex.anisotropy = 4;
+  const mYel = M({ color: 0xf4e1a0, emissive: 0xf4e1a0, emissiveIntensity: .5, side: THREE.DoubleSide }), mYelD = M({ color: 0xe3cd86, emissive: 0xe3cd86, emissiveIntensity: .42, side: THREE.DoubleSide });
+  { const T = [], U = [], uvOf = (x, y) => [(x + gw) / (2 * gw), y / (PK + .2)];
     for (let i = 0; i < PR.length - 1; i++) { const [x0, h0] = PR[i], [x1, h1] = PR[i + 1], q = [[x0, 0], [x1, 0], [x1, h1], [x0, h0]];
       T.push([[uF, c + q[0][0], q[0][1]], [uF, c + q[1][0], q[1][1]], [uF, c + q[2][0], q[2][1]]], [[uF, c + q[0][0], q[0][1]], [uF, c + q[2][0], q[2][1]], [uF, c + q[3][0], q[3][1]]]);
       for (const k of [0, 1, 2, 0, 2, 3]) U.push(...uvOf(...q[k])) }
-    mesh(T, M({ map: hallTex, roughness: .5, emissive: 0xffffff, emissiveMap: hallTex, emissiveIntensity: .32 }), U) }
-  walls([[u0, c - gw], [uF, c - gw]], 0, 4.6, mYel); walls([[uF, c + gw], [u0, c + gw]], 0, 4.6, mYel);
-  // strecha sály = profil štítu vytiahnutý dozadu ku krídlu, červená škridla; žltá atika (pás) pozdĺž čela
-  { const T = [], U = [], F = [], ov = .35, ub = u0;
+    mesh(T, M({ map: hallTex, roughness: .45, emissive: 0xffffff, emissiveMap: hallTex, emissiveIntensity: .5 }), U) }
+  walls([[u0, c - gw], [uF, c - gw]], 0, 4.4, mYel); walls([[uF, c + gw], [u0, c + gw]], 0, 4.4, mYel);
+  // strecha sály = profil štítu vytiahnutý dozadu ku krídlu, červená škridla; žltý presah (atika) s tmavým oplechovaním pozdĺž čela
+  { const T = [], U = [], F = [], K = [], ov = .3, ub = u0;
     for (let i = 0; i < PR.length - 1; i++) { const [x0, h0] = PR[i], [x1, h1] = PR[i + 1];
       T.push([[uF + ov, c + x0, h0], [uF + ov, c + x1, h1], [ub, c + x1, h1]], [[uF + ov, c + x0, h0], [ub, c + x1, h1], [ub, c + x0, h0]]);
       const sl = Math.hypot(x1 - x0, h1 - h0) / 3; U.push(0, 0, sl, 0, sl, (uF - ub) / 3, 0, 0, sl, (uF - ub) / 3, 0, (uF - ub) / 3);
-      F.push([[uF + ov, c + x0, h0 + .05], [uF + ov, c + x1, h1 + .05], [uF + ov, c + x1, h1 - .5]], [[uF + ov, c + x0, h0 + .05], [uF + ov, c + x1, h1 - .5], [uF + ov, c + x0, h0 - .5]]) }
-    mesh(T, mRoofB, U); mesh(F, mYel) }
-  // stredný piliér mierne vystupuje pred sklo (tieň), končí v špici štítu
-  { const pl = new THREE.Mesh(new THREE.BoxGeometry(.3, 9.0, 1.7), mYel); pl.position.copy(P3(uF + .15, c, 4.5)); pl.rotation.y = RU; G.add(pl); hits.push(pl) }
+      F.push([[uF + ov, c + x0, h0], [uF + ov, c + x1, h1], [uF + ov, c + x1, h1 - .45]], [[uF + ov, c + x0, h0], [uF + ov, c + x1, h1 - .45], [uF + ov, c + x0, h0 - .45]]);
+      F.push([[uF, c + x0, h0 - .45], [uF, c + x1, h1 - .45], [uF + ov, c + x1, h1 - .45]], [[uF, c + x0, h0 - .45], [uF + ov, c + x1, h1 - .45], [uF + ov, c + x0, h0 - .45]]);   // spodok presahu
+      K.push([[uF + ov + .02, c + x0, h0 + .06], [uF + ov + .02, c + x1, h1 + .06], [uF + ov + .02, c + x1, h1 - .02]], [[uF + ov + .02, c + x0, h0 + .06], [uF + ov + .02, c + x1, h1 - .02], [uF + ov + .02, c + x0, h0 - .02]]) }
+    mesh(T, mRoofB, U); mesh(F, mYel); mesh(K, M({ color: 0x4a463e, roughness: .5, side: THREE.DoubleSide })) }
+  // stredný pilier: hranol s vystupujúcou hranou (foto 5 – jedna strana svetlá, druhá v tieni), hore zrezaný podľa štítu, hrana končí v špici
+  { const pw = .62, pd = .5, T = [], tp = x => roofH(x) + .05;
+    const A = [uF, c - pw, 0], B = [uF + pd, c, 0], D = [uF, c + pw, 0], At = [uF, c - pw, tp(-pw)], Bt = [uF + pd, c, PK + .12], Dt = [uF, c + pw, tp(pw)];
+    T.push([A, B, Bt], [A, Bt, At], [At, Bt, Dt]); mesh(T, mYel); mesh([[B, D, Dt], [B, Dt, Bt]], mYelD);
+    // nástenné svietidlá (nerez) po bokoch piliera vo výške ~2,7 m
+    const mLampS = M({ color: 0x9a9c9c, emissive: 0x3a3a38, roughness: .4 }), mLampG = new THREE.MeshBasicMaterial({ color: 0xfff1cc });
+    for (const s of [-1, 1]) { const p = P3(uF + pd * .5 + .07, c + s * (pw * .5 + .1), 2.7), l = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .26, 10), mLampS); l.position.copy(p); G.add(l);
+      const gl = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .05, 10), mLampG); gl.position.copy(p); gl.position.y -= .15; G.add(gl) } }
+  const addH = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m };
+  // lucerny na konzolách pri rohoch sály (na nízkych spojovacích častiach), čierne šesťboké so svetlým sklom
+  { const mBk = M({ color: 0x1e1e1c, roughness: .5 }), mLg = M({ color: 0xf3e6c2, emissive: 0xb09a60, roughness: .3 });
+    for (const s of [-1, 1]) { const g0 = new THREE.Group(); g0.position.copy(P3(ww + d, c + s * (gw + .55), 3.2)); g0.rotation.y = RU; G.add(g0);
+      addH(g0, new THREE.BoxGeometry(.55, .04, .04), mBk, .27, .18, 0);
+      addH(g0, new THREE.CylinderGeometry(.13, .1, .34, 6), mLg, .5, -.06, 0); addH(g0, new THREE.ConeGeometry(.17, .14, 6), mBk, .5, .18, 0);
+      addH(g0, new THREE.CylinderGeometry(.1, .08, .05, 6), mBk, .5, -.25, 0) } }
+  // kvetináče s guľovitými stromčekmi pri vchode a pri presklení (foto 5, street view)
+  { const mPot = M({ color: 0x3b3a38, roughness: .7 }), mBox = M({ color: 0x4f7a35, roughness: .95 }), mStem = M({ color: 0x6a5038 });
+    for (const [du, dv] of [[.7, .58], [.7, 2.35], [.6, -2.45], [.6, -6.2], [.6, 6.2]]) { const g0 = new THREE.Group(); g0.position.copy(P3(uF + du, c + dv, .06)); g0.rotation.y = RU; G.add(g0);
+      addH(g0, new THREE.BoxGeometry(.48, .5, .48), mPot, 0, .25, 0); addH(g0, new THREE.CylinderGeometry(.025, .03, .55, 5), mStem, 0, .75, 0); addH(g0, new THREE.SphereGeometry(.3, 12, 9), mBox, 0, 1.1, 0) } }
   // dlažba a trávniky na nádvorí (tenká plocha nad terénom), živé ploty; dva smreky stoja PRED budovou, mimo nádvoria (Martin 24.11.)
   { const cvC = cv(256, 256, (g, w, h) => { g.fillStyle = "#c4beb1"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(90,85,75,.25)"; g.lineWidth = 1; for (let k = 0; k <= w; k += 5) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.moveTo(0, k); g.lineTo(w, k); g.stroke() } g.fillStyle = "#6f9a46"; g.fillRect(0, 0, 16, h * .8); g.fillRect(w - 16, 0, 16, h * .8) });
     cvC.wrapS = cvC.wrapT = THREE.ClampToEdgeWrapping; const U0 = ww + d, U1 = C.wing, uv = [], T = [[[U0, b0, .06], [U1, b0, .06], [U1, b1, .06]], [[U0, b0, .06], [U1, b1, .06], [U0, b1, .06]]];
     for (const t of T) for (const q of t) uv.push((q[1] - b0) / (b1 - b0), 1 - (q[0] - U0) / (U1 - U0));
     mesh(T, M({ map: cvC, roughness: .95 }), uv);
-    const mHedge = M({ color: 0x3f6a2c }); for (const s of [-1, 1]) { const hg = new THREE.Mesh(new THREE.BoxGeometry(C.wing - U0 - 4, .9, .7), mHedge); hg.position.copy(P3((U0 + C.wing) / 2 + 2, c + s * (b1 - b0) * .47, .45)); hg.rotation.y = RU; G.add(hg) }
+    const mHedge = M({ color: 0x3f6a2c }), hu = sdU + 1.3; for (const s of [-1, 1]) { const hg = new THREE.Mesh(new THREE.BoxGeometry(C.wing - hu, .9, .7), mHedge); hg.position.copy(P3((hu + C.wing) / 2, c + s * (b1 - b0) * .47, .45)); hg.rotation.y = RU; G.add(hg) }
     // v500/v502: 3 modrasté smreky za nádvorím (polohy z mapy.com 2017). v505 (Martin 21.12., fotka): už nie kužele tu, ale skutočné stromy
     // druhu "s" v apex.json trees (lib/species.js „smrek“: holý kmeň, riedke poschodia konárov s chochlami) – instancing/LOD a kolízia kmeňa ako ostatné stromy.
   }
