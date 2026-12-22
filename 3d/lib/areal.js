@@ -296,7 +296,7 @@ function travTex(THREE) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TRAVTEX = t; return t;
 }
 export function buildPaved(THREE, paved, pos, ground, o = {}) {
-  const G = new THREE.Group(), off = o.off ?? .08, CS = 2, SL = 5, gm = o.mesh || ground, V = [], U = [], I = [], IT = [], IB = [];   // IT: travertín (Q.tex "trav"), IB: zámková dlažba (Q.tex "beh")
+  const G = new THREE.Group(), off = o.off ?? .08, CS = 2, SL = 5, gm = o.mesh || ground, V = [], U = [], I = [], IT = [], IB = [], IO = [];   // IO: starý sivý betón (Q.tex "old", v526), IT: travertín (Q.tex "trav"), IB: zámková dlažba (Q.tex "beh")
   let po = off, uvF = (e, n) => [e / SL, n / SL];
   const clipCell = (P, x0, y0, x1, y1) => { let out = P;
     for (const [ax, lim, ge] of [[0, x0, 1], [0, x1, 0], [1, y0, 1], [1, y1, 0]]) { const inp = out; out = []; if (!inp.length) break;
@@ -306,7 +306,7 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
     return out };
   const vt = (e, n) => { const p = pos(e, n, Math.max(gm(e, n), ground(e, n)) + po); V.push(p.x, p.y, p.z); U.push(...uvF(e, n)); return V.length / 3 - 1 };
   for (const Q of paved || []) { if (!Q.mesh || !Q.p || Q.p.length < 3) continue;
-    const tx = Q.tex, I0 = tx === "trav" ? IT : tx === "beh" ? IB : I, a = (Q.ang || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);   // Q.ang = smer radov (° od východu)
+    const tx = Q.tex, I0 = tx === "trav" ? IT : tx === "beh" ? IB : tx === "old" ? IO : I, a = (Q.ang || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);   // Q.ang = smer radov (° od východu)
     po = Q.off ?? off;
     const [su, sv] = tx === "trav" ? [TRAV_M, TRAV_M] : tx === "beh" ? [BEH_U, BEH_V] : [0, 0];
     uvF = su ? (e, n) => [(e * ca + n * sa) / su, (-e * sa + n * ca) / sv] : (e, n) => [e / SL, n / SL];
@@ -316,11 +316,11 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
       const C = clipCell(Q.p, x, y, x + CS, y + CS); if (C.length < 3) continue;
       const tri = THREE.ShapeUtils.triangulateShape(C.map(p => new THREE.Vector2(p[0], p[1])), []), b = C.map(p => vt(p[0], p[1]));
       for (const t of tri) I0.push(b[t[0]], b[t[1]], b[t[2]]) } }
-  if (!I.length && !IT.length && !IB.length) return G;
-  for (const J of [I, IT, IB]) for (let i = 0; i < J.length; i += 3) { const a = J[i] * 3, b = J[i + 1] * 3, c = J[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
+  if (!I.length && !IT.length && !IB.length && !IO.length) return G;
+  for (const J of [I, IT, IB, IO]) for (let i = 0; i < J.length; i += 3) { const a = J[i] * 3, b = J[i + 1] * 3, c = J[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
     if (uz * vx - ux * vz < 0) { const t = J[i + 1]; J[i + 1] = J[i + 2]; J[i + 2] = t } }
   const pA = new THREE.Float32BufferAttribute(V, 3), uA = new THREE.Float32BufferAttribute(U, 2);
-  for (const [J, tex, color] of [[I, slabTex, 0xd9d5ca], [IT, travTex, 0xffffff], [IB, behTex, 0xffffff]]) { if (!J.length) continue;
+  for (const [J, tex, color] of [[I, slabTex, 0xd9d5ca], [IO, slabTex, 0xa5a39c], [IT, travTex, 0xffffff], [IB, behTex, 0xffffff]]) { if (!J.length) continue;
     const gg = new THREE.BufferGeometry(); gg.setAttribute("position", pA); gg.setAttribute("uv", uA);
     gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(J, 1) : new THREE.Uint16BufferAttribute(J, 1)); gg.computeVertexNormals();
     const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: tex(THREE), color, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
@@ -347,7 +347,7 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
     for (const D of Q.lids || []) { if (o.clip && !o.clip(...D.p)) continue;
       if (D.t === "band") { const x = D.q[0] - D.p[0], y = D.q[1] - D.p[1], l = Math.hypot(x, y), k = D.w / 2, vs = { p: [] };   // betónový pás cez dlažbu (v čiare brány)
         const n = Math.ceil(l), ix = []; for (let i = 0; i <= n; i++) { for (const s of [-k, k]) { const e = D.p[0] + x * i / n - y / l * s, m = D.p[1] + y * i / n + x / l * s, q = pos(e, m, top(e, m) + .006); vs.p.push(q.x, q.y, q.z) } if (i) ix.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1) }
-        mk(vs, ix, Object.assign({ color: 0xb9b6ad }, flat)); continue }
+        mk(vs, ix, Object.assign({ color: D.c ?? 0xb9b6ad }, flat)); continue }
       const hole = D.t === "hole", cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d");
       if (hole) { g.fillStyle = "#77736b"; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); g.fillStyle = "#4d4a46"; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill(); g.strokeStyle = "#69655f"; g.lineWidth = 3; for (let y = 18; y < 116; y += 12) { const w = Math.sqrt(50 * 50 - (y - 64) ** 2); g.beginPath(); g.moveTo(64 - w, y); g.lineTo(64 + w, y); g.stroke() } }
       else { g.fillStyle = "#cfccc4"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#8f9294"; g.fillRect(22, 22, 84, 84); g.fillStyle = "#1f2122"; for (let x = 28; x < 100; x += 12) for (const y of [28, 66]) g.fillRect(x, y, 7, 34) }
@@ -446,7 +446,7 @@ export function paveLookup(AP) {
 const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
 // polygóny dlažieb: paved + nádvorie kaštieľa (bez trávnikov pri krídlach; rozmery ako v lib/clubhouse.js) + terasa Halfway (lib/courseobj.js); x: 1 = nie je v AP.paved
 export function pavePolys(AP) {
-  const L = (AP.paved || []).filter(Q => Q.p && Q.p.length > 2).map(Q => ({ p: Q.p, k: Q.tex || "hard", isl: (Q.isl || []).map(H => H.p || H) })), K = AP.clubhouse;
+  const L = (AP.paved || []).filter(Q => Q.p && Q.p.length > 2).map(Q => ({ p: Q.p, k: Q.tex && Q.tex !== "old" ? Q.tex : "hard", isl: (Q.isl || []).map(H => H.p || H) })), K = AP.clubhouse;
   if (K && K.v) { const v = K.v, u = [v[1], -v[0]], U0 = K.ww + 8.7, U1 = K.wing, UG = U0 + .8 * (U1 - U0), b0 = K.ww, b1 = K.L - K.ww, g = (b1 - b0) / 16;
     L.push({ x: 1, k: "beh", isl: [], p: [[U0, b0 + g], [UG, b0 + g], [UG, b0], [U1, b0], [U1, b1], [UG, b1], [UG, b1 - g], [U0, b1 - g]].map(([a, b]) => [K.o[0] + u[0] * a + v[0] * b, K.o[1] + u[1] * a + v[1] * b]) }) }
   for (const O of AP.objects || []) if (O.t === "halfway") { const A = O.a * Math.PI / 180, F = (O.fa ?? O.a + 90) * Math.PI / 180, w = (O.W || 4) / 2, t = O.patio || [-3.3, 4.6, 4.4];
