@@ -302,6 +302,17 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     const gg = new THREE.ShapeGeometry(gs, 16); gg.rotateY(Math.PI / 2); add(g, gg, M({ color: 0x3c4c55, roughness: .2, metalness: .3, side: THREE.DoubleSide }), -.06, 0, 0);
     for (const [z, y, w, h] of [[0, 1.2, .08, 2.4], [-.6, 1.2, .07, 2.4], [.6, 1.2, .07, 2.4], [0, 2.42, 1.3, .07], [0, Hs + .55, 2 * W2, .07]]) add(g, new THREE.BoxGeometry(.05, h, w), mWhite, -.1, y, z);
     add(g, new THREE.BoxGeometry(1.4, .16, 4.4), M({ color: 0xd6ccb5, roughness: .95 }), -.7, .08, 0) }
+  // v514 (Martin 22.12.: chodník od parkoviska končil v stene južného krídla): bočný vchod – kamenné ostenie, hnedé dvere s presklením, schodík.
+  // C.sideDoors = [[u, v], ...] lokálne metre na stene (v = 0 → južná stena krídla, dvere smerom von = −v)
+  for (const [a, b] of C.sideDoors || []) { const g = new THREE.Group(); g.position.copy(P3(a, b, 0)); g.rotation.y = ang(...at(a, b), v[0], v[1]); G.add(g);
+    const Wd = 1.3, Hd = 2.45, fr = .22, mStone = M({ color: 0xd9c9a0, roughness: .9 }), mLeaf = M({ color: 0x5a3a24, roughness: .7 });
+    add(g, new THREE.BoxGeometry(.12, Hd + fr, Wd + 2 * fr), mStone, -.04, (Hd + fr) / 2, 0);                       // ostenie
+    add(g, new THREE.BoxGeometry(.14, .2, Wd + 2 * fr + .3), mStone, -.06, Hd + fr + .1, 0);                          // nadpražie (rímsa)
+    add(g, new THREE.BoxGeometry(.06, Hd, Wd), mLeaf, -.1, Hd / 2, 0);                                                // dvere (2 krídla)
+    for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(.03, Hd * .42, Wd / 2 - .26), M({ color: 0x3c4c55, roughness: .2, metalness: .3 }), -.14, Hd * .66, s * Wd / 4);   // presklenie
+    add(g, new THREE.BoxGeometry(.03, Hd, .04), M({ color: 0x2e1d12 }), -.14, Hd / 2, 0);                            // škára medzi krídlami
+    for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(.05, .04, .18), M({ color: 0xc9b06a, metalness: .7, roughness: .3 }), -.17, 1.05, s * .12);   // kľučky
+    add(g, new THREE.BoxGeometry(.9, .16, Wd + 1.0), M({ color: 0xd6ccb5, roughness: .95 }), -.45, .08, 0) }       // schodík
   // kamenná studňa (foto 2)
   // v489: otvor zakrytý kovovou mrežou (Martin 21.12.) – tmavá šachta + rám + mriežka 1 InstancedMesh (2 draw cally navyše)
   if (C.well) { const g = grp(...C.well); add(g, new THREE.CylinderGeometry(.85, .9, .7, 14), M({ color: 0x9a948a, roughness: 1 }), 0, .35, 0);
