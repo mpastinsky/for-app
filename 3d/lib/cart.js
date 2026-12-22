@@ -309,7 +309,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (bz) { const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
       if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast("🌿 Cez krík") } } }
     else inBush = null;
-    if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead, air ? "air" : wz ? "water" : sz ? "sand" : lift ? "hard" : inZ(GZ, e, n) ? "green" : inZ(TZ, e, n) ? "tee" : "grass", grade);   /* v424: zvuk podľa povrchu */ const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
+    const pv = o.pave ? o.pave(e, n) : null; /* v518: dlažba / betón pod vozíkom (areal.js paveLookup) */ if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead, air ? "air" : wz ? "water" : sz ? "sand" : pv ? pv : lift ? "hard" : inZ(GZ, e, n) ? "green" : inZ(TZ, e, n) ? "tee" : "grass", grade);   /* v424: zvuk podľa povrchu */ const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
     if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
     if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
@@ -356,7 +356,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
         const tU = new THREE.Vector3(-c3 * sF + s3 * sL, 1, s3 * sF + c3 * sL).normalize(), mis = upV.set(0, 1, 0).applyQuaternion(car.quaternion).angleTo(tU);   // natočenie vozíka vs. terén
         if (imp > 9.5 || mis > .9) crash = imp > 12 ? 2 : 1;
         else {   // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
-          air = false; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
+          air = false; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí

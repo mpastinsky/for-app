@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v519: pro shop pri kaštieli podľa Martinovej fotky a leteckej snímky (dva dlhé drevené prístrešky chrbtami k sebe, sklenená predajňa s 3 + 2 tabuľami, správna orientácia)
+// v518: zvuk na dlažbách pri kaštieli a Halfway – vozík aj loptička znejú inak na zámkovej dlažbe a na travertíne (predtým ako tráva); v hre jamky aj betónové chodníky
 // v517: dlažba podľa Martinových máp – sivá zámková (nádvorie, pás pri ceste, výjazd, chodníky pri chatách a parkom), travertín (aj okolo severného rohu, pod prístreškami a k nim)
 // v516: dlažba pri kaštieli podľa fotiek – travertín (plocha pod hríbmi, chodník k vchodu, terasa pri fasáde), vzadu sivá zámková dlažba (chodníky, parkovisko)
 // v515: kaštieľ – presklený vstup z nádvoria (štít, pilier s hranou, sklá, dvere, lampy, lucerny, kvetináče) a všetky okná podľa fotiek
