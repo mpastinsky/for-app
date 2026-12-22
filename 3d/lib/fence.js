@@ -16,11 +16,26 @@ function wallTex(THREE) {
   for (let i = 0; i < 14; i++) { const x = r() * 256; g.fillStyle = "rgba(60,58,50,.10)"; g.fillRect(x, 0, 2 + r() * 9, 60 + r() * 150) }   // zatekanie
   g.fillStyle = "rgba(60,58,50,.22)"; g.fillRect(0, 226, 256, 30);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t }
+// v525: brečtan – textúra listov (nepriehľadný podklad + samostatné chumáče s priehľadnosťou)
+let IVT = null, IVC = null;
+function ivyTex(THREE, clump) {
+  if (clump ? IVC : IVT) return clump ? IVC : IVT;
+  const N = 512, cv = document.createElement("canvas"); cv.width = cv.height = N; const g = cv.getContext("2d"); let sd = clump ? 313 : 727; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  if (!clump) { g.fillStyle = "#1c2f16"; g.fillRect(0, 0, N, N) }
+  for (let k = 0; k < (clump ? 90 : 1500); k++) { const x = clump ? N / 2 + (r() + r() - 1) * N * .42 : r() * N, y = clump ? N / 2 + (r() + r() - 1) * N * .42 : r() * N, s = 9 + r() * 13, a = r() * 6.3, c = `hsl(${88 + r() * 26},${34 + r() * 18}%,${17 + r() * 20}%)`;
+    for (const dx of clump ? [0] : [-N, 0, N]) for (const dy of clump ? [0] : [-N, 0, N]) { if (x + dx < -30 || x + dx > N + 30 || y + dy < -30 || y + dy > N + 30) continue; g.save(); g.translate(x + dx, y + dy); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .45, -s * .3); g.lineTo(s, -s * .1); g.lineTo(s * .5, s * .5); g.lineTo(0, s * .8); g.lineTo(-s * .5, s * .5); g.lineTo(-s, -s * .1); g.lineTo(-s * .45, -s * .3); g.fill(); g.strokeStyle = "rgba(170,190,120,.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -s * .8); g.lineTo(0, s * .7); g.stroke(); g.restore() } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; if (!clump) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (clump) IVC = t; else IVT = t; return t }
+// F.p môže mať viac bodov (oblúk k bráne): každý úsek = vlastná skupina s presným kvádrom kolízie; ivy: [od, do] v metroch pozdĺž celej čiary (ľavá strana), sign: { s: m od konca, w, h, t: [riadky] } na ľavej strane
 export function buildFence(THREE, F, pos, ground, o = {}) {
+  const P = F.p; if (P.length === 2) return fenceSeg(THREE, F, pos, ground, Object.assign({ s0: 0, last: true }, o));
+  const G = new THREE.Group(); G.name = "fence"; let s0 = 0;
+  for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); G.add(fenceSeg(THREE, Object.assign({}, F, { p: [P[i - 1], P[i]] }), pos, ground, Object.assign({}, o, { s0, last: false, sEnd: P.slice(i).reduce((m, q, j, A) => j ? m + Math.hypot(q[0] - A[j - 1][0], q[1] - A[j - 1][1]) : 0, 0) }))); s0 += l }
+  return G }
+function fenceSeg(THREE, F, pos, ground, o) {
   const [A, B] = F.p, L = Math.hypot(B[0] - A[0], B[1] - A[1]), at = s => [A[0] + (B[0] - A[0]) * s / L, A[1] + (B[1] - A[1]) * s / L], h0 = ground(...A), dh = s => ground(...at(Math.max(0, Math.min(L, s)))) - h0;
   const G = new THREE.Group(), O = pos(A[0], A[1], h0), X = pos(B[0], B[1], h0).sub(O).normalize(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3().crossVectors(X, Y);
   G.position.copy(O); G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); G.name = "fence";
-  const fog = o.fog !== false, H = F.h || 2.2, pw = F.pw || 5.1, ph = F.ph || 2.1, gap = F.gap || .22, N = Math.floor((L - .3) / (pw + gap)), st = (L - N * (pw + gap)) / 2;
+  const fog = o.fog !== false, H = F.h || 2.2, pw = F.pw || 5.1, ph = F.ph || 2.1, gap = F.gap || .22, N = F.ads === 0 ? 0 : Math.floor((L - .3) / (pw + gap)), st = (L - N * (pw + gap)) / 2;
   const mesh = (Q, mat, ud) => { if (!Q.i.length) return; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(Q.p, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(Q.u, 2)); g.setIndex(Q.i); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(Object.assign({ fog }, mat))); m.castShadow = m.receiveShadow = true; Object.assign(m.userData, ud); G.add(m) };
   const quad = (Q, P, U) => { const b = Q.p.length / 3; for (const q of P) Q.p.push(...q); Q.u.push(...(U || [0, 0, 1, 0, 1, 1, 0, 1])); Q.i.push(b, b + 1, b + 2, b, b + 2, b + 3) };
@@ -31,12 +46,41 @@ export function buildFence(THREE, F, pos, ground, o = {}) {
     quad(Q, [[x0, a + y0, z0], [x0, a + y0, z1], [x0, a + y1, z1], [x0, a + y1, z0]], [0, 0, .06, 0, .06, 1, 0, 1]); quad(Q, [[x1, b + y0, z1], [x1, b + y0, z0], [x1, b + y1, z0], [x1, b + y1, z1]], [0, 0, .06, 0, .06, 1, 0, 1]) };
   const nq = () => ({ p: [], u: [], i: [] }), WL = nq(), PO = nq(), FR = nq(), AD = F.ads && F.ads.length ? F.ads : ADS, AQ = AD.map(nq);
   const K = Math.max(1, Math.round(L / 2.5)); for (let k = 0; k < K; k++) box(WL, L * k / K, L * (k + 1) / K, -.08, .08, -.3, H);
-  for (let k = 0; k <= K; k++) { const x = Math.max(.1, Math.min(L - .1, L * k / K)); box(PO, x - .1, x + .1, -.13, .1, -.3, H + .06) }
+  if (F.ads !== 0) for (let k = 0; k <= K; k++) { const x = Math.max(.1, Math.min(L - .1, L * k / K)); box(PO, x - .1, x + .1, -.13, .1, -.3, H + .06) }
   const fr = .1; for (let k = 0; k < N; k++) { const x0 = st + k * (pw + gap) + gap / 2, x1 = x0 + pw, y0 = .4, y1 = y0 + ph, a = dh(x0), b = dh(x1);
     box(FR, x0, x1, .1, .2, y1 - fr, y1); box(FR, x0, x1, .1, .2, y0, y0 + fr); box(FR, x0, x0 + fr, .1, .2, y0 + fr, y1 - fr); box(FR, x1 - fr, x1, .1, .2, y0 + fr, y1 - fr);
     if (y1 > H) quad(FR, [[x1, b + y0, .1], [x0, a + y0, .1], [x0, a + y1, .1], [x1, b + y1, .1]]);   // chrbát panela nad múrom
     quad(AQ[k % AD.length], [[x0 + fr, a + y0 + fr, .17], [x1 - fr, b + y0 + fr, .17], [x1 - fr, b + y1 - fr, .17], [x0 + fr, a + y1 - fr, .17]]) }
+  // brečtan na ľavej (vonkajšej) strane, prevísa cez vrch múru
+  if (F.ivy) { const a0 = Math.max(o.s0 > 0 ? -.16 : 0, F.ivy[0] - o.s0), a1 = Math.min(o.sEnd > 0 ? L + .16 : L, F.ivy[1] - o.s0);   // presah v zlome oblúka = bez škáry
+    if (a1 - a0 > .3) { const IV = nq(), CL = nq(), n = Math.max(1, Math.round((a1 - a0) / .35)), hp = N ? .45 : .2, X0 = o.s0;
+    const ns = (x, k) => Math.sin(x * 1.7 + k * 2.1) * .5 + Math.sin(x * 4.3 + k * 5.7) * .3 + Math.sin(x * 9.1 + k * 3.3) * .2, u01 = (x, k) => { const v = Math.sin(x * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v) };
+    const prof = x => { const s = x + X0, y = dh(x), T = H + hp + ns(s, 1) * .12; return [[y - .1, -.2 - ns(s, 2) * .07], [y + .6, -.27 - ns(s, 3) * .1], [y + 1.3, -.31 - ns(s, 4) * .11], [y + T - .25, -.34 - ns(s, 5) * .1], [y + T, -.16 - ns(s, 6) * .06], [y + T - .03, .13], [y + H - (N ? 0 : .3 + ns(s, 7) * .2), .1]] };
+    for (let k = 0; k <= n; k++) { const x = a0 + (a1 - a0) * k / n, b = IV.p.length / 3, R = prof(x); let v = 0; R.forEach(([y, z], j) => { if (j) v += Math.hypot(y - R[j - 1][0], z - R[j - 1][1]); IV.p.push(x, y, z); IV.u.push(-(x + X0) / 1.6, v / 1.6) });
+      if (k) for (let j = 0; j < 6; j++) { const c = b - 7 + j, d = b + j; IV.i.push(c, c + 1, d, d, c + 1, d + 1) } }
+    for (let k = 0; k < (a1 - a0) * 9; k++) { const x = a0 + u01(k + X0, 1) * (a1 - a0), R = prof(x), top = u01(k + X0, 2) < .5, y = top ? R[4][0] - .05 + u01(k, 3) * .1 : R[0][0] + .2 + u01(k, 3) * 1.9, z = top ? -.2 + u01(k, 4) * .15 : -.36 - u01(k, 4) * .06, r = .2 + u01(k, 5) * .16, an = u01(k, 6) * 6.3, c = Math.cos(an) * r, s = Math.sin(an) * r, tl = (u01(k, 7) - .5) * .3;
+      quad(CL, [[x + c, y + s, z - tl], [x - s, y + c, z + tl], [x - c, y - s, z + tl], [x + s, y - c, z - tl]]) }
+    mesh(IV, { map: ivyTex(THREE), side: THREE.DoubleSide }, { noColl: true, noBall: true }); mesh(CL, { map: ivyTex(THREE, true), side: THREE.DoubleSide, alphaTest: .4 }, { noColl: true, noBall: true }) } }
+  if (F.sign && o.sEnd != null && F.sign.s >= o.sEnd && F.sign.s < o.sEnd + L) { const g = F.sign, x = L - (g.s - o.sEnd), y = dh(x) + .55, SG = nq(), cv = document.createElement("canvas"); cv.width = 440; cv.height = Math.round(440 * g.h / g.w); const c = cv.getContext("2d"), h = cv.height;
+    c.fillStyle = "#f7f7f5"; c.fillRect(0, 0, 440, h); c.strokeStyle = "#c9c9c4"; c.lineWidth = 6; c.strokeRect(3, 3, 434, h - 6); c.textAlign = "center"; c.fillStyle = "#1f5b3a"; c.font = "700 62px Arial, sans-serif"; c.fillText(g.t[0], 220, h * .38, 400); c.fillRect(150, h * .46, 140, 4); c.fillStyle = "#4a4a48"; c.font = "500 46px Arial, sans-serif"; g.t.slice(1).forEach((t, i) => c.fillText(t, 220, h * (.66 + i * .13), 400));
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const w = g.w / 2;
+    quad(SG, [[x + w, y, -.12], [x - w, y, -.12], [x - w, y + g.h, -.12], [x + w, y + g.h, -.12]]); mesh(SG, { map: t, side: THREE.DoubleSide }, { noColl: true, noBall: true }) }
   mesh(WL, { map: wallTex(THREE) }, { pad: .15 }); mesh(PO, { color: 0xa39e93 }, { noColl: true, noBall: true }); mesh(FR, { color: 0x1f6b3f }, { noColl: true, noBall: true });
   AQ.forEach((Q, i) => mesh(Q, { map: adTex(THREE, AD[i], (pw - 2 * fr) / (ph - 2 * fr)) }, { noColl: true, noBall: true }));
+  return G;
+}
+// v525 (Martin 22.12., fotky vjazdu): otvorená zelená dvojkrídlová brána + drevený stĺp elektriny.
+// D: { a, b – stĺpiky brány [e,n]; ao, bo – konce otvorených krídel (dovnútra); pole: [e,n] stĺp }
+export function buildGate(THREE, D, pos, ground, o = {}) {
+  const G = new THREE.Group(), fog = o.fog !== false, gr = new THREE.MeshLambertMaterial({ color: 0x1d4a35, fog }); G.name = "gate";
+  const add = (P, geo, m, x, y, z, ud) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; Object.assign(q.userData, ud || {}); P.add(q); return q };
+  for (const [a, b] of [[D.a, D.ao], [D.b, D.bo]]) { const h = ground(...a), O = pos(a[0], a[1], h), X = pos(b[0], b[1], h).sub(O), L = X.length(); X.normalize(); const Y = new THREE.Vector3(0, 1, 0), g = new THREE.Group(); g.position.copy(O); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))); G.add(g);
+    add(g, new THREE.BoxGeometry(.16, 2.5, .16), gr, 0, 1, 0);
+    const F = []; const bx = (w, hh, d, x, y) => { const q = new THREE.BoxGeometry(w, hh, d); q.translate(x, y, 0); F.push(q) };
+    for (const y of [.18, 1.95]) bx(L - .15, .07, .06, .1 + (L - .15) / 2, y); for (const x of [.13, L]) bx(.07, 1.84, .06, x, 1.065); const n = Math.round((L - .2) / .14); for (let i = 1; i < n; i++) bx(.035, 1.75, .035, .13 + (L - .13) * i / n, 1.065);
+    const V = [], N = [], I = []; for (const q of F) { const s = V.length / 3; V.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (const i of q.index.array) I.push(s + i) }
+    const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); q.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); q.setIndex(I); add(g, q, gr, 0, 0, 0, { pad: .08 }) }
+  if (D.pole) { const p = pos(D.pole[0], D.pole[1], ground(...D.pole)); add(G, new THREE.CylinderGeometry(.1, .15, 8.6, 10), new THREE.MeshLambertMaterial({ color: 0x74654f, fog }), p.x, p.y + 4.2, p.z); add(G, new THREE.BoxGeometry(.3, 1.5, .22), new THREE.MeshLambertMaterial({ color: 0xaaa79d, fog }), p.x - .22, p.y + .55, p.z, { noColl: true });
+    const m = new THREE.MeshLambertMaterial({ color: 0x74654f, fog }); add(G, new THREE.BoxGeometry(1.1, .1, .1), m, p.x, p.y + 8, p.z, { noColl: true }) }
   return G;
 }
