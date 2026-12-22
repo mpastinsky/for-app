@@ -315,6 +315,32 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
     gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(J, 1) : new THREE.Uint16BufferAttribute(J, 1)); gg.computeVertexNormals();
     const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: tex(THREE), color, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
     m.receiveShadow = true; m.renderOrder = 1; G.add(m) }
+  // v524 (Martin 22.12., fotka): detaily pruhu pri plote – Q.curb: [[[e,n],…]] betónový obrubník, Q.red: rad červených kociek medzi státiami a jazdným pruhom,
+  // Q.lids: {t:"hole"|"drain", p} poklop / vpusť. Červené kocky sedia presne na rastri behTex (jeden kus v každom rade).
+  const mk = (vs, idx, mat) => { if (!idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(vs.p, 3)); if (vs.u) g.setAttribute("uv", new THREE.Float32BufferAttribute(vs.u, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide, fog: o.fog !== false }, mat))); m.receiveShadow = true; m.renderOrder = 2; G.add(m) };
+  const top = (e, n) => Math.max(gm(e, n), ground(e, n)) + off, flat = { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 };
+  const KV = { p: [] }, KI = [], RV = { p: [], u: [] }, RI = [];
+  for (const Q of paved || []) { if (!Q.mesh) continue;
+    for (const K of Q.curb || []) for (let i = 1; i < K.length; i++) { const A = K[i - 1], B = K[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / l, uy = (B[1] - A[1]) / l, k = Math.max(1, Math.ceil(l)), hw = .075;
+      if (o.clip && !(o.clip(...A) && o.clip(...B))) continue;
+      let pr = -1; for (let j = 0; j <= k; j++) { const s = l * j / k, e = A[0] + ux * s, n = A[1] + uy * s, z = top(e, n), b = KV.p.length / 3;
+        for (const [x, h] of [[-hw, -.12], [-hw, .07], [hw, .07], [hw, -.12]]) { const q = pos(e - uy * x, n + ux * x, z + h); KV.p.push(q.x, q.y, q.z) }
+        if (pr >= 0) for (let c = 0; c < 3; c++) KI.push(pr + c, b + c, b + c + 1, pr + c, b + c + 1, pr + c + 1); pr = b } }
+    const a = (Q.ang || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), H = BEH_V / 6, W = BEH_U / 5;
+    for (const K of Q.red || []) for (let i = K.length > 1 ? 1 : 0; i < K.length; i++) { const A = K[i - 1] || K[0], B = K[i], one = K.length < 2; if (o.clip && !(o.clip(...A) && o.clip(...B))) continue;   // jeden bod = jedna samostatná kocka
+      const uv = p => [p[0] * ca + p[1] * sa, -p[0] * sa + p[1] * ca], a0 = uv(A), b0 = uv(B), dv = b0[1] - a0[1]; if (!one && Math.abs(dv) < H) continue; const J0 = one ? Math.floor(a0[1] / H) : Math.ceil(Math.min(a0[1], b0[1]) / H), J1 = one ? J0 + 1 : Math.floor(Math.max(a0[1], b0[1]) / H);
+      for (let J = J0; J < J1; J++) { const vc = (J + .5) * H, uu = a0[0] + (b0[0] - a0[0]) * (one ? 0 : (vc - a0[1]) / dv), sh = J % 2 ? 0 : .5, uc = (Math.round(uu / W - sh) + sh) * W, st = RV.p.length / 3, N = 8;
+        for (let k = 0; k <= N; k++) { const t = (k / N - .5) * (W - .008), hh = H / 2 - .003 - H * .08 * Math.max(-1, Math.min(1, 1.7 * Math.cos(2 * Math.PI * t / W)));
+          for (const s of [-1, 1]) { const u = uc + t, v = vc + s * hh, e = u * ca - v * sa, n = u * sa + v * ca, q = pos(e, n, top(e, n) + .006); RV.p.push(q.x, q.y, q.z); RV.u.push(u / BEH_U, v / BEH_V) } }
+        for (let k = 0; k < N; k++) { const b = st + k * 2; RI.push(b, b + 2, b + 3, b, b + 3, b + 1) } } }
+    for (const D of Q.lids || []) { if (o.clip && !o.clip(...D.p)) continue; const hole = D.t === "hole", cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d");
+      if (hole) { g.fillStyle = "#77736b"; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); g.fillStyle = "#4d4a46"; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill(); g.strokeStyle = "#69655f"; g.lineWidth = 3; for (let y = 18; y < 116; y += 12) { const w = Math.sqrt(50 * 50 - (y - 64) ** 2); g.beginPath(); g.moveTo(64 - w, y); g.lineTo(64 + w, y); g.stroke() } }
+      else { g.fillStyle = "#cfccc4"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#8f9294"; g.fillRect(22, 22, 84, 84); g.fillStyle = "#1f2122"; for (let x = 28; x < 100; x += 12) for (const y of [28, 66]) g.fillRect(x, y, 7, 34) }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const r = hole ? .35 : .4, vs = { p: [], u: [] };
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const e = D.p[0] + (x * ca - y * sa) * r, n = D.p[1] + (x * sa + y * ca) * r, q = pos(e, n, top(e, n) + .008); vs.p.push(q.x, q.y, q.z); vs.u.push(x / 2 + .5, y / 2 + .5) }
+      mk(vs, [0, 1, 2, 0, 2, 3], Object.assign({ map: t, alphaTest: .5 }, flat)) } }
+  mk(KV, KI, { color: 0xbdb9af }); mk(RV, RI, Object.assign({ map: RI.length ? behTex(THREE) : null, color: 0xd98a80 }, flat));
   // v498: trávnaté ostrovčeky v parkovisku (Q.isl) = zvýšený trávnik 15 cm s betónovým obrubníkom
   const IV = [], II = [], CV = [], CI = [];
   for (const Q of paved || []) for (const H of (Q.mesh && Q.isl) || []) {
@@ -428,7 +454,7 @@ function pathNet(list, mains) {
       const [j, kj] = E.find(([j, kk]) => j !== i || kk !== k); if (j === i) continue; const B = P[j];
       if ((A.t || "path") !== (B.t || "path") || (A.tex || "") !== (B.tex || "") || A.ang !== B.ang || Math.abs((A.w || 2.4) - (B.w || 2.4)) > .3) continue;
       const a = k ? A.p : A.p.slice().reverse(), b = kj ? B.p.slice().reverse() : B.p;
-      A.p = [...a, ...b.slice(1)]; A.w = Math.max(A.w || 2.4, B.w || 2.4); P.splice(j, 1); ch = true; break } }
+      A.p = [...a, ...b.slice(1)]; A.w = Math.max(A.w || 2.4, B.w || 2.4); if (B.sq) A.sq = B.sq; P.splice(j, 1); ch = true; break } }
   for (const A of P) for (const k of [0, 1]) { const key = k ? "e1" : "e0", pt = end(A, k), hw = (A.w || 2.4) / 2;
     const EA = endsAt(pt); if (EA.length > 1) { A[key] = EA.length === 2 && EA.some(([j]) => (P[j].tex || "") !== (A.tex || "") || P[j].ang !== A.ang) ? "flat" : "hub"; continue }   // v517: zmena materiálu na tom istom chodníku = rovný rez
     // hlavná cesta: skrátiť na okraj vozovky
@@ -679,6 +705,7 @@ export async function buildAreal(THREE, o) {
   const hMesh = (e, n) => { const [x, y] = L(e, n); return inWin(x, y, 1) ? hWin(x, y) + H0 : gridH(e, n) };
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
   G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v494
+  const FN = []; for (const F of AP.fences || []) if (F.p.some(p => near(p[0], p[1]))) { const { buildFence } = await import("./fence.js"), g = buildFence(THREE, F, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v524: plot s panelmi
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
   let CLB = null, CH = null;
@@ -688,5 +715,5 @@ export async function buildAreal(THREE, o) {
     if (CLB && CLB.chairs && CLB.chairs.length) { CLB.group.updateMatrixWorld(true); CH = new THREE.Group(); for (const c of CLB.chairs) { const M = c.matrixWorld.clone(); c.parent.remove(c); M.decompose(c.position, c.quaternion, c.scale); CH.add(c) } G.add(CH) }
     if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : []), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
+  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: g.clone(), matrix: G.matrix })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
 }
