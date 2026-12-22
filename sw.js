@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v516: dlažba pri kaštieli podľa fotiek – travertín (plocha pod hríbmi, chodník k vchodu, terasa pri fasáde), vzadu sivá zámková dlažba (chodníky, parkovisko)
+// v515: kaštieľ – presklený vstup z nádvoria (štít, pilier s hranou, sklá, dvere, lampy, lucerny, kvetináče) a všetky okná podľa fotiek
 // v514: bočný vchod na južnom krídle kaštieľa (chodník od parkoviska končil v stene), zub na styku chodníkov pri rohu odstránený
 // v513: čísla jamiek v zelených kruhoch v prehľade presne na strede (font shorthand zhadzoval line-height; text-box trim)
 // v512: priečny chodník pred dlažbou nádvoria spája 3 chodníky pred vchodom
