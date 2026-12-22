@@ -25,7 +25,7 @@ export async function loadAreal(CRS, DATA) {
 const shR = (R, d) => {   // posun dát driving range o d (ENU)
   const s = p => [p[0] + d[0], p[1] + d[1], ...p.slice(2)], sP = P => (P || []).map(s);
   return Object.assign({}, R, { tee: sP(R.tee), fan: sP(R.fan), roof: R.roof && Object.assign({}, R.roof, { a: s(R.roof.a), b: s(R.roof.b) }), hut: R.hut && s(R.hut),
-    circle: R.circle && s(R.circle), targets: sP(R.targets), rings: sP(R.rings), grassTee: sP(R.grassTee), grassTeeLine: sP(R.grassTeeLine) });
+    circle: R.circle && s(R.circle), targets: sP(R.targets), grassTee: sP(R.grassTee), grassTeeLine: sP(R.grassTeeLine) });
 };
 // akadémia: plochy 18-ky, ktoré zasahujú do okna jamky (spevnené plochy, cvičné greeny, cesty, bunkre, range, cesta Báč),
 // pridáme do DATA v súradniciach akadémie, aby ich nakreslila detailná textúra jamky
@@ -45,7 +45,6 @@ export function paintRange(g, R, tx, ty, S, fine) {
   const pth = P => { g.beginPath(); P.forEach(([e, n], i) => i ? g.lineTo(tx(e), ty(n)) : g.moveTo(tx(e), ty(n))); g.closePath() },
     line = P => { g.beginPath(); P.forEach(([e, n], i) => i ? g.lineTo(tx(e), ty(n)) : g.moveTo(tx(e), ty(n))) };
   for (const t of R.targets || []) { g.beginPath(); g.ellipse(tx(t[0]), ty(t[1]), t[2] * S, t[3] * S, 0, 0, 7); g.fillStyle = "#7fb653"; g.fill() }
-  for (const r of R.rings || []) { g.beginPath(); g.arc(tx(r[0]), ty(r[1]), 1.6 * S, 0, 7); g.lineWidth = .35 * S; g.strokeStyle = "#e8efe0"; g.stroke() }
   if (R.grassTee && R.grassTee.length) { pth(R.grassTee); g.fillStyle = "#7cb84e"; g.fill() }
   if (R.grassTeeLine && R.grassTeeLine.length) { line(R.grassTeeLine); g.lineCap = g.lineJoin = "round"; g.lineWidth = 2 * S; g.strokeStyle = "#9a9f86"; g.stroke() }
   const T = R.tee, mc = R.fan.reduce((a, p) => [a[0] + p[0] / R.fan.length, a[1] + p[1] / R.fan.length], [0, 0]);
