@@ -163,7 +163,7 @@ function pathSamples(P, step) {
 // paths: [{w, p:[[e,n],…], t?:"path"|"access"|"ramp"}]; pos(e,n,h) -> Vector3; ground(e,n) -> výška;
 // o: {off, step, clip(e,n) -> bool, avoid:[polygóny bunkrov/greenov] (pás sa tam preruší), fog}
 export function buildPaths(THREE, paths, pos, ground, o = {}) {
-  const off = o.off ?? .06, step = o.step || 1, G = new THREE.Group(), V = [], U = [], U1 = [], C = [], IE = [], IC = [], IB = [], IT = [], col = new THREE.Color();
+  const off = o.off ?? .06, step = o.step || 1, G = new THREE.Group(), V = [], U = [], U1 = [], C = [], IE = [], IC = [], IB = [], IT = [], IA = [], col = new THREE.Color();
   let alg = false, pca = 1, psa = 0, psu = 1, psv = 1, po = off;   // dlažba (Pp.tex "beh" | "trav", smer radov Pp.ang °; v521: bez ang = rady kolmo na chodník, vzor sleduje zákruty): uv1 = rovinné súradnice, vzor ide plynulo cez zalomenia aj na susednú plochu; Pp.off = vlastná výška
   const AV = (o.avoid || []).filter(P => P && P.length > 2).map(P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return { P, b: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] } });
   const sdP = (P, x, y) => { let m = 1e9, c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = [P[j], P[i]];
@@ -180,7 +180,7 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
   // betón jedného prekryje lem druhého → plynulé napojenie bez čiar a čapíc cez betón.
   for (const Pp of paths || []) { if (!Pp.p || Pp.p.length < 2) continue;
     const w = Pp.w || 2.4, hw0 = w / 2, S = pathSamples(Pp.p, step), L = S[S.length - 1].s, ty = [Pp.e0 || "hub", Pp.e1 || "hub"];
-    const trv = Pp.tex === "trav", IC0 = trv ? IT : Pp.tex === "beh" ? IB : IC; col.setHex(IC0 !== IC ? 0xffffff : PATHC[Pp.t] || PATHC.path); [psu, psv] = trv ? [TRAV_M, TRAV_M] : [BEH_U, BEH_V]; po = Pp.off ?? off; alg = Pp.ang == null; { const a = (Pp.ang || 0) * Math.PI / 180; pca = Math.cos(a); psa = Math.sin(a) }
+    const trv = Pp.tex === "trav", asf = Pp.tex === "asf", IC0 = trv ? IT : asf ? IA : Pp.tex === "beh" ? IB : IC; col.setHex(IC0 !== IC ? 0xffffff : PATHC[Pp.t] || PATHC.path); [psu, psv] = trv ? [TRAV_M, TRAV_M] : asf ? [ASF_M, ASF_M] : [BEH_U, BEH_V]; po = Pp.off ?? off; alg = Pp.ang == null && !asf; { const a = (Pp.ang || 0) * Math.PI / 180; pca = Math.cos(a); psa = Math.sin(a) }
     const ok = S.map(q => (!o.clip || o.clip(q.e, q.n)) && !blocked(q.e, q.n, hw0 + .25));
     // šírka a priehľadnosť pozdĺž: voľný koniec sa zúži na 60 % a stratí (posledné ~4 m), ústie do iného chodníka/cesty sa rozšíri (oblé rohy)
     const shape = (q, d0, d1, cut0, cut1) => { let k = 1, a = 1;
@@ -200,22 +200,22 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
       const sh = run.map(i => { const q = S[i]; return shape(q, c0 ? q.s - sa : q.s, c1 ? sb - q.s : L - q.s, c0, c1) });
       run.forEach((i, m) => { const q = S[i], nx = -q.uy, ny = q.ux, [k, a] = sh[m], hw = hw0 * k, xs = [-hw - PATH_F, -hw, -hw + PATH_E, hw - PATH_E, hw, hw + PATH_F]; hc = hcOf(q); al = a;
         base.push(xs.map((x, j) => vert(q.e + nx * x, q.n + ny * x, PU[j], q.s / PATH_TL, x))) });
-      for (let k = 1; k < base.length; k++) for (let j = 0; j < 5; j++) { const a = base[k - 1][j], b = base[k - 1][j + 1], c = base[k][j], d = base[k][j + 1]; (j === 2 || trv && j > 0 && j < 4 ? IC0 : IE).push(a, b, c, b, d, c) }
+      for (let k = 1; k < base.length; k++) for (let j = 0; j < 5; j++) { const a = base[k - 1][j], b = base[k - 1][j + 1], c = base[k][j], d = base[k][j + 1]; (j === 2 || (trv || asf) && j > 0 && j < 4 ? IC0 : IE).push(a, b, c, b, d, c) }
       const q0 = S[i0], q1 = S[i1];
       const capK = (t, s0) => t === "j" ? [1, s0[1]] : s0;   // v305: ústie užšieho chodníka do širšieho – malá čapica (vyplní kút), nie rozšírená
       if (!c0 && ty[0] !== "t" && ty[0] !== "flat") cap(q0, -1, q0.s / PATH_TL, ...capK(ty[0], sh[0])); if (!c1 && ty[1] !== "t" && ty[1] !== "flat") cap(q1, 1, q1.s / PATH_TL, ...capK(ty[1], sh[sh.length - 1])); hc = null; al = 1; run = [] };
     for (let i = 0; i < S.length; i++) { if (ok[i]) run.push(i); else flush() } flush() }
   if (!V.length) return G;
   // každý trojuholník prednou stranou nahor (poradie vrcholov závisí od pos(): prehľad vs. jamka, a od strany ukončenia)
-  for (const I of [IE, IC, IB, IT]) for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
+  for (const I of [IE, IC, IB, IT, IA]) for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
     if (uz * vx - ux * vz < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t } }
   const big = V.length / 3 > 65535, mkI = I => big ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1);
   const pA = new THREE.Float32BufferAttribute(V, 3), uA = new THREE.Float32BufferAttribute(U, 2), cA = new THREE.Float32BufferAttribute(C, 4);
-  const g0 = new THREE.BufferGeometry(); g0.setAttribute("position", pA); g0.setAttribute("uv", uA); g0.setAttribute("color", cA); g0.setIndex(mkI([...IE, ...IC, ...IB, ...IT])); g0.computeVertexNormals();
+  const g0 = new THREE.BufferGeometry(); g0.setAttribute("position", pA); g0.setAttribute("uv", uA); g0.setAttribute("color", cA); g0.setIndex(mkI([...IE, ...IC, ...IB, ...IT, ...IA])); g0.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ map: pathTex(THREE), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: o.fog !== false });
   [[IE, 2], [IC, 3]].forEach(([I, ro]) => { if (!I.length) return; const gg = new THREE.BufferGeometry(); gg.setAttribute("position", pA); gg.setAttribute("uv", uA); gg.setAttribute("color", cA); gg.setAttribute("normal", g0.attributes.normal); gg.setIndex(mkI(I));
     const m = new THREE.Mesh(gg, mat); m.receiveShadow = true; m.renderOrder = ro; G.add(m) });
-  for (const [J, tex] of [[IB, behTex], [IT, travTex]]) { if (!J.length) continue; const bt = tex(THREE).clone(); bt.channel = 1; bt.needsUpdate = true;
+  for (const [J, tex] of [[IA, asfTex], [IB, behTex], [IT, travTex]]) { if (!J.length) continue; const bt = tex(THREE).clone(); bt.channel = 1; bt.needsUpdate = true;
     const gg = new THREE.BufferGeometry(); gg.setAttribute("position", pA); gg.setAttribute("uv", uA); gg.setAttribute("uv1", new THREE.Float32BufferAttribute(U1, 2)); gg.setAttribute("color", cA); gg.setAttribute("normal", g0.attributes.normal); gg.setIndex(mkI(J));
     const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: bt, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: o.fog !== false }));
     m.receiveShadow = true; m.renderOrder = 3; G.add(m) }
@@ -261,6 +261,16 @@ export function behTex(THREE) {
 }
 // v516 (Martin 22.12., fotka): plocha pod „hríbmi“, chodník k vchodu a terasa pri fasáde (strana cvičných greenov) = travertín v rímskom väzbe (opus romano):
 // obdĺžnikové platne 20–60 cm rôznych rozmerov, krémovo-béžové so sivými škvrnami a pórmi, sivé škáry. Textúra = 2,4 m, bezšvová (balenie na torus).
+// v525 (Martin 22.12., fotka vjazdu): cesta popri plote = starší sivý asfalt so zrnom a záplatami (Pp.tex "asf"), textúra 4 × 4 m, bezšvová
+let ASFTEX = null; const ASF_M = 4;
+function asfTex(THREE) {
+  if (ASFTEX) return ASFTEX;
+  const N = 1024, cv = document.createElement("canvas"); cv.width = cv.height = N; const g = cv.getContext("2d"); let sd = 5519; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = "#8d8d8b"; g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 26; k++) { const x = r() * N, y = r() * N, a = 40 + r() * 130, b = 40 + r() * 130, t = r() * 3; g.fillStyle = r() < .5 ? "rgba(70,70,72,.06)" : "rgba(190,188,180,.06)"; for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { g.beginPath(); g.ellipse(x + dx, y + dy, a, b, t, 0, 7); g.fill() } }
+  for (let k = 0; k < 52000; k++) { const v = r(); g.fillStyle = v < .5 ? "rgba(48,48,50,.28)" : v < .85 ? "rgba(205,203,196,.24)" : "rgba(150,140,125,.3)"; g.fillRect(r() * N, r() * N, 1 + r() * 2.2, 1 + r() * 2.2) }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ASFTEX = t; return t;
+}
 let TRAVTEX = null; export const TRAV_M = 2.4;
 function travTex(THREE) {
   if (TRAVTEX) return TRAVTEX;
@@ -334,7 +344,11 @@ export function buildPaved(THREE, paved, pos, ground, o = {}) {
         for (let k = 0; k <= N; k++) { const t = (k / N - .5) * (W - .008), hh = H / 2 - .003 - H * .08 * Math.max(-1, Math.min(1, 1.7 * Math.cos(2 * Math.PI * t / W)));
           for (const s of [-1, 1]) { const u = uc + t, v = vc + s * hh, e = u * ca - v * sa, n = u * sa + v * ca, q = pos(e, n, top(e, n) + .006); RV.p.push(q.x, q.y, q.z); RV.u.push(u / BEH_U, v / BEH_V) } }
         for (let k = 0; k < N; k++) { const b = st + k * 2; RI.push(b, b + 2, b + 3, b, b + 3, b + 1) } } }
-    for (const D of Q.lids || []) { if (o.clip && !o.clip(...D.p)) continue; const hole = D.t === "hole", cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d");
+    for (const D of Q.lids || []) { if (o.clip && !o.clip(...D.p)) continue;
+      if (D.t === "band") { const x = D.q[0] - D.p[0], y = D.q[1] - D.p[1], l = Math.hypot(x, y), k = D.w / 2, vs = { p: [] };   // betónový pás cez dlažbu (v čiare brány)
+        const n = Math.ceil(l), ix = []; for (let i = 0; i <= n; i++) { for (const s of [-k, k]) { const e = D.p[0] + x * i / n - y / l * s, m = D.p[1] + y * i / n + x / l * s, q = pos(e, m, top(e, m) + .006); vs.p.push(q.x, q.y, q.z) } if (i) ix.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1) }
+        mk(vs, ix, Object.assign({ color: 0xb9b6ad }, flat)); continue }
+      const hole = D.t === "hole", cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d");
       if (hole) { g.fillStyle = "#77736b"; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); g.fillStyle = "#4d4a46"; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill(); g.strokeStyle = "#69655f"; g.lineWidth = 3; for (let y = 18; y < 116; y += 12) { const w = Math.sqrt(50 * 50 - (y - 64) ** 2); g.beginPath(); g.moveTo(64 - w, y); g.lineTo(64 + w, y); g.stroke() } }
       else { g.fillStyle = "#cfccc4"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#8f9294"; g.fillRect(22, 22, 84, 84); g.fillStyle = "#1f2122"; for (let x = 28; x < 100; x += 12) for (const y of [28, 66]) g.fillRect(x, y, 7, 34) }
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const r = hole ? .35 : .4, vs = { p: [], u: [] };
@@ -420,7 +434,7 @@ export const pathList = AP => { let L = PNET.get(AP); if (!L) { const R = (AP.ar
 // Predtým sa plochy (paved), nádvorie a terasa Halfway nerátali vôbec – vozík na nich znel ako na tráve; v hre jamky ani chodníky.
 export function paveLookup(AP) {
   const PL = pavePolys(AP), C = 8, SG = new Map(), key = (i, j) => i * 100003 + j;
-  for (const P of [...pathList(AP), ...((AP.area && AP.area.roads) || []).filter(r => r.t === "main")]) { const h = (P.w || (P.t === "main" ? 9 : 2.4)) / 2 + .1, k = P.tex || "hard";
+  for (const P of [...pathList(AP), ...((AP.area && AP.area.roads) || []).filter(r => r.t === "main")]) { const h = (P.w || (P.t === "main" ? 9 : 2.4)) / 2 + .1, k = P.tex && P.tex !== "asf" ? P.tex : "hard";
     for (let i = 1; i < P.p.length; i++) { const a = P.p[i - 1], b = P.p[i], s = [a[0], a[1], b[0], b[1], h, k];
       for (let x = Math.floor((Math.min(a[0], b[0]) - h) / C); x <= Math.floor((Math.max(a[0], b[0]) + h) / C); x++)
         for (let y = Math.floor((Math.min(a[1], b[1]) - h) / C); y <= Math.floor((Math.max(a[1], b[1]) + h) / C); y++) { const q = key(x, y); let L = SG.get(q); if (!L) SG.set(q, L = []); L.push(s) } } }
@@ -705,7 +719,8 @@ export async function buildAreal(THREE, o) {
   const hMesh = (e, n) => { const [x, y] = L(e, n); return inWin(x, y, 1) ? hWin(x, y) + H0 : gridH(e, n) };
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
   G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v494
-  const FN = []; for (const F of AP.fences || []) if (F.p.some(p => near(p[0], p[1]))) { const { buildFence } = await import("./fence.js"), g = buildFence(THREE, F, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v524: plot s panelmi
+  const FN = []; for (const F of AP.fences || []) if (F.p.some(p => near(p[0], p[1]))) { const { buildFence } = await import("./fence.js"), g = buildFence(THREE, F, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }
+  for (const D of AP.gates || []) if (near(...D.a)) { const { buildGate } = await import("./fence.js"), g = buildGate(THREE, D, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v525: brána pri ceste   // v524: plot s panelmi
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
   let CLB = null, CH = null;
