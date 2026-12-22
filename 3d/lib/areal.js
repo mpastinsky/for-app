@@ -164,7 +164,8 @@ function pathSamples(P, step) {
 // paths: [{w, p:[[e,n],…], t?:"path"|"access"|"ramp"}]; pos(e,n,h) -> Vector3; ground(e,n) -> výška;
 // o: {off, step, clip(e,n) -> bool, avoid:[polygóny bunkrov/greenov] (pás sa tam preruší), fog}
 export function buildPaths(THREE, paths, pos, ground, o = {}) {
-  const off = o.off ?? .06, step = o.step || 1, G = new THREE.Group(), V = [], U = [], C = [], IE = [], IC = [], col = new THREE.Color();
+  const off = o.off ?? .06, step = o.step || 1, G = new THREE.Group(), V = [], U = [], U1 = [], C = [], IE = [], IC = [], IB = [], IT = [], col = new THREE.Color();
+  let pca = 1, psa = 0, psu = 1, psv = 1, po = off;   // dlažba (Pp.tex "beh" | "trav", smer radov Pp.ang °): uv1 = rovinné súradnice, vzor ide plynulo cez zalomenia aj na susednú plochu; Pp.off = vlastná výška
   const AV = (o.avoid || []).filter(P => P && P.length > 2).map(P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return { P, b: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] } });
   const sdP = (P, x, y) => { let m = 1e9, c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = [P[j], P[i]];
       if ((b[1] > y) !== (a[1] > y) && x < (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1]) + b[0]) c = !c;
@@ -173,14 +174,14 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
   // v255 (Martin: chodníky hrboľaté, presakuje tráva): výška = vyhladený pozdĺžny profil (pathLevel), naprieč rovno;
   // nikdy nie pod skutočnou sieťou terénu (o.mesh = presná výška trojuholníkov), aby tráva nepresvitala
   const LV = o.level, gm = o.mesh || ground; let hc = null, al = 1;
-  const vert = (e, n, u, v) => { const g0 = gm(e, n), p = pos(e, n, (hc == null ? Math.max(g0, ground(e, n)) : Math.max(hc, g0)) + off); V.push(p.x, p.y, p.z); U.push(u, v); C.push(col.r, col.g, col.b, al); return V.length / 3 - 1 };
+  const vert = (e, n, u, v) => { const g0 = gm(e, n), p = pos(e, n, (hc == null ? Math.max(g0, ground(e, n)) : Math.max(hc, g0)) + po); V.push(p.x, p.y, p.z); U.push(u, v); U1.push((e * pca + n * psa) / psu, (-e * psa + n * pca) / psv); C.push(col.r, col.g, col.b, al); return V.length / 3 - 1 };
   const hcOf = q => { if (!LV) return null; const r = LV.query(q.e, q.n); return r && r.w > .5 ? r.h : null };
   const sst = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   // v276: dve vrstvy – najprv okraje (tráva → lem) všetkých chodníkov, potom betón všetkých navrch. Kde sa chodníky stretnú/križujú,
   // betón jedného prekryje lem druhého → plynulé napojenie bez čiar a čapíc cez betón.
   for (const Pp of paths || []) { if (!Pp.p || Pp.p.length < 2) continue;
     const w = Pp.w || 2.4, hw0 = w / 2, S = pathSamples(Pp.p, step), L = S[S.length - 1].s, ty = [Pp.e0 || "hub", Pp.e1 || "hub"];
-    col.setHex(PATHC[Pp.t] || PATHC.path);
+    const trv = Pp.tex === "trav", IC0 = trv ? IT : Pp.tex === "beh" ? IB : IC; col.setHex(IC0 !== IC ? 0xffffff : PATHC[Pp.t] || PATHC.path); [psu, psv] = trv ? [TRAV_M, TRAV_M] : [BEH_U, BEH_V]; po = Pp.off ?? off; { const a = (Pp.ang || 0) * Math.PI / 180; pca = Math.cos(a); psa = Math.sin(a) }
     const ok = S.map(q => (!o.clip || o.clip(q.e, q.n)) && !blocked(q.e, q.n, hw0 + .25));
     // šírka a priehľadnosť pozdĺž: voľný koniec sa zúži na 60 % a stratí (posledné ~4 m), ústie do iného chodníka/cesty sa rozšíri (oblé rohy)
     const shape = (q, d0, d1, cut0, cut1) => { let k = 1, a = 1;
@@ -195,26 +196,30 @@ export function buildPaths(THREE, paths, pos, ground, o = {}) {
       const hw = hw0 * k; hc = hcOf(q); al = a; const c = vert(q.e, q.n, .5, v0), nx = -q.uy, ny = q.ux, R = [hw - PATH_E, hw, hw + PATH_F], UU = [PU[3], PU[4], PU[5]], NA = 8, ring = [];
       for (let k2 = 0; k2 <= NA; k2++) { const an = Math.PI * k2 / NA, ca = Math.cos(an), sa = Math.sin(an) * dir;   // od pravej strany cez čelo k ľavej
         ring.push(R.map((r, j) => vert(q.e + (nx * ca + q.ux * sa) * r, q.n + (ny * ca + q.uy * sa) * r, UU[j], v0 + sa * r / PATH_TL))) }
-      for (let k2 = 0; k2 < NA; k2++) { const A = ring[k2], B = ring[k2 + 1]; IC.push(c, A[0], B[0]); for (let j = 0; j < 2; j++) IE.push(A[j], A[j + 1], B[j + 1], A[j], B[j + 1], B[j]) } };
+      for (let k2 = 0; k2 < NA; k2++) { const A = ring[k2], B = ring[k2 + 1]; IC0.push(c, A[0], B[0]); for (let j = 0; j < 2; j++) IE.push(A[j], A[j + 1], B[j + 1], A[j], B[j + 1], B[j]) } };
     const flush = () => { if (run.length < 3) { run = []; return } const base = [], i0 = run[0], i1 = run[run.length - 1], c0 = i0 > 0, c1 = i1 < S.length - 1, sa = S[i0].s, sb = S[i1].s;
       const sh = run.map(i => { const q = S[i]; return shape(q, c0 ? q.s - sa : q.s, c1 ? sb - q.s : L - q.s, c0, c1) });
       run.forEach((i, m) => { const q = S[i], nx = -q.uy, ny = q.ux, [k, a] = sh[m], hw = hw0 * k, xs = [-hw - PATH_F, -hw, -hw + PATH_E, hw - PATH_E, hw, hw + PATH_F]; hc = hcOf(q); al = a;
         base.push(xs.map((x, j) => vert(q.e + nx * x, q.n + ny * x, PU[j], q.s / PATH_TL))) });
-      for (let k = 1; k < base.length; k++) for (let j = 0; j < 5; j++) { const a = base[k - 1][j], b = base[k - 1][j + 1], c = base[k][j], d = base[k][j + 1]; (j === 2 ? IC : IE).push(a, b, c, b, d, c) }
+      for (let k = 1; k < base.length; k++) for (let j = 0; j < 5; j++) { const a = base[k - 1][j], b = base[k - 1][j + 1], c = base[k][j], d = base[k][j + 1]; (j === 2 || trv && j > 0 && j < 4 ? IC0 : IE).push(a, b, c, b, d, c) }
       const q0 = S[i0], q1 = S[i1];
       const capK = (t, s0) => t === "j" ? [1, s0[1]] : s0;   // v305: ústie užšieho chodníka do širšieho – malá čapica (vyplní kút), nie rozšírená
       if (!c0 && ty[0] !== "t" && ty[0] !== "flat") cap(q0, -1, q0.s / PATH_TL, ...capK(ty[0], sh[0])); if (!c1 && ty[1] !== "t" && ty[1] !== "flat") cap(q1, 1, q1.s / PATH_TL, ...capK(ty[1], sh[sh.length - 1])); hc = null; al = 1; run = [] };
     for (let i = 0; i < S.length; i++) { if (ok[i]) run.push(i); else flush() } flush() }
-  if (!IE.length && !IC.length) return G;
+  if (!V.length) return G;
   // každý trojuholník prednou stranou nahor (poradie vrcholov závisí od pos(): prehľad vs. jamka, a od strany ukončenia)
-  for (const I of [IE, IC]) for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
+  for (const I of [IE, IC, IB, IT]) for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
     if (uz * vx - ux * vz < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t } }
   const big = V.length / 3 > 65535, mkI = I => big ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1);
   const pA = new THREE.Float32BufferAttribute(V, 3), uA = new THREE.Float32BufferAttribute(U, 2), cA = new THREE.Float32BufferAttribute(C, 4);
-  const g0 = new THREE.BufferGeometry(); g0.setAttribute("position", pA); g0.setAttribute("uv", uA); g0.setAttribute("color", cA); g0.setIndex(mkI([...IE, ...IC])); g0.computeVertexNormals();
+  const g0 = new THREE.BufferGeometry(); g0.setAttribute("position", pA); g0.setAttribute("uv", uA); g0.setAttribute("color", cA); g0.setIndex(mkI([...IE, ...IC, ...IB, ...IT])); g0.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ map: pathTex(THREE), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: o.fog !== false });
   [[IE, 2], [IC, 3]].forEach(([I, ro]) => { if (!I.length) return; const gg = new THREE.BufferGeometry(); gg.setAttribute("position", pA); gg.setAttribute("uv", uA); gg.setAttribute("color", cA); gg.setAttribute("normal", g0.attributes.normal); gg.setIndex(mkI(I));
     const m = new THREE.Mesh(gg, mat); m.receiveShadow = true; m.renderOrder = ro; G.add(m) });
+  for (const [J, tex] of [[IB, behTex], [IT, travTex]]) { if (!J.length) continue; const bt = tex(THREE).clone(); bt.channel = 1; bt.needsUpdate = true;
+    const gg = new THREE.BufferGeometry(); gg.setAttribute("position", pA); gg.setAttribute("uv", uA); gg.setAttribute("uv1", new THREE.Float32BufferAttribute(U1, 2)); gg.setAttribute("color", cA); gg.setAttribute("normal", g0.attributes.normal); gg.setIndex(mkI(J));
+    const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: bt, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: o.fog !== false }));
+    m.receiveShadow = true; m.renderOrder = 3; G.add(m) }
   return G;
 }
 // --- v494: betónové parkovisko ako 3D plocha (Martin 21.12.: „daj tam normálny betón“; maľované v textúre terénu bolo rozmazané).
@@ -230,29 +235,87 @@ function slabTex(THREE) {
   g.fillStyle = "rgba(70,68,60,.45)"; g.fillRect(0, 0, 512, 2); g.fillRect(0, 0, 2, 512);   // škáry (platňa 5 m = celá textúra)
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; SLABTEX = t; return t;
 }
+// v516 (Martin 22.12., fotka): chodníky a parkovisko za kaštieľom = sivá zámková dlažba v tvare „I“ (kosť, 20 × 14 cm), rady posunuté o pol kusa,
+// pozdĺžne škáry vlnité (konce kusov vystupujú, stred je zúžený), tmavé škáry miestami s machom/pieskom. Textúra = 5 kusov × 6 radov (1,0 × 0,85 m), bezšvová.
+let BEHTEX = null; export const BEH_U = 1.0, BEH_V = .852;
+function behTex(THREE) {
+  if (BEHTEX) return BEHTEX;
+  const NX = 5, NY = 6, PX = 1024, PY = 1024, L = PX / NX, H = PY / NY, A = H * .08, cv = document.createElement("canvas"); cv.width = PX; cv.height = PY; const g = cv.getContext("2d");
+  let sd = 4242; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const wav = x => { const c = Math.cos(2 * Math.PI * x / L); return Math.max(-1, Math.min(1, c * 1.7)) };   // lichobežníková vlna (zámok)
+  const off = j => (j % 2) * L / 2, edge = (j, x) => j * H + A * wav(x - off(j));   // hranica medzi radom j-1 a j (rad j-1: konce kusov vystupujú hore)
+  g.fillStyle = "#4a4743"; g.fillRect(0, 0, PX, PY);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x0 = off(j) + i * L - L / 2, l = 60 + r() * 7, base = `hsl(${30 + r() * 20},${3 + r() * 3}%,${l}%)`;
+    for (const dx of [0, -PX, PX]) for (const dy of [0, -PY, PY]) { const X = x0 + dx; if (X > PX || X + L < 0) continue;
+      g.save(); g.translate(0, dy); g.beginPath(); const n = 24;
+      for (let k = 0; k <= n; k++) { const x = X + L * k / n; g.lineTo(x, edge(j, x - dx)) }   // spodok (v canvase hore) – hranica j
+      for (let k = n; k >= 0; k--) { const x = X + L * k / n; g.lineTo(x, edge(j + 1, x - dx)) }
+      g.closePath(); g.fillStyle = base; g.fill(); g.clip();
+      for (let k = 0; k < 140; k++) { g.fillStyle = r() < .5 ? "rgba(40,40,40,.22)" : "rgba(255,255,255,.18)"; g.fillRect(X + r() * L, j * H - A + r() * (H + 2 * A), 1 + r() * 2, 1 + r() * 2) }   // zrnitosť betónu
+      g.restore() } }
+  // škáry: vlnité pozdĺžne + rovné priečne, miestami hnedý piesok / mach
+  g.lineJoin = "round";
+  for (let j = 0; j <= NY; j++) { g.beginPath(); for (let x = -2; x <= PX + 2; x += 2) g.lineTo(x, edge(j % NY, x) + (j === NY ? PY : 0)); g.strokeStyle = "#3b3936"; g.lineWidth = 3.2; g.stroke() }
+  for (let j = 0; j < NY; j++) for (let i = 0; i <= NX; i++) { const x = off(j) + i * L - L / 2; g.beginPath(); g.moveTo(x, edge(j, x)); g.lineTo(x, edge(j + 1, x)); g.strokeStyle = "#3b3936"; g.lineWidth = 3.2; g.stroke() }
+  for (let k = 0; k < 26; k++) { const j = r() * NY | 0, x = r() * PX, w = 10 + r() * 30; g.beginPath(); for (let t = x; t < x + w; t += 2) g.lineTo(t, edge(j, t)); g.strokeStyle = r() < .6 ? "rgba(140,105,60,.8)" : "rgba(90,110,50,.75)"; g.lineWidth = 3; g.stroke() }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; BEHTEX = t; return t;
+}
+// v516 (Martin 22.12., fotka): plocha pod „hríbmi“, chodník k vchodu a terasa pri fasáde (strana cvičných greenov) = travertín v rímskom väzbe (opus romano):
+// obdĺžnikové platne 20–60 cm rôznych rozmerov, krémovo-béžové so sivými škvrnami a pórmi, sivé škáry. Textúra = 2,4 m, bezšvová (balenie na torus).
+let TRAVTEX = null; export const TRAV_M = 2.4;
+function travTex(THREE) {
+  if (TRAVTEX) return TRAVTEX;
+  const N = 12, PX = 1024, cs = PX / N, cv = document.createElement("canvas"); cv.width = cv.height = PX; const g = cv.getContext("2d"); let sd = 7331; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const occ = new Uint8Array(N * N), at = (i, j) => occ[((j % N + N) % N) * N + ((i % N + N) % N)], R = [];
+  const fits = (i, j, w, h) => { for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) if (at(i + a, j + b)) return false; return true };
+  const SZ = [[3, 2], [2, 3], [2, 2], [3, 3], [2, 2], [3, 2], [2, 3], [2, 1], [1, 2]];   // v bunkách 20 cm (60×40, 40×60, 40×40, 60×60 …)
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (at(i, j)) continue;
+    const c = SZ.map(s => s).sort(() => r() - .5).find(([w, h]) => fits(i, j, w, h)) || (fits(i, j, 1, 2) ? [1, 2] : fits(i, j, 2, 1) ? [2, 1] : [1, 1]);
+    for (let a = 0; a < c[0]; a++) for (let b = 0; b < c[1]; b++) occ[((j + b) % N) * N + (i + a) % N] = 1; R.push([i, j, c[0], c[1]]) }
+  g.fillStyle = "#8f877a"; g.fillRect(0, 0, PX, PX);   // škára
+  const gr = 2.2;
+  for (const [i, j, w, h] of R) { const l = 78 + r() * 8, hu = 32 + r() * 8, sa = 24 + r() * 16, base = `hsl(${hu},${sa}%,${l}%)`;
+    for (const dx of [0, -PX]) for (const dy of [0, -PX]) { const x = i * cs + dx, y = j * cs + dy, W = w * cs, H = h * cs;
+      if (x + W < 0 || y + H < 0) continue;
+      g.save(); g.beginPath(); g.rect(x + gr, y + gr, W - 2 * gr, H - 2 * gr); g.clip(); g.fillStyle = base; g.fillRect(x, y, W, H);
+      let s2 = (i * 131 + j * 977 + 1) % 2147483647; const q = () => ((s2 = (s2 * 16807) % 2147483647) / 2147483647);
+      for (let k = 0; k < 10; k++) { g.fillStyle = q() < .5 ? `rgba(${150 + q() * 40 | 0},${140 + q() * 30 | 0},${120 + q() * 20 | 0},.18)` : "rgba(255,252,240,.22)"; g.beginPath(); g.ellipse(x + q() * W, y + q() * H, 10 + q() * 50, 6 + q() * 25, q() * 3, 0, 7); g.fill() }   // mramorovanie
+      for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(150,135,110,${.12 + q() * .12})`; g.lineWidth = 1 + q() * 3; g.beginPath(); const y0 = y + q() * H; g.moveTo(x, y0); g.bezierCurveTo(x + W * .3, y0 + (q() - .5) * 40, x + W * .7, y0 + (q() - .5) * 40, x + W, y0 + (q() - .5) * 30); g.stroke() }   // žilky
+      for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(${70 + q() * 40 | 0},${62 + q() * 30 | 0},50,${.25 + q() * .35})`; g.fillRect(x + q() * W, y + q() * H, 1 + q() * 3.5, 1 + q() * 2.5) }   // póry
+      g.restore() } }
+  for (let k = 0; k < 4000; k++) { g.fillStyle = r() < .5 ? "rgba(80,74,64,.08)" : "rgba(255,255,248,.10)"; g.fillRect(r() * PX, r() * PX, 1.5, 1.5) }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TRAVTEX = t; return t;
+}
 export function buildPaved(THREE, paved, pos, ground, o = {}) {
-  const G = new THREE.Group(), off = o.off ?? .08, CS = 2, SL = 5, gm = o.mesh || ground, V = [], U = [], I = [];
+  const G = new THREE.Group(), off = o.off ?? .08, CS = 2, SL = 5, gm = o.mesh || ground, V = [], U = [], I = [], IT = [], IB = [];   // IT: travertín (Q.tex "trav"), IB: zámková dlažba (Q.tex "beh")
+  let po = off, uvF = (e, n) => [e / SL, n / SL];
   const clipCell = (P, x0, y0, x1, y1) => { let out = P;
     for (const [ax, lim, ge] of [[0, x0, 1], [0, x1, 0], [1, y0, 1], [1, y1, 0]]) { const inp = out; out = []; if (!inp.length) break;
       const ins = q => ge ? q[ax] >= lim : q[ax] <= lim;
       for (let i = 0; i < inp.length; i++) { const A = inp[(i + inp.length - 1) % inp.length], B = inp[i], ia = ins(A), ib = ins(B);
         if (ia !== ib) { const t = (lim - A[ax]) / (B[ax] - A[ax]); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]) } if (ib) out.push(B) } }
     return out };
-  const vt = (e, n) => { const p = pos(e, n, Math.max(gm(e, n), ground(e, n)) + off); V.push(p.x, p.y, p.z); U.push(e / SL, n / SL); return V.length / 3 - 1 };
+  const vt = (e, n) => { const p = pos(e, n, Math.max(gm(e, n), ground(e, n)) + po); V.push(p.x, p.y, p.z); U.push(...uvF(e, n)); return V.length / 3 - 1 };
   for (const Q of paved || []) { if (!Q.mesh || !Q.p || Q.p.length < 3) continue;
+    const tx = Q.tex, I0 = tx === "trav" ? IT : tx === "beh" ? IB : I, a = (Q.ang || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);   // Q.ang = smer radov (° od východu)
+    po = Q.off ?? off;
+    const [su, sv] = tx === "trav" ? [TRAV_M, TRAV_M] : tx === "beh" ? [BEH_U, BEH_V] : [0, 0];
+    uvF = su ? (e, n) => [(e * ca + n * sa) / su, (-e * sa + n * ca) / sv] : (e, n) => [e / SL, n / SL];
     const xs = Q.p.map(p => p[0]), ys = Q.p.map(p => p[1]);
     for (let x = Math.floor(Math.min(...xs) / CS) * CS; x < Math.max(...xs); x += CS) for (let y = Math.floor(Math.min(...ys) / CS) * CS; y < Math.max(...ys); y += CS) {
       if (o.clip && !o.clip(x + CS / 2, y + CS / 2)) continue;
       const C = clipCell(Q.p, x, y, x + CS, y + CS); if (C.length < 3) continue;
       const tri = THREE.ShapeUtils.triangulateShape(C.map(p => new THREE.Vector2(p[0], p[1])), []), b = C.map(p => vt(p[0], p[1]));
-      for (const t of tri) I.push(b[t[0]], b[t[1]], b[t[2]]) } }
-  if (!I.length) return G;
-  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
-    if (uz * vx - ux * vz < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t } }
-  const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); gg.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
-  gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); gg.computeVertexNormals();
-  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: slabTex(THREE), color: 0xd9d5ca, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
-  m.receiveShadow = true; m.renderOrder = 1; G.add(m);
+      for (const t of tri) I0.push(b[t[0]], b[t[1]], b[t[2]]) } }
+  if (!I.length && !IT.length && !IB.length) return G;
+  for (const J of [I, IT, IB]) for (let i = 0; i < J.length; i += 3) { const a = J[i] * 3, b = J[i + 1] * 3, c = J[i + 2] * 3, ux = V[b] - V[a], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vz = V[c + 2] - V[a + 2];
+    if (uz * vx - ux * vz < 0) { const t = J[i + 1]; J[i + 1] = J[i + 2]; J[i + 2] = t } }
+  const pA = new THREE.Float32BufferAttribute(V, 3), uA = new THREE.Float32BufferAttribute(U, 2);
+  for (const [J, tex, color] of [[I, slabTex, 0xd9d5ca], [IT, travTex, 0xffffff], [IB, behTex, 0xffffff]]) { if (!J.length) continue;
+    const gg = new THREE.BufferGeometry(); gg.setAttribute("position", pA); gg.setAttribute("uv", uA);
+    gg.setIndex(V.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(J, 1) : new THREE.Uint16BufferAttribute(J, 1)); gg.computeVertexNormals();
+    const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: tex(THREE), color, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: o.fog !== false }));
+    m.receiveShadow = true; m.renderOrder = 1; G.add(m) }
   // v498: trávnaté ostrovčeky v parkovisku (Q.isl) = zvýšený trávnik 15 cm s betónovým obrubníkom
   const IV = [], II = [], CV = [], CI = [];
   for (const Q of paved || []) for (const H of (Q.mesh && Q.isl) || []) {
@@ -340,7 +403,7 @@ function pathNet(list, mains) {
   for (let ch = true; ch;) { ch = false;
     for (let i = 0; i < P.length && !ch; i++) for (const k of [0, 1]) { const A = P[i], E = endsAt(end(A, k)); if (E.length !== 2) continue;
       const [j, kj] = E.find(([j, kk]) => j !== i || kk !== k); if (j === i) continue; const B = P[j];
-      if ((A.t || "path") !== (B.t || "path") || Math.abs((A.w || 2.4) - (B.w || 2.4)) > .3) continue;
+      if ((A.t || "path") !== (B.t || "path") || (A.tex || "") !== (B.tex || "") || Math.abs((A.w || 2.4) - (B.w || 2.4)) > .3) continue;
       const a = k ? A.p : A.p.slice().reverse(), b = kj ? B.p.slice().reverse() : B.p;
       A.p = [...a, ...b.slice(1)]; A.w = Math.max(A.w || 2.4, B.w || 2.4); P.splice(j, 1); ch = true; break } }
   for (const A of P) for (const k of [0, 1]) { const key = k ? "e1" : "e0", pt = end(A, k), hw = (A.w || 2.4) / 2;
