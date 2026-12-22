@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v515: kaštieľ – presklený vstup z nádvoria (štít, pilier s hranou, sklá, dvere, lampy, lucerny, kvetináče) a všetky okná podľa fotiek
 // v514: bočný vchod na južnom krídle kaštieľa (chodník od parkoviska končil v stene), zub na styku chodníkov pri rohu odstránený
 // v513: čísla jamiek v zelených kruhoch v prehľade presne na strede (font shorthand zhadzoval line-height; text-box trim)
 // v512: priečny chodník pred dlažbou nádvoria spája 3 chodníky pred vchodom
@@ -179,7 +180,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v514";
+const CACHE = "for-v515";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
