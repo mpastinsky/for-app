@@ -1,6 +1,7 @@
 // Clubhouse Kaštieľ Báč + okolie (DATA.clubhouse v apex.json), zdieľané medzi 3d/index.html a 3d/ihrisko.html.
 // pos(e,n) -> THREE.Vector3 na teréne (každá stránka má svoj prevod), ground(e,n) -> výška terénu.
 // Vráti {group, hits:[meshe na klik], carts, chairs:[skupiny stoličiek na terase, v358 zlomiteľné], center:[e,n], top:výška} alebo null.
+import { behTex, BEH_U, BEH_V } from "./areal.js";
 export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   if (!C) return null;
   const G = new THREE.Group(), hits = [];
@@ -171,10 +172,12 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     for (const [du, dv] of [[.7, .58], [.7, 2.35], [.6, -2.45], [.6, -6.2], [.6, 6.2]]) { const g0 = new THREE.Group(); g0.position.copy(P3(uF + du, c + dv, .06)); g0.rotation.y = RU; G.add(g0);
       addH(g0, new THREE.BoxGeometry(.48, .5, .48), mPot, 0, .25, 0); addH(g0, new THREE.CylinderGeometry(.025, .03, .55, 5), mStem, 0, .75, 0); addH(g0, new THREE.SphereGeometry(.3, 12, 9), mBox, 0, 1.1, 0) } }
   // dlažba a trávniky na nádvorí (tenká plocha nad terénom), živé ploty; dva smreky stoja PRED budovou, mimo nádvoria (Martin 24.11.)
-  { const cvC = cv(256, 256, (g, w, h) => { g.fillStyle = "#c4beb1"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(90,85,75,.25)"; g.lineWidth = 1; for (let k = 0; k <= w; k += 5) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.moveTo(0, k); g.lineTo(w, k); g.stroke() } g.fillStyle = "#6f9a46"; g.fillRect(0, 0, 16, h * .8); g.fillRect(w - 16, 0, 16, h * .8) });
-    cvC.wrapS = cvC.wrapT = THREE.ClampToEdgeWrapping; const U0 = ww + d, U1 = C.wing, uv = [], T = [[[U0, b0, .06], [U1, b0, .06], [U1, b1, .06]], [[U0, b0, .06], [U1, b1, .06], [U0, b1, .06]]];
-    for (const t of T) for (const q of t) uv.push((q[1] - b0) / (b1 - b0), 1 - (q[0] - U0) / (U1 - U0));
-    mesh(T, M({ map: cvC, roughness: .95 }), uv);
+  // v517 (Martin 22.12.): nádvorie = tá istá sivá zámková dlažba ako chodníky a parkovisko (rovnaké súradnice a smer vzoru), trávnik pri krídlach zvlášť
+  { const U0 = ww + d, U1 = C.wing, gw2 = (b1 - b0) / 16, UG = U0 + .8 * (U1 - U0), an = Math.atan2(v[1], v[0]), ca = Math.cos(an), sa = Math.sin(an);
+    const quad = (x0, x1, y0, y1, h) => [[[x0, y0, h], [x1, y0, h], [x1, y1, h]], [[x0, y0, h], [x1, y1, h], [x0, y1, h]]];
+    const T = quad(U0, U1, b0, b1, .06), uv = []; for (const t of T) for (const q of t) { const [e, n] = at(q[0], q[1]); uv.push((e * ca + n * sa) / BEH_U, (-e * sa + n * ca) / BEH_V) }
+    mesh(T, M({ map: behTex(THREE), roughness: .95 }), uv);
+    mesh([...quad(U0, UG, b0, b0 + gw2, .075), ...quad(U0, UG, b1 - gw2, b1, .075)], M({ color: 0x6f9a46, roughness: .95 }));
     const mHedge = M({ color: 0x3f6a2c }), hu = sdU + 1.3; for (const s of [-1, 1]) { const hg = new THREE.Mesh(new THREE.BoxGeometry(C.wing - hu, .9, .7), mHedge); hg.position.copy(P3((hu + C.wing) / 2, c + s * (b1 - b0) * .47, .45)); hg.rotation.y = RU; G.add(hg) }
     // v500/v502: 3 modrasté smreky za nádvorím (polohy z mapy.com 2017). v505 (Martin 21.12., fotka): už nie kužele tu, ale skutočné stromy
     // druhu "s" v apex.json trees (lib/species.js „smrek“: holý kmeň, riedke poschodia konárov s chochlami) – instancing/LOD a kolízia kmeňa ako ostatné stromy.
