@@ -48,7 +48,7 @@ export async function courseMap(o) {
   const cv = document.createElement("canvas"); cv.id = "cmap"; cv.width = cv.height = SZ * dpr;
   cv.style.cssText = `position:fixed;left:auto;bottom:auto;margin:0;right:${o.right ?? 12}px;top:calc(env(safe-area-inset-top,0px) + ${o.top ?? 12}px);width:${SZ}px;height:${SZ}px;border-radius:${tv ? 18 : 14}px;box-shadow:0 3px 12px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.85);pointer-events:none;z-index:${tv ? 5000 : 31};display:none`;
   document.body.appendChild(cv);
-  const st = document.createElement("style"); st.textContent = `body.cartmode #cartui .cam{top:calc(env(safe-area-inset-top,0px) + ${SZ + 24}px)!important}body.cartmode #cartui .home{top:calc(env(safe-area-inset-top,0px) + ${SZ + 78}px)!important}
+  const st = document.createElement("style"); st.textContent = `body.cartmode #cartui .cam{top:calc(env(safe-area-inset-top,0px) + ${SZ + 24}px)!important}body.cartmode #cartui .home{top:calc(env(safe-area-inset-top,0px) + ${SZ + 78}px)!important}body.cartmode #cartui .home.menu{right:66px}
 body.cartmode #cartui .hud,body.cartmode #cartui .tst,body.cartmode #cartui .lean{left:12px!important;transform:none!important;max-width:calc(100% - ${SZ + 40}px);overflow:hidden;text-overflow:ellipsis}`; if (!tv) document.head.appendChild(st);
   const c = cv.getContext("2d"); let fx = null, fy = null, vw = VW;
   const draw = () => {
