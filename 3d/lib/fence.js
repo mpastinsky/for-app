@@ -173,7 +173,7 @@ export function buildHedge(THREE, H, pos, ground, o = {}) {
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute(V, 2));
     const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE, true), alphaTest: .4, fog })); tm.receiveShadow = true; tm.userData.noColl = tm.userData.noBall = true; S.add(tm) }
   G.userData.occl = 1; return G }
-// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň.
+// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
 // v550 (Martin 23.12., fotka z cesty): „billboard“ pri jamke 4 – R.img = skutočná reklama (bez nej biela ošúchaná plocha ako na fotke)
 export function buildRoadside(THREE, R, pos, ground, o = {}) {
@@ -194,6 +194,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     for (const x of [-.33, .33]) add(new THREE.CylinderGeometry(.03, .03, 1.62, 8), { color: 0x9aa0a4 }, x, .81, -.05, { pad: .28 });
     const t = tex(440, 200, c => { c.fillStyle = "#23262b"; c.fillRect(0, 0, 440, 200); c.fillStyle = "#f1f1ee"; c.fillRect(8, 8, 424, 184); if (R.l) { c.translate(440, 0); c.scale(-1, 1) } c.fillStyle = "#c62a22"; for (const x of [50, 235]) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 72, 8); c.lineTo(x + 140, 100); c.lineTo(x + 72, 192); c.lineTo(x, 192); c.lineTo(x + 68, 100); c.fill() } });
     add(new THREE.BoxGeometry(1.1, .5, .03), { color: 0x9aa0a4 }, 0, 1.4, 0, nc); add(new THREE.PlaneGeometry(1.1, .5), { map: t }, 0, 1.4, .018, nc) }
+  else if (R.t === "signpost") { if (R.lean) G.rotateZ(-R.lean * Math.PI / 180); signpost(THREE, R, add, tex) }   // R.lean = náklon stĺpika v stupňoch doprava
   else if (R.t === "billboard") { billboard(THREE, R, G, add, tex); return G }
   else if (R.t === "cabinet") { add(new THREE.BoxGeometry(.6, .95, .32), { color: 0xa7adb0 }, 0, .42, 0, { pad: .17 }); add(new THREE.BoxGeometry(.66, .05, .38), { color: 0x8f9598 }, 0, .92, 0, nc) }
   // v550 (Martin 23.12., fotky): murovaná garáž pri konci múra. R.p = stred prahu, R.d = kam sú otočené vráta, w × l × h; steny sú pevné
@@ -219,15 +220,43 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     bk.wrapS = bk.wrapT = THREE.RepeatWrapping; bk.repeat.set(2, 2); add(g, { map: bk }, 0, 0, 0) }
   // v540: vozík to zlomí (lib/breakall.js) – rozmer zo všetkých dielov
   { const B = new THREE.Box3(), q = new THREE.Box3(); for (const m of G.children) { m.updateMatrix(); m.geometry.computeBoundingBox(); B.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)) }
-    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]] }[R.t];
-    if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: "metal", v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
+    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"] }[R.t];
+    if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: K[2] || "metal", v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
   return G }
+// v555 (Martin 23.12., fotky): drevený smerovník na križovatke chodníkov. R.arms: [text, uhol, horný index] – uhol v stupňoch, 0 = doprava pri pohľade na čelo, 90 = k pozorovateľovi, 180 = doľava.
+// Rozmery z pomerov na fotke: stĺpik 10 × 10 cm, výška 2,28 m, šípky 42 × 12 cm. Text je z oboch strán (zadná strana na fotke nie je vidno).
+function signpost(THREE, R, add, tex) {
+  const H = R.h || 2.28, w = .1, L = .42, h = .118, tip = .075, t = .022, y0 = H - .165, nc = { noColl: true, noBall: true }, CW = 1024, CH = 288; let sd = 4177; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  // zvetrané drevo: zvislé vlákna, praskliny a tmavé machové fľaky
+  const wood = tex(128, 1024, c => { c.fillStyle = "#94836c"; c.fillRect(0, 0, 128, 1024);
+    for (let i = 0; i < 420; i++) { c.fillStyle = r() < .5 ? "rgba(62,50,38,.16)" : "rgba(196,182,158,.16)"; c.fillRect(r() * 128, r() * 1024, 1 + r() * 2, 60 + r() * 320) }
+    for (let i = 0; i < 12; i++) { c.fillStyle = "rgba(38,30,24,.55)"; c.fillRect(r() * 128, r() * 1024, 1.5, 40 + r() * 170) }
+    for (const [y, k] of [[110, 1], [150, .8], [350, .7], [455, 1], [480, .7], [890, .9]]) { c.strokeStyle = "rgba(48,44,34," + .5 * k + ")"; c.lineWidth = 7; c.beginPath(); c.moveTo(0, y + 34); c.quadraticCurveTo(70, y + 22, 128, y - 26); c.stroke() }
+    const g = c.createLinearGradient(0, 880, 0, 1024); g.addColorStop(0, "rgba(52,46,32,0)"); g.addColorStop(1, "rgba(52,46,32,.6)"); c.fillStyle = g; c.fillRect(0, 880, 128, 144) });
+  add(new THREE.BoxGeometry(w, H + .3, w), { map: wood }, 0, H / 2 - .15, 0, { pad: .28 });
+  add(new THREE.BoxGeometry(.06, .4, .04), { color: 0x8d9494 }, -.055, -.05, .075, nc);   // pozinkovaná kotva pri päte
+  const arms = R.arms || [], P = [[0, -h / 2], [L - tip, -h / 2], [L, 0], [L - tip, h / 2], [0, h / 2]], rows = arms.length * 2, WG = [], FG = [];
+  // jedna textúra: pre každú šípku riadok s hrotom doprava a riadok s hrotom doľava
+  const lab = tex(CW, CH * rows, c => arms.forEach(([txt, , sup], i) => { for (const back of [0, 1]) { const X = x => (back ? L - x : x) / L * CW, Yy = y => (i * 2 + back) * CH + (.5 - y / h) * CH;
+    const path = d => { c.beginPath(); c.moveTo(X(d), Yy(-h / 2 + d)); c.lineTo(X(L - tip - d * .4), Yy(-h / 2 + d)); c.lineTo(X(L - d * 1.6), Yy(0)); c.lineTo(X(L - tip - d * .4), Yy(h / 2 - d)); c.lineTo(X(d), Yy(h / 2 - d)); c.closePath() };
+    c.fillStyle = "#4a4f40"; c.fillRect(0, (i * 2 + back) * CH, CW, CH); path(.007); c.fillStyle = "#14584b"; c.fill(); path(.0125); c.strokeStyle = "#dfe6e0"; c.lineWidth = 5; c.stroke();
+    c.fillStyle = "#ffffff"; c.textBaseline = "alphabetic"; const F = q => "bold " + q + "px Arial, Helvetica, sans-serif", a = sup ? txt.split(" ") : [txt]; let q = 138; const W = () => { c.font = F(q); let l = c.measureText(a[0]).width + (sup ? c.measureText(" " + a[1]).width : 0); if (sup) { c.font = F(q * .62); l += c.measureText(sup).width } return l };
+    while (W() > CW * .78) q -= 4;
+    let x = X((L - tip * .8) / 2) - W() / 2; const y = Yy(0) + q * .36, put = (s, k, up) => { c.font = F(k); c.fillText(s, x, y - up); x += c.measureText(s).width };
+    put(a[0], q, 0); if (sup) { put(sup, q * .62, q * .36); put(" " + a[1], q, 0) } } }));
+  arms.forEach(([, deg], i) => { const a = deg * Math.PI / 180, S = new THREE.Shape(P.map(p => new THREE.Vector2(...p))), at = g => g.translate(w / 2, 0, 0).rotateY(-a).translate(0, y0, 0);
+    WG.push(at(new THREE.ExtrudeGeometry(S, { depth: t, bevelEnabled: false }).translate(0, 0, -t / 2)));
+    for (const back of [0, 1]) { const g = new THREE.ShapeGeometry(S), p = g.attributes.position, u = g.attributes.uv; if (back) { g.scale(-1, 1, 1); g.rotateY(Math.PI) }
+      for (let k = 0; k < p.count; k++) u.setXY(k, back ? 1 - p.getX(k) / L : p.getX(k) / L, 1 - (i * 2 + back + .5 - p.getY(k) / h) / rows);
+      if (back) { const I = g.index; for (let k = 0; k < I.count; k += 3) { const q = I.getX(k); I.setX(k, I.getX(k + 1)); I.setX(k + 1, q) } g.computeVertexNormals() }
+      FG.push(at(g.translate(0, 0, (back ? -1 : 1) * (t / 2 + .0015)))) } });
+  if (arms.length) { add(mergeGeo(THREE, WG), { color: 0x6b6250 }, 0, 0, 0, nc); add(mergeGeo(THREE, FG), { map: lab, emissive: 0x4a4a4a, emissiveMap: lab }, 0, 0, 0, nc) } }
+const mergeGeo = (THREE, L) => { const P = [], N = [], U = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array) }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); return g };
 // v550: billboard s dvomi golfovými palicami. Počiatok = stred čela na zemi, x pozdĺž panela, +z k ceste. Rozmery: dĺžka z leteckej snímky (13,5 m), zvyšok z pomerov na fotke.
 function billboard(THREE, R, G, add, tex) {
   const L = R.L || 13.5, H = R.h || 2.6, Y0 = R.y || 3, D = .4, nc = { noColl: true }, nn = { noColl: true, noBall: true }, steel = 0x3a3d40, X0 = -L / 2, bot = -.5;
   // materiály spoločné, geometrie zlúčené: celý billboard = 5 kreslených sietí
-  const merge = L => { const P = [], N = [], U = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array) }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); return g };
   const box = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   const bar = (a, b, r, n = 6) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), l = d.length(); return new THREE.CylinderGeometry(r, r, l, n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l))).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2) };
   // stojky: 5 zvislých a za nimi šikmé vzpery
@@ -243,7 +272,7 @@ function billboard(THREE, R, G, add, tex) {
     HD.push(new THREE.ExtrudeGeometry(S(1), { depth: .2, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, z - .1));
     const g = new THREE.ShapeGeometry(S(.9), 10), b = g.clone().rotateY(Math.PI); b.scale(-1, 1, 1); { const I = b.index; for (let i = 0; i < I.count; i += 3) { const w = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, w) } b.computeVertexNormals() }
     FC.push(g.translate(0, 0, z + .11), b.translate(0, 0, z - .11)) }
-  add(merge(LG), { color: steel }, 0, 0, 0, nc); add(merge(HD), { color: 0x2f3336, side: THREE.DoubleSide }, 0, 0, 0, nc); add(merge(FC), { color: 0xc3c9cb }, 0, 0, 0, nn);
+  add(mergeGeo(THREE, LG), { color: steel }, 0, 0, 0, nc); add(mergeGeo(THREE, HD), { color: 0x2f3336, side: THREE.DoubleSide }, 0, 0, 0, nc); add(mergeGeo(THREE, FC), { color: 0xc3c9cb }, 0, 0, 0, nn);
   // čelo: reklama alebo prázdna biela plocha so škvrnami a spojom v strede
   const ad = R.img ? adTex(THREE, { img: R.img }) : tex(2048, Math.round(2048 * H / L), c => { const W = 2048, h = c.canvas.height; let sd = 4177; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
     c.fillStyle = "#dfe3e3"; c.fillRect(0, 0, W, h);
