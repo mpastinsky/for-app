@@ -27,7 +27,7 @@ function hwTex(THREE,k){if(HWT[k])return HWT[k];let rs=7;const rr=()=>(rs=(rs*16
       for(let i=0;i<6;i++){x.fillStyle=`rgba(150,140,120,${.06+rr()*.08})`;x.beginPath();x.ellipse(rr()*w,h-rr()*30,10+rr()*20,4+rr()*10,0,0,7);x.fill()}});
   else if(k==="stone")c=hwCanvas(128,128,(x,w,h)=>{x.fillStyle="#6f685c";x.fillRect(0,0,w,h);for(let y=0;y<h;){const rh2=6+rr()*9;for(let X=-rr()*20;X<w;){const sw=14+rr()*26,v=.75+rr()*.35;
         x.fillStyle=`rgb(${190*v|0},${178*v|0},${158*v|0})`;x.fillRect(X+1,y+1,sw-2,rh2-2);X+=sw}y+=rh2}});
-  else if(k==="mound")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#7a5c3e";x.fillRect(0,0,w,h);   // v540: hlina – hrudky a tiene, len málo lístia a trávy; periodická (opakuje sa bez švu)
+  else if(k==="mound")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#7a5c3e";x.fillRect(0,0,w,h);   // v541: hlina – hrudky a tiene, len málo lístia a trávy; periodická (opakuje sa bez švu)
       const at=(X,Y,f)=>{for(const a of[-w,0,w])for(const b2 of[-h,0,h]){x.save();x.translate(X+a,Y+b2);f();x.restore()}};
       for(let i=0;i<60;i++){const R2=14+rr()*30,X=rr()*w,Y=rr()*h,c2=rr()<.5?"70,48,30":"150,118,84",g=x.createRadialGradient(0,0,0,0,0,R2);g.addColorStop(0,`rgba(${c2},.28)`);g.addColorStop(1,`rgba(${c2},0)`);at(X,Y,()=>{x.fillStyle=g;x.fillRect(-R2,-R2,2*R2,2*R2)})}
       for(let i=0;i<3200;i++){const v=.6+rr()*.75,q=.6+rr()*1.9;x.fillStyle=`rgba(${122*v|0},${92*v|0},${62*v|0},.75)`;x.beginPath();x.ellipse(rr()*w,rr()*h,q,q*.7,rr()*3,0,7);x.fill()}
@@ -45,6 +45,12 @@ function hwUV(THREE,g,s,rot){g.computeVertexNormals&&!g.attributes.normal&&g.com
   for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),az=Math.abs(N.getZ(i));let u,v;
     if(ay>ax&&ay>az){u=x;v=z;if(rot)[u,v]=[v,u]}else if(ax>=az){u=z;v=y}else{u=x;v=y}uv[i*2]=u/s;uv[i*2+1]=v/s}
   g.setAttribute("uv",new THREE.BufferAttribute(uv,2));return g}
+// v540: rozbíjanie vozíkom (lib/breakall.js) – spoločný predmet pre siete L v skupine g (rozmer = ich spoločný kváder v súradniciach g)
+export function brkTag(THREE,g,L,n,k,v,o){const B=new THREE.Box3(),q=new THREE.Box3(),M=new THREE.Matrix4();
+  for(const m of L){m.updateMatrix();M.copy(m.matrix);for(let p=m.parent;p&&p!==g;p=p.parent){p.updateMatrix();M.premultiply(p.matrix)}m.geometry.boundingBox||m.geometry.computeBoundingBox();B.union(q.copy(m.geometry.boundingBox).applyMatrix4(M))}
+  const S=Object.assign({n,o:g,b:[B.min.x,B.max.x,B.min.y,B.max.y,B.min.z,B.max.z],k,v},o);for(const m of L)m.userData.brk=S;return S}
+const brkHid=THREE=>new THREE.MeshBasicMaterial({visible:false});
+const openAt=(THREE,g,x,y,z,ry,o)=>{const f=new THREE.Object3D();f.position.set(x,y,z);f.rotation.y=ry;g.add(f);(g.userData.openings=g.userData.openings||[]).push(Object.assign({f,y:0},o))};
 export function buildHalfway(THREE,O,{loc,W,hL}){
   const[x,y]=loc(O.p),A=O.a*Math.PI/180,F=(O.fa??O.a+90)*Math.PI/180,[ax,ay]=loc([O.p[0]+Math.cos(A),O.p[1]+Math.sin(A)]),[fx,fy]=loc([O.p[0]+Math.cos(F),O.p[1]+Math.sin(F)]);
   const R=Math.atan2(ay-y,ax-x),fs=Math.sign((fx-x)*Math.sin(R)-(fy-y)*Math.cos(R))||1;   // lokálne +z = os otočená v smere hod. ručičiek; fs = znamienko čela
@@ -92,8 +98,9 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
    const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(P,3));pg.setAttribute("uv",new THREE.Float32BufferAttribute(UV,2));pg.setIndex(I);pg.computeVertexNormals();
    const pm=new THREE.Mesh(pg,mPave);pm.receiveShadow=true;pm.renderOrder=1;pm.userData.noColl=1;g.add(pm)}   /* v472: dlažba kopíruje terén – vozík po nej len prejde (jej kváder na svahu ho zasekával) */
   // stolíky: okrúhla sklenená doska, čierny ratanový podstavec, 4 nohy
-  for(const tu of[1.0,-.25]){const v=Wd/2+.75;put(new THREE.CylinderGeometry(.5,.5,.025,20),mGlass,tu,tz+.74,v);put(new THREE.CylinderGeometry(.22,.26,.28,12),mBlack,tu,tz+.2,v);
-    for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;box(.035,.74,.035,mBlack,tu+Math.cos(a)*.36,tz+.37,v+Math.sin(a)*.36,false)}}
+  for(const tu of[1.0,-.25]){const v=Wd/2+.75,i0=g.children.length;put(new THREE.CylinderGeometry(.5,.5,.025,20),mGlass,tu,tz+.74,v);put(new THREE.CylinderGeometry(.22,.26,.28,12),mBlack,tu,tz+.2,v);
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;box(.035,.74,.035,mBlack,tu+Math.cos(a)*.36,tz+.37,v+Math.sin(a)*.36,false)}
+    brkTag(THREE,g,g.children.slice(i0),"stolík","metal",[1.2,3])}
   // stohy čiernych stoličiek (6 a 5 kusov) pri okne
   // v466 (Martin): stoh = samostatná skupina userData.chair → vozík aj loptička ho prevrátia / rozbijú (lib/chairbreak.js); g.userData.chairs
   const chairs=[],chPM=new THREE.MeshBasicMaterial({visible:false});
@@ -104,8 +111,10 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
     const ph=.75+n*.07,px=new THREE.Mesh(new THREE.BoxGeometry(.56,ph,.56),chPM);px.position.y=ph/2;px.userData.chairProxy=true;px.userData.noMerge=true;sg.add(px)}
   g.userData.chairs=chairs;
   // slnečník (zložený) na betónovom podstavci pred žalúziou
-  {const uu=-2.5,v=Wd/2+1.0;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
-   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v)}
+  {const uu=-2.5,v=Wd/2+1.0,i0=g.children.length;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
+   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9])}
+  // v540: dvere, výdajné okienko, mriežka, okno a žalúzia sa dajú vozíkom vybiť
+  for(const[u,w,y,h,n,k,gl]of[[2.55,1.46,0,2.1,"dvere","wood",1],[1,.74,.5,1.54,"okienko","glass"],[-.3,.74,.08,1.98,"mriežku","wood"],[-1.85,1.1,.82,1.26,"okno","glass"],[-2.85,1,-.03,2.1,"žalúziu","wood"]])openAt(THREE,g,u,fl,fs*Wd/2,fs>0?0:Math.PI,{n,k,glass:gl,w,h,y,d:[-.03,.16],hole:{w:w-.1,h:h-.06,y:y+.03,z:.02}});
   g.rotation.y=R;g.position.copy(W(x,y,z0-.02));g.userData.halfway=1;return g}
 // v484 (Martin 21.12., fotky IMG_1498/1499 + snímka prehľadu): v parku medzi Kaštieľom a akadémiou (za tujami pri odpalisku 3)
 // 1) pivnica: biely omietnutý vstupný portál s dreveným rámom, tmavý otvor so schodmi dole, plechová strieška; za ním zemný násyp (tráva + lístie),
@@ -118,7 +127,7 @@ function pose(THREE,O,{loc,W,hL}){const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]
   const z0=hL(x,y),M=(X,Z)=>[x+X*c+Z*s,y+X*s-Z*c],hr=(X,Z)=>hL(...M(X,Z))-z0;return{x,y,z0,R,M,hr}}
 export function buildCellar(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g=new THREE.Group(),L=O.L||8.5,Wd=O.W||10.6,H=O.H||1.6;
   const a=L/2,b=Wd/2,pw=1.75,ph=2.05,pd=1.25,px=a-.55;   // portál: šírka, výška, hĺbka; predná stena na X = px+pd/2
-  // v540 (Martin 23.12.: „nech je to skôr ako zem a umožni na to výjsť s vozíkom“): násyp = plynulý kopček (kosínusový profil, sklon do ~0,5 – predtým elipsoid
+  // v541 (Martin 23.12.: „nech je to skôr ako zem a umožni na to výjsť s vozíkom“): násyp = plynulý kopček (kosínusový profil, sklon do ~0,5 – predtým elipsoid
   // s takmer zvislým okrajom); mh(X,Z) = výška nad terénom, tá istá funkcia pre vzhľad aj podlahu vozíka (userData.floors)
   const cX=O.cx??.8,rF=O.rf||5,rB=O.rb||6.5,fx0=px+pd/2,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
   const mh=(X,Z)=>{const t=Math.hypot((X-cX)/(X>cX?rF:rB),Z/b);if(t>=1)return 0;let h=H*.5*(1+Math.cos(Math.PI*t));
@@ -166,18 +175,19 @@ export function buildSteelShed(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g
   // haraburdie pred čelom (+Z)
   const fz=Wd/2,gy=X=>hr(X,fz+1)-.02;
   const lean=(m,w,h,X,dz,tilt,ry=0)=>{const b=bx(m,w,h,.035,X,gy(X)+Math.cos(tilt)*h/2,fz+dz+Math.sin(tilt)*h/2);b.rotation.set(tilt,ry,0);return b};
-  lean(mDg,2.0,1.65,-1.9,.12,.12);lean(mW,1.9,.95,-1.0,.35,.2,.05);lean(mW,1.7,.6,-1.3,.5,.25,-.05);lean(new THREE.MeshLambertMaterial({color:0x3f7d5a}),2.1,.5,-.9,.62,.3,.08);lean(mDg,.9,1.1,.6,.25,.15);
+  const J0=g.children.length;lean(mDg,2.0,1.65,-1.9,.12,.12);lean(mW,1.9,.95,-1.0,.35,.2,.05);lean(mW,1.7,.6,-1.3,.5,.25,-.05);lean(new THREE.MeshLambertMaterial({color:0x3f7d5a}),2.1,.5,-.9,.62,.3,.08);lean(mDg,.9,1.1,.6,.25,.15);
   // kruh trampolíny (žltý rám) opretý o stenu
   {const t=new THREE.Mesh(new THREE.TorusGeometry(.75,.035,6,24),mY);t.position.set(.3,gy(.3)+.78,fz+.3);t.rotation.x=-.12;t.castShadow=true;g.add(t)}
+  brkTag(THREE,g,g.children.slice(J0),"haraburdie","metal",[1,1.01]);
   // vozík za auto: korba, kolesá, oje
-  {const X=-.2,Z=fz+1.25,y0=gy(X);bx(mG,1.55,.38,1.05,X,y0+.62,Z,.5);bx(mT,.5,.25,.6,X-.2,y0+.88,Z-.05,.5);for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.14,14),mT);w.rotation.x=Math.PI/2;w.position.set(X+.1,y0+.24,Z+s*.6);w.castShadow=true;g.add(w)}
-    const d=bx(mFe,1.3,.05,.05,X-1.35,y0+.42,Z,.5);d.rotation.z=.12;d.userData.noColl=1}
+  {const X=-.2,Z=fz+1.25,y0=gy(X),i0=g.children.length;bx(mG,1.55,.38,1.05,X,y0+.62,Z,.5);bx(mT,.5,.25,.6,X-.2,y0+.88,Z-.05,.5);for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.14,14),mT);w.rotation.x=Math.PI/2;w.position.set(X+.1,y0+.24,Z+s*.6);w.castShadow=true;g.add(w)}
+    const d=bx(mFe,1.3,.05,.05,X-1.35,y0+.42,Z,.5);d.rotation.z=.12;d.userData.noColl=1;brkTag(THREE,g,g.children.slice(i0),"príves","metal",[3,7],{slow:.5,dmg:1})}
   // 2 IBC nádrže (biela nádoba v kovovej mriežke na palete), jedna nakrivo
   {const ibc=(X,Z,ry,tl)=>{const q=new THREE.Group(),y0=gy(X);const t=new THREE.Mesh(hwUV(THREE,new THREE.BoxGeometry(1.0,1.0,1.2),1.15),mI);t.position.y=.62;t.castShadow=t.receiveShadow=true;q.add(t);
-      const p=new THREE.Mesh(new THREE.BoxGeometry(1.06,.14,1.24),mFe);p.position.y=.07;p.castShadow=true;q.add(p);q.position.set(X,y0,Z);q.rotation.set(0,ry,tl);g.add(q)};
+      const p=new THREE.Mesh(new THREE.BoxGeometry(1.06,.14,1.24),mFe);p.position.y=.07;p.castShadow=true;q.add(p);q.position.set(X,y0,Z);q.rotation.set(0,ry,tl);g.add(q);brkTag(THREE,q,[t,p],"nádrž","metal",[2.5,1e9],{slow:.5,dmg:1})};
     ibc(1.55,fz+1.05,.25,.22);ibc(2.75,fz+1.2,-.05,0)}
   // tabuľa na stĺpiku vľavo, modrá tabuľa ležiaca na zemi
-  {const X=-2.65,Z=fz+1.1;bx(mW,.36,1.6,.05,X,gy(X)+.9,Z,.5);bx(mMr,.32,.5,.055,X,gy(X)+1.2,Z,.5);const b=bx(mBl,1.1,.03,.6,X-.9,gy(X-.9)+.04,Z+.7,.5);b.rotation.y=.35;b.userData.noColl=1}
+  {const X=-2.65,Z=fz+1.1,a1=bx(mW,.36,1.6,.05,X,gy(X)+.9,Z,.5),a2=bx(mMr,.32,.5,.055,X,gy(X)+1.2,Z,.5);a1.userData.pad=.2;brkTag(THREE,g,[a1,a2],"tabuľu","wood",[1,6]);const b=bx(mBl,1.1,.03,.6,X-.9,gy(X-.9)+.04,Z+.7,.5);b.rotation.y=.35;b.userData.noColl=1}
   g.rotation.y=R;g.position.copy(io.W(x,y,z0));g.name="steelshed";return g}
 export function buildObjects(THREE,DATA,{loc,W,hL}){const out=[];
 // objekty z leteckých záberov (DATA.objects: [{t:"shade",p:[e,n],r}] – slnečník/prístrešok pri odpalisku)
@@ -185,9 +195,9 @@ export function buildObjects(THREE,DATA,{loc,W,hL}){const out=[];
 for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),z=hL(x,y)-.1,L=O.L,Wd=O.W,H=O.h||2.4,rh=O.rh||Math.min(1.6,Wd*.3),g=new THREE.Group();
   const mW=new THREE.MeshLambertMaterial({color:O.open||O.wall==="wood"?0x7a6048:0xe8e2d2}),mR=new THREE.MeshLambertMaterial({color:O.roof==="dark"?0x4b4f55:O.roof==="red"?0xa5432f:0xdfe2e2,side:THREE.DoubleSide,flatShading:true});
   if(O.open){for(const sx of[-1,0,1])for(const sz of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,H,6),mW);c.position.set(sx*(L/2-.3),H/2,sz*(Wd/2-.3));c.castShadow=true;g.add(c)}
-    const b=new THREE.Mesh(new THREE.BoxGeometry(L*.6,.45,.4),mW);b.position.set(0,.23,-Wd/4);g.add(b)}
+    const b=new THREE.Mesh(new THREE.BoxGeometry(L*.6,.45,.4),mW);b.position.set(0,.23,-Wd/4);g.add(b);brkTag(THREE,g,[b],"lavicu","wood",[2,5])}
   else{const b=new THREE.Mesh(new THREE.BoxGeometry(L,H,Wd),mW);b.position.y=H/2;b.castShadow=b.receiveShadow=true;g.add(b);
-    const dr=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2),new THREE.MeshLambertMaterial({color:0x5d5245}));dr.position.set(0,1,Wd/2+.01);g.add(dr)}
+    const dr=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2),new THREE.MeshLambertMaterial({color:0x5d5245}));dr.position.set(0,1,Wd/2+.01);g.add(dr);openAt(THREE,g,0,0,Wd/2,0,{n:"dvere",k:"wood",w:1.64,h:2,d:[-.02,.05]})}
   const sh=new THREE.Shape([new THREE.Vector2(-Wd/2-.35,0),new THREE.Vector2(Wd/2+.35,0),new THREE.Vector2(0,rh)]),rg=new THREE.ExtrudeGeometry(sh,{depth:L+.5,bevelEnabled:false});rg.translate(0,0,-(L+.5)/2);rg.rotateY(Math.PI/2);
   const rf=new THREE.Mesh(rg,mR);rf.position.y=H;rf.castShadow=true;g.add(rf);g.rotation.y=R;g.position.copy(W(x,y,z));out.push(g)}
 // v288 (Martin 3.12.: prístrešok pri jamke 9/10 nesedel): patio = betónová plocha so stolmi s lavicami {t:"patio",p,L,W,a,tables};
@@ -196,7 +206,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="patio")continue;const[x,y]=loc(O.p)
   const pd=new THREE.Mesh(new THREE.BoxGeometry(O.L,.3,O.W),mC);pd.position.y=-.1;pd.receiveShadow=true;g.add(pd);
   const nT=O.tables||1;for(let i=0;i<nT;i++){const t=new THREE.Group(),dx=(i-(nT-1)/2)*O.L/nT,bx=(w,h,d,px,py,pz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mT);b.position.set(px,py,pz);b.castShadow=true;t.add(b)};
     bx(.8,.05,1.8,0,.74,0);bx(.3,.04,1.8,-.6,.44,0);bx(.3,.04,1.8,.6,.44,0);for(const s of[-1,1])bx(1.5,.06,.08,0,.4,s*.7),bx(.08,.72,.08,s*.3,.37,s*.7),bx(.08,.72,.08,-s*.3,.37,-s*.7);
-    t.position.x=dx;t.rotation.y=Math.PI/2;g.add(t)}
+    t.position.x=dx;t.rotation.y=Math.PI/2;g.add(t);brkTag(THREE,t,t.children.slice(),"stôl","wood",[2,4.5],{slow:.7})}
   g.rotation.y=R;g.position.copy(W(x,y,hL(x,y)));out.push(g)}
 // v457 (Martin 19.12., fotky + letecký záber 2023): „tribúna“ pri jamke 9/10 je v skutočnosti javisko – zakrivená mušľa (čierne rebrá, béžový vnútrajšok,
 // nástenné svietidlá, stožiar a komín vzadu), drevené pódium s ozdobným železným zábradlím a hnedým lamelovým panelom vpredu, schody na bokoch,
@@ -249,12 +259,12 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
    for(const[x2,dz]of[[.9,0],[.6,-.7]]){const a=new THREE.Vector3(-.45,H+.75,zp),b=new THREE.Vector3(x2,H+.05,zp+dz),m=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,a.distanceTo(b),5),mSt);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());g.add(m)}}
   // lamelový panel (čierny rám, hnedé vodorovné lamely) za zábradlím v strede čela
   // v459 (Martin): je to barový pult – bližšie k stene, za ním ostáva priestor pre barmana (~1,1 m)
-  {const pw=3.8,ph=1.15,dp=.55,x=1.55+dp/2;bx(mBk,dp,ph,pw,x,ph/2,0);bx(mBk,dp+.12,.05,pw+.1,x+.03,ph+.025,0);for(let k=0;k<10;k++)bx(mBr,.03,.075,pw-.16,x+dp/2+.01,.1+k*(ph-.2)/9,0)}
+  {const pw=3.8,ph=1.15,dp=.55,x=1.55+dp/2,i0=g.children.length;bx(mBk,dp,ph,pw,x,ph/2,0);bx(mBk,dp+.12,.05,pw+.1,x+.03,ph+.025,0);for(let k=0;k<10;k++)bx(mBr,.03,.075,pw-.16,x+dp/2+.01,.1+k*(ph-.2)/9,0);brkTag(THREE,g,g.children.slice(i0),"barový pult","wood",[2.5,4],{slow:.5,dmg:1})}
   // ozdobné železné zábradlie: celé čelo + boky za schodmi (stĺpiky, madlo, priečky, husté zvislé prúty – zlúčené do jednej siete na úsek)
   const rail=(x0,z0,x1,z1)=>{const pos=[],len=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/len,uz=(z1-z0)/len,box=(cx,cy,cz,sx,sy,sz)=>{const ge=new THREE.BoxGeometry(sx,sy,sz);ge.rotateY(-Math.atan2(uz,ux));ge.translate(cx,cy,cz);const a=ge.toNonIndexed().attributes.position.array;for(const v of a)pos.push(v);ge.dispose()};
     const hh=1.1;box((x0+x1)/2,hh,(z0+z1)/2,len,.05,.05);box((x0+x1)/2,.1,(z0+z1)/2,len,.03,.03);box((x0+x1)/2,.26,(z0+z1)/2,len,.02,.02);box((x0+x1)/2,hh-.16,(z0+z1)/2,len,.02,.02);
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
-    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me)};
+    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me);brkTag(THREE,g,[me],"zábradlie","metal",[1.5,4])};
   const xr=Ds-.06;rail(xr,-(Ws/2-sw),xr,Ws/2-sw);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
   // v460 (Martin): bez bočného zábradlia
   // v472 (Martin: vozík sa tu zasekával, chce vyjsť po schodoch a skočiť z pódia): oblúky mušle nie sú kváder cez celé pódium – pre vozík
@@ -291,7 +301,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="shade")continue;const[x,y]=loc(O.p)
   add(new THREE.CylinderGeometry(.85,.32,H-.1,12),mBl,(H-.1)/2);
   add(new THREE.ConeGeometry(r,.55,24,1,true),mWh,H+.2);add(new THREE.CylinderGeometry(r,r,.09,24,1,true),mWh,H-.08);
   add(new THREE.CylinderGeometry(.05,.07,.7,8),mBl,H+.75);
-  add(new THREE.CylinderGeometry(1.35,1.35,1,24,1,true),mWo,.5);add(new THREE.RingGeometry(1.05,1.45,24).rotateX(-Math.PI/2),mTp,1.01);
+  brkTag(THREE,g,[add(new THREE.CylinderGeometry(1.35,1.35,1,24,1,true),mWo,.5),add(new THREE.RingGeometry(1.05,1.45,24).rotateX(-Math.PI/2),mTp,1.01)],"pult","wood",[1.5,1.5],{burst:44,size:.26,slow:.7});
   g.position.set(x,z,-y);out.push(g)}
 for(const O of (DATA.objects||[]))if(O.t==="cellar")out.push(buildCellar(THREE,O,{loc,W,hL}));else if(O.t==="steelshed")out.push(buildSteelShed(THREE,O,{loc,W,hL}));
 // v461 (Martin 19.12.: fotka búdky na javore pri chodníku medzi jamkami 7 a 9): vtáčia búdka na kmeni {t:"birdbox",p:[e,n] = kmeň stromu,h:výška spodku búdky nad zemou,off:polomer kmeňa,a:° smer otvoru od východu}
@@ -326,7 +336,9 @@ export function buildMarks(THREE,DATA,{loc,W,hL,inside}){const out=[],MK=DATA.ma
   const lam=c=>new THREE.MeshLambertMaterial({color:c}),dir=(p,a)=>{const r=(a||0)*Math.PI/180,[x,y]=loc(p),[x2,y2]=loc([p[0]+Math.cos(r),p[1]+Math.sin(r)]);return[x,y,Math.atan2(y2-y,x2-x)]};
   const ST=MK.filter(M=>M.t==="stake").flatMap(M=>M.p).map(loc).filter(([x,y])=>inside(x,y));
   if(ST.length){const g=new THREE.CylinderGeometry(.035,.035,.8,6);g.translate(0,.3,0);const m=new THREE.InstancedMesh(g,lam(0xd8301f),ST.length),o=new THREE.Object3D();
-    ST.forEach(([x,y],i)=>{o.position.copy(W(x,y,hL(x,y)));o.rotation.set(((i*37)%7-3)*.02,0,((i*53)%7-3)*.02);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;m.frustumCulled=false;m.name="stakes";out.push(m)}
+    ST.forEach(([x,y],i)=>{o.position.copy(W(x,y,hL(x,y)));o.rotation.set(((i*37)%7-3)*.02,0,((i*53)%7-3)*.02);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;m.frustumCulled=false;m.name="stakes";
+    // v540: neviditeľné kvádre pre vozík – kolík sa zlomí (samotná inštančná sieť nie je prekážka)
+    const cg=new THREE.Group(),hg=new THREE.BoxGeometry(.6,.7,.6),hm=brkHid(THREE);ST.forEach(([x,y],i)=>{const p=new THREE.Mesh(hg,hm);p.position.copy(W(x,y,hL(x,y)+.35));p.userData.brk={n:"kolík",o:p,b:[-.3,.3,-.35,.35,-.3,.3],k:"wood",v:[.8,7],slow:.97,inst:[m,i]};p.userData.noBall=true;cg.add(p)});cg.userData.cartOnly=1;m.userData.cartCol=cg;out.push(m)}
   for(const M of MK){
     if(M.t==="redline"){const P=M.p.map(loc),w=(M.w||.12)/2,V=[],I=[];let k=0,brk=true;
       for(let i=1;i<P.length;i++){const[x1,y1]=P[i-1],[x2,y2]=P[i],L=Math.hypot(x2-x1,y2-y1)||1,nx=-(y2-y1)/L,ny=(x2-x1)/L,n=Math.max(1,Math.ceil(L/.7));
@@ -336,7 +348,7 @@ export function buildMarks(THREE,DATA,{loc,W,hL,inside}){const out=[],MK=DATA.ma
     const[x,y,a]=dir(M.p,M.a);if(!inside(x,y))continue;const g=new THREE.Group(),bx=(L,h,B,m,px,py,pz)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(L,h,B),m);o.position.set(px,py,pz);o.castShadow=true;g.add(o);return o};g.name=M.t;
     if(M.t==="rake"){const wd=lam(0xa98a5e),bk=lam(0x2c2a28);bx(1.7,.03,.03,wd,.85,.09,0);bx(.05,.05,.6,bk,0,.07,0);for(let i=0;i<9;i++)bx(.02,.08,.02,bk,0,.02,-.27+i*.0675)}
     else if(M.t==="mat"){const L=M.L||2.3,B=M.W||2.3,fr=lam(0x2f3a2a);bx(L,.05,B,lam(0x3f9a5c),0,.09,0);for(const q of[-1,1]){bx(L+.12,.07,.06,fr,0,.09,q*(B/2+.03));bx(.06,.07,B,fr,q*(L/2+.03),.09,0)}}
-    else if(M.t==="bench"){const wh=lam(0xd9d6ce),gr=lam(0x77736b);bx(1.8,.07,.42,wh,0,.45,0);bx(1.8,.3,.05,wh,0,.72,-.22);for(const q of[-.7,.7])bx(.08,.45,.4,gr,q,.22,0)}
+    else if(M.t==="bench"){const wh=lam(0xd9d6ce),gr=lam(0x77736b);bx(1.8,.07,.42,wh,0,.45,0);bx(1.8,.3,.05,wh,0,.72,-.22);for(const q of[-.7,.7])bx(.08,.45,.4,gr,q,.22,0);brkTag(THREE,g,g.children.slice(),"lavičku","wood",[1.8,4.5],{slow:.75})}
     g.rotation.y=a;g.position.copy(W(x,y,hL(x,y)));out.push(g)}
   return out}
 // Prehľad: diely objektu s rovnakým materiálom sa zlúčia do jednej siete (málo kresliacich volaní na iPhone).
@@ -347,13 +359,13 @@ export function cartProxies(THREE,root,hid){root.updateMatrixWorld(true);hid=hid
 // v472: kolízne kvádre pre vozík v hre jamky – každý diel zvlášť (pred zlúčením podľa materiálu), bez podláh a dlažby
 export function cartColliders(THREE,root){root.updateMatrixWorld(true);const hid=new THREE.MeshBasicMaterial({visible:false}),col=new THREE.Group();col.matrixAutoUpdate=false;
   root.traverse(o=>{if(!o.isMesh||o.userData.floor||o.userData.noColl)return;for(let q=o;q;q=q.parent)if(q.userData.chair)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,s=new THREE.Vector3(),c=new THREE.Vector3();b.getSize(s);b.getCenter(c);
-    const bg=new THREE.BoxGeometry(Math.max(s.x,.001),Math.max(s.y,.001),Math.max(s.z,.001));bg.translate(c.x,c.y,c.z);const p=new THREE.Mesh(bg,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.matrixWorld.copy(o.matrixWorld);if(o.userData.pad)p.userData.pad=o.userData.pad;col.add(p)});
+    const bg=new THREE.BoxGeometry(Math.max(s.x,.001),Math.max(s.y,.001),Math.max(s.z,.001));bg.translate(c.x,c.y,c.z);const p=new THREE.Mesh(bg,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.matrixWorld.copy(o.matrixWorld);if(o.userData.pad)p.userData.pad=o.userData.pad;if(o.userData.brk)p.userData.brk=o.userData.brk;col.add(p)});
   {const cp=cartProxies(THREE,root,hid);if(cp.length)col.add(...cp)}return col}
 export function mergeForOverview(THREE,root){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),by=new Map(),col=new THREE.Group(),hid=new THREE.MeshBasicMaterial({visible:false}),M=new THREE.Matrix4(),L=[];
  root.traverse(o=>{if(o.isMesh)L.push(o)});
  for(const o of L){M.multiplyMatrices(inv,o.matrixWorld);const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(M);
   const k=o.material.uuid+"|"+o.castShadow+"|"+o.receiveShadow;let B=by.get(k);if(!B)by.set(k,B={m:o.material,cs:o.castShadow,rs:o.receiveShadow,L:[]});B.L.push(q);
-  if(!o.userData.floor&&!o.userData.noColl){const p=new THREE.Mesh(o.geometry,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.userData.proxy=1;col.add(p)}o.parent.remove(o)}
+  if(!o.userData.floor&&!o.userData.noColl){const p=new THREE.Mesh(o.geometry,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.userData.proxy=1;if(o.userData.pad)p.userData.pad=o.userData.pad;if(o.userData.brk)p.userData.brk=o.userData.brk;col.add(p)}o.parent.remove(o)}
  {const cp=cartProxies(THREE,root,hid);if(cp.length)col.add(...cp)}
  for(const B of by.values()){let n=0;for(const q of B.L)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=B.m.map?new Float32Array(n*2):null;let a=0;   // v456: + uv pre materiály s textúrou (chatka Halfway)
   for(const q of B.L){P.set(q.attributes.position.array,a*3);N.set(q.attributes.normal.array,a*3);if(U&&q.attributes.uv)U.set(q.attributes.uv.array,a*2);a+=q.attributes.position.count;q.dispose()}
