@@ -286,3 +286,20 @@ function billboard(THREE, R, G, add, tex) {
   // vozík: naráža do stojok a pätiek vzpier; pri rýchlom náraze sa celý billboard prevráti (lib/breakall.js)
   const hid = new THREE.MeshBasicMaterial({ visible: false }), B = { n: "billboard", o: G, b: [X0 - 1.5, -X0 + 1.5, bot - .1, Y0 + H + 2.1, foot - .5, 1.05], k: "metal", v: [5, 1e9], slow: .35, dmg: 1, lay: [1.75, 1.65], list: () => [G] };
   for (const x of px) for (const z of [-D + .1, foot]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.2, .2), hid); m.position.set(x, 1, z); Object.assign(m.userData, { pad: .22, noBall: true, brk: B }); G.add(m) } }
+// v557 (Martin 23.12., fotka chodníka k hospodárskemu domu): nízke tmavozelené stĺpiky, medzi nimi voľne prevesená svetlá retiazka.
+// C: { p: [[e,n], …] stĺpiky po poradí, h výška } (apex.json chains[]). Všetko v dvoch sieťach; vozík zlomí stĺpik (spadnú obe susedné retiazky) alebo strhne retiazku (lib/breakall.js)
+export function buildChain(THREE, C, pos, ground, o = {}) {
+  const G = new THREE.Group(), fog = o.fog !== false, H = C.h || .8, O = pos(C.p[0][0], C.p[0][1], ground(...C.p[0])), hid = new THREE.MeshBasicMaterial({ visible: false }), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  G.name = "chain"; G.position.copy(O); let sd = 3571; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const join = (L, mat, ud) => { const P = [], N = [], I = []; for (const g of L) { const b = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(b + i) }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(Object.assign({ fog }, mat))); m.castShadow = m.receiveShadow = true; Object.assign(m.userData, { noColl: true }, ud); G.add(m); return m };
+  const box = g => { g.computeBoundingBox(); const b = g.boundingBox; return [b.min.x - .01, b.max.x + .01, b.min.y - .01, b.max.y + .01, b.min.z - .01, b.max.z + .01] };
+  // stĺpiky – každý trochu inak naklonený, stojí na zemi; T = miesto uchytenia retiazky
+  const PG = [], T = [], B = C.p.map(p => { const q = pos(p[0], p[1], ground(...p)).sub(O), g = new THREE.BoxGeometry(.075, H, .075); g.translate(0, H / 2 + .008, 0); const M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((r() - .5) * .24, r() * 1.5, (r() - .5) * .24)); M.setPosition(q); g.applyMatrix4(M); PG.push(g); T.push(V(0, H - .07, 0).applyMatrix4(M)); return { q, b: box(g) } });
+  const CG = [], CB = []; for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i], l = a.distanceTo(b), sag = Math.min(.34, .05 + l * (.045 + r() * .03)), K = []; for (let k = 0; k <= 12; k++) { const t = k / 12, c = a.clone().lerp(b, t); c.y -= sag * 4 * t * (1 - t); K.push(c) } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(K), 14, .013, 5); CG.push(g); CB.push(box(g)) }
+  const PM = join(PG, { color: 0x2f5a48 }), CM = CG.length ? join(CG, { color: 0xddd6c2 }, { noBall: true }) : null;
+  const chain = CB.map(b => ({ n: "retiazku", o: G, b, k: "metal", v: [.4, .4], slow: .92, y0: G.position.y, list: () => [CM] }));
+  const cell = (w, h, d, c, ry, brk) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hid); m.position.copy(c); m.rotation.y = ry; Object.assign(m.userData, { noBall: true, brk }); G.add(m) };
+  B.forEach(({ q, b }, i) => cell(.64, H, .64, V(q.x, q.y + H / 2, q.z), 0, { n: "stĺpik", o: G, b, k: "metal", v: [.6, .6], slow: .85, list: () => [PM], also: () => [chain[i - 1], chain[i]].filter(Boolean) }));
+  chain.forEach((c, i) => { const a = T[i], b = T[i + 1], d = b.clone().sub(a), l = Math.hypot(d.x, d.z) - .5; if (l > .3) cell(l, .7, .3, V((a.x + b.x) / 2, (a.y + b.y) / 2 - .2, (a.z + b.z) / 2), -Math.atan2(d.z, d.x), c) });
+  return G }
