@@ -84,7 +84,8 @@ export function startCart(o) {
   let curPose = null;
   const ghost = new Set();   // objekty, v ktorých vozík stojí na začiatku (prístrešok) – kým z nich nevyjde, nebrzdia
   const coHit = (e, n, th, list) => { const c = Math.cos(th), s = Math.sin(th), g = hG(e, n), wp = W(e, n, g), out = [];
-    for (const C of list) { if (C.m.userData.noColl || !C.wb.containsPoint(pv.set(wp.x, C.wb.min.y + .1, wp.z))) continue;
+    for (const C of list) { const ud = C.m.userData; if (ud.dyn && C.rev !== ud.rev) { C.rev = ud.rev; C.inv.copy(C.m.matrixWorld).invert(); C.wb.copy(C.b).applyMatrix4(C.m.matrixWorld).expandByScalar(2.5) }   // v527: pohyblivá prekážka (krídlo brány)
+      if (C.m.userData.noColl || !C.wb.containsPoint(pv.set(wp.x, C.wb.min.y + .1, wp.z))) continue;
       for (const [a, b] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW], [0, HW + .02], [0, -HW - .02], [HL + .05, 0], [-HL - .05, 0]]) { const pe = e + c * a - s * b, pn = n + s * a + c * b, ph = hG(pe, pn);
         let hit = false; for (const y of [.45, 1.5]) { pl.copy(W(pe, pn, ph + y)).applyMatrix4(C.inv); if (C.b.containsPoint(pl)) { hit = true; break } }
         if (hit) { out.push(C); break } } }
@@ -225,6 +226,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   const KM0 = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" }, KM = o.keyMap || KM0;
   // v391 (delená TV): o.keyMap = vlastné klávesy tohto vozíka (hráč 1 WASD, hráč 2 šípky); "cam"/"exit" v mape = pohľad/vystúpiť
   const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; const k = KM[ev.code];
+    if (!o.keyMap && ev.code === "KeyE") { if (!ev.repeat && !actB.hidden && actF) actF(); return }   // v527: E = tlačidlo akcie (brána, „Vyskúšať jamku“)
     if (o.keyMap ? k === "cam" : ev.code === "KeyC") { if (!ev.repeat) nextCam(); return } if (o.keyMap ? k === "exit" : ev.code === "Escape") { if (!drownT && !flipT) stop({ ret: 1 }); return }
     if (k) { key[k] = 1; if (!o.keyMap) { ev.preventDefault(); ev.stopPropagation() } else ev.preventDefault() } };
   const ku = ev => { const k = KM[ev.code]; if (k && k !== "cam" && k !== "exit") { key[k] = 0; ev.preventDefault() } };
