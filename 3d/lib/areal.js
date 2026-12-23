@@ -272,7 +272,7 @@ function asfTex(THREE) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ASFTEX = t; return t;
 }
 let TRAVTEX = null; export const TRAV_M = 2.4;
-function travTex(THREE) {
+export function travTex(THREE) {
   if (TRAVTEX) return TRAVTEX;
   const N = 12, PX = 1024, cs = PX / N, cv = document.createElement("canvas"); cv.width = cv.height = PX; const g = cv.getContext("2d"); let sd = 7331; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   const occ = new Uint8Array(N * N), at = (i, j) => occ[((j % N + N) % N) * N + ((i % N + N) % N)], R = [];
