@@ -438,7 +438,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
     if (car.userData.spins) { wSpin += (air ? 0 : v) * dt / car.userData.R; for (const w of car.userData.spins) w.rotation.z = wSpin }   // v455: kolesá sa točia podľa rýchlosti
-    if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW });   // v313: napr. odraz loptičky od vozíka v hre jamky
+    if (o.onTick) o.onTick({ e, n, th, v, w: v * Math.tan(st) / WB, dt, hL: HL, hW: HW, up: air && yS != null ? yS - hG(e, n) : 0 });   // v313: napr. odraz loptičky od vozíka v hre jamky
     // HUD
     if (o.act && ++actK % 10 === 1) { const A = o.act(e, n, th); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
     if (o.exitHot) retB.classList.toggle("hot", !!o.exitHot(e, n));
