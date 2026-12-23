@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v558: tabule vzdialeností na driving range = žlté kruhy na stĺpiku podľa Martinových fotiek (7 ks do V: 2× 50, 2× 100, 2× 150, 200; rozmiestnenie z fotiek), dávkovač loptičiek v drevenom prístrešku, stojan s košíkmi, modré košíky, kôš, kohútik, lavičky, lampa a podložky s miskami (3d/lib/rangeset.js)
+// v557: stĺpiky s retiazkou pri chodníku k hospodárskemu domu, vozík ich zlomí (apex.json chains, lib/fence.js buildChain)
 // v556: ďalších 6 platanov západne od troch pri cvičnom greene podľa Martinovej fotky a nákresu (dve tesné skupiny, naklonené kmene – apex.json trees[k][6])
 // v555: dva drevené smerovníky podľa Martinových fotiek – križovatka pri jamke 10 (1st TEE / 10th TEE / CLUBHOUSE) a pri hospodárskom dome (CLUBHOUSE / 1st TEE / DRIVING RANGE, naklonený); apex.json roadside t:"signpost", lib/fence.js
 // v554: studňa pri Kaštieli podľa Martinových detailných fotiek – tehlový múrik, kamenná doska, kovaná mreža s obručou, šachta s pletivom (3d/lib/well.js)
