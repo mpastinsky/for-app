@@ -344,14 +344,14 @@ const XTR=[];{let hk=0;const hedge=(H,tf)=>{const h=H.h||3,w=H.w||1.2,gap=H.gap|
    for(let t=0,n=0;t<4000&&n<G.n;t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!ok(e,nn,G.gap||3.2))continue;n++;placed.push([e,nn]);R();const Hh=G.h||[7,12],th=Hh[0]+R()*(Hh[1]-Hh[0]);R();const[E,N]=akp([e,nn]);if(!akClr(e,nn))XTR.push([E,N,th*.32,th,0,["l","j","d","a","l","j"][(gi*31+n)%6]])}
    for(let t=0,n=0;t<4000&&n<(G.shrubs||0);t++){const e=X0+R()*(X1-X0),nn=Y0+R()*(Y1-Y0);if(!pf(G.p,e,nn)||padsE.some(q=>Math.hypot(e-q[0],nn-q[1])<pD-2)||AKD.greens.some(g=>sd(e,nn,g)<gD-2)||(AKD.fairways||[]).some(F=>sd(e,nn,F)<1))continue;n++;SH.push([e,nn,.9+R()*1.1])}});
   SH.forEach(([e,n,sz],i)=>{const[E,N]=akp([e,n]),S=sz||1;XTR.push([E,N,S,S*(1.15+((i*37)%7)/20),0,"k"])})}}
-const TR=[...DATA.trees,...AKTR,...XTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5]]);   // druh = trees[k][5]
+const TR=[...DATA.trees,...AKTR,...XTR].filter(([e,n])=>e>e0&&e<e1&&n>n0&&n<n1).map(t=>[t[0],t[1],t[2],t[3],t[5],t[6]]);   // druh = trees[k][5]
 const LOWT=(await import("./lib/treeshapes.js")).lowTrees(THREE,TR,W,hAt,{lambert:true,track:true});for(const I of LOWT)scene.add(I);
 // v292: zblízka skutočné stromy podľa druhu (ten istý generátor ako v hre, lib/species.js) namiesto jednoduchých korún.
 // v361 (Martin 12.12.: „dajme tam všetko, nič zjednodušené“): všetky stromy vždy v plnej verzii (predtým telefón 70/220 m, počítač 150/380 m ľahšie verzie). Kreslia sa len stromy v zábere;
 // generátor sa načíta až keď kamera klesne nízko, druhy sa stavajú postupne (jeden za snímok), aby prehľad nezamrzol.
 const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Array(n),items=[];let SPC=null,ld=0,fc=0,lp=new THREE.Vector3(1e9,0,0),lq=new THREE.Quaternion(),dirty=true;
- TR.forEach(([e,n2,r,h,kc],i)=>{if(kc)items.push({i,e,n:n2,r,h,kc,z:hAt(e,n2)})});
- const kinds=[...new Set(items.map(t=>t.kc))],G={},queue=[],BMS=[];
+ TR.forEach(([e,n2,r,h,kc,tl],i)=>{if(kc)items.push({i,e,n:n2,r,h,kc,tl,z:hAt(e,n2)})});
+ const qT=new THREE.Quaternion(),vT=new THREE.Vector3(),kinds=[...new Set(items.map(t=>t.kc))],G={},queue=[],BMS=[];
  // v360 (Martin: „všetko hneď v prehľade“): generátor druhov sa načíta ~1,5 s po zobrazení prehľadu (aj keď je kamera vysoko), druhy sa postavia po jednom na snímok
  // – keď si potom vezme vozík, skutočné stromy sú už pripravené (predtým sa načítali až pri zlete nízko → chvíľu len jednoduché koruny).
  const PRE=performance.now()+1500;let LP=null;
@@ -363,7 +363,8 @@ const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Arr
  function build(kc){const L=items.filter(t=>t.kc===kc),kind=SPC.KIND[kc]||"dub",g={};
   for(const lv of[3,2]){const K=SPC.kit(kind,lv),MX=new Float32Array(L.length*16),CO=new Float32Array(L.length*3);
    L.forEach((t,j)=>{const s=Math.max(.3,Math.min(2.2,t.h/K.H)),fx=Math.max(kc==="t"?.8:.72,Math.min(kc==="t"?1.25:1.4,2*t.r/(K.W*s)));
-    q.setFromAxisAngle(Y,(t.i*2.39)%6.283);S.set(s*fx,s,s*fx);m.compose(W(t.e,t.n,t.z-.15),q,S);m.toArray(MX,j*16);const v=.86+((t.i*53)%17)/60;CO.set([v,v*(.97+((t.i*31)%7)/100),v*.95],j*3)});
+    q.setFromAxisAngle(Y,(t.i*2.39)%6.283);if(t.tl)q.premultiply(qT.setFromUnitVectors(Y,vT.set(t.tl[0],1,-t.tl[1]).normalize()));   /* v556: naklonený kmeň [východ, sever] na 1 m */
+    S.set(s*fx,s,s*fx);m.compose(W(t.e,t.n,t.z-.15),q,S);m.toArray(MX,j*16);const v=.86+((t.i*53)%17)/60;CO.set([v,v*(.97+((t.i*31)%7)/100),v*.95],j*3)});
    g[lv]={M:mk(K,L.length),MX,CO}}
   g.L=L;G[kc]=g;dirty=true}
  function lowPack(){for(const I of LOWT){const T=I.userData.track,A=I.instanceMatrix.array,C=I.instanceColor&&I.instanceColor.array;let a=0;
