@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v532: Garden room podľa dvoch fotiek (dvere z tabuliek aj na čele, lampy, krokvy, travertínová terasa, drevené stoličky, kvetináče s mandevillami)
 // v531: prehľad – nadpis sa zmestí vedľa zvuku, Nahlásiť pod Vozíkom (nezakrýva A2), jamka 13 mimo farieb odpalísk
 // v530: kaštieľ podľa leteckých fotiek (úzke hlavné krídlo, strecha, sála s provou, strešné okná, vedľajšie domy, svetlé plachty) a predný vchod podľa detailnej fotky
 // v529: čísla jamiek v kruhoch v prehľade ako SVG text (text-box ich na iPhone posunul k hornému okraju)
@@ -196,7 +197,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v531";
+const CACHE = "for-v532";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
