@@ -600,15 +600,15 @@ function mergeStatic(THREE, G) {
   G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), by = new Map(), m = new THREE.Matrix4();
   G.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; let gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); m.multiplyMatrices(inv, o.matrixWorld); gg.applyMatrix4(m);
     if (!gg.attributes.normal) gg.computeVertexNormals();
-    const put = (mat, x) => { const k = mat.uuid; if (!by.has(k)) by.set(k, { mat, g: [] }); by.get(k).g.push(x) };
+    const put = (mat, x) => { const rf = o.userData.refl === 1, k = mat.uuid + rf; if (!by.has(k)) by.set(k, { mat, rf, g: [] }); by.get(k).g.push(x) };
     if (!Array.isArray(o.material)) return put(o.material, gg);
     for (const gr of gg.groups) { const x = new THREE.BufferGeometry(); for (const nm of ["position", "normal", "uv"]) { const a = gg.attributes[nm]; if (a) x.setAttribute(nm, new THREE.BufferAttribute(a.array.slice(gr.start * a.itemSize, (gr.start + gr.count) * a.itemSize), a.itemSize)) } put(o.material[gr.materialIndex], x) }
     gg.dispose() });
   const out = new THREE.Group();
-  for (const { mat, g } of by.values()) { let n = 0; for (const x of g) n += x.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
+  for (const { mat, rf, g } of by.values()) { let n = 0; for (const x of g) n += x.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
     for (const x of g) { const c = x.attributes.position.count; P.set(x.attributes.position.array.subarray(0, c * 3), o * 3); N.set(x.attributes.normal.array.subarray(0, c * 3), o * 3); if (x.attributes.uv) U.set(x.attributes.uv.array.subarray(0, c * 2), o * 2); o += c; x.dispose() }
     const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.BufferAttribute(P, 3)); bg.setAttribute("normal", new THREE.BufferAttribute(N, 3)); bg.setAttribute("uv", new THREE.BufferAttribute(U, 2));
-    out.add(new THREE.Mesh(bg, mat)) }
+    const q = new THREE.Mesh(bg, mat); if (rf) q.userData.refl = 1; out.add(q) }   // v539: refl = odráža sa v oknách naživo
   return out;
 }
 
