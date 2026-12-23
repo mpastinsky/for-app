@@ -83,11 +83,12 @@ export function startCart(o) {
     CO.push({ m, b, inv: m.matrixWorld.clone().invert(), wb: tmpB.clone().expandByScalar(2.5) }) });
   const B0 = o.bounds, pv = new THREE.Vector3(), pl = new THREE.Vector3();
   let curPose = null;
+  let airH = 0;   // v547: výška nad zemou pri skoku – vozík preletí ponad nízke objekty
   const ghost = new Set();   // objekty, v ktorých vozík stojí na začiatku (prístrešok) – kým z nich nevyjde, nebrzdia
   const coHit = (e, n, th, list) => { const c = Math.cos(th), s = Math.sin(th), g = hG(e, n), wp = W(e, n, g), out = [];
     for (const C of list) { const ud = C.m.userData; if (ud.dyn && C.rev !== ud.rev) { C.rev = ud.rev; C.inv.copy(C.m.matrixWorld).invert(); C.wb.copy(C.b).applyMatrix4(C.m.matrixWorld).expandByScalar(2.5) }   // v527: pohyblivá prekážka (krídlo brány)
       if (ud.noColl || ud.brk && ud.brk.off || !C.wb.containsPoint(pv.set(wp.x, C.wb.min.y + .1, wp.z))) continue;
-      for (const [a, b] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW], [0, HW + .02], [0, -HW - .02], [HL + .05, 0], [-HL - .05, 0]]) { const pe = e + c * a - s * b, pn = n + s * a + c * b, ph = hG(pe, pn);
+      for (const [a, b] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW], [0, HW + .02], [0, -HW - .02], [HL + .05, 0], [-HL - .05, 0]]) { const pe = e + c * a - s * b, pn = n + s * a + c * b, ph = hG(pe, pn) + airH;
         let hit = false; for (const y of [.45, 1.5]) { pl.copy(W(pe, pn, ph + y)).applyMatrix4(C.inv); if (C.b.containsPoint(pl)) { hit = true; break } }
         if (hit) { out.push(C); break } } }
     return out };
@@ -119,8 +120,12 @@ export function startCart(o) {
     return false };   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   // v543 (Martin 23.12.: „nevracajme vozík na nejaké miesto, ale nech vozík odskočí“): tlačidlo vpravo / H = krátky skok z miesta, kde vozík stojí,
   // na najbližšie voľné miesto – najradšej ~2,6 m preč od prekážky, do ktorej tlačil (dopredu narazil → odskočí dozadu)
-  let HOP = null, hopL = false, hopT = -1e9, lastThr = 1;
+  // v547 (Martin 23.12.: „ak držím šípku dopredu uskočí rovno, ak dozadu tak dozadu“): držaný plyn / spiatočka = skutočný skok v smere vozíka (rýchlosť ostáva, bežná fyzika letu
+  // a nárazov), bez držania = odskok na voľné miesto. JMP.slow = skok z miesta: počká na výšku nad nízkou prekážkou, vysoká ho len nepustí ďalej (bez poškodenia)
+  let JMP = null, HOP = null, hopL = false, hopT = -1e9, lastThr = 1;
   const hop = () => { const now = performance.now(); if (stopped || drownT || flipT || dead || HOP || air || yS == null || now - hopT < 350) return false;
+    const held = [...ptr.values()], f = key.f || held.includes("f"), b = key.b || held.includes("b"), dir = f && !b ? 1 : b && !f ? -1 : 0;
+    if (dir) { hopT = now; const v1 = Math.max(3.6, v * dir); JMP = { slow: v * dir < 5 }; v = dir * v1; hopL = JMP.slow; yS = Math.max(yS, hG(e, n) + onPath(e, n)); vY = tunLow ? 1.7 : 4.4; air = true; ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast(dir > 0 ? "⤴ Skok dopredu" : "⤵ Skok dozadu"); return true }
     // čistý test miesta: bez výnimiek pre objekty, v ktorých vozík práve väzí, a bez prechodu na celé ihrisko pri okraji
     const gh = [...ghost], cp0 = curPose, eo = edgeOK; ghost.clear(); curPose = null; edgeOK = false;
     const here = W(e, n, yS), near = CO.filter(C => C.m.userData.dyn || C.wb.distanceToPoint(here) < 14), free = (a, b, t) => !hitAt(a, b, t, near), gy = (a, b) => hG(a, b) + onPath(a, b);
@@ -216,10 +221,10 @@ export function startCart(o) {
 @media (pointer:fine){#cartui .st{width:104px;height:104px}#cartui .st i{width:46px;height:46px;margin:-23px 0 0 -23px}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}}`;
   document.head.appendChild(css); document.body.classList.add("cartmode");
   const ui = document.createElement("div"); ui.id = "cartui";
-  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C): za vozíkom · z diaľky · od volantu">🎥</button><button class="home hop" title="Odskočiť s vozíkom, keď sa zasekne (H)" aria-label="Odskočiť s vozíkom"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M20 16C18 5 9 3 5.5 13M2.5 9.5l3 4 4-2.8M3 20h18"/></svg></button>${o.menu ? '<button class="home menu" title="Prehľad celého ihriska" style="right:66px">🗺️</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
+  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C): za vozíkom · z diaľky · od volantu">🎥</button><button class="home hop" title="Skok (H): drž plyn = dopredu, spiatočku = dozadu, nič = odskok na voľné miesto" aria-label="Skok vozíka"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M20 16C18 5 9 3 5.5 13M2.5 9.5l3 4 4-2.8M3 20h18"/></svg></button>${o.menu ? '<button class="home menu" title="Prehľad celého ihriska" style="right:66px">🗺️</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
 <div class="st" aria-label="Volant"><i>◀▶</i></div>
 <div class="pd"><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
-${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W+S šmyk na mieste · medzerník brzda · C pohľad · H odskok · ťahom myšou sa rozhliadneš</div>' : ""}`;
+${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W+S šmyk na mieste · medzerník brzda · C pohľad · H skok · ťahom myšou sa rozhliadneš</div>' : ""}`;
   // v391: delená obrazovka – UI len v polovici (hráčovo meno a farba hore), bez dotykových ovládačov (ovláda mobil / klávesnica)
   if (o.split) { ui.classList.add("split"); Object.assign(ui.style, o.uiBox || {}); const nm = document.createElement("div"); nm.className = "pn"; nm.textContent = o.name || "Hráč " + o.split; nm.style.background = o.color || "#1f6b3a"; ui.appendChild(nm);
     if (!document.getElementById("cartsplitcss")) { const c2 = document.createElement("style"); c2.id = "cartsplitcss"; c2.textContent = `#cartui.split .st,#cartui.split .pd,#cartui.split .kb,#cartui.split .home,#cartui.split .cam{display:none!important}#cartui.split .ret{bottom:16px}#cartui.split .pn{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);color:#fff;font:800 1.05rem system-ui;padding:6px 16px;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.3);white-space:nowrap}#cartui.split .hud{top:calc(env(safe-area-inset-top,0px) + 56px)}#cartui.split .tst{top:calc(env(safe-area-inset-top,0px) + 98px)}#cartui.split .lean{top:calc(env(safe-area-inset-top,0px) + 140px)}#cartui.split .drn{font-size:1.25rem;padding:14px 18px}#cartui.split .ret{left:12px}body.split2 #cmap{right:auto!important;left:50%!important;transform:translateX(-50%);top:auto!important;bottom:10px!important}body.split2 #tvmp{display:none!important}body.split4 #cmap{transform:translateX(-50%) scale(.55)!important;transform-origin:50% 100%}body.split3 #cmap{left:75%!important;top:75%!important;bottom:auto!important;transform:translate(-50%,-50%)!important}#cartui.split{overflow:hidden}body.split4 #cartui.split .pn{top:8px;font-size:.9rem;padding:4px 12px}body.split4 #cartui.split .hud{top:42px}body.split4 #cartui.split .tst{top:76px}body.split4 #cartui.split .lean{top:108px}body.split4 #cartui.split .act{bottom:64px}body.split4 #cartui.split .ret{bottom:10px}body.split4 #cartui.split .drn{font-size:1rem;padding:10px 14px}`   /* v448: štvrtiny TV */; document.head.appendChild(c2) } }
@@ -243,10 +248,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   // v362 (Martin 12.12.): pohľady sa striedajú dokola: za vozíkom → z diaľky → od volantu (oči vodiča)
   const CAMN = ["Pohľad za vozíkom", "Pohľad z diaľky", "Pohľad od volantu"], nextCam = () => { camMode = (camMode + 1) % 3; toast(CAMN[camMode]) };
   ui.querySelector(".cam").onclick = nextCam;
-  function tp(a, b, c) { e = a; n = b; th = c; v = 0; st = 0; yS = null; first = true; air = false; vY = vYg = 0; tip = 0; sq = sqV = 0; tunLow = false; good = null; stuckT = 0; cp.copy(W(a, b, hG(a, b) + 5)) }
+  function tp(a, b, c) { e = a; n = b; th = c; v = 0; st = 0; yS = null; first = true; air = false; JMP = HOP = null; airH = 0; vY = vYg = 0; tip = 0; sq = sqV = 0; tunLow = false; good = null; stuckT = 0; cp.copy(W(a, b, hG(a, b) + 5)) }
   // v414 (Martin 14.12.): 🗺️ počas jazdy = prehľad celého ihriska zhora (stránka hry si uloží rozohranú jamku a pózu vozíka)
   if (o.menu) ui.querySelector(".menu").onclick = () => { if (drownT || flipT) return; o.menu({ e, n, th }) };
-  ui.querySelector(".hop").onclick = ev => { ev.currentTarget.blur(); hop() };
+  ui.querySelector(".hop").addEventListener("pointerdown", ev => { ev.preventDefault(); hop() });   // pointerdown: druhý prst na iPhone nedostane click, kým prvý drží plyn
   const KM0 = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" }, KM = o.keyMap || KM0;
   // v391 (delená TV): o.keyMap = vlastné klávesy tohto vozíka (hráč 1 WASD, hráč 2 šípky); "cam"/"exit" v mape = pohľad/vystúpiť
   const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; const k = KM[ev.code];
@@ -343,12 +348,14 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
     const smax = .46 * (1 - .75 * Math.min(1, Math.abs(v) / V_PATH)); st += (steer * smax - st) * Math.min(1, dt * 3.8);   /* v481: menší max. uhol (.55→.46) a pomalšie natáčanie (6→3.8) */   // v rýchlosti menší uhol (ovládateľnosť)
     const dth = air ? 0 : v * Math.tan(st) / WB * dt, nth = th + dth, ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt;
+    airH = air && JMP ? Math.max(0, yS - hG(e, n) - onPath(e, n)) : 0;
     if (v !== 0 || dth !== 0) {
       let h = hitAt(ne, nn, nth);
       // v353: tenké objekty (tabule vzdialeností ~10 cm) – pri rýchlej jazde krok snímky (až ~1 m) by ich preskočil → medzikroky
       if (!h) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .25); for (let k = 1; k < ns; k++) { const f = k / ns, H = coHit(e + (ne - e) * f, n + (nn - n) * f, th + dth * f, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; h = "🏠 Prekážka"; break } } }
       // v472 (Martin: vozík sa zasekáva pri tribúne a chatke Halfway): šikmý náraz do budovy/stola = vozík sa po nej zošmykne (natočí pozdĺž), nezastane ako pri čelnom náraze
       let slid = false;
+      if (h && air && JMP && JMP.slow && !h.startsWith("🗺️")) { const low = vY > 0 && (h.startsWith("🧱 Vysoký") || h.startsWith("🏠") && hitCO && hitCO.every(C => C.wb.max.y - 2.5 - hG(e, n) < 1.35)); if (!low) v = 0; slid = true; h = null }   // v547: skok z miesta – nízke preskočí, pred vysokým len poskočí
       // v497 (Martin: „metrovníky sa nedajú zlomiť“): zlomiteľné objekty (tabule vzdialeností, stoličky) sa nezošmyknú – inak sa vozík
       // pri jemnom prieniku (60 fps = malý krok) vždy odklonil, onBump sa nezavolal a tabuľa/stolička sa nikdy nezlomila
       const brk = hitCO && o.onBump && hitCO.some(C => { if (brkOf(C.m, Math.abs(v))) return true; /* v540 */ for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
@@ -386,7 +393,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
         const tU = new THREE.Vector3(-c3 * sF + s3 * sL, 1, s3 * sF + c3 * sL).normalize(), mis = upV.set(0, 1, 0).applyQuaternion(car.quaternion).angleTo(tU);   // natočenie vozíka vs. terén
         if (!hopL && (imp > 9.5 || mis > .9)) crash = imp > 12 ? 2 : 1;
         else {   // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
-          air = hopL = false; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
+          air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí

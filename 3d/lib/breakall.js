@@ -159,7 +159,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   // miesto p patrí už rozbitému predmetu (loptička tam nemá naraziť do neviditeľnej prekážky)
   const pg = new THREE.Vector3(), gone = p => { for (const [M, b, e] of GONE) { pg.copy(p).applyMatrix4(M); if (pg.x > b[0] - e && pg.x < b[1] + e && pg.y > b[2] - e - .3 && pg.y < b[3] + e + .3 && pg.z > b[4] - e - .1 && pg.z < b[5] + e + .1) return true } return false };
   // ---------- sklo a loptička ----------
-  // v547 (Martin 23.12.: „umožni rozbitie skla aj loptičkou“): každá tabuľa (súvislý diel siete s materiálom userData.refl alebo userData.glass) zvlášť.
+  // v548 (Martin 23.12.: „umožni rozbitie skla aj loptičkou“): každá tabuľa (súvislý diel siete s materiálom userData.refl alebo userData.glass) zvlášť.
   // glass(o, d, L) = prvé celé sklo na úsečke z bodu o v smere d do vzdialenosti L; breakGlass(G, dir, v) ho rozbije a vráti jeho názov.
   let GL = null; const ray = new THREE.Ray(), gb = new THREE.Box3(), gBB = new THREE.Box3(), A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), C3 = new THREE.Vector3(), H3 = new THREE.Vector3();
   const glName = R => !R ? "okno" : R.conv ? "dopravné zrkadlo" : /^shop/.test(R.probe) ? "výklad" : /sky/.test(R.probe) ? "strešné okno" : /door|^garden/.test(R.probe) ? "sklo na dverách" : "okno";

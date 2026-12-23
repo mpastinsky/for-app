@@ -63,7 +63,7 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
     mMenu=L3(0xffffff,{map:hwTex(THREE,"menu")}),mShut=L3(0xffffff,{map:hwTex(THREE,"shutter")}),mVent=L3(0xffffff,{map:hwTex(THREE,"vent")});
   const put=(geo,m,u,yy,v,cs)=>{const o=new THREE.Mesh(geo,m);o.position.set(u,yy,fs*v);o.castShadow=cs!==false;o.receiveShadow=true;g.add(o);return o};
   const box=(w,h,d,m,u,yy,v,cs,uvS)=>{const b=new THREE.BoxGeometry(w,h,d);if(uvS)hwUV(THREE,b,uvS);return put(b,m,u,yy,v,cs)};
-  mGlW.userData.glass=1;   // v547: okná a sklo dverí rozbije aj loptička (lib/breakall.js)
+  mGlW.userData.glass=1;   // v548: okná a sklo dverí rozbije aj loptička (lib/breakall.js)
   const base=hL(x,y)-z0;   // podlaha chatky ~ 15 cm nad terénom v strede
   const fl=Math.max(.12,base+.12);
   // zrubové steny (od z0 – na svahu podmurovka zakrytá spodnými trámami)

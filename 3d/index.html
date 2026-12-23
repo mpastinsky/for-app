@@ -3260,7 +3260,7 @@ function startPlay(){
     for(const C of BLD){if(C.off||!C.box.intersectsBox(bBox))continue;const T=C.t;
       for(let i=0;i<T.length;i+=9){t0.fromArray(T,i);t1.fromArray(T,i+3);t2.fromArray(T,i+6);if(!bRay.intersectTriangle(t0,t1,t2,false,bP))continue;const d=bP.distanceTo(bA);
         if(d<best&&!(BRK&&BRK.gone&&BRK.gone(bP))){best=d;hit=true;hC=C;bH.copy(bP);bN.subVectors(t1,t0).cross(t2.sub(t0)).normalize();if(bN.dot(bD)>0)bN.negate()}}}
-    // v547 (Martin 23.12.): sklo – silný zásah kolmo na tabuľu (≥ 9 m/s, zrkadlo 7) ju rozbije, slabší sa odrazí. Za oknom domu je stena (loptička spadne pod okno), cez výklad preletí dnu.
+    // v548 (Martin 23.12.): sklo – silný zásah kolmo na tabuľu (≥ 9 m/s, zrkadlo 7) ju rozbije, slabší sa odrazí. Za oknom domu je stena (loptička spadne pod okno), cez výklad preletí dnu.
     const GH=BRK&&BRK.glass?BRK.glass(bA,bD,Math.min(best+.12,L+R+.02)):null;if(GH){const vz=roll?0:(S.vz||0),v=Math.hypot(S.vx,S.vy,vz),vn=-(S.vx*GH.n.x-S.vy*GH.n.z+vz*GH.n.y);
       if(vn>=(GH.C.R&&GH.C.R.conv?7:9)){const nm=BRK.breakGlass(GH,bD,v);if(navigator.vibrate)navigator.vibrate(40);S.bldT=performance.now();const t="Rozbil si "+nm+"! 💥";msg(t);setTimeout(()=>{if($("p-msg").textContent===t)msg("")},1800);
         if(GH.see){S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;return false}
