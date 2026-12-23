@@ -175,6 +175,7 @@ function paintMap(g,ea,eb,na,nb,fine,seed){const CW=g.canvas.width,CH=g.canvas.h
  {const inP=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,f]=P[j];if((b>y)!==(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
   for(const h of READY)for(const p of DATA.pads[h]){if((DATA.teeboxes||[]).some(T=>inP(p[0],p[1],T.p)))continue;g.beginPath();g.arc(tx(p[0]),ty(p[1]),4.5*S,0,7);g.fillStyle="#86c45a";g.fill()}}
  for(const P of DATA.water){if(!BB(P))continue;path(P);g.fillStyle="#3d7397";g.fill();g.lineWidth=2*S;g.strokeStyle="#6f9a4a";g.stroke()}
+ for(const s of DATA.shores||[]){if(s.t!=="earth"||!BB(s.p))continue;g.beginPath();s.p.forEach(([e,n],i)=>i?g.lineTo(tx(e),ty(n)):g.moveTo(tx(e),ty(n)));g.lineCap=g.lineJoin="round";g.lineWidth=(s.w||1.6)*S;g.strokeStyle="#8a7a5a";g.stroke()}
  for(const h of READY){const P=DATA.greens[h-1];if(!BB(P))continue;path(P);g.lineJoin="round";g.lineWidth=7*S;g.strokeStyle="#7cba4b";g.stroke();g.fillStyle="#9fd95e";g.fill();
   if(fine){g.save();path(P);g.clip();const gc=DATA.gc[h-1];g.translate(tx(gc[0]),ty(gc[1]));g.rotate(-HDIR[h]);
    for(let k=-20;k<20;k++){g.fillStyle=k&1?"rgba(255,255,235,.08)":"rgba(30,70,15,.06)";g.fillRect(-60*S,k*2.4*S,120*S,2.4*S)}g.restore()}}
@@ -325,7 +326,7 @@ const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i
 // Body sa počítajú rovnako ako v hre (3d/index.html: HEDGES, groves, shrubs) a idú do toho istého zoznamu stromov → rovnaké LOD/culling aj kolízie vozíka.
 const XTR=[];{let hk=0;const hedge=(H,tf)=>{const h=H.h||3,w=H.w||1.2,gap=H.gap||1.6;for(let i=1;i<H.p.length;i++){const a=H.p[i-1],b=H.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/gap));
    for(let j=0;j<=n;j++){if(j===0&&i>1)continue;hk++;if(H.skip&&j>0&&j<n&&(hk*7919%97)/97<H.skip)continue;const sh=((hk*53)%11)/11-.5,t=Math.max(0,Math.min(1,(j+(j>0&&j<n?sh*.25:0))/n)),hs=(.9+((hk*37)%9)/40)*h/3.3;
-     const[e,nn]=tf([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);XTR.push([e,nn,w*.6,3.3*hs,0,"t"])}}};
+     const[e,nn]=tf([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);XTR.push([e,nn,w*.6,3.3*hs,0,H.k||"t"])}}};
  (DATA.hedges||[]).forEach(H=>hedge(H,p=>p));
  if(AKD){hk=0;(AKD.hedges||[]).forEach(H=>hedge(H,akp));
   // kríky pod hájikmi: rovnaký náhodný generátor a podmienky ako v hre akadémie (súradnice akadémie), aby sedeli na tie isté miesta
@@ -497,7 +498,7 @@ const COBJC=[],COCH=[],COFL=[];{const CO=await import("./lib/courseobj.js"),io={
  for(const g of CO.buildObjects(THREE,DATA,io)){scene.add(g);if(g.userData.floors)COFL.push(...g.userData.floors);   /* v472: pódium, schody, terasa tribúny = podlahy pre vozík */if(g.userData.chairs){g.updateMatrixWorld(true);const cg=new THREE.Group();scene.add(cg);for(const ch of g.userData.chairs){cg.attach(ch);COCH.push(ch)}COBJC.push(cg)}const c=CO.mergeForOverview(THREE,g);scene.add(c);COBJC.push(c)}   /* v466: stohy stoličiek pri Halfway sa nezlučujú – zlomiteľné (CHB) */
  // v484: objekty akadémie (pivnica a plechová kôlňa v parku) – súradnice akadémie → areál (akp)
  if(AKD&&AKD.objects)for(const g of CO.buildObjects(THREE,AKD,{loc:akp,W,hL:hAt})){scene.add(g);const c=CO.mergeForOverview(THREE,g);scene.add(c);COBJC.push(c)}
- for(const m of CO.buildShores(THREE,DATA,io))scene.add(m)}
+ for(const m of [...CO.buildShores(THREE,DATA,io),...CO.buildMarks(THREE,DATA,io)])scene.add(m)}
 // hlavná cesta ako 3D pás (v248, Martin: kostrbatá, zubatá) – ostré okraje a čiary, plynulý profil
 if(DATA.area&&DATA.area.roads){const{buildRoad}=await import("./lib/areal.js");const TN=(DATA.objects||[]).filter(O=>O.t==="tunnel");for(const r of DATA.area.roads)if(r.t==="main")scene.add(buildRoad(THREE,r,W,hAt,{off:.3,step:3,clip:(e,n)=>e>e0+4&&e<e1-4&&n>n0+4&&n<n1-4,tunnels:TN}))}
 // chodníky pre vozíky, príjazd a rampy ako ostrý 3D pás (v250, Martin: rozmazané a neostré)
