@@ -173,7 +173,7 @@ export function buildHedge(THREE, H, pos, ground, o = {}) {
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute(V, 2));
     const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE, true), alphaTest: .4, fog })); tm.receiveShadow = true; tm.userData.noColl = tm.userData.noBall = true; S.add(tm) }
   G.userData.occl = 1; return G }
-// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník.
+// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník, "sign" dopravná značka zozadu.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
 // v550 (Martin 23.12., fotka z cesty): „billboard“ pri jamke 4 – R.img = skutočná reklama (bez nej biela ošúchaná plocha ako na fotke)
 export function buildRoadside(THREE, R, pos, ground, o = {}) {
@@ -195,6 +195,12 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     const t = tex(440, 200, c => { c.fillStyle = "#23262b"; c.fillRect(0, 0, 440, 200); c.fillStyle = "#f1f1ee"; c.fillRect(8, 8, 424, 184); if (R.l) { c.translate(440, 0); c.scale(-1, 1) } c.fillStyle = "#c62a22"; for (const x of [50, 235]) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 72, 8); c.lineTo(x + 140, 100); c.lineTo(x + 72, 192); c.lineTo(x, 192); c.lineTo(x + 68, 100); c.fill() } });
     add(new THREE.BoxGeometry(1.1, .5, .03), { color: 0x9aa0a4 }, 0, 1.4, 0, nc); add(new THREE.PlaneGeometry(1.1, .5), { map: t }, 0, 1.4, .018, nc) }
   else if (R.t === "signpost") { if (R.lean) G.rotateZ(-R.lean * Math.PI / 180); signpost(THREE, R, add, tex) }   // R.lean = náklon stĺpika v stupňoch doprava
+  // v559 (Martin 23.12., fotky): dopravná značka na pozinkovanom stĺpiku – R.k "rect" 0,5 × 0,7 m | "round" priemer 0,6 m. Na fotkách je len zadná strana, čelo je preto prázdne.
+  else if (R.t === "sign") { const rd = R.k === "round", H = R.h || 2.8, ph = rd ? .6 : .7, y = H - ph / 2 - .03, grey = { color: 0x9da2a5, emissive: 0x4a4e50 };
+    add(new THREE.CylinderGeometry(.03, .03, H + .2, 10), grey, 0, H / 2 - .1, 0, { pad: .28 });
+    add(rd ? new THREE.CylinderGeometry(.3, .3, .02, 40).rotateX(Math.PI / 2) : new THREE.BoxGeometry(.5, .7, .02), { color: 0x858b8f, emissive: 0x43484b }, 0, y, .06, nc);
+    add(rd ? new THREE.CircleGeometry(.285, 40) : new THREE.PlaneGeometry(.47, .67), { color: 0xe8e9e6 }, 0, y, .0715, nc);
+    for (const k of [-.17, .17]) add(new THREE.BoxGeometry(rd ? .42 : .44, .035, .03), grey, 0, y + k, .035, nc) }
   else if (R.t === "billboard") { billboard(THREE, R, G, add, tex); return G }
   else if (R.t === "cabinet") { add(new THREE.BoxGeometry(.6, .95, .32), { color: 0xa7adb0 }, 0, .42, 0, { pad: .17 }); add(new THREE.BoxGeometry(.66, .05, .38), { color: 0x8f9598 }, 0, .92, 0, nc) }
   // v550 (Martin 23.12., fotky): murovaná garáž pri konci múra. R.p = stred prahu, R.d = kam sú otočené vráta, w × l × h; steny sú pevné
@@ -220,7 +226,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     bk.wrapS = bk.wrapT = THREE.RepeatWrapping; bk.repeat.set(2, 2); add(g, { map: bk }, 0, 0, 0) }
   // v540: vozík to zlomí (lib/breakall.js) – rozmer zo všetkých dielov
   { const B = new THREE.Box3(), q = new THREE.Box3(); for (const m of G.children) { m.updateMatrix(); m.geometry.computeBoundingBox(); B.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)) }
-    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"] }[R.t];
+    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], sign: ["dopravnú značku", [1.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"] }[R.t];
     if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: K[2] || "metal", v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
   return G }
 // v555 (Martin 23.12., fotky): drevený smerovník na križovatke chodníkov. R.arms: [text, uhol, horný index] – uhol v stupňoch, 0 = doprava pri pohľade na čelo, 90 = k pozorovateľovi, 180 = doľava.
@@ -286,7 +292,7 @@ function billboard(THREE, R, G, add, tex) {
   // vozík: naráža do stojok a pätiek vzpier; pri rýchlom náraze sa celý billboard prevráti (lib/breakall.js)
   const hid = new THREE.MeshBasicMaterial({ visible: false }), B = { n: "billboard", o: G, b: [X0 - 1.5, -X0 + 1.5, bot - .1, Y0 + H + 2.1, foot - .5, 1.05], k: "metal", v: [5, 1e9], slow: .35, dmg: 1, lay: [1.75, 1.65], list: () => [G] };
   for (const x of px) for (const z of [-D + .1, foot]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.2, .2), hid); m.position.set(x, 1, z); Object.assign(m.userData, { pad: .22, noBall: true, brk: B }); G.add(m) } }
-// v557 (Martin 23.12., fotka chodníka k hospodárskemu domu): nízke tmavozelené stĺpiky, medzi nimi voľne prevesená svetlá retiazka.
+// v558 (Martin 23.12., fotka chodníka k hospodárskemu domu): nízke tmavozelené stĺpiky, medzi nimi voľne prevesená svetlá retiazka.
 // C: { p: [[e,n], …] stĺpiky po poradí, h výška } (apex.json chains[]). Všetko v dvoch sieťach; vozík zlomí stĺpik (spadnú obe susedné retiazky) alebo strhne retiazku (lib/breakall.js)
 export function buildChain(THREE, C, pos, ground, o = {}) {
   const G = new THREE.Group(), fog = o.fog !== false, H = C.h || .8, O = pos(C.p[0][0], C.p[0][1], ground(...C.p[0])), hid = new THREE.MeshBasicMaterial({ visible: false }), V = (x, y, z) => new THREE.Vector3(x, y, z);

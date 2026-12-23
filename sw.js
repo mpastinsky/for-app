@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
-// v559: bočný vchod kaštieľa podľa Martinových fotiek – biele presklené zádverie so sklenou strechou, tvarovaný živý plot, chodníček pri stene, dláždený príjazd (clubhouse.porch v apex.json)
+// v560: bočný vchod kaštieľa podľa Martinových fotiek – biele presklené zádverie so sklenou strechou, tvarovaný živý plot, chodníček pri stene, dláždený príjazd (clubhouse.porch v apex.json)
+// v559: dva vysoké strieborné smreky so šiškami a dve dopravné značky pri zadnom parkovisku podľa Martinových fotiek (druh „i“ v 3d/lib/species.js, roadside t:"sign")
 // v558: tabule vzdialeností na driving range = žlté kruhy na stĺpiku podľa Martinových fotiek (7 ks do V: 2× 50, 2× 100, 2× 150, 200; rozmiestnenie z fotiek), dávkovač loptičiek v drevenom prístrešku, stojan s košíkmi, modré košíky, kôš, kohútik, lavičky, lampa a podložky s miskami (3d/lib/rangeset.js)
 // v557: stĺpiky s retiazkou pri chodníku k hospodárskemu domu, vozík ich zlomí (apex.json chains, lib/fence.js buildChain)
 // v556: ďalších 6 platanov západne od troch pri cvičnom greene podľa Martinovej fotky a nákresu (dve tesné skupiny, naklonené kmene – apex.json trees[k][6])
@@ -224,7 +225,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v559";
+const CACHE = "for-v560";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
