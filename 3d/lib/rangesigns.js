@@ -1,6 +1,6 @@
 // v353 (Martin 11.12.): tabule vzdialeností na driving range (50/100/150/200, lib/areal.js buildRangeSigns) sa po náraze
-// zlomia. Slabý náraz (vozík pomaly, loptička slabšie) = tabuľa sa len zatrasie na stĺpikoch. Silný náraz = oba stĺpiky
-// sa nalomia tesne nad zemou (ostanú pahýle), horná časť (doska + zvyšok stĺpikov) sa prevráti v smere nárazu ako tuhé
+// zlomia. Slabý náraz (vozík pomaly, loptička slabšie) = tabuľa sa len zatrasie na stĺpikoch. Silný náraz = stĺpik
+// sa nalomí tesne nad zemou (ostane pahýľ), horná časť (kruh + zvyšok stĺpika) sa prevráti v smere nárazu ako tuhé
 // teleso okolo miesta zlomu (gravitácia: φ'' = g·d·sin φ / (d² + k²)), zlomené konce skĺznu z pahýľov, doska dopadne
 // na zem, slabo odskočí a ostane ležať. Zlomená tabuľa už nie je prekážka (userData.noColl – vozík aj loptička idú cez).
 // Spoločné pre prehľad (ihrisko.html, vozík) aj hru jamky (index.html, vozík + loptička).
@@ -26,7 +26,7 @@ export function makeSignBreak({ THREE, ground, onChange }) {
     const board = w.children.find(c => c.userData.board), posts = w.children.filter(c => c.userData.post);
     if (!board) return false;
     g.traverse(o => { if (o.isMesh) o.userData.noColl = true });
-    const by = board.position.y, bh = board.geometry.parameters.height, bw = board.geometry.parameters.width, pt = posts.length ? posts[0].position.y + posts[0].geometry.parameters.height / 2 : by - bh / 2 + .05;
+    const by = board.position.y, R = board.userData.board.r, bt = board.userData.board.t / 2, bh = 2 * R, pt = posts.length ? posts[0].position.y + posts[0].geometry.parameters.height / 2 : by - bh / 2 + .05;
     const pr = posts.length ? posts[0].geometry.parameters.radiusTop : .07, pz = posts.length ? posts[0].position.z : -.08, mat = posts.length ? posts[0].material : board.material[0];
     const hp = .1 + Math.random() * .2, T = new THREE.Group(); T.position.set(0, hp, pz); w.add(T);
     for (const P of posts) { const hb = Math.max(.05, hp + (Math.random() - .5) * .08), x = P.position.x;   // každý stĺpik praskne trochu inde
@@ -35,19 +35,19 @@ export function makeSignBreak({ THREE, ground, onChange }) {
       const L = pt - hb, up = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, L, 6), mat); up.position.set(x, hb + L / 2 - hp, 0); up.castShadow = true; up.userData.noColl = true; T.add(up);
       w.remove(P) }
     w.remove(board); board.position.set(0, by - hp, board.position.z - pz); T.add(board);
-    // tuhé teleso: ťažisko hlavne v doske, k² ≈ (výška² + hrúbka²)/12 dosky
-    const d = .85 * (by - hp) + .15 * ((pt - hp) / 2), k2 = (bh * bh) / 12 * .85;
+    // tuhé teleso: ťažisko hlavne v kruhu, k² = r²/4 (kruh okolo vlastného priemeru)
+    const d = .85 * (by - hp) + .15 * ((pt - hp) / 2), k2 = R * R / 4 * .85;
     const om = kind === "ball" ? .25 + speed * .012 : Math.min(2.4, .3 + speed * .3);
-    // body na kontrolu dopadu (rohy dosky + horné konce stĺpikov), v súradniciach T
-    const z0 = board.position.z, y0 = by - hp - bh / 2, y1 = by - hp + bh / 2, hx = bw / 2, chk = [];
-    for (const x of [-hx, hx]) for (const y of [y0, y1]) for (const z of [z0 - .05, z0 + .05]) chk.push(new THREE.Vector3(x, y, z));
+    // body na kontrolu dopadu (obvod kruhu + spodné konce stĺpikov), v súradniciach T
+    const z0 = board.position.z, yc = by - hp, chk = [];
+    for (let i = 0; i < 8; i++) for (const z of [z0 - bt, z0 + bt]) chk.push(new THREE.Vector3(R * Math.cos(i * Math.PI / 4), yc + R * Math.sin(i * Math.PI / 4), z));
     for (const P of posts) chk.push(new THREE.Vector3(P.position.x, 0, 0));
-    A.push({ g, w, T, s, phi: 0, om, d, k2, hp, pz, chk, yaw: (Math.random() - .5) * .5, roll: (Math.random() - .5) * .25, rest: false, t: 0, bounces: 0 });
+    A.push({ g, w, T, s, phi: 0, om, d, k2, hp, pz, pr, chk, yaw: (Math.random() - .5) * .5, roll: (Math.random() - .5) * .25, rest: false, t: 0, bounces: 0 });
     if (onChange) onChange(); return true }
   function clearance(a) { a.T.updateMatrixWorld(true); let m = 1e9; for (const c of a.chk) { p.copy(c).applyMatrix4(a.T.matrixWorld); m = Math.min(m, p.y - ground(p.x, p.z)) } return m }
   function pose(a) { const c = Math.cos(a.phi), k = Math.min(1, a.phi / 1.5);
-    a.T.position.y = .07 + (a.hp - .07) * Math.max(0, c);           // zlomené konce skĺznu z pahýľov
-    a.T.position.z = a.pz - a.s * .3 * (1 - c);                    // päta odkĺzne proti smeru pádu
+    a.T.position.y = a.pr + (a.hp - a.pr) * Math.max(0, c);           // zlomené konce skĺznu z pahýľov
+    a.T.position.z = a.pz - a.s * .15 * (1 - c);                    // päta odkĺzne proti smeru pádu
     a.T.rotation.set(a.s * a.phi, a.yaw * k, a.roll * k, "YXZ") }
   function tick(dt) {
     if (!A.length || !(dt > 0)) return; let moved = false;
