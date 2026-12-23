@@ -52,7 +52,8 @@ function fenceSeg(THREE, F, pos, ground, o) {
     if (y1 > H) quad(FR, [[x1, b + y0, .1], [x0, a + y0, .1], [x0, a + y1, .1], [x1, b + y1, .1]]);   // chrbát panela nad múrom
     quad(AQ[k % AD.length], [[x0 + fr, a + y0 + fr, .17], [x1 - fr, b + y0 + fr, .17], [x1 - fr, b + y1 - fr, .17], [x0 + fr, a + y1 - fr, .17]]) }
   // brečtan na ľavej (vonkajšej) strane, prevísa cez vrch múru
-  if (F.ivy) { const a0 = Math.max(o.s0 > 0 ? -.16 : 0, F.ivy[0] - o.s0), a1 = Math.min(o.sEnd > 0 ? L + .16 : L, F.ivy[1] - o.s0);   // presah v zlome oblúka = bez škáry
+  // v539: ivy môže byť aj zoznam úsekov [[od, do], …] – medzi nimi holé panely
+  for (const iv of !F.ivy ? [] : Array.isArray(F.ivy[0]) ? F.ivy : [F.ivy]) { const a0 = Math.max(o.s0 > 0 ? -.16 : 0, iv[0] - o.s0), a1 = Math.min(o.sEnd > 0 ? L + .16 : L, iv[1] - o.s0);   // presah v zlome oblúka = bez škáry
     if (a1 - a0 > .3) { const IV = nq(), CL = nq(), n = Math.max(1, Math.round((a1 - a0) / .35)), hp = N ? .45 : .2, X0 = o.s0;
     const ns = (x, k) => Math.sin(x * 1.7 + k * 2.1) * .5 + Math.sin(x * 4.3 + k * 5.7) * .3 + Math.sin(x * 9.1 + k * 3.3) * .2, u01 = (x, k) => { const v = Math.sin(x * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v) };
     const prof = x => { const s = x + X0, y = dh(x), T = H + hp + ns(s, 1) * .12; return [[y - .1, -.2 - ns(s, 2) * .07], [y + .6, -.27 - ns(s, 3) * .1], [y + 1.3, -.31 - ns(s, 4) * .11], [y + T - .25, -.34 - ns(s, 5) * .1], [y + T, -.16 - ns(s, 6) * .06], [y + T - .03, .13], [y + H - (N ? 0 : .3 + ns(s, 7) * .2), .1]] };
@@ -110,7 +111,7 @@ export function buildGate(THREE, D, pos, ground, o = {}) {
     if (s.k === "no") { c.fillStyle = "#e9e9e6"; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.fillStyle = "#c8281e"; c.beginPath(); c.arc(128, 128, 118, 0, 7); c.fill(); c.fillStyle = "#f4f4f1"; c.fillRect(38, 106, 180, 44) }
     else { const up = s.k === "warn"; tri(up, 126, "#c8281e"); tri(up, 82, "#f4f4f1"); if (up) { c.fillStyle = "#1b1b1b"; c.fillRect(119, 98, 18, 58); c.beginPath(); c.arc(128, 172, 10, 0, 7); c.fill() } }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const gm = new THREE.MeshLambertMaterial({ color: 0x9aa0a4, fog });
-    add(g, new THREE.CylinderGeometry(.03, .03, 2.7, 8), gm, 0, 1.35, 0, { pad: .1 }); const pl = new THREE.PlaneGeometry(.75, .75); add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, fog }), 0, 2.4, .045, nc);
+    add(g, new THREE.CylinderGeometry(.03, .03, 2.7, 8), gm, 0, 1.35, 0, { pad: .28 }); const pl = new THREE.PlaneGeometry(.75, .75); add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, fog }), 0, 2.4, .045, nc);
     const bk = add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, color: 0x000000, emissive: 0x8b9094, emissiveIntensity: .7, fog }), 0, 2.4, .035, nc); bk.rotation.y = Math.PI; if (s.k !== "no") bk.scale.x = -1, bk.material.side = THREE.DoubleSide }
   return G;
 }
@@ -143,4 +144,25 @@ export function buildHedge(THREE, H, pos, ground, o = {}) {
       for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1], [-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) { Q.push(...c(e, f)); N.push(...nv); V.push(e * .5 + .5, f * .5 + .5) } }
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute(V, 2));
     const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE, true), alphaTest: .4, fog })); tm.receiveShadow = true; tm.userData.noColl = tm.userData.noBall = true; S.add(tm) }
+  return G }
+// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka.
+// R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
+export function buildRoadside(THREE, R, pos, ground, o = {}) {
+  const G = new THREE.Group(), fog = o.fog !== false, h = ground(...R.p), O = pos(R.p[0], R.p[1], h), T = pos(R.p[0] + R.d[0], R.p[1] + R.d[1], h).sub(O).normalize(), Y = new THREE.Vector3(0, 1, 0);
+  G.name = "roadside"; G.position.copy(O); G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, T), Y, T));
+  const add = (geo, mat, x, y, z, ud) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(Object.assign({ fog }, mat))); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; Object.assign(m.userData, ud || {}); G.add(m); return m };
+  const nc = { noColl: true, noBall: true }, tex = (w, hh, f) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = hh; f(cv.getContext("2d")); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
+  if (R.t === "mirror") {
+    const st = tex(8, 256, c => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#c62a22" : "#eeeeea"; c.fillRect(0, i * 22, 8, 22) } });
+    add(new THREE.CylinderGeometry(.04, .04, 3, 10), { map: st }, 0, 1.5, -.06, { pad: .28 });
+    const fc = tex(256, 256, c => { c.fillStyle = "#f0efe8"; c.fillRect(0, 0, 256, 256); c.fillStyle = "#c62a22"; for (let i = 0; i < 8; i++) { const a = 10 + i * 31; c.fillRect(a, 4, 17, 14); c.fillRect(a, 238, 17, 14); c.fillRect(4, a, 14, 17); c.fillRect(238, a, 14, 17) }
+      const g = c.createLinearGradient(0, 26, 0, 230); g.addColorStop(0, "#aebccb"); g.addColorStop(.42, "#e4e9ec"); g.addColorStop(.44, "#4d6b39"); g.addColorStop(1, "#6f9150"); c.fillStyle = g; c.fillRect(26, 26, 204, 204);
+      c.fillStyle = "#8d9196"; c.beginPath(); c.moveTo(60, 230); c.quadraticCurveTo(95, 150, 150, 116); c.lineTo(166, 116); c.quadraticCurveTo(160, 160, 200, 230); c.fill() });
+    const s = add(new THREE.BoxGeometry(.78, .78, .06), { color: 0x8b9094 }, 0, 3.25, 0, nc); s.rotation.x = .08;
+    const f = add(new THREE.PlaneGeometry(.78, .78), { map: fc }, 0, 3.25, .034, nc); f.rotation.x = .08 }
+  else if (R.t === "chev") {
+    for (const x of [-.33, .33]) add(new THREE.CylinderGeometry(.03, .03, 1.62, 8), { color: 0x9aa0a4 }, x, .81, -.05, { pad: .28 });
+    const t = tex(440, 200, c => { c.fillStyle = "#23262b"; c.fillRect(0, 0, 440, 200); c.fillStyle = "#f1f1ee"; c.fillRect(8, 8, 424, 184); if (R.l) { c.translate(440, 0); c.scale(-1, 1) } c.fillStyle = "#c62a22"; for (const x of [50, 235]) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 72, 8); c.lineTo(x + 140, 100); c.lineTo(x + 72, 192); c.lineTo(x, 192); c.lineTo(x + 68, 100); c.fill() } });
+    add(new THREE.BoxGeometry(1.1, .5, .03), { color: 0x9aa0a4 }, 0, 1.4, 0, nc); add(new THREE.PlaneGeometry(1.1, .5), { map: t }, 0, 1.4, .018, nc) }
+  else if (R.t === "cabinet") { add(new THREE.BoxGeometry(.6, .95, .32), { color: 0xa7adb0 }, 0, .42, 0, { pad: .17 }); add(new THREE.BoxGeometry(.66, .05, .38), { color: 0x8f9598 }, 0, .92, 0, nc) }
   return G }
