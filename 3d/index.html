@@ -2339,7 +2339,7 @@ function startPlay(){
   // predtým loptička v piesku „plávala“ 5–8 cm nad ním, a preto nebolo vidno zaborenie ani kráter
   const SBB=allBunkL.map(P=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),b=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
     const cx=(b[0]+b[1])/2,cy=(b[2]+b[3])/2;return[...b,P,myBunkers.some(B=>cx>B.bb[0]&&cx<B.bb[1]&&cy>B.bb[2]&&cy<B.bb[3])?.03:.005]});
-  const HILLS=COBJ.filter(g=>g.userData.hill).map(g=>g.userData.hill);   // v539: zemný kopček pivnice = terén aj pre loptičku (odraz, kotúľanie), nie budova
+  const HILLS=COBJ.filter(g=>g.userData.hill).map(g=>g.userData.hill);   // v540: zemný kopček pivnice = terén aj pre loptičku (odraz, kotúľanie), nie budova
   const gS=(x,y,z)=>{if(TUNG.length){const T=tunAt(x,y);if(T)return tunUp(T,z)?Math.max(hL(x,y)+.08,T.road+.12):Math.max(hL(x,y)+.08,T.fl+.04)}const h=hL(x,y);for(const b of SBB)if(x>=b[0]&&x<=b[1]&&y>=b[2]&&y<=b[3]&&inPoly([x,y],b[4]))return h+b[5];for(const H of HILLS)if(x>=H.b[0]&&x<=H.b[1]&&y>=H.b[2]&&y<=H.b[3]){const q=H.h(x,y);if(q>.06)return h+q+.02}return h+(hardAt(x,y,1)?.12:.08)};   // v250: na 3D páse cesty/chodníka (o .08–.1 m nad terénom) leží loptička na ňom, nie pod ním
   const R=.06,G=9.81;
   // v278: aerodynamika letu pred prvým dopadom – odpor kd·|v|·v a vztlak (Magnus) kl·|v|·(os rotácie × v); po odskoku/poskoku len slabý odpor ako predtým

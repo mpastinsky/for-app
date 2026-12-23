@@ -27,7 +27,7 @@ function hwTex(THREE,k){if(HWT[k])return HWT[k];let rs=7;const rr=()=>(rs=(rs*16
       for(let i=0;i<6;i++){x.fillStyle=`rgba(150,140,120,${.06+rr()*.08})`;x.beginPath();x.ellipse(rr()*w,h-rr()*30,10+rr()*20,4+rr()*10,0,0,7);x.fill()}});
   else if(k==="stone")c=hwCanvas(128,128,(x,w,h)=>{x.fillStyle="#6f685c";x.fillRect(0,0,w,h);for(let y=0;y<h;){const rh2=6+rr()*9;for(let X=-rr()*20;X<w;){const sw=14+rr()*26,v=.75+rr()*.35;
         x.fillStyle=`rgb(${190*v|0},${178*v|0},${158*v|0})`;x.fillRect(X+1,y+1,sw-2,rh2-2);X+=sw}y+=rh2}});
-  else if(k==="mound")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#7a5c3e";x.fillRect(0,0,w,h);   // v539: hlina – hrudky a tiene, len málo lístia a trávy; periodická (opakuje sa bez švu)
+  else if(k==="mound")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#7a5c3e";x.fillRect(0,0,w,h);   // v540: hlina – hrudky a tiene, len málo lístia a trávy; periodická (opakuje sa bez švu)
       const at=(X,Y,f)=>{for(const a of[-w,0,w])for(const b2 of[-h,0,h]){x.save();x.translate(X+a,Y+b2);f();x.restore()}};
       for(let i=0;i<60;i++){const R2=14+rr()*30,X=rr()*w,Y=rr()*h,c2=rr()<.5?"70,48,30":"150,118,84",g=x.createRadialGradient(0,0,0,0,0,R2);g.addColorStop(0,`rgba(${c2},.28)`);g.addColorStop(1,`rgba(${c2},0)`);at(X,Y,()=>{x.fillStyle=g;x.fillRect(-R2,-R2,2*R2,2*R2)})}
       for(let i=0;i<3200;i++){const v=.6+rr()*.75,q=.6+rr()*1.9;x.fillStyle=`rgba(${122*v|0},${92*v|0},${62*v|0},.75)`;x.beginPath();x.ellipse(rr()*w,rr()*h,q,q*.7,rr()*3,0,7);x.fill()}
@@ -118,12 +118,12 @@ function pose(THREE,O,{loc,W,hL}){const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]
   const z0=hL(x,y),M=(X,Z)=>[x+X*c+Z*s,y+X*s-Z*c],hr=(X,Z)=>hL(...M(X,Z))-z0;return{x,y,z0,R,M,hr}}
 export function buildCellar(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g=new THREE.Group(),L=O.L||8.5,Wd=O.W||10.6,H=O.H||1.6;
   const a=L/2,b=Wd/2,pw=1.75,ph=2.05,pd=1.25,px=a-.55;   // portál: šírka, výška, hĺbka; predná stena na X = px+pd/2
-  // v539 (Martin 23.12.: „nech je to skôr ako zem a umožni na to výjsť s vozíkom“): násyp = plynulý kopček (kosínusový profil, sklon do ~0,5 – predtým elipsoid
+  // v540 (Martin 23.12.: „nech je to skôr ako zem a umožni na to výjsť s vozíkom“): násyp = plynulý kopček (kosínusový profil, sklon do ~0,5 – predtým elipsoid
   // s takmer zvislým okrajom); mh(X,Z) = výška nad terénom, tá istá funkcia pre vzhľad aj podlahu vozíka (userData.floors)
   const cX=O.cx??.8,rF=O.rf||5,rB=O.rb||6.5,fx0=px+pd/2,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
   const mh=(X,Z)=>{const t=Math.hypot((X-cX)/(X>cX?rF:rB),Z/b);if(t>=1)return 0;let h=H*.5*(1+Math.cos(Math.PI*t));
     const k=sm((X-(px-pd/2))/pd)*(1-sm((Math.abs(Z)-pw/2)/1.4));return h*(1-k)};   // pred vchodom je zem odkopaná
-  const X0=cX-rB,X1=cX+rF,nu=56,nv=48,pos=[],uv=[],idx=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const X=X0+(X1-X0)*i/nu,Z=-b+2*b*j/nv;let h=mh(X,Z)-.01;
+  const X0=cX-rB,X1=cX+rF,nu=56,nv=48,pos=[],uv=[],idx=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const X=X0+(X1-X0)*i/nu,Z=-b+2*b*j/nv;let h=mh(X,Z);h-=.01+.3*(1-sm(h/.1));   /* okraj zapustený pod trávu – bez hnedých ostrovčekov */
     if(X>px-pd/2+.05&&X<fx0+.2&&Math.abs(Z)<pw/2-.1)h=-.3;   /* vnútro portálu bez násypu */pos.push(X,hr(X,Z)+h,Z);uv.push(X/3,Z/3)}
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const A=i*(nv+1)+j,B=A+nv+1;idx.push(A,A+1,B,B,A+1,B+1)}
   const mg=new THREE.BufferGeometry();mg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));mg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));mg.setIndex(idx);mg.computeVertexNormals();
