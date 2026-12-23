@@ -304,8 +304,8 @@ export function buildChain(THREE, C, pos, ground, o = {}) {
   const PG = [], T = [], B = C.p.map(p => { const q = pos(p[0], p[1], ground(...p)).sub(O), g = new THREE.BoxGeometry(.075, H, .075); g.translate(0, H / 2 + .008, 0); const M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((r() - .5) * .24, r() * 1.5, (r() - .5) * .24)); M.setPosition(q); g.applyMatrix4(M); PG.push(g); T.push(V(0, H - .07, 0).applyMatrix4(M)); return { q, b: box(g) } });
   const CG = [], CB = []; for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i], l = a.distanceTo(b), sag = Math.min(.34, .05 + l * (.045 + r() * .03)), K = []; for (let k = 0; k <= 12; k++) { const t = k / 12, c = a.clone().lerp(b, t); c.y -= sag * 4 * t * (1 - t); K.push(c) } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(K), 14, .013, 5); CG.push(g); CB.push(box(g)) }
   const PM = join(PG, { color: 0x2f5a48 }), CM = CG.length ? join(CG, { color: 0xddd6c2 }, { noBall: true }) : null;
-  const chain = CB.map(b => ({ n: "retiazku", o: G, b, k: "metal", v: [.4, .4], slow: .92, y0: G.position.y, list: () => [CM] }));
+  const chain = CB.map(b => ({ n: "retiazku", o: G, b, k: "metal", snd: "chain", v: [.4, .4], slow: .92, y0: G.position.y, list: () => [CM] }));
   const cell = (w, h, d, c, ry, brk) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hid); m.position.copy(c); m.rotation.y = ry; Object.assign(m.userData, { noBall: true, brk }); G.add(m) };
-  B.forEach(({ q, b }, i) => cell(.64, H, .64, V(q.x, q.y + H / 2, q.z), 0, { n: "stĺpik", o: G, b, k: "metal", v: [.6, .6], slow: .85, list: () => [PM], also: () => [chain[i - 1], chain[i]].filter(Boolean) }));
+  B.forEach(({ q, b }, i) => cell(.64, H, .64, V(q.x, q.y + H / 2, q.z), 0, { n: "stĺpik", o: G, b, k: "metal", snd: "post", v: [.6, .6], slow: .85, list: () => [PM], also: () => [chain[i - 1], chain[i]].filter(Boolean) }));
   chain.forEach((c, i) => { const a = T[i], b = T[i + 1], d = b.clone().sub(a), l = Math.hypot(d.x, d.z) - .5; if (l > .3) cell(l, .7, .3, V((a.x + b.x) / 2, (a.y + b.y) / 2 - .2, (a.z + b.z) / 2), -Math.atan2(d.z, d.x), c) });
   return G }

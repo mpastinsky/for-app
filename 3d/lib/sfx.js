@@ -180,6 +180,13 @@
   // v436 (Martin: odraz od vozíka „ako keď loptička narazí do plechu, plastu ak narazí do plexiskla“)
   function metal(v = 8) { if (!ok() || !gate("metal", 90)) return; const t = now(), a = cl(v / 22, .15, .85), b = 1 + (Math.random() - .5) * .08;   // tenký plech: neharmonické módy dosky, dlhšie doznievanie
     nz(t, .012, "highpass", 2500, .7, a * .7); for (const [f, g, d] of [[410, .3, .35], [980, .22, .3], [1630, .18, .22], [2470, .12, .16], [3390, .08, .1]]) tone(t, "sine", f * b, f * b * .995, d * (.6 + a * .6), a * g, .001) }
+  /* v562 (Martin 23.12.: „ako keď plast narazí do železa a železnej reťaze“): náraz vozíka do stĺpika s retiazkou = tupý plastový nárazník + (post) krátke tlmené železo stĺpika + nepravidelný hrkot
+     článkov, ktorý rýchlo zredne a stíchne. Žiadne dlhé zvonenie. Vrstvy majú vlastné zámky: stĺpik strhne aj susedné retiazky a každá vrstva zaznie len raz. */
+  function chainHit(v = 3, post = false) { v = fin(v, 3); if (!ok()) return; const t = now(), a = cl(.35 + v / 12, .4, 1), b = cvar();
+    if (gate("chB", 160)) { vib(30); nz(t, .05, "bandpass", 620 * b, 1.6, a * .8, .002, 420); tone(t, "triangle", 430 * b, 300 * b, .07, a * .4); nz(t, .018, "bandpass", 1500 * b, 1.8, a * .45, .001) }
+    if (post && gate("chP", 160)) { const u = t + .006; nz(u, .01, "bandpass", 2600, 1.5, a * .4, .001); for (const [f, g, d] of [[540, .24, .11], [1270, .2, .085], [2180, .11, .06]]) tone(u, "triangle", f * b, f * b * .985, d, a * g, .001) }
+    if (gate("chC", 250)) { const n = 15 + (a * 9 | 0), D = .45 + a * .3; for (let i = 0; i < n; i++) { const x = Math.pow((i + Math.random()) / n, 1.5), u = t + .025 + x * D, g = a * (.12 + .3 * Math.random()) * Math.pow(1 - x * .85, 1.3), f = 1150 + Math.random() * 1500;
+      nz(u, .009 + Math.random() * .008, "bandpass", f * 1.25, 2.2, g * 2.4, .001); tone(u, "triangle", f, f * .985, .018 + Math.random() * .025, g * .6, .001); tone(u, "sine", f * 1.83, f * 1.81, .014 + Math.random() * .014, g * .3, .001) } } }
   function plastic(v = 8) { if (!ok() || !gate("plastic", 90)) return; const t = now(), a = cl(v / 22, .15, .85), b = 1 + (Math.random() - .5) * .1;   // plexisklo: dutý tupý „tok“, krátke
     nz(t, .02, "bandpass", 1900 * b, 2.5, a * .7); nz(t, .07, "bandpass", 850 * b, 4, a * .55); tone(t, "triangle", 620 * b, 520 * b, .06, a * .3, .001); tone(t, "sine", 1240 * b, 1180 * b, .035, a * .1, .001) }
   function chair(v = 3) { if (!ok() || !gate("chair", 250)) return; loadS(TREE); const a = cl(v / 8, .15, .6);   /* v466 (Martin): bez starého „cinkania“ – drevený úder ako strom, tichší a vyšší */
@@ -363,5 +370,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, chainHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
