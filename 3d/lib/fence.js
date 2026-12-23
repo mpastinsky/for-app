@@ -114,3 +114,33 @@ export function buildGate(THREE, D, pos, ground, o = {}) {
     const bk = add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, color: 0x000000, emissive: 0x8b9094, emissiveIntensity: .7, fog }), 0, 2.4, .035, nc); bk.rotation.y = Math.PI; if (s.k !== "no") bk.scale.x = -1, bk.material.side = THREE.DoubleSide }
   return G;
 }
+// v538 (Martin 23.12., fotka od platanov pri cvičnom greene): strihaný živý plot – rovný hranol z drobných listov, mierne nerovný povrch.
+// H: { p: [[e,n],[e,n]] os plota, h výška, w šírka } (apex.json boxHedges[]). Otočená skupina (x = pozdĺž plota) ako buildFence, kolízie vozíka aj loptičky = hranol.
+let HGT = null, HGC = null;
+function hedgeTex(THREE, card) {
+  if (card ? HGC : HGT) return card ? HGC : HGT;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256; const g = cv.getContext("2d"); let sd = card ? 4211 : 1723; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  if (!card) { g.fillStyle = "#24391a"; g.fillRect(0, 0, 256, 256) }
+  for (let i = 0; i < (card ? 70 : 2600); i++) { const t = card ? 128 + (r() - .5) * 200 : r() * 256, y = card ? 128 + (r() - .5) * 200 : r() * 256, q = r(), s = card ? 13 : 5.5, l = i / (card ? 70 : 2600);
+    g.fillStyle = `hsl(${84 + q * 20},${30 + r() * 14}%,${17 + l * 13 + r() * 10}%)`;
+    for (const dx of card ? [0] : [-256, 0, 256]) for (const dy of card ? [0] : [-256, 0, 256]) { if (!card && (t + dx < -9 || t + dx > 265 || y + dy < -9 || y + dy > 265)) continue; g.beginPath(); g.ellipse(t + dx, y + dy, s * (.7 + q * .5), s * .55, q * 6.28, 0, 7); g.fill() } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (!card) t.wrapS = t.wrapT = THREE.RepeatWrapping; return card ? (HGC = t) : (HGT = t) }
+export function buildHedge(THREE, H, pos, ground, o = {}) {
+  const G = new THREE.Group(), fog = o.fog !== false, h = H.h || 1.3, w = H.w || 1.1; let sd = 911; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let s = 1; s < H.p.length; s++) { const A = H.p[s - 1], B = H.p[s], ga = ground(...A), O = pos(A[0], A[1], ga), T = pos(B[0], B[1], ga), len = O.distanceTo(T), S = new THREE.Group();
+    S.position.copy(O); S.rotation.y = Math.atan2(-(T.z - O.z), T.x - O.x); G.add(S);
+    const nx = Math.max(2, Math.round(len / .35)), cz = [[-.5, -.35], [-.5, .3], [-.5, .75], [-.46, .97], [-.2, 1], [.2, 1], [.46, .97], [.5, .75], [.5, .3], [.5, -.35]], P = [], U = [], I = [], gy = x => { const t = x / len; return ground(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t) - ga };
+    const pt = (x, k, e) => { const [z, y] = cz[k], b = Math.sin(x * 2.3 + k * 1.9) * .02 + Math.sin(x * 5.1 + k) * .015 + (r() - .5) * .03; return [x, gy(Math.min(len, Math.max(0, x))) + (y < 0 ? y : (y + (y > .9 ? b : 0)) * h), (z * w + Math.sign(z) * b) * e] };
+    for (let i = 0; i <= nx; i++) { let v = 0; for (let k = 0; k < cz.length; k++) { if (k) v += Math.hypot((cz[k][0] - cz[k - 1][0]) * w, (cz[k][1] - cz[k - 1][1]) * h); P.push(...pt(i / nx * len, k, 1)); U.push(i / nx * len / 1.1, v / 1.1) } }
+    const m = cz.length; for (let i = 0; i < nx; i++) for (let k = 0; k < m - 1; k++) { const a = i * m + k, b = a + m; I.push(a, a + 1, b, b, a + 1, b + 1) }
+    for (const [i, f] of [[0, 1], [nx, 0]]) { const b0 = P.length / 3; for (let k = 0; k < m; k++) { const q = (i * m + k) * 3; P.push(P[q], P[q + 1], P[q + 2]); U.push(P[q + 2] / 1.1, P[q + 1] / 1.1) } for (let k = 1; k < m - 1; k++) f ? I.push(b0, b0 + k + 1, b0 + k) : I.push(b0, b0 + k, b0 + k + 1) }   // čelá
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    const core = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE), side: THREE.DoubleSide, fog })); core.castShadow = core.receiveShadow = true; core.name = "hedge"; S.add(core);
+    // chumáčiky listov na povrchu, aby hrany neboli ostré
+    const n = Math.round(len * 26), Q = [], N = [], V = [];
+    for (let i = 0; i < n; i++) { const x = r() * len, k = r(), top = k < .4, z = top ? (r() - .5) * w : (k < .7 ? -.5 : .5) * w, y = gy(x) + (top ? h : (.1 + r() * .88) * h), a = r() * 6.28, q = .1 + r() * .07, nv = top ? [0, 1, 0] : [0, .35, Math.sign(z)];
+      const u = [Math.cos(a) * q, Math.sin(a) * q * (top ? .35 : .8), top ? Math.sin(a) * q : Math.sin(a) * q * .35], t = [-Math.sin(a) * q * .6, q * .8, top ? Math.cos(a) * q * .6 : Math.sign(z) * q * .4], c = (e, f) => [x + u[0] * e + t[0] * f, y + u[1] * e + t[1] * f, z + u[2] * e + t[2] * f];   // obe strany zvlášť s normálou von (DoubleSide by zadnej strane normálu otočil a chumáč by bol čierny)
+      for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1], [-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) { Q.push(...c(e, f)); N.push(...nv); V.push(e * .5 + .5, f * .5 + .5) } }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute(V, 2));
+    const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE, true), alphaTest: .4, fog })); tm.receiveShadow = true; tm.userData.noColl = tm.userData.noBall = true; S.add(tm) }
+  return G }
