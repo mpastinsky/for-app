@@ -399,7 +399,7 @@ function generate(P,seed){
     var a=(p.x-P.cx)/P.rx,b=(p.y-P.cy)/P.ry,c=(p.z-P.cz)/P.rz;
     return a*a+b*b+c*c;
   }
-  /* v535: mohutný kmeň s koreňovými nábehmi (P.flare = [rozšírenie, výška nábehu m, hĺbka rebier, počet rebier]) – hustejšie prstence pri zemi */
+  /* v536: mohutný kmeň s koreňovými nábehmi (P.flare = [rozšírenie, výška nábehu m, hĺbka rebier, počet rebier]) – hustejšie prstence pri zemi */
   function addFlared(pts,radii){
     var F=P.flare,sides=P.lowPoly&&P.skipTube<3?14:22,zs=[0,.15,.35,.6,.95,1.4,2,2.8,4],L=[0],n=pts.length,i,j;
     for(i=1;i<n;i++)L.push(L[i-1]+pts[i].distanceTo(pts[i-1]));
@@ -674,7 +674,7 @@ TX.maple=leafCluster(128,128,23,(g,r)=>{g.strokeStyle="rgb(150,150,150)";g.lineW
     g.closePath();g.fill();g.strokeStyle="rgb(150,150,150)";g.lineWidth=1;g.stroke();g.restore()};
   leaf(64,34,0,30);for(let i=0;i<4;i++){const y=104-i*20,side=i%2?1:-1;leaf(64,y,side*(62-8*i)*DEG,26+r()*5)}});
 addKind("javor",Object.assign({},PARAMS.lipa,{cy:8.5,rx:6.4,ry:5,rz:6.2,len:[3.6,6.2,3.2,1.6,.9],angle:[0,48,52,55,55]}),Object.assign({},LEAF.lipa,{tex:"maple",leafW:1.05,leafH:1.05,hue:.22,sat:.58,lum:.25}));
-/* v535 (Martin 23.12., fotka troch platanov pri greene drivingu): mohutný hladký kmeň s koreňovými nábehmi, svetlosivá olupujúca sa kôra
+/* v536 (Martin 23.12., fotka troch platanov pri greene drivingu): mohutný hladký kmeň s koreňovými nábehmi, svetlosivá olupujúca sa kôra
    s olivovými, hnedými a krémovými škvrnami; prvé konáre vysoko, široká presvetlená koruna, na okrajoch previsnutá takmer po oči */
 TX.platan=(()=>{const c=cnv(256,512),g=c.getContext("2d"),r=rng(41);g.fillStyle="rgb(196,193,178)";g.fillRect(0,0,256,512);
   const blot=(x,y,w,h,f)=>{g.fillStyle=f;for(const dx of[-256,0,256])for(const dy of[-512,0,512]){if(x+dx<-60||x+dx>316||y+dy<-80||y+dy>592)continue;g.beginPath();

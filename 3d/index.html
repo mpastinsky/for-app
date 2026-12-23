@@ -2103,7 +2103,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,[cx,cy]=loc(C.o);const cc=loc([C.o[0]+
 const XOBST=[],XW={},OCUPS=[];   // OCUPS: diery ostatných jamiek v okne jamky (v246)
 function foreignTree(x,y,r,h,kc,k,zb){const band=!inside(x,y);if(band&&!(HQ&&PT))return false;const z=band?zb:hL(x,y);k+=7000;
   const ob=o=>{if(!band)XOBST.push(o)};
-  if(kc==="p"&&SPK){if(band)return false;spAdd(x,y,r,h,kc,k-7000);ob({x,y,r:r*.95,z0:z+h*.28,z1:z+h});return true}   // v535: platany (lib/species.js) aj v akadémii
+  if(kc==="p"&&SPK){if(band)return false;spAdd(x,y,r,h,kc,k-7000);ob({x,y,r:r*.95,z0:z+h*.28,z1:z+h});return true}   // v536: platany (lib/species.js) aj v akadémii
   if(HQ&&PT){if(kc==="b"||kc==="s"){pine(x,y,Math.max(2,r*.9),h,k,band?z:null);ob({x,y,r:Math.max(2,r*.9),z0:z+h*.6,z1:z+h})}
     else if(kc==="k"||kc==="t"){const rr=kc==="t"?Math.min(r,1.4):r;bush(x,y,rr,h,k,band?z:null);ob({x,y,r:rr,z0:z,z1:z+h*.95})}
     else{const kd=kc==="a"?"n5":nPick(k,NKINDS),P=PT.PARAMS[kd];let sc;

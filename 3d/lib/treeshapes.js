@@ -11,7 +11,7 @@ export function lowTrees(THREE, list, at, hAt, o = {}) {
     else if (kc === "s") { C.push([e, n, z + h * .33, Math.max(r, h * .28), h * .67, kc, ix]); T.push([e, n, z, h * .4, ix]); }   // v505: smrek má holý kmeň do ~1/3 výšky (Martinova fotka)
     else if (kc === "k" || kc === "w" || kc === "m") R.push([e, n, z + h * .45, r * 1.1, h * .55, kc, ix]);
     else if (kc === "b") { const ch = h * .2; R.push([e, n, z + h - ch, r * 1.05, ch, kc, ix]); T.push([e, n, z, h - ch * 1.2, ix]); }
-    else if (kc === "p") { const ch = h * .43; R.push([e, n, z + h - ch, r, ch, kc, ix]); T.push([e, n, z, h * .4, 3.2, ix]); }   // v535: platan – hrubý kmeň
+    else if (kc === "p") { const ch = h * .43; R.push([e, n, z + h - ch, r, ch, kc, ix]); T.push([e, n, z, h * .4, 3.2, ix]); }   // v536: platan – hrubý kmeň
     else { const ch = Math.max(r * 1.1, h * .42); R.push([e, n, z + h - ch, r * 1.05, ch, kc, ix]); T.push([e, n, z, h - ch + .6, ix]); }
   });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), c = new THREE.Color(), out = [];
