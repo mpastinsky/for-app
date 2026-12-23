@@ -113,7 +113,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 
 <!-- jazda vozíkom -->
 <div id="rv" class="v">
-  <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button data-k="KeyH" class="tap" aria-label="Odskočiť s vozíkom" style="flex:0 0 64px"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M20 16C18 5 9 3 5.5 13M2.5 9.5l3 4 4-2.8M3 20h18"/></svg></button><button class="mn" style="flex:0 0 64px">☰</button></div>
+  <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button data-k="KeyH" class="tap" aria-label="Skok vozíka" style="flex:0 0 64px"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M20 16C18 5 9 3 5.5 13M2.5 9.5l3 4 4-2.8M3 20h18"/></svg></button><button class="mn" style="flex:0 0 64px">☰</button></div>
   <button class="big adm" id="ra" hidden style="background:#2f9a55"></button><div style="flex:1"></div>
   <button class="rkb" hidden style="align-self:flex-start">🧹 Pohrabať bunker</button>
   <button class="big" id="rx" style="align-self:flex-start;max-width:100%;font-size:19px;padding:16px 18px">🏌️ Vystúpiť a hrať</button>
@@ -315,7 +315,8 @@ hold($("tf"),()=>NET.send({t:"dist",v:1}),()=>NET.send({t:"dist",v:0}));hold($("
 for(const b of document.querySelectorAll("[data-c]"))b.onclick=()=>NET.send({t:"club",v:+b.dataset.c});
 $("zm").onclick=()=>NET.send({t:"zoom"});
 for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
-  if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
+  if(k==="KeyH")b.addEventListener("pointerdown",e=>{e.preventDefault();NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})});   // v547: skok aj keď druhý prst drží plyn (iPhone vtedy neposiela click)
+  else if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
   else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
 { // v388: joystick – plynulé zatáčanie vozíka
   const J=$("joy"),kn=J.querySelector("i");let jp=null,jl=0,jt=0;
