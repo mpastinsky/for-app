@@ -3,6 +3,7 @@
 // Vráti {group, hits:[meshe na klik], carts, chairs:[skupiny stoličiek na terase, v358 zlomiteľné], center:[e,n], top:výška} alebo null.
 import { behTex, BEH_U, BEH_V, travTex, TRAV_M } from "./areal.js";
 import { glassMat, liveReflect } from "./glassrefl.js";
+import { buildWell, WELL } from "./well.js";
 export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   if (!C) return null;
   const G = new THREE.Group(), hits = [];
@@ -521,17 +522,11 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     add(g, new THREE.BoxGeometry(.03, Hd, .04), M({ color: 0x2e1d12 }), -.14, Hd / 2, 0);                            // škára medzi krídlami
     for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(.05, .04, .18), M({ color: 0xc9b06a, metalness: .7, roughness: .3 }), -.17, 1.05, s * .12);   // kľučky
     add(g, new THREE.BoxGeometry(.9, .16, Wd + 1.0), M({ color: 0xd6ccb5, roughness: .95 }), -.45, .08, 0) }       // schodík
-  // kamenná studňa (foto 2)
-  // v489: otvor zakrytý kovovou mrežou (Martin 21.12.) – tmavá šachta + rám + mriežka 1 InstancedMesh (2 draw cally navyše)
-  if (C.well) { const g = grp(...C.well), wb = brk(add(g, new THREE.CylinderGeometry(.85, .9, .7, 14), M({ color: 0x9a948a, roughness: 1 }), 0, .35, 0), "studňu", [-1, 1, -.4, .5, -1, 1], "stone", [6, 6], { burst: 60, size: .26, slow: .3, dmg: 1 });
-    add(g, new THREE.CylinderGeometry(.62, .62, .02, 14), M({ color: 0x0d0c0b, roughness: 1 }), 0, .705, 0);
-    const mIron = M({ color: 0x4a4e54, roughness: .5, metalness: .6 }), R = .6, S = .11, W = .022, H = .025, Y = .73;
-    const ring = add(g, new THREE.TorusGeometry(R, .028, 4, 20), mIron, 0, Y, 0); ring.rotation.x = Math.PI / 2;
-    const offs = []; for (let x = -R + S / 2; x < R; x += S) offs.push(x);
-    const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, H, W), mIron, offs.length * 2), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p3 = new THREE.Vector3();
-    let k = 0; for (const rot of [0, Math.PI / 2]) { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot); for (const o of offs) { const len = 2 * Math.sqrt(Math.max(0, R * R - o * o));
-      p3.set(rot ? o : 0, Y + (rot ? H * .5 : 0), rot ? 0 : o); sc.set(len, 1, 1); bars.setMatrixAt(k++, mt.compose(p3, q, sc)) } }
-    bars.castShadow = bars.receiveShadow = true; g.add(bars); wb.userData.brk.hide = [bars] }
+  // studňa podľa detailných fotiek (lib/well.js); naráža sa do neviditeľných valcov (múrik s doskou, mreža), pri rozbití zmizne celá sieť, ktorá leží v oblasti b
+  if (C.well) { const g = grp(...C.well), wm = buildWell(THREE), mc = new THREE.MeshBasicMaterial({ visible: false }); wm.userData.noColl = 1; wm.userData.noBall = 1; g.add(wm);
+    const cyl = (r, y0, y1) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 20), mc); m.position.y = (y0 + y1) / 2; m.userData.noMerge = true; g.add(m); return m };
+    const wb = brk(cyl(WELL.slab, 0, WELL.h), "studňu", [-1.06, 1.06, -.75, .6, -1.06, 1.06], "stone", [6, 6], { burst: 70, size: .24, slow: .3, dmg: 1, clr: [0xb7a67f, 0xa79d83, 0xdccb92, 0xc08c66, 0x857f72, 0xc9c1b2, 0x666c70] });
+    cyl(WELL.ring[1], WELL.h - .35, WELL.top).userData.brk = wb.userData.brk }
   // drevený latkový kôš so žltým vrecom (fotky z ulice 23.12.): pri hospodárskom dome aj pri umývaní palíc
   const mBag = M({ color: 0xe0a526, roughness: .7 }), slatBin = (box, m, mIn, x, y, z) => {
     for (const a of [-.32, .32]) for (const b of [-.25, .25]) box(m, .08, 1.05, .08, x + a, y + .52, z + b); box(m, .78, .05, .62, x, y + 1.06, z); box(mIn, .48, .68, .36, x, y + .5, z);
