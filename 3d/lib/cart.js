@@ -5,6 +5,7 @@
 // Ovládanie: mobil = tlačidlá ◀ ▶ (zatáčanie) a Plyn / Brzda-cúvanie, počítač = WASD alebo šípky (+ medzerník brzda).
 // Kamera ide za vozíkom; ťahom po obrazovke sa dá rozhliadnuť (po pustení sa vráti za vozík). Nič sa neukladá.
 import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
+import { brkOf } from "./breakall.js";
 
 export function startCart(o) {
   const SID = "c" + (o.split || 0) + "_" + Math.random().toString(36).slice(2, 6);   // v420: zvuk motora (každý vozík vlastný)
@@ -85,7 +86,7 @@ export function startCart(o) {
   const ghost = new Set();   // objekty, v ktorých vozík stojí na začiatku (prístrešok) – kým z nich nevyjde, nebrzdia
   const coHit = (e, n, th, list) => { const c = Math.cos(th), s = Math.sin(th), g = hG(e, n), wp = W(e, n, g), out = [];
     for (const C of list) { const ud = C.m.userData; if (ud.dyn && C.rev !== ud.rev) { C.rev = ud.rev; C.inv.copy(C.m.matrixWorld).invert(); C.wb.copy(C.b).applyMatrix4(C.m.matrixWorld).expandByScalar(2.5) }   // v527: pohyblivá prekážka (krídlo brány)
-      if (C.m.userData.noColl || !C.wb.containsPoint(pv.set(wp.x, C.wb.min.y + .1, wp.z))) continue;
+      if (ud.noColl || ud.brk && ud.brk.off || !C.wb.containsPoint(pv.set(wp.x, C.wb.min.y + .1, wp.z))) continue;
       for (const [a, b] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW], [0, HW + .02], [0, -HW - .02], [HL + .05, 0], [-HL - .05, 0]]) { const pe = e + c * a - s * b, pn = n + s * a + c * b, ph = hG(pe, pn);
         let hit = false; for (const y of [.45, 1.5]) { pl.copy(W(pe, pn, ph + y)).applyMatrix4(C.inv); if (C.b.containsPoint(pl)) { hit = true; break } }
         if (hit) { out.push(C); break } } }
@@ -325,17 +326,18 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       let slid = false;
       // v497 (Martin: „metrovníky sa nedajú zlomiť“): zlomiteľné objekty (tabule vzdialeností, stoličky) sa nezošmyknú – inak sa vozík
       // pri jemnom prieniku (60 fps = malý krok) vždy odklonil, onBump sa nezavolal a tabuľa/stolička sa nikdy nezlomila
-      const brk = hitCO && o.onBump && hitCO.some(C => { for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
+      const brk = hitCO && o.onBump && hitCO.some(C => { if (brkOf(C.m, Math.abs(v))) return true; /* v540 */ for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
       if (h && !air && !brk && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
         for (const k of [.2, -.2, .4, -.4, .65, -.65]) { const t2 = nth + k * sg, e2 = e + Math.cos(t2) * d * Math.cos(k) * sg, n2 = n + Math.sin(t2) * d * Math.cos(k) * sg;
           if (!hitAt(e2, n2, t2)) { e = e2; n = n2; th = t2; v *= Math.cos(k) * .97; slid = true; lastHit = now; break } } }
       if (slid) h = null;
       else if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
-      else { lastHit = now; const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0))) : false;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
-        if (gone) { v *= .8; if (window.SFX) SFX.chair(); toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v358: reťazec = vlastná hláška (stolička)
+      else { lastHit = now; const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0)), W(e + Math.cos(th) * HL * Math.sign(v), n + Math.sin(th) * HL * Math.sign(v), hG(e, n) + 1)) : false, G3 = gone && typeof gone === "object" ? gone : null;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
+        if (G3 && !G3.stop) { if (G3.dmg) hurt(Math.min(6, Math.abs(v) * .6), 1, false, 300, "post"); v *= G3.slow; toast(G3.msg) }   // v540: rozbitý predmet (lib/breakall.js) povolil, ťažší viac pribrzdí
+        else if (gone && !G3) { v *= .8; if (window.SFX) SFX.chair(); toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v358: reťazec = vlastná hláška (stolička)
        
         const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700, h.startsWith("🌳") ? "tree" : /^🏠|^🧱|^🏛|^🏚|^⛺|^🛖/.test(h) ? "bld" : "post") : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
-        if (Math.abs(v) > .4 && (hm || performance.now() - hurtT > 1800)) { toast(hm || h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
+        if (G3) toast(G3.msg); else if (Math.abs(v) > .4 && (hm || performance.now() - hurtT > 1800)) { toast(hm || h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     if (ex || ey || wy) {   // v391: šmyk po náraze iného vozíka – po zemi (trenie ~0,6 g), stromy/budovy ho zastavia
       const ne2 = e + ex * dt, nn2 = n + ey * dt, nt2 = th + wy * dt; if (!hitAt(ne2, nn2, nt2)) { e = ne2; n = nn2; th = nt2 } else { ex = ey = wy = 0 }
       const sl = Math.hypot(ex, ey), dec = (air ? 0 : 6) * dt; if (sl <= dec) ex = ey = 0; else { ex -= ex / sl * dec; ey -= ey / sl * dec }
