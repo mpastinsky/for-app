@@ -5,16 +5,18 @@
 // Modely ostávajú zlúčené (málo kresliacich volaní): až pri náraze sa zo zlúčených sietí vyberú trojuholníky kusu nábytku a zmenia sa na samostatné diely.
 //  • predmet = userData.brk na kolíznom kvádri (zdieľaný viacerými): { n: „stôl“ (4. pád), o: Object3D (súradnice), b: [x0,x1,y0,y1,z0,z1], v: [prevrátenie, rozbitie] m/s,
 //      k: "wood"|"stone"|"metal"|"plant", burst: true = rozsype sa na kusy bez pevných dielov, sel(x,y,z,mesh) = výrez podľa stredu trojuholníka (plot, bar),
-//      near: koľko môže diel presahovať z b (stred musí byť vnútri), hide: [siete], also: () => [ďalšie predmety], done: fn, inst: [InstancedMesh, i], slow: podiel rýchlosti po náraze, snd: vlastný zvuk namiesto k ("post"|"chain"|"rake"|"pole"|"heavy"|"wire", "wood" = nábytok; "metal" bez snd = tenký plech), lay: [dozadu, dopredu] = padá len na chrbát alebo na čelo (os z) až po daný uhol (billboard), dmg: poškodí vozík }
+//      near: koľko môže diel presahovať z b (stred musí byť vnútri), hide: [siete], also: () => [ďalšie predmety], done: fn, inst: [InstancedMesh, i], slow: podiel rýchlosti po náraze, snd: vlastný zvuk namiesto k ("post"|"rake"|"pole"|"heavy"|"wire", "wood" = nábytok; "metal" bez snd = tenký plech), lay: [dozadu, dopredu] = padá len na chrbát alebo na čelo (os z) až po daný uhol (billboard), dmg: poškodí vozík }
 //  • otvor v stene (okno, dvere, lampa) = { n, f: Object3D (x = pozdĺž steny, y hore, +z von), w, h, y: spodok, d: [z0, z1], k: "glass"|"wood", v, hole: { w, h, y, z, pts } }
 // Po rozbití predmet nie je prekážka (brk.off). Súradnice sveta: three (y hore).
+import { makeRopes, ROPE_TEAR } from "./rope.js";
 const V0 = { glass: 1.5, wood: 2.2 };
 // predmet rozbiteľný pri rýchlosti v (volá lib/cart.js – taký sa nezošmykne popri prekážke)
 export const brkOf = (m, v) => { const b = m.userData.brk; return b && !b.off && v >= b.v[0] ? b : null };
 export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solids = () => [], onChange }) {
   const A = [], REST = [], GONE = [], PLT = [], Y = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), rnd = k => (Math.random() - .5) * k;
+  const ROP = makeRopes({ THREE, scene, ground }); let hitP = null;
   const hdir = d => { const r = d.clone().setY(0); return r.lengthSq() > 1e-8 ? r.normalize() : r.set(1, 0, 0) };
-  const sfx = (k, v) => { const S = window.SFX; if (S) try { if (k === "glass") S.glass(); else if (k === "stone") { S.stone(v * 2); S.knock(v * 2) } else if (k === "post" || k === "chain") S.chainHit(v, k === "post"); else if (k === "metal") S.iron(v * 2, "sheet", true); else if (k === "rake" || k === "pole" || k === "heavy" || k === "wire") S.iron(v * 2, k, true); else if (k === "plant") S.leaves(22); else S.chair(v) } catch (e) { } };
+  const sfx = (k, v) => { const S = window.SFX; if (S) try { if (k === "glass") S.glass(); else if (k === "stone") { S.stone(v * 2); S.knock(v * 2) } else if (k === "post") S.postHit(v); else if (k === "rope" || k === "tear") S.ropeHit(v, k === "tear"); else if (k === "metal") S.iron(v * 2, "sheet", true); else if (k === "rake" || k === "pole" || k === "heavy" || k === "wire") S.iron(v * 2, k, true); else if (k === "plant") S.leaves(22); else S.chair(v) } catch (e) { } };
   // ---------- výber trojuholníkov zo sietí ----------
   // vráti [{ mesh, comps: [[index trojuholníka, ...], ...] }] a vybrané trojuholníky zo siete odstráni
   const bad = m => { for (let q = m; q; q = q.parent) if (!q.visible || q.userData.chair || q.userData.debris) return true; return !m.isMesh || m.isInstancedMesh || !m.geometry || Array.isArray(m.material) || m.material.visible === false };
@@ -96,7 +98,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     A.push({ piv, lay, g: P.g, h: P.h, d, ax: new THREE.Vector3().crossVectors(Y, d).normalize(), off, phi: 0, om: Math.min(3.2, .5 + v * .8 / Math.max(.7, H)), r: H, k2: H * H / 3 + .02, sl: Math.min(1.4, v * .3), t: 0, b: 0, y: piv.position.y - ground(piv.position.x, piv.position.z) }) }
   let shT = 0;
   function tick(dt) {
-    if (!(dt > 0)) return; const p1 = poolTick(SH, dt), p2 = poolTick(CH, dt); if (!A.length && !p1 && !p2) { if (REST.length > 24) bake(); return }
+    if (!(dt > 0)) return; const p1 = poolTick(SH, dt), p2 = poolTick(CH, dt), p3 = ROP.tick(dt); if (!A.length && !p1 && !p2 && !p3) { if (REST.length > 24) bake(); return }
     for (let i = A.length - 1; i >= 0; i--) { const a = A[i]; a.t += dt;
       if (a.piv) { const n = 3, h = dt / n; let done = false;
         for (let k = 0; k < n && !done; k++) { const pr = a.phi; a.om += 9.81 * a.r * Math.sin(Math.max(.05, a.phi)) / (a.r * a.r + a.k2) * h; a.phi = Math.min(a.lay || 1.75, a.phi + a.om * h); if (a.phi < 0) { a.phi = 0; a.om = Math.abs(a.om) * .3 }
@@ -110,7 +112,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
       if (a.n && a.v.length() < .4 && a.w.length() < 1.6 || a.t > 6) rest = true;
       if (rest) { let best = null, bd = -1; const hs = Math.max(...a.h), few = a.h.filter(q => q < hs * .5).length; for (const [x, y, z, q] of [[1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 1, 2]]) { if (few && a.h[q] >= hs * .99) continue; v1.set(x, y, z).applyQuaternion(m.quaternion); if (Math.abs(v1.y) > bd) { bd = Math.abs(v1.y); best = v1.clone() } }   // dosadne naplocho, dlhý diel leží
         q1.setFromUnitVectors(best.y > 0 ? best : best.negate(), Y); m.quaternion.premultiply(q1); m.position.y -= low(m, a.h) - a.off - .004; m.updateMatrixWorld(true); A.splice(i, 1); REST.push(m) } }
-    if (onChange && (shT += dt) > .12) { shT = 0; onChange() } if (!A.length && onChange) onChange() }
+    if (onChange && (shT += dt) > .12) { shT = 0; onChange() } if (!A.length && !ROP.active() && onChange) onChange() }
   // ležiace trosky sa zlúčia podľa materiálu (málo kresliacich volaní aj po rozbití celej terasy)
   const BK = new Map(); function bake() { const by = new Map();
     for (const g of REST.splice(0)) { g.updateMatrixWorld(true); g.traverse(m => { if (!m.isMesh) return; const k = m.material.uuid + Object.keys(m.geometry.attributes).join(); let B = by.get(k); if (!B) by.set(k, B = { m: m.material, L: [] }); m.geometry.applyMatrix4(m.matrixWorld); B.L.push(m.geometry) }); scene.remove(g) }
@@ -123,6 +125,9 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   function item(b, v, d) {
     if (b.off) return 0; b.off = true; const o = b.o; o.updateWorldMatrix(true, false); GONE.push([o.matrixWorld.clone().invert(), b.b, b.n === "bránu" ? 0 : .06]); unplate(GONE[GONE.length - 1][0], b.b); const smash = v >= b.v[1], R = b.b, c = v1.set((R[0] + R[1]) / 2, R[2], (R[4] + R[5]) / 2).applyMatrix4(o.matrixWorld), off = Math.max(0, Math.min(.9, (b.y0 ?? c.y + .02) - ground(c.x, c.z)));
     if (b.dir) d = hdir(new THREE.Vector3(...b.dir).transformDirection(o.matrixWorld));
+    /* lano: pomalý vozík ho strhne z oboch stĺpikov, rýchly roztrhne v mieste nárazu (konce ostanú visieť); keď padol stĺpik, uvoľní sa len z neho */
+    if (b.rope) { const R = b.rope, post = R.A.off || R.B.off, tear = !post && v >= ROPE_TEAR, keep = q => q.off || !post && !tear ? null : q; const W = R.pts(); R.hide(); ROP.drop(W, { A: keep(R.A), B: keep(R.B), d, v, hit: post ? null : hitP, tear, mat: R.mat, over: R.over }); b.say = tear ? "🪢 Roztrhol si lano" : "🪢 Zhodil si lano"; sfx(tear ? "tear" : "rope", v); return 1 }
+    if (b.snd === "post") ROP.free(b);
     let lay = 0; if (b.lay) { const z = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld), s = d.dot(z) < 0 ? -1 : 1; d = hdir(z.multiplyScalar(s)); lay = b.lay[s < 0 ? 0 : 1] }
     for (const m of b.hide || []) m.visible = false;
     if (b.inst) { const [im, i] = b.inst, M = new THREE.Matrix4(), me = new THREE.Mesh(im.geometry.clone(), im.material), f = new THREE.Object3D(); im.getMatrixAt(i, M); me.geometry.computeBoundingBox(); const q = me.geometry.boundingBox, cc = q.getCenter(new THREE.Vector3()); me.geometry.translate(-cc.x, -cc.y, -cc.z); im.updateWorldMatrix(true, false); M.premultiply(im.matrixWorld).decompose(f.position, f.quaternion, f.scale); f.updateMatrixWorld(true);
@@ -155,7 +160,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     if (msg && onChange) onChange(); return msg }
   // náraz vozíka: L = siete, do ktorých narazil; vráti null | { msg, slow, dmg } (predmet povolil) | { msg, stop: 1 } (okno/dvere – stena vozík zastaví)
   function hit(L, v, d, p) { const B = new Set(); for (const m of L) { const b = brkOf(m, v); if (b) B.add(b) }
-    if (B.size) { const dd = hdir(d); let r = 0, slow = 1, dmg = 0, n = ""; for (const b of B) { const k = item(b, v, dd); if (k > r || !n) n = b.n; r = Math.max(r, k); slow = Math.min(slow, b.slow || .8); if (b.dmg) dmg = 1 } if (onChange) onChange(); return { msg: (r === 2 ? "💥 Rozbil si " : "💥 Prevrátil si ") + n, slow, dmg } }
+    if (B.size) { const dd = hdir(d); hitP = p; let r = 0, slow = 1, dmg = 0, n = "", say = ""; for (const b of B) { const k = item(b, v, dd); if (k > r || !n) { n = b.n; say = b.say || "" } r = Math.max(r, k); slow = Math.min(slow, b.slow || .8); if (b.dmg) dmg = 1 } if (onChange) onChange(); return { msg: say || (r === 2 ? "💥 Rozbil si " : "💥 Prevrátil si ") + n, slow, dmg } }
     const m = wall(v, p, d); return m ? { msg: m, stop: 1 } : null }
   // miesto p patrí už rozbitému predmetu (loptička tam nemá naraziť do neviditeľnej prekážky)
   const pg = new THREE.Vector3(), gone = p => { for (const [M, b, e] of GONE) { pg.copy(p).applyMatrix4(M); if (pg.x > b[0] - e && pg.x < b[1] + e && pg.y > b[2] - e - .3 && pg.y < b[3] + e + .3 && pg.z > b[4] - e - .1 && pg.z < b[5] + e + .1) return true } return false };
@@ -190,5 +195,5 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
       for (let i = 0; i < N; i++) { const t = (Math.random() * F.length / 9 | 0) * 9; let r = Math.random(), s = Math.random(); if (r + s > 1) { r = 1 - r; s = 1 - s } const p = new THREE.Vector3(); for (let c = 0; c < 3; c++) p.setComponent(c, F[t + c] + (F[t + 3 + c] - F[t + c]) * r + (F[t + 6 + c] - F[t + c]) * s);
         const a = sz * (.4 + Math.random()); emit("shard", p.addScaledVector(n, .03), (G.see && Math.random() < .7 ? dir.clone() : n.clone()).multiplyScalar(vs * (.2 + Math.random() * .8)).add(H3.set(rnd(vs * .7), Math.random() * .8, rnd(vs * .7))), [a, a, a], CLR.glass[Math.random() * 3 | 0], 0) } }
     sfx("glass", v); if (onChange) onChange(); return glName(G.C.R) }
-  return { hit, tick, wall, gone, glass, breakGlass, panes: () => { if (!GL) glassIdx(); return GL.filter(whole) }, openings, active: () => A.length, dbg: () => ({ plates: PLT.length, A: A.length, rest: REST.length, baked: BK.size, shards: SH ? SH.m.count : 0, chunks: CH ? CH.m.count : 0 }) };
+  return { hit, tick, wall, gone, glass, breakGlass, panes: () => { if (!GL) glassIdx(); return GL.filter(whole) }, openings, active: () => A.length + ROP.active(), ropes: ROP.list, dbg: () => ({ plates: PLT.length, A: A.length, rest: REST.length, baked: BK.size, shards: SH ? SH.m.count : 0, chunks: CH ? CH.m.count : 0 }) };
 }
