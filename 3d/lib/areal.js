@@ -563,10 +563,11 @@ export function buildRangeHut(THREE, R, pos, ground, Mat) {
   const M = Mat || THREE.MeshLambertMaterial, P = rangeHutPose(R), g = new THREE.Group(), z = ground(P.e, P.n);
   const dark = new M({ color: 0x3b4146 }), light = new M({ color: 0xb9b4a8 }), roof = new M({ color: 0x5d6064 }), tray = new M({ color: 0x2a6b3c });
   const box = (L, W, H, m, x, y, zz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(L, H, W), m); o.position.set(x, y, zz); o.castShadow = true; g.add(o); return o };
-  box(1.5, 1.5, 1.9, dark, -.85, .95, 0);       // automat
+  const aut = box(1.5, 1.5, 1.9, dark, -.85, .95, 0);       // automat
   box(1.8, 1.6, 2.1, light, .8, 1.05, 0);       // búdka výdaja
   box(3.5, 1.9, .1, roof, 0, 2.18, 0);          // spoločná plochá strieška
-  box(.5, .35, .25, tray, -.85, .85, .92);      // výdaj košíkov smerom k línii (+z = západ, k podložkám)
+  const vyd = box(.5, .35, .25, tray, -.85, .85, .92);      // výdaj košíkov smerom k línii (+z = západ, k podložkám)
+  aut.userData.brk = vyd.userData.brk = { n: "automat na loptičky", o: g, b: [-1.62, -.08, -.02, 1.93, -.77, 1.12], k: "metal", v: [5, 11], slow: .3, dmg: 1 };   // v540: vozíkom sa dá prevrátiť (lib/breakall.js)
   // v350: zelený výdaj = odkiaľ vypadnú loptičky po náraze (lib/rangeballs.js); kvádre skrinky pre odraz loptičiek
   g.userData.rangeHut = true; g.userData.spout = [-.85, .86, 1.13]; g.userData.spoutDir = [0, 0, 1]; g.userData.spoutSide = [1, 0, 0];
   g.userData.box = [[-1.6, -.1, 0, 1.9, -.75, .75], [-.1, 1.7, 0, 2.1, -.8, .8], [-1.75, 1.75, 2.13, 2.23, -.95, .95], [-1.1, -.6, .725, .975, .745, 1.095]];
@@ -608,12 +609,14 @@ function mergeStatic(THREE, G) {
   for (const { mat, rf, g } of by.values()) { let n = 0; for (const x of g) n += x.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let o = 0;
     for (const x of g) { const c = x.attributes.position.count; P.set(x.attributes.position.array.subarray(0, c * 3), o * 3); N.set(x.attributes.normal.array.subarray(0, c * 3), o * 3); if (x.attributes.uv) U.set(x.attributes.uv.array.subarray(0, c * 2), o * 2); o += c; x.dispose() }
     const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.BufferAttribute(P, 3)); bg.setAttribute("normal", new THREE.BufferAttribute(N, 3)); bg.setAttribute("uv", new THREE.BufferAttribute(U, 2));
-    const q = new THREE.Mesh(bg, mat); if (rf) q.userData.refl = 1; out.add(q) }   // v539: refl = odráža sa v oknách naživo
+    const q = new THREE.Mesh(bg, mat); if (rf) q.userData.refl = 1; out.add(q) }   // v541: refl = odráža sa v oknách naživo
   return out;
 }
 
 // okolie: zem (terén 6 m + namaľovaný povrch celého areálu), stromy, vlajky ostatných jamiek, clubhouse, driving range.
 // o: {A, hNum, loc (ENU ihriska -> lokálne x,y), hL (lokálne -> výška od odpaliska), H0, win:[X0,X1,Y0,Y1], farY, mobile, club (true = clubhouse už kreslí jamka), groundFog}
+// kópia pre kolízie loptičky bez userData.brk (odkazy na objekty sa nedajú kopírovať)
+function cloneBall(g) { const K = []; g.traverse(o => { if (o.userData.brk) { K.push([o, o.userData.brk]); delete o.userData.brk } }); const c = g.clone(); for (const [o, b] of K) o.userData.brk = b; return c }
 export async function buildAreal(THREE, o) {
   const { A, loc, hL, H0, mobile } = o, [X0, X1, Y0, Y1] = o.win, AP = A.AP, AK = A.AK, TER = A.TER, AKO = A.AKO, off = A.off;
   const L = (e, n) => loc([e - off[0], n - off[1]]);                    // ENU 18-ky -> lokálne súradnice jamky
@@ -741,5 +744,5 @@ export async function buildAreal(THREE, o) {
     if (CLB && CLB.chairs && CLB.chairs.length) { CLB.group.updateMatrixWorld(true); CH = new THREE.Group(); for (const c of CLB.chairs) { const M = c.matrixWorld.clone(); c.parent.remove(c); M.decompose(c.position, c.quaternion, c.scale); CH.add(c) } G.add(CH) }
     if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: HUT.clone(), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: g.clone(), matrix: G.matrix })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
+  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
 }

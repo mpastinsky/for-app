@@ -1,4 +1,4 @@
-// v540 (Martin 23.12.: „v oknách odraz miesto statického obrázka“): sklo so skutočným odrazom okolia.
+// v541 (Martin 23.12.: „v oknách odraz miesto statického obrázka“): sklo so skutočným odrazom okolia.
 // 1. okolie (obloha, stromy, tráva, budovy): kocková snímka scény odfotená pred fasádou len raz, keď sa kamera priblíži – potom je to jedno čítanie textúry
 //    na pixel, takže hru nespomaľuje. Odraz sa mení podľa uhla pohľadu, s paralaxou voči zemi.
 // 2. jazdiace vozíky a voľný nábytok: každý snímok zrkadlová kamera nakreslí len ich (vrstva LAYER) do malej textúry najbližšej fasády.
@@ -91,9 +91,10 @@ export function installGlass(THREE, renderer, scene, o = {}) {
   const flat = (a, b) => a.plane && b.plane && a.n.dot(b.n) > .9995 && Math.abs(v2.copy(a.q).sub(b.q).dot(b.n)) < .06;
   const bias = M => M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mcam.projectionMatrix).multiply(mcam.matrixWorldInverse);
   // nakreslí mcam len vybrané živé objekty na priehľadné pozadie
-  function liveInto(rt, near) { const hid = live.filter(q => q.visible && !near.includes(q)); for (const q of hid) q.visible = false;
+  function liveInto(rt, near) { const um = mats.map(g => g.m.uniforms.uMir.value); for (const g of mats) g.m.uniforms.uMir.value = DUM.t;   // aj odletené sklo sa kreslí naživo – nesmie čítať textúru, do ktorej sa práve kreslí
+    const hid = live.filter(q => q.visible && !near.includes(q)); for (const q of hid) q.visible = false;
     const bg = scene.background, a0 = renderer.getClearAlpha(); renderer.getClearColor(clr); scene.background = null; renderer.setClearColor(0, 0);
-    try { into(rt, 0, () => { renderer.clear(); renderer.render(scene, mcam) }) } finally { scene.background = bg; renderer.setClearColor(clr, a0); for (const q of hid) q.visible = true } }
+    try { into(rt, 0, () => { renderer.clear(); renderer.render(scene, mcam) }) } finally { scene.background = bg; renderer.setClearColor(clr, a0); for (const q of hid) q.visible = true; mats.forEach((g, i) => { g.m.uniforms.uMir.value = um[i] }) } }
   function mirrors(main) { for (const g of mats) g.m.uniforms.uMOn.value = 0; if (!live.length) return;
     fr.setFromProjectionMatrix(pm.multiplyMatrices(main.projectionMatrix, main.matrixWorldInverse)); const C = [];
     for (const g of mats) { if (!g.plane) continue; const h = v.copy(cp).sub(g.q).dot(g.n), d = g.b.distanceToPoint(cp); if (h < .05 || d > 45 || !fr.intersectsBox(g.b)) continue;
