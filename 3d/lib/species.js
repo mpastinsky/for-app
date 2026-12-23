@@ -580,7 +580,7 @@ function makeLeaves(kind,sites,seed,maxL){const L=LEAF[kind],R=rng(seed+101);
     col.setHSL(L.hue+(R()-.5)*L.hueVar,L.sat+(R()-.5)*0.1,(L.lum+(R()-.5)*L.lumVar)*(.62+.3*ed+.28*upk));mesh.setColorAt(k,col)}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere&&mesh.computeBoundingSphere();return mesh}
-/* v558: visiace šišky (P.cones = {from: podiel výšky, od ktorého rastú, n: najviac miest, len: dĺžka m}) – vretienka na koncoch vetvičiek, súčasť siete dreva; smerom k vrcholu hustejšie */
+/* v559: visiace šišky (P.cones = {from: podiel výšky, od ktorého rastú, n: najviac miest, len: dĺžka m}) – vretienka na koncoch vetvičiek, súčasť siete dreva; smerom k vrcholu hustejšie */
 function addCones(g,P,seed,far){const R=rng(seed+707),C=P.cones,S=g.sites,top=P.len[0],L=[];
   for(let i=0;i<S.length;i+=6){const t=(S[i+1]/top-C.from)/(1-C.from);if(t>0&&R()<Math.min(1,t*1.5))L.push(i)}
   const step=Math.max(1,L.length/(far?C.n/1.7:C.n)),c=new THREE.Color(),ring=[[0,.35],[.3,1],[.75,.8],[1,0]],m=far?3:5,w=far?1.7:1;
@@ -633,7 +633,7 @@ addKind("smrek",{whorl:true,woodMax:2,kidRel:1,cx:0,cy:11,cz:0,rx:7,ry:11,rz:7,m
   kids:[27,7,0],kidStart:[.38,.4,0],angle:[0,88,55,40],radRatio:[0,.24,.42,.5],tipShrink:.2,cone:.82,leaderAng:0,leaderLen:.2,leaderRad:.6,
   barkColor:0x857565,twigColor:0x4a3d34,leafLevel:2,leafProb:1,maxLeaves:3000},
   {tex:"spruce",leafW:1.2,leafH:1.1,leafSpread:.12,followDir:.12,randDir:.25,hang:1.4,faceUp:0,hue:.33,hueVar:.02,sat:.42,lum:.28,lumVar:.05});   // v507 (Martin): zelenšie
-/* v558 (Martin 23.12., 3 fotky od zadného parkoviska): vysoký strieborný smrek – hrubý kmeň holý asi do štvrtiny výšky, hustá nepravidelná pyramída, striebristé ihličie, v hornej polovici husto visiace hnedé šišky */
+/* v559 (Martin 23.12., 3 fotky od zadného parkoviska): vysoký strieborný smrek – hrubý kmeň holý asi do štvrtiny výšky, hustá nepravidelná pyramída, striebristé ihličie, v hornej polovici husto visiace hnedé šišky */
 TX.silver=leafCluster(160,160,41,(g,r)=>{ /* vetvička s bočnými prútikmi, okolo každého krátke husté ihlice na všetky strany; svetlejšie konce = striebristý nádych */
   g.lineCap="round";const twig=(x0,y0,x1,y1,w)=>{g.strokeStyle="rgb(96,92,84)";g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
     const l=Math.hypot(x1-x0,y1-y0),a0=Math.atan2(y1-y0,x1-x0),n=Math.round(l*2.6);
@@ -715,7 +715,7 @@ return{PARAMS,build,LEAF,TX}})();
 export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek",i:"smrekS",p:"platan",w:"vrbaker",m:"kosodrevina"};
 const KITS={};
 // listy zďaleka: mipmapy rozmažú priehľadnosť a alphaTest drobné listy „zje“ (strom vyzerá holý) – alfu zväčšíme podľa úrovne mipmapy
-export function leafMip(m){const sf=!!m.userData.soft;   /* v558: soft = normály von z koruny (kit), rovnaké pre obe strany listu */
+export function leafMip(m){const sf=!!m.userData.soft;   /* v559: soft = normály von z koruny (kit), rovnaké pre obe strany listu */
   m.onBeforeCompile=sh=>{if(sf)sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_begin>","#include <normal_fragment_begin>\nnormal=normalize(vNormal);");sh.fragmentShader=sh.fragmentShader.replace("#include <alphatest_fragment>","#ifdef USE_MAP\n{vec2 _d=vec2(textureSize(map,0)),_x=dFdx(vMapUv*_d),_y=dFdy(vMapUv*_d);diffuseColor.a*=1.+.45*max(0.,.5*log2(max(dot(_x,_x),dot(_y,_y))));}\n#endif\n#include <alphatest_fragment>")};m.customProgramCacheKey=()=>sf?"leafMipS":"leafMip";return m}
 // jeden druh = 2 geometrie (kmeň/konáre + všetky listy zlúčené do jednej), zdieľané všetkými inštanciami. lite: 2 = ďaleko (málo listov), 3 = blízko
 const TVL=/[?&]tv=1/.test(location.search)&&/[?&]q=/.test(location.search);   // v376: TV/projektor (slabé GPU) – aj blízke stromy v ľahkej verzii

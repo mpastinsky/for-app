@@ -195,7 +195,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     const t = tex(440, 200, c => { c.fillStyle = "#23262b"; c.fillRect(0, 0, 440, 200); c.fillStyle = "#f1f1ee"; c.fillRect(8, 8, 424, 184); if (R.l) { c.translate(440, 0); c.scale(-1, 1) } c.fillStyle = "#c62a22"; for (const x of [50, 235]) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 72, 8); c.lineTo(x + 140, 100); c.lineTo(x + 72, 192); c.lineTo(x, 192); c.lineTo(x + 68, 100); c.fill() } });
     add(new THREE.BoxGeometry(1.1, .5, .03), { color: 0x9aa0a4 }, 0, 1.4, 0, nc); add(new THREE.PlaneGeometry(1.1, .5), { map: t }, 0, 1.4, .018, nc) }
   else if (R.t === "signpost") { if (R.lean) G.rotateZ(-R.lean * Math.PI / 180); signpost(THREE, R, add, tex) }   // R.lean = náklon stĺpika v stupňoch doprava
-  // v558 (Martin 23.12., fotky): dopravná značka na pozinkovanom stĺpiku – R.k "rect" 0,5 × 0,7 m | "round" priemer 0,6 m. Na fotkách je len zadná strana, čelo je preto prázdne.
+  // v559 (Martin 23.12., fotky): dopravná značka na pozinkovanom stĺpiku – R.k "rect" 0,5 × 0,7 m | "round" priemer 0,6 m. Na fotkách je len zadná strana, čelo je preto prázdne.
   else if (R.t === "sign") { const rd = R.k === "round", H = R.h || 2.8, ph = rd ? .6 : .7, y = H - ph / 2 - .03, grey = { color: 0x9da2a5, emissive: 0x4a4e50 };
     add(new THREE.CylinderGeometry(.03, .03, H + .2, 10), grey, 0, H / 2 - .1, 0, { pad: .28 });
     add(rd ? new THREE.CylinderGeometry(.3, .3, .02, 40).rotateX(Math.PI / 2) : new THREE.BoxGeometry(.5, .7, .02), { color: 0x858b8f, emissive: 0x43484b }, 0, y, .06, nc);
