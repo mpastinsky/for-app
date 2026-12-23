@@ -1,7 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v553: oprava apex.json po zlúčení (konfliktné značky v súbore = 18-jamkové ihrisko sa nenačítalo)
 // v552: murovaná garáž pri konci múra v zákrute, roztrapený brečtan a otvory na múre, naklonený kmeň (apex.json roadside garage/stub, fences ivyR/holes)
-// v552: oprava dát 18-ky po zlúčení (3d/apex.json)
 // v551: billboard s dvomi golfovými palicami pri ceste za jamkou 4 podľa Martinovej fotky (apex.json roadside t:"billboard", lib/fence.js); vozík ho pri rýchlom náraze prevráti
 // v550: hospodársky dom – štít podľa dvoch fotiek (lamelové dvierka na povalu, jednokrídlové okná, okenice, svetlá omietka, zvody s kolenom, štrk popod štít)
 // v549: hrable ležia vždy rúčkou na tráve a hlavou v piesku (aj na jamke 5); vozík odlomí len hlavu s kolíkmi, rúčka ostane celá (3d/lib/rakes.js)
