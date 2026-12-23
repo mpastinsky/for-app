@@ -331,7 +331,7 @@ export function buildShores(THREE,DATA,{loc,W,hL,inside}){const out=[];inside=in
   m.castShadow=true;out.push(m)}}
 return out}
 // v528 (Martin 23.12., letecká fotka jamky 5): drobnosti bez kolízií – červené kolíky trestnej oblasti {t:"stake",p:[[e,n],…]}, červená čiara pri chodníku {t:"redline",p:[…],w},
-// hrable v bunkri {t:"rake",p,a}, podložka z umelej trávy {t:"mat",p,a,L,W}, lavička {t:"bench",p,a}. DATA.marks; a = ° od východu.
+// hrable v bunkri {t:"rake",p,a} (kreslí lib/rakes.js), podložka z umelej trávy {t:"mat",p,a,L,W}, lavička {t:"bench",p,a}. DATA.marks; a = ° od východu.
 export function buildMarks(THREE,DATA,{loc,W,hL,inside}){const out=[],MK=DATA.marks||[];inside=inside||(()=>true);if(!MK.length)return out;
   const lam=c=>new THREE.MeshLambertMaterial({color:c}),dir=(p,a)=>{const r=(a||0)*Math.PI/180,[x,y]=loc(p),[x2,y2]=loc([p[0]+Math.cos(r),p[1]+Math.sin(r)]);return[x,y,Math.atan2(y2-y,x2-x)]};
   const ST=MK.filter(M=>M.t==="stake").flatMap(M=>M.p).map(loc).filter(([x,y])=>inside(x,y));
@@ -344,10 +344,9 @@ export function buildMarks(THREE,DATA,{loc,W,hL,inside}){const out=[],MK=DATA.ma
       for(let i=1;i<P.length;i++){const[x1,y1]=P[i-1],[x2,y2]=P[i],L=Math.hypot(x2-x1,y2-y1)||1,nx=-(y2-y1)/L,ny=(x2-x1)/L,n=Math.max(1,Math.ceil(L/.7));
         for(let j=i>1?1:0;j<=n;j++){const x=x1+(x2-x1)*j/n,y=y1+(y2-y1)*j/n;if(!inside(x,y)){brk=true;continue}for(const q of[-w,w]){const v=W(x+nx*q,y+ny*q,hL(x+nx*q,y+ny*q)+.1);V.push(v.x,v.y,v.z)}if(!brk)I.push(k-2,k-1,k,k-1,k+1,k);k+=2;brk=false}}
       if(!I.length)continue;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(V,3));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xc23a2c,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));m.renderOrder=4;m.name="redline";out.push(m);continue}
-    if(M.t==="stake")continue;
+    if(M.t==="stake"||M.t==="rake")continue;   /* v544: hrable kreslí lib/rakes.js */
     const[x,y,a]=dir(M.p,M.a);if(!inside(x,y))continue;const g=new THREE.Group(),bx=(L,h,B,m,px,py,pz)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(L,h,B),m);o.position.set(px,py,pz);o.castShadow=true;g.add(o);return o};g.name=M.t;
-    if(M.t==="rake"){const wd=lam(0xa98a5e),bk=lam(0x2c2a28);bx(1.7,.03,.03,wd,.85,.09,0);bx(.05,.05,.6,bk,0,.07,0);for(let i=0;i<9;i++)bx(.02,.08,.02,bk,0,.02,-.27+i*.0675)}
-    else if(M.t==="mat"){const L=M.L||2.3,B=M.W||2.3,fr=lam(0x2f3a2a);bx(L,.05,B,lam(0x3f9a5c),0,.09,0);for(const q of[-1,1]){bx(L+.12,.07,.06,fr,0,.09,q*(B/2+.03));bx(.06,.07,B,fr,q*(L/2+.03),.09,0)}}
+    if(M.t==="mat"){const L=M.L||2.3,B=M.W||2.3,fr=lam(0x2f3a2a);bx(L,.05,B,lam(0x3f9a5c),0,.09,0);for(const q of[-1,1]){bx(L+.12,.07,.06,fr,0,.09,q*(B/2+.03));bx(.06,.07,B,fr,q*(L/2+.03),.09,0)}}
     else if(M.t==="bench"){const wh=lam(0xd9d6ce),gr=lam(0x77736b);bx(1.8,.07,.42,wh,0,.45,0);bx(1.8,.3,.05,wh,0,.72,-.22);for(const q of[-.7,.7])bx(.08,.45,.4,gr,q,.22,0);brkTag(THREE,g,g.children.slice(),"lavičku","wood",[1.8,4.5],{slow:.75})}
     g.rotation.y=a;g.position.copy(W(x,y,hL(x,y)));out.push(g)}
   return out}

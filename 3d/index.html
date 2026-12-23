@@ -461,7 +461,7 @@ for(const k of [String(hNum)])DATA.pads[k].forEach((p,j)=>{const[x,y]=loc(p);if(
 paintGround(g2,TEXW,TEXH,X0,X1,Y0,Y1,rnd,1);
 const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
 {const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++){uv.setXY(i,(p.getX(i)-X0)/(X1-X0),(-p.getZ(i)-Y0)/(Y1-Y0))}}
-const ground=new THREE.Mesh(geo,grassDetail(new THREE.MeshStandardMaterial({map:tex,roughness:1}),.2,1));ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(geo,grassDetail(new THREE.MeshStandardMaterial({map:tex,roughness:1}),.2,1));ground.receiveShadow=true;scene.add(ground);const GMESH=[ground];
 // --- green v detaile: vlastná jemná sieť (0,5 m) a textúra s pruhmi, lemom a prvým kosom
 const PIN=[0,c];let GTX=null;
 {const M=7,gx0=Math.floor(GB.x0-M),gx1=Math.ceil(GB.x1+M),gy0=Math.floor(GB.y0-M),gy1=Math.ceil(GB.y1+M),gw=gx1-gx0,gh=gy1-gy0,st=.5;
@@ -515,7 +515,7 @@ let NGP=null;
   for(let j=0;j<64;j++)for(let i=0;i<64;i++){const d=Math.min(Math.min(i+.5,63.5-i)/64*nw,Math.min(j+.5,63.5-j)/64*nh),t=Math.max(0,Math.min(1,(d-1)/7)),k=(j*64+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=Math.round(255*t*t*(3-2*t));im.data[k+3]=255}m.putImageData(im,0,0)}
  const nt=new THREE.CanvasTexture(ncv);nt.colorSpace=THREE.SRGBColorSpace;nt.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const nm=new THREE.Mesh(ng,grassDetail(new THREE.MeshStandardMaterial({map:nt,alphaMap:new THREE.CanvasTexture(am),transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),.2,1));
- nm.receiveShadow=true;nm.renderOrder=.5;scene.add(nm);NGP=[nx0,nx1,ny0,ny1,ncv]}
+ nm.receiveShadow=true;nm.renderOrder=.5;scene.add(nm);GMESH.push(nm);NGP=[nx0,nx1,ny0,ny1,ncv]}
 // bunkre pri greene v detaile: jemná sieť 0,4 m (hladká hrana a val) a ostrejšia textúra 16 px/m
 for(const B of myBunkers){const[bx0,bx1,by0,by1]=B.bb.map(Math.round),bw=bx1-bx0,bh=by1-by0,st=.4;
   const bg=new THREE.PlaneGeometry(bw,bh,Math.round(bw/st),Math.round(bh/st));bg.rotateX(-Math.PI/2);bg.translate((bx0+bx1)/2,0,-(by0+by1)/2);
@@ -549,7 +549,7 @@ for(const B of myBunkers){const[bx0,bx1,by0,by1]=B.bb.map(Math.round),bw=bx1-bx0
    q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation="destination-out";q.drawImage(mk,0,0);q.globalCompositeOperation="source-over"}
   const bt=new THREE.CanvasTexture(cb);bt.colorSpace=THREE.SRGBColorSpace;bt.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const bm=new THREE.Mesh(bg,grassDetail(new THREE.MeshStandardMaterial({map:bt,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}),.12));
-  bm.receiveShadow=true;bm.renderOrder=2;scene.add(bm)}
+  bm.receiveShadow=true;bm.renderOrder=2;scene.add(bm);GMESH.push(bm)}
 // okolie mimo modelu (rovina)
 const far=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:STYLE.dry?0x9c9a52:0x6a8a3c,roughness:1,fog:!HQ}));
 {let mn=1e9;const pp=geo.attributes.position;for(let i=0;i<pp.count;i++)mn=Math.min(mn,pp.getY(i));far.position.set(0,mn-2,-c/2)}scene.add(far);
@@ -565,9 +565,9 @@ const seeM=new THREE.MeshStandardMaterial({color:0x3b7d33,roughness:.95,transpar
 // stromy medzi kamerou a tým, na čo sa pozeráme, sa priebežne zprehľadnia
 const FADE=[];let PIN_V=null;const TRUNKS=[];   // kmene stromov pre kolíziu loptičky: [x,y,polomer,výška vrchu]
 // budovy a prístrešky pre kolíziu loptičky (v241, Martin: loptička preletela clubhousom): trojuholníky v súradniciach scény + obal (Box3)
-const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null;const CHAIRS=[],BRR=[],BROP=[],FNG=[];let CLBG=null;   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
+const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null,RAK=null;const CHAIRS=[],BRR=[],BROP=[],FNG=[];let CLBG=null;   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
 // v540 (Martin 23.12.): vozík rozbije všetko okrem stien domov a stromov (lib/breakall.js); BRR = skupiny s vybavením, BROP = okná a dvere, FNG = ploty a brány
-function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP,solids:()=>CLBG?[CLBG]:[]});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
+function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG||RAK))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP,solids:()=>CLBG?[CLBG]:[]});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
 // náraz vozíka: stolička, tabuľa na range, automat na loptičky, ostatné vybavenie
 const cartBump=(L,v,d,p)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===HUTG)return true;return false}))SPILL.hit(v);return BRK&&BRK.hit?BRK.hit(L,v,d,p):false};
 function chbInit(){if(CHB||!CHAIRS.length)return;CHB=1;import("./lib/chairbreak.js").then(M=>{CHB=M.makeChairBreak({THREE,scene,ground:(x,z)=>hL(x,-z)});if(Q.has("dbg"))window.__chb={CHB,CHAIRS}}).catch(e=>{CHB=null;console.warn(e)})}
@@ -1382,6 +1382,9 @@ const COBJ=buildObjects(THREE,DATA,{loc,W,hL}),COFL=[],COBC=[];for(const g of CO
 const TUNS=[];   // tunely v okne jamky (prelet podchodom na ďalšiu jamku, v248)
 if(AR)for(const O of (DATA.objects||[])){if(O.t!=="tunnel")continue;const[x,y]=loc(O.p);if(!inside(x,y))continue;const g=AR.M.buildTunnel(THREE,O,(e,n,h)=>W(...loc([e,n]),h),(e,n)=>hL(...loc([e,n])));scene.add(g);bldAdd(g,null,1);TUNS.push({O,g})}
 const SHO=buildShores(THREE,DATA,{loc,W,hL,inside}),STONES=SHO.stones||[];for(const m of SHO)scene.add(m);for(const m of buildMarks(THREE,DATA,{loc,W,hL,inside})){scene.add(m);if(m.userData.cartCol){scene.add(m.userData.cartCol);COBC.push(m.userData.cartCol)}if(m.name==="bench"){const cc=cartColliders(THREE,m);scene.add(cc);COBC.push(cc);BRR.push(m)}if(m.isGroup)mergeStatic(m)}   // v360: kamene na okraji jazier + trstina (lib/courseobj.js)
+// v544 (Martin 23.12.: „daj hrable do každého väčšieho pieskoviska“): hrable v bunkroch od 35 m² (lib/rakes.js) – odrazia loptičku, vozík ich odsunie alebo rozbije
+try{const RM=await import("./lib/rakes.js"),L=RM.placeRakes({...DATA,clubBunkers:null,rangeBunkers:null}).map(({p,a})=>{const r=a*Math.PI/180,[x,y]=loc(p),[x2,y2]=loc([p[0]+Math.cos(r),p[1]+Math.sin(r)]);return{x,y,a:Math.atan2(y2-y,x2-x)}}).filter(q=>q.x>X0+3&&q.x<X1-3&&q.y>Y0+3&&q.y<Y1-3);
+  if(L.length)RAK=RM.makeRakes({THREE,scene,list:L,g:(x,y)=>hL(x,y)+.08,meshes:GMESH,light:sun.position.clone().sub(sun.target.position),onChange:()=>{renderer.shadowMap.needsUpdate=true}});if(Q.has("dbg"))window.__rak=RAK}catch(e){console.warn(e)}
 // --- živý plot z tují (DATA.hedges: [{p:[[východ,sever],…], h:výška m, w:šírka m}]) – napr. pri odpalisku 3 podľa Martinovej fotky a satelitu
 const HEDGES=(DATA.hedges||[]);
 function hSegD(e,n,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],l=vx*vx+vy*vy,t=Math.max(0,Math.min(1,((e-a[0])*vx+(n-a[1])*vy)/l));return Math.hypot(e-a[0]-t*vx,n-a[1]-t*vy)}
@@ -2830,7 +2833,7 @@ function startPlay(){
     if(vn<0){const tx=S.vx-vn*nx,ty=S.vy-vn*ny;S.vx=-vn*.45*nx+tx*.8;S.vy=-vn*.45*ny+ty*.8;if(vn<-3&&!S.hop)S.vz=Math.max(S.vz||0,Math.min(1.5,-vn*.12))}
     if(-vn>1){msg("Odraz od zlomenej tyčky");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1300)}return true}
   // v477 (Martin 20.12.: „tyčka je pre vozík priehľadná“): tyčky lámu aj vozíky delenej TV (predtým len hlavný vozík) a vlastná tyčka sa zlomí už pri pomalej jazde
-  function pinCart(P,cb){stkCart(P);if(STK)STK.cart(P,b=>{if(cb)cb(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});
+  function pinCart(P,cb){stkCart(P);if(STK)STK.cart(P,b=>{if(cb)cb(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});if(RAK)RAK.cart(P,BRK&&BRK.hit?BRK:null,b=>{if(cb)cb(b?"💥 Rozbil si hrable":"Odsúvaš hrable")});
     if(!PINBRK&&pin.visible){const c=Math.cos(P.th),s=Math.sin(P.th),rx=PIN[0]-P.e,ry=PIN[1]-P.n,a=rx*c+ry*s,b=-rx*s+ry*c;   // v330: tyčka v obryse vozíka
       if(Math.abs(a)<P.hL+.05&&Math.abs(b)<P.hW+.03){const sg=P.v<0?-1:1;if(Math.abs(P.v)>.5){pinBreak(c*sg,s*sg,Math.max(1.5,Math.abs(P.v)));if(cb)cb("💥 Zlomil si tyčku")}
         else if(!PINW.on){PINW.vx+=c*sg*.25;PINW.vy+=s*sg*.25;PINW.on=1}}}}
@@ -2851,7 +2854,7 @@ function startPlay(){
       if(sp>1e-3){ax-=sf.f*S.vx/sp;ay-=sf.f*S.vy/sp}const nvx=S.vx+ax*dt,nvy=S.vy+ay*dt;
       if(sl<sf.f&&(sp<.06||nvx*S.vx+nvy*S.vy<0)){S.vx=S.vy=0;S.cbm=0;if(waterL.some(P=>inPoly([S.x,S.y],P))){cbBack("💦 Loptička vo vode – vrátená späť");return}S.cb=null;if(sf===SURF.sand)S.sinkF=.12;return}
       S.vx=nvx;S.vy=nvy}
-    const ox=S.x,oy=S.y;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);S.z=gS(S.x,S.y)+R+(S.cbh||0);
+    const ox=S.x,oy=S.y;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);rakeHit(ox,oy,S.z,1);bldHit(ox,oy,S.z+.05,1);S.z=gS(S.x,S.y)+R+(S.cbh||0);
     if(!(S.cbh>0)&&waterL.some(P=>inPoly([S.x,S.y],P))){cbBack("💦 Loptička vo vode – vrátená späť");return}}
   function cbEnd(){if(!S.cbm){S.cb=null;return}S.vx=S.vy=0;S.cbm=0;S.cbh=S.cbv=0;S.z=gS(S.x,S.y)+R;if(waterL.some(P=>inPoly([S.x,S.y],P)))cbBack("");S.cb=null}
   // v408 (Martin 14.12.: „ak letí čelom na vozík, odrazí sa, ale rozbije sklo; z boku, kde je voľná plocha, preletí“): tvar vozíka podľa Club Car (cartModel).
@@ -3006,6 +3009,7 @@ function startPlay(){
     S.view=0;   // v298 (Martin): pred každým úderom vždy pohľad od loptičky; zhora len cez 👁
     S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok myšou: do strán smer, hore/dole vzdialenosť · koliesko = zoom":"Chyť krúžok prstom: do strán smer, hore/dole vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();info();drawAim();$("p-hit").disabled=false;
     $("p-ht").textContent=CLUBS[S.club].a?"Potiahni loptičku dole":"Potiahni dole – pat";place();
+    if(RAK&&!S.tee&&RAK.clear(S.x,S.y)){const m="Hrable odložené nabok";msg(m);setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1000)}
     if(S.lie===SURF.sand&&!S.tee)setTimeout(()=>{if(S.mode==="aim"){msg(S.trk?"V stope: úder bude kratší a menej presný":"Bunker: užší zelený stred a rýchlejšie kyvadlo");setTimeout(()=>{if(/^(Bunker|V stope)/.test($("p-msg").textContent))msg("")},2600)}},1000)}
   const rotAx=new THREE.Vector3();let lastBX=null,lastBY=0;
   function place(){const rb=.11*ball.scale.x;ball.position.set(S.x,S.z-R+rb-(S.sink||0)-(S.sinkF||0)*2*rb,-S.y);   // sinkF: zaborenie v piesku (podiel priemeru loptičky); v234: aj v lete spodok na S.z-R (predtým pri dopade zväčšená loptička „vyskočila“ na hladinu/piesok a chvíľu stála)
@@ -3222,6 +3226,12 @@ function startPlay(){
     for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const L=STG.get(stK(i,j));if(!L)continue;
       for(const st of L){const dx=x-st.x,dy=y-st.y,dz=z-st.z;if(dx*dx+dy*dy+dz*dz>st.br*st.br)continue;sP.set(x,z,-y).applyMatrix4(st.Mi);let m=-9,f=0;for(let q=0;q<DOD.N.length;q++){const d=DOD.N[q].dot(sP);if(d>m){m=d;f=q}}if(m<DOD.rin)return[st,f]}}
     return null}
+  // v544: hrable v bunkri – lišta (plast) a rúčka (kov); pri kotúľaní (flat) len vodorovný odraz, pod zdvihnutou rúčkou loptička prejde
+  function rakeHit(ox,oy,oz,flat){if(!RAK)return false;const rb=.0215,dz=R-rb,H=RAK.ball([ox,oy,oz-dz],[S.x,S.y,S.z-dz],rb);if(!H)return false;let[nx,ny,nz]=H.n;const v=Math.hypot(S.vx,S.vy,flat?0:S.vz),vx=S.vx,vy=S.vy;
+    if(flat){const l=Math.hypot(nx,ny);if(l<.05)return false;nx/=l;ny/=l;nz=0}
+    if(S.vx*nx+S.vy*ny+(flat?0:S.vz)*nz>=0)return false;
+    S.x=H.x;S.y=H.y;if(flat)wallB(nx,ny,0,.35,.3,0);else{S.z=Math.max(H.z+dz,gS(H.x,H.y)+R);S.vz=wallB(nx,ny,nz,H.rod?.5:.4,.25,S.vz)}
+    RAK.nudge(H.r,H.x,H.y,vx,vy);if(v>.6&&window.SFX)SFX[H.rod?"metal":"plastic"](v);if(v>1){const m="Odraz od hrablí!";msg(m);setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500)}return true}
   function stoneHit(ox,oy,oz){if(!STG.size||(S.z-gS(S.x,S.y)>1&&oz-gS(ox,oy)>1))return false;
     let h=stIn(S.x,S.y,S.z),X=S.x,Y=S.y,Z=S.z;if(!h){X=(ox+S.x)/2;Y=(oy+S.y)/2;Z=(oz+S.z)/2;h=stIn(X,Y,Z)}if(!h)return false;
     let a=0,b=1;if(!stIn(ox,oy,oz))for(let k=0;k<7;k++){const t=(a+b)/2,q=stIn(ox+(X-ox)*t,oy+(Y-oy)*t,oz+(Z-oz)*t);if(q){b=t;h=q}else a=t}
@@ -3268,6 +3278,7 @@ function startPlay(){
   let SB=null;
   // v533 (Martin 23.12.: „podme do pohrabania bunkru“): po údere z bunkra ostane stopa (lib/bunkertrace.js). Loptička, ktorá v nej skončí, leží hlbšie (S.trk):
   // úder je kratší a menej presný. Stopu pohrabe jej hráč – v appke ťuknutím na 🧹, pri TV potieraním na mobile (airconsole).
+  if(RAK)RAK.setG((x,y)=>gS(x,y));   // v544: odraz loptičky od hrablí ráta s tým istým povrchom, na ktorom loptička leží
   let BTR=null;import("./lib/bunkertrace.js").then(M=>{BTR=M.makeTraces({THREE,scene,gS,bunkers:allBunkL})}).catch(e=>console.warn(e));
   const btWho=()=>window.__mp&&window.__mp.who?window.__mp.who():"";
   const btTxt=()=>{const n=S.trkO!==btWho()&&window.__mp&&window.__mp.nameOf?window.__mp.nameOf(S.trkO):"";return n?"👣 V nepohrabanej stope · nechal ju tam "+n:"👣 V nepohrabanej stope"};
@@ -3328,7 +3339,7 @@ function startPlay(){
       // jemný odpor vzduchu
       if(S.side){const h=Math.hypot(S.vx,S.vy)||1,ux=S.vy/h,uy=-S.vx/h;S.vx+=ux*S.side*dt;S.vy+=uy*S.side*dt}   // zakrivenie (hák/slajs)
       {const[kd,kl]=!S.hop&&!S.nb?AERO(CLUBS[S.club]):AERO();aeroStep(S,kd,kl,dt)}
-      {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,oz);cartHit(ox,oy,oz);if(stoneHit(ox,oy,oz)&&S.mode!=="fly")return;if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
+      {const ox=S.x,oy=S.y,oz=S.z;S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;trunkHit(ox,oy);stkHit(ox,oy);rakeHit(ox,oy,oz);bldHit(ox,oy,oz);cartHit(ox,oy,oz);if(stoneHit(ox,oy,oz)&&S.mode!=="fly")return;if(pinHit(ox,oy)){if(S.mode==='drop')return}else if(!S.hop&&S.z-gS(S.x,S.y)<.25&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
       // strom (v402): okraj koruny loptičku vždy prepustí (len pár listov); až keď vletí hlbšie do koruny (jadro), raz sa rozhodne – preletí (spomalí) alebo ju strom zastaví
       {let inT=null;for(const o of OBST){const dx=S.x-o.x,dy=S.y-o.y;if(dx*dx+dy*dy<o.r*o.r&&S.z>o.z0&&S.z<o.z1){inT=o;break}}
        if(inT&&S.tIn!==inT){S.tIn=inT;S.tCore=false;leafBurst(S.x,S.y,S.z,6)}
@@ -3353,7 +3364,7 @@ function startPlay(){
       const nvx=S.vx+ax*dt,nvy=S.vy+ay*dt;
       if(!S.bh&&sp<.06&&Math.hypot(G*gx*.71,G*gy*.71)<sf.f){stopBall();return}
       if(!S.bh&&nvx*S.vx+nvy*S.vy<0&&Math.hypot(G*gx*.71,G*gy*.71)<sf.f){stopBall();return}
-      const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);bldHit(ox,oy,S.z+.05,1);cartHit(ox,oy,S.z);{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}const oz=S.z;S.z=gz;if(!S.bh){S.vz=0;if(stoneHit(ox,oy,oz)){if(S.mode!=="roll")return;if(S.vz>.25){S.mode="fly";S.nb=Math.max(1,S.nb||0);return}S.vz=0}}}
+      const ox=S.x,oy=S.y;S.vx=nvx;S.vy=nvy;S.x+=S.vx*dt;S.y+=S.vy*dt;trunkHit(ox,oy);stkHit(ox,oy);rakeHit(ox,oy,S.z,1);bldHit(ox,oy,S.z+.05,1);cartHit(ox,oy,S.z);{const gz=gS(S.x,S.y)+R+(S.bh||0);if(TUNG.length&&S.z-gz>.3){S.mode="fly";S.vz=0;S.nb=1;return}const oz=S.z;S.z=gz;if(!S.bh){S.vz=0;if(stoneHit(ox,oy,oz)){if(S.mode!=="roll")return;if(S.vz>.25){S.mode="fly";S.nb=Math.max(1,S.nb||0);return}S.vz=0}}}
       if(MARKS.length&&!S.bh){const r=markHit(ox,oy,S.x,S.y,S.vx,S.vy,S.lm);if(r){S.vx=r[0];S.vy=r[1];S.lm=r[2];if(r[3]){S.bv=r[3];S.bh=1e-4}}}
       if(pinHit(ox,oy)){if(S.mode==="drop")return}else if((S.bh||0)<.02&&(cupHit(ox,oy)||ocupHit(ox,oy)))return}
     else if(S.mode==="drop"){   // pád do jamky: gravitácia až na dno (10 cm), loptička ostane v jamke viditeľná
