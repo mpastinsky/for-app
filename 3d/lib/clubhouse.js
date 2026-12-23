@@ -495,7 +495,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   const mBag = M({ color: 0xe0a526, roughness: .7 }), slatBin = (box, m, mIn, x, y, z) => {
     for (const a of [-.32, .32]) for (const b of [-.25, .25]) box(m, .08, 1.05, .08, x + a, y + .52, z + b); box(m, .78, .05, .62, x, y + 1.06, z); box(mIn, .48, .68, .36, x, y + .5, z);
     for (let i = -2; i <= 2; i++) for (const b of [-.26, .26]) box(m, .08, .66, .025, x + i * .115, y + .5, z + b); for (let i = -1; i <= 1; i++) for (const a of [-.33, .33]) box(m, .025, .66, .08, x + a, y + .5, z + i * .13) };
-  // v536 (Martin 23.12., dve fotky od cesty): umývanie palíc pri severnom rohu – biely pult s kamennou doskou, drezom a batériou, 3 čierne stĺpiky s háčikmi (uterák), zelená stojanová kefa,
+  // v537 (Martin 23.12., dve fotky od cesty): umývanie palíc pri severnom rohu – biely pult s kamennou doskou, drezom a batériou, 3 čierne stĺpiky s háčikmi (uterák), zelená stojanová kefa,
   // hadica, vedro, kôš; bonsaj pri fasáde. Polohy zamerané z fotky (walkfit.py): u od rohu dovnútra, v od steny von. Lokálne x = u, z = −v od steny (v = C.L).
   if (C.wash) { const [e0, n0] = at(0, C.L), g = grp(e0, n0), parts = [], tmp = new THREE.Object3D(), gy = (x, z) => ground(...at(x, C.L - z)) - ground(e0, n0) + .05;
     const put = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(rx, ry, rz); tmp.updateMatrix(); parts.push({ g: geo, m, M: tmp.matrix.clone() }) }, box = (m, W, H, D, ...a) => put(new THREE.BoxGeometry(W, H, D), m, ...a), cyl = (m, r0, r1, h, ...a) => put(new THREE.CylinderGeometry(r0, r1, h, 12), m, ...a);
