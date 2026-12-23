@@ -18,9 +18,11 @@ canvas{display:block;touch-action:none;position:fixed;left:0;top:0}
 #bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:8px;z-index:5}
 #bar button{flex:1;font:600 .95rem var(--font);min-height:48px;border:0;border-radius:12px;background:#fff;color:#14211a;box-shadow:0 3px 12px rgba(0,0,0,.25)}
 #bar button.go{background:#0f6b4a;color:#fff}
-.hole.ak{background:#b8741a;width:auto;min-width:28px;height:28px;line-height:1;padding:0 6px;border-radius:14px;font-size:12px}
+.hole.ak{background:#b8741a;width:34px;height:28px;border-radius:14px;font-size:12px}
 .akl{position:fixed;transform:translate(-50%,0);background:#fff;color:#14211a;font:700 13px var(--font);padding:4px 8px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.4);text-decoration:none;z-index:3}
-.hole{position:fixed;transform:translate(-50%,-50%);width:34px;height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;font:800 15px/1 var(--font);font-variant-numeric:tabular-nums;text-box:trim-both cap alphabetic;background:#0f6b4a;color:#fff;border:2px solid #fff;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:3}
+/* číslo je SVG text: stred = 50 % + polovica výšky číslice (.355em), nezávisí od line-height ani metrík písma v Safari */
+.hole svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.hole text{fill:currentColor;text-anchor:middle}
+.hole{position:fixed;transform:translate(-50%,-50%);width:34px;height:34px;box-sizing:border-box;display:block;padding:0;border-radius:50%;font:800 15px/1 var(--font);background:#0f6b4a;color:#fff;border:2px solid #fff;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:3}
 #note{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);color:#fff;font-size:11px;text-shadow:0 1px 2px #000;opacity:.9;z-index:4}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 1rem var(--font);text-shadow:0 1px 3px #000}
 #top,#bar,#tees,#note{z-index:3}
@@ -406,13 +408,13 @@ const labels=[];
 for(const h of READY){const t=DATA.pads[h][tIdx],b=DATA.bend&&DATA.bend[h],gc=DATA.gc[h-1],pts=b?[t,b,gc]:[t,gc];const arr=[];
   for(let s=0;s<pts.length-1;s++){const[a,c2]=[pts[s],pts[s+1]];for(let i=0;i<=20;i++){const k=i/20,e=a[0]+(c2[0]-a[0])*k,n=a[1]+(c2[1]-a[1])*k;arr.push(e,hAt(e,n)+1.5,-n)}}
   const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.Float32BufferAttribute(arr,3));const ln=new THREE.Line(lg,new THREE.LineDashedMaterial({color:0xffffff,dashSize:6,gapSize:4}));ln.computeLineDistances();scene.add(ln);
-  const mid=b||[(t[0]+gc[0])/2,(t[1]+gc[1])/2];const el=document.createElement("a");el.className="hole";el.textContent=h;el.href="./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1";document.body.appendChild(el);
+  const mid=b||[(t[0]+gc[0])/2,(t[1]+gc[1])/2];const el=document.createElement("a");el.className="hole";el.setAttribute("aria-label","Jamka "+h);el.innerHTML='<svg aria-hidden="true"><text x="50%" y="50%" dy=".355em">'+h+"</text></svg>";el.href="./?c=apex&h="+h+"&t="+tIdx+"&play=1&one=1";document.body.appendChild(el);
   labels.push({el,v:W(mid[0],mid[1],hAt(...mid)+8)})}
 if(AKD){const at=AKT[tIdx];
  for(const h of [1,2,3]){const t=akp(AKD.pads[h][at]||AKD.pads[h][0]),gc=akp(AKD.gc[h-1]),arr=[];
   for(let i=0;i<=20;i++){const k=i/20,e=t[0]+(gc[0]-t[0])*k,n=t[1]+(gc[1]-t[1])*k;arr.push(e,hAt(e,n)+1.5,-n)}
   const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.Float32BufferAttribute(arr,3));const ln=new THREE.Line(lg,new THREE.LineDashedMaterial({color:0xffe2a8,dashSize:4,gapSize:3}));ln.computeLineDistances();scene.add(ln);
-  const mid=[t[0]*.8+gc[0]*.2,t[1]*.8+gc[1]*.2],el=document.createElement("a");el.className="hole ak";el.textContent="A"+h;el.href="./?h="+h+"&t="+at+"&play=1&one=1&ov="+tIdx;el.dataset.ak=h;document.body.appendChild(el);
+  const mid=[t[0]*.8+gc[0]*.2,t[1]*.8+gc[1]*.2],el=document.createElement("a");el.className="hole ak";el.setAttribute("aria-label","Jamka A"+h);el.innerHTML='<svg aria-hidden="true"><text x="50%" y="50%" dy=".355em">'+"A"+h+"</text></svg>";el.href="./?h="+h+"&t="+at+"&play=1&one=1&ov="+tIdx;el.dataset.ak=h;document.body.appendChild(el);
   labels.push({el,v:W(mid[0],mid[1],hAt(...mid)+8),ak:{t,gc}})}
  const c=akp([(AKD.gc[0][0]+AKD.gc[1][0]+AKD.gc[2][0])/3,(AKD.gc[0][1]+AKD.gc[1][1]+AKD.gc[2][1])/3]),el=document.createElement("a");el.className="akl";el.textContent="⛳ Akadémia · 3 jamky";el.href="./?h=1&t="+at+"&v=all";el.hidden=true;   // v234 Martin: popisky Akadémia / Driving range / Kaštieľ preč
  const lo=Math.min(...AKD.greens.flat().map(p=>p[1]))+AKO[1]-45}

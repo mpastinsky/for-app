@@ -21,8 +21,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}body.playing,b
 #tees{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 70px);display:flex;gap:6px;align-items:center;color:#fff;font-size:.85rem;text-shadow:0 1px 3px #000}
 #tees a{color:#14211a;background:rgba(255,255,255,.85);border-radius:999px;padding:7px 12px;text-decoration:none;font-weight:600;text-shadow:none}#tees a.on{background:#0f6b4a;color:#fff}#tees i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1px solid #0005;vertical-align:-1px}
 #note{position:fixed;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);color:#fff;font-size:11px;text-shadow:0 1px 2px #000;opacity:.9;pointer-events:auto;cursor:pointer}#note:not(.open){font-size:0;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.3);display:grid;place-items:center;opacity:.7}#note:not(.open)::after{content:"i";font:700 12px var(--font)}
-.lab.hole{display:none!important;pointer-events:auto;text-decoration:none;font-size:20px;width:40px;height:40px;align-items:center;justify-content:center;line-height:1;text-box:trim-both cap alphabetic;font-variant-numeric:tabular-nums;padding:0;text-align:center;border-radius:50%;transform:translate(-50%,-50%);background:#0f6b4a;color:#fff;border:3px solid #fff}
-body.allv .lab.hole{display:flex!important}.lab.hole.cur{background:#ffd400;color:#14211a}
+.lab.hole{display:none!important;pointer-events:auto;text-decoration:none;font-size:20px;width:40px;height:40px;line-height:1;padding:0;text-align:center;border-radius:50%;transform:translate(-50%,-50%);background:#0f6b4a;color:#fff;border:3px solid #fff}
+.lab.hole svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.lab.hole text{fill:currentColor;text-anchor:middle}
+body.allv .lab.hole{display:block!important}.lab.hole.cur{background:#ffd400;color:#14211a}
 .lab{position:fixed;transform:translate(-50%,-100%);background:#fff;color:#14211a;font:700 13px var(--font);padding:3px 7px;border-radius:8px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:none}
 .lab.arc{background:rgba(0,0,0,.55);color:#fff;font-weight:600}
 #top b{white-space:nowrap}#top small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top>div:nth-child(2){min-width:0}
@@ -2174,7 +2175,7 @@ if(CRS!=="apex"){btns.all=document.getElementById("v-all");
   READY.forEach(h=>{const t=loc(DATA.pads[h][Math.min(tIdx,DATA.pads[h].length-1)]),g=loc(DATA.gc[h-1]);
     if(h!==hNum){const n=24,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=i/(n-1),x=t[0]+(g[0]-t[0])*k,y=t[1]+(g[1]-t[1])*k;a.set([x,hL(x,y)+.3,-y],i*3)}
       const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.BufferAttribute(a,3));const ln=new THREE.Line(lg,new THREE.LineDashedMaterial({color:0xffffff,dashSize:3,gapSize:2,transparent:true,opacity:.85}));ln.computeLineDistances();scene.add(ln);OTHL.push(ln)}
-    const el=document.createElement("a");el.className="lab hole"+(h===hNum?" cur":"");el.textContent=h;el.href="?"+CQ+"h="+h+"&t="+tIdx;document.body.appendChild(el);el.onclick=ev=>{ev.preventDefault();flyDown(h,el.href)};
+    const el=document.createElement("a");el.className="lab hole"+(h===hNum?" cur":"");el.setAttribute("aria-label","Jamka "+h);el.innerHTML='<svg aria-hidden="true"><text x="50%" y="50%" dy=".355em">'+h+"</text></svg>";el.href="?"+CQ+"h="+h+"&t="+tIdx;document.body.appendChild(el);el.onclick=ev=>{ev.preventDefault();flyDown(h,el.href)};
     labels.push({el,v:W(t[0]+(g[0]-t[0])*.5,t[1]+(g[1]-t[1])*.5,hL(t[0]+(g[0]-t[0])*.5,t[1]+(g[1]-t[1])*.5)+4),all:1})});
   if(Q.get("v")==="all"){go(views.all);setOn("all")}}
 // ⛳ Hrať: v prehľade zhora celé kolo od jamky 1, inak len práve zobrazená jamka
