@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v558: dva vysoké strieborné smreky so šiškami a dve dopravné značky pri zadnom parkovisku podľa Martinových fotiek (druh „i“ v 3d/lib/species.js, roadside t:"sign")
 // v557: stĺpiky s retiazkou pri chodníku k hospodárskemu domu, vozík ich zlomí (apex.json chains, lib/fence.js buildChain)
 // v556: ďalších 6 platanov západne od troch pri cvičnom greene podľa Martinovej fotky a nákresu (dve tesné skupiny, naklonené kmene – apex.json trees[k][6])
 // v555: dva drevené smerovníky podľa Martinových fotiek – križovatka pri jamke 10 (1st TEE / 10th TEE / CLUBHOUSE) a pri hospodárskom dome (CLUBHOUSE / 1st TEE / DRIVING RANGE, naklonený); apex.json roadside t:"signpost", lib/fence.js
@@ -222,7 +223,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v557";
+const CACHE = "for-v558";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

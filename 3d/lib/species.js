@@ -580,7 +580,17 @@ function makeLeaves(kind,sites,seed,maxL){const L=LEAF[kind],R=rng(seed+101);
     col.setHSL(L.hue+(R()-.5)*L.hueVar,L.sat+(R()-.5)*0.1,(L.lum+(R()-.5)*L.lumVar)*(.62+.3*ed+.28*upk));mesh.setColorAt(k,col)}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere&&mesh.computeBoundingSphere();return mesh}
+/* v558: visiace šišky (P.cones = {from: podiel výšky, od ktorého rastú, n: najviac miest, len: dĺžka m}) – vretienka na koncoch vetvičiek, súčasť siete dreva; smerom k vrcholu hustejšie */
+function addCones(g,P,seed,far){const R=rng(seed+707),C=P.cones,S=g.sites,top=P.len[0],L=[];
+  for(let i=0;i<S.length;i+=6){const t=(S[i+1]/top-C.from)/(1-C.from);if(t>0&&R()<Math.min(1,t*1.5))L.push(i)}
+  const step=Math.max(1,L.length/(far?C.n/1.7:C.n)),c=new THREE.Color(),ring=[[0,.35],[.3,1],[.75,.8],[1,0]],m=far?3:5,w=far?1.7:1;
+  for(let q=0;q<L.length;q+=step){const i=L[Math.floor(q)];
+    for(let k=far?1:2+Math.floor(R()*2);k>0;k--){const x=S[i]+(R()-.5)*.45,y=S[i+1]-.2-R()*.3,z=S[i+2]+(R()-.5)*.45,l=C.len*(.75+R()*.5)*w,r=l*.17,tx=(R()-.5)*.25*l,tz=(R()-.5)*.25*l,b=g.pos.length/3;
+      c.setHSL(.065+R()*.02,.6+R()*.12,.66+R()*.14);
+      for(const[t,f]of ring)for(let j=0;j<=m;j++){const a=j/m*6.2832,ca=Math.cos(a),sa=Math.sin(a);g.pos.push(x+tx*t+ca*r*f,y-l*t,z+tz*t+sa*r*f);g.nor.push(ca*.7,.7,sa*.7);g.uv.push(j/m*.3,t*.2);g.col.push(c.r,c.g,c.b)}
+      for(let s=0;s<ring.length-1;s++)for(let j=0;j<m;j++){const a=b+s*(m+1)+j,d=a+m+1;g.idx.push(a,a+1,d,a+1,d+1,d)}}}}
 function build(kind,lite){const P=Object.assign({},PARAMS[kind],PMOB?{lowPoly:1,skipTube:lite===2?2:lite===3?3:lite?4:5}:{lowPoly:1,skipTube:lite===2?3:lite===3?4:lite?5:0}),seed=1234+({t1:0,t2:77,t3:31,t4:58,t5:12,t6:91,t7:44,t8:63,t9:19,t10:7,t10b:83,t11:26,t12:52,h1:5,h2:39,h3:71,n1:17,n2:48,n3:66,n4:9,n5:35,n6:88}[kind]||0),g=generate(P,seed);
+  if(P.cones)addCones(g,P,seed,lite===2);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(g.pos,3));geo.setAttribute("normal",new THREE.Float32BufferAttribute(g.nor,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(g.uv,2));geo.setAttribute("color",new THREE.Float32BufferAttribute(g.col,3));geo.setIndex(g.idx);
@@ -623,6 +633,18 @@ addKind("smrek",{whorl:true,woodMax:2,kidRel:1,cx:0,cy:11,cz:0,rx:7,ry:11,rz:7,m
   kids:[27,7,0],kidStart:[.38,.4,0],angle:[0,88,55,40],radRatio:[0,.24,.42,.5],tipShrink:.2,cone:.82,leaderAng:0,leaderLen:.2,leaderRad:.6,
   barkColor:0x857565,twigColor:0x4a3d34,leafLevel:2,leafProb:1,maxLeaves:3000},
   {tex:"spruce",leafW:1.2,leafH:1.1,leafSpread:.12,followDir:.12,randDir:.25,hang:1.4,faceUp:0,hue:.33,hueVar:.02,sat:.42,lum:.28,lumVar:.05});   // v507 (Martin): zelenšie
+/* v558 (Martin 23.12., 3 fotky od zadného parkoviska): vysoký strieborný smrek – hrubý kmeň holý asi do štvrtiny výšky, hustá nepravidelná pyramída, striebristé ihličie, v hornej polovici husto visiace hnedé šišky */
+TX.silver=leafCluster(160,160,41,(g,r)=>{ /* vetvička s bočnými prútikmi, okolo každého krátke husté ihlice na všetky strany; svetlejšie konce = striebristý nádych */
+  g.lineCap="round";const twig=(x0,y0,x1,y1,w)=>{g.strokeStyle="rgb(96,92,84)";g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+    const l=Math.hypot(x1-x0,y1-y0),a0=Math.atan2(y1-y0,x1-x0),n=Math.round(l*2.6);
+    for(let i=0;i<n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,a=a0+(r()<.5?-1:1)*(.35+r()*.95),q=5+r()*6,v=Math.floor(120+110*r()+25*t);g.strokeStyle="rgb("+Math.min(255,v)+","+Math.min(255,v)+","+Math.min(255,v)+")";g.lineWidth=1.7;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);g.stroke()}};
+  twig(80,154,80,18,3);for(let k=0;k<7;k++){const y=138-k*17,s=k%2?1:-1,L=(1-k/11)*(48+r()*18),a=.65+r()*.4;twig(80,y,80+s*Math.sin(a)*L,y-Math.cos(a)*L,2)}});
+addKind("smrekS",{whorl:true,woodMax:2,kidRel:1,softN:1,cones:{from:.36,n:760,len:.32},leafCap:[900,1500,2200,4200],cx:0,cy:11,cz:0,rx:7,ry:11,rz:7,maxLevel:2,maxSeg:40000,minR:.008,pull:0,rad0:.45,lean:[.01,0],
+  len:[20.5,7.6,2.3],seg:[17,7,4],taper:[.1,.2,.35],wobble:[.014,.09,.18],tropism:[0,-.025,-.03],spread:[0,0,0],
+  kids:[58,8,0],kidStart:[.27,.25,0],angle:[0,84,52,40],radRatio:[0,.22,.42,.5],tipShrink:.25,cone:.78,leaderAng:3,leaderLen:.2,leaderRad:.6,
+  barkColor:0xc2b29c,twigColor:0x5a4d42,leafLevel:2,leafProb:1,maxLeaves:4200},
+  {tex:"silver",leafW:1.08,leafH:1.12,leafSpread:.45,followDir:.75,randDir:.5,hang:.4,faceUp:.7,hue:.41,hueVar:.04,sat:.2,lum:.37,lumVar:.14});
 addKind("borovica",{cx:0,cy:11,cz:0,rx:3.6,ry:2.6,rz:3.4,maxLevel:3,maxSeg:40000,minR:.006,pull:1.3,rad0:.26,lean:[.03,0],
   len:[9.6,3.6,1.6,.8],seg:[8,5,3,2],taper:[.5,.4,.4,.4],wobble:[.02,.1,.16,.2],tropism:[0,.05,.06,.04],spread:[0,.04,.04,.03],
   kids:[9,4,3,0],kidStart:[.7,.3,.3,0],angle:[0,62,45,40],radRatio:[0,.45,.55,.6],tipShrink:.35,leaderAng:6,leaderLen:.8,leaderRad:.7,
@@ -690,22 +712,24 @@ addKind("platan",{hitR:1.05,flare:[1.3,1.0,.42,5],barkTex:"platan",barkV:.2,leaf
   {tex:"maple",leafW:1.15,leafH:1.15,leafSpread:.8,followDir:.35,randDir:1.2,hang:.35,faceUp:.5,hue:.235,hueVar:.035,sat:.62,lum:.36,lumVar:.1});
 return{PARAMS,build,LEAF,TX}})();
 // kód v dátach (apex.json trees[k][5]) → druh generátora
-export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek",p:"platan",w:"vrbaker",m:"kosodrevina"};
+export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek",i:"smrekS",p:"platan",w:"vrbaker",m:"kosodrevina"};
 const KITS={};
 // listy zďaleka: mipmapy rozmažú priehľadnosť a alphaTest drobné listy „zje“ (strom vyzerá holý) – alfu zväčšíme podľa úrovne mipmapy
-export function leafMip(m){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <alphatest_fragment>","#ifdef USE_MAP\n{vec2 _d=vec2(textureSize(map,0)),_x=dFdx(vMapUv*_d),_y=dFdy(vMapUv*_d);diffuseColor.a*=1.+.45*max(0.,.5*log2(max(dot(_x,_x),dot(_y,_y))));}\n#endif\n#include <alphatest_fragment>")};m.customProgramCacheKey=()=>"leafMip";return m}
+export function leafMip(m){const sf=!!m.userData.soft;   /* v558: soft = normály von z koruny (kit), rovnaké pre obe strany listu */
+  m.onBeforeCompile=sh=>{if(sf)sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_begin>","#include <normal_fragment_begin>\nnormal=normalize(vNormal);");sh.fragmentShader=sh.fragmentShader.replace("#include <alphatest_fragment>","#ifdef USE_MAP\n{vec2 _d=vec2(textureSize(map,0)),_x=dFdx(vMapUv*_d),_y=dFdy(vMapUv*_d);diffuseColor.a*=1.+.45*max(0.,.5*log2(max(dot(_x,_x),dot(_y,_y))));}\n#endif\n#include <alphatest_fragment>")};m.customProgramCacheKey=()=>sf?"leafMipS":"leafMip";return m}
 // jeden druh = 2 geometrie (kmeň/konáre + všetky listy zlúčené do jednej), zdieľané všetkými inštanciami. lite: 2 = ďaleko (málo listov), 3 = blízko
 const TVL=/[?&]tv=1/.test(location.search)&&/[?&]q=/.test(location.search);   // v376: TV/projektor (slabé GPU) – aj blízke stromy v ľahkej verzii
 export function kit(kind,lite){if(TVL)lite=2;const key=kind+lite;if(KITS[key])return KITS[key];
   const t=PT.build(kind,lite),Lv=t.leaves,n=Lv.count,bg=Lv.geometry,bp=bg.attributes.position,bn=bg.attributes.normal,bu=bg.attributes.uv,bi=bg.index.array;
   const m=new THREE.Matrix4(),nm=new THREE.Matrix3(),v=new THREE.Vector3(),c=new THREE.Color(),P=new Float32Array(n*bp.count*3),N=new Float32Array(n*bp.count*3),U=new Float32Array(n*bp.count*2),C=new Float32Array(n*bp.count*3),I=new Uint32Array(n*bi.length);
+  const sf=!!t.P.softN;
   const LS=new THREE.Matrix4().makeScale(lite===2?1.45:1.15,lite===2?1.45:1.15,1);   // vzdialená verzia: menej, ale väčších listov (inak sa koruna zďaleka „rozpadne“)
   for(let i=0;i<n;i++){Lv.getMatrixAt(i,m);m.multiply(LS);nm.getNormalMatrix(m);Lv.instanceColor?Lv.getColorAt(i,c):c.set(1,1,1);const b=i*bp.count;
-    for(let j=0;j<bp.count;j++){const o=b+j;v.fromBufferAttribute(bp,j).applyMatrix4(m);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;v.fromBufferAttribute(bn,j).applyMatrix3(nm).normalize();N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;U[o*2]=bu.getX(j);U[o*2+1]=bu.getY(j);C[o*3]=c.r;C[o*3+1]=c.g;C[o*3+2]=c.b}
+    for(let j=0;j<bp.count;j++){const o=b+j;v.fromBufferAttribute(bp,j).applyMatrix4(m);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;v.fromBufferAttribute(bn,j).applyMatrix3(nm).normalize();if(sf){v.set(P[o*3]-m.elements[12]*.35,0,P[o*3+2]-m.elements[14]*.35).normalize().multiplyScalar(.8);v.y=.62;v.x+=m.elements[8]*.35;v.z+=m.elements[10]*.35;v.normalize()}N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;U[o*2]=bu.getX(j);U[o*2+1]=bu.getY(j);C[o*3]=c.r;C[o*3+1]=c.g;C[o*3+2]=c.b}
     for(let j=0;j<bi.length;j++)I[i*bi.length+j]=b+bi[j]}
   const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.BufferAttribute(P,3));lg.setAttribute("normal",new THREE.BufferAttribute(N,3));lg.setAttribute("uv",new THREE.BufferAttribute(U,2));lg.setAttribute("color",new THREE.BufferAttribute(C,3));lg.setIndex(new THREE.BufferAttribute(I,1));
   const aT=.5,mp=Lv.material.map;
-  const lm=leafMip(new THREE.MeshLambertMaterial({map:mp,alphaTest:aT,side:THREE.DoubleSide,vertexColors:true}));lm.userData.aT=aT;
+  const lm0=new THREE.MeshLambertMaterial({map:mp,alphaTest:aT,side:THREE.DoubleSide,vertexColors:true});lm0.userData.soft=sf;const lm=leafMip(lm0);lm.userData.aT=aT;
   Lv.dispose&&Lv.dispose();bg.dispose();
   lg.computeBoundingBox();t.wood.geometry.computeBoundingBox();const bb=lg.boundingBox.clone().union(t.wood.geometry.boundingBox);
   return KITS[key]={kind,lite,wg:t.wood.geometry,wm:t.wood.material,lg,lm,P:t.P,H:bb.max.y,W:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)}}
