@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v542: v hre jamky (1, 9, 18) vozík naráža do kaštieľa a rozbíja vybavenie okolo neho rovnako ako v prehľade
+// v541: kopček pivnice v parku je z hliny, má plynulé svahy a dá sa naň vyjsť vozíkom; loptička sa po ňom kotúľa ako po teréne
 // v540: vozíkom sa dá rozbiť všetko okrem stien domov a stromov – stoly, slnečníky, kvetináče, koše, umývanie palíc, bar, ploty, brány, značky, zábradlie, okná, dvere, lampy (3d/lib/breakall.js)
 // v539: múr od brány kaštieľa až po zákrutu, javory pred ním, zrkadlo a smerové tabule v zákrute podľa Martinových fotiek (apex.json fences, roadside)
 // v538: strihané živé ploty pri cvičnom greene pri drivingu podľa Martinovej fotky (apex.json boxHedges, lib/fence.js buildHedge)
