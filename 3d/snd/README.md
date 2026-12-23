@@ -15,4 +15,5 @@
 - `tree-hit.wav` – náraz vozíka do stromu (v444): prvý úder (0,68–1,53 s) zo súboru „sound of ax hits and rotten wood splitting - Sound Effect HD.mp3“, ktorý poslal Martin 17.12.2026 (originál v project files airconsole/). Licencia zdroja neoverená.
 - (odstránené v442, Martin: hlasné, počuť slučku) `cart-ev.wav` – zvuk vozíka (v441): tichý ustálený úsek 0,6–2,6 s (highpass 150 Hz, slučka 1,7 s s prelínaním) zo súboru „electric car .mp3“, ktorý poslal Martin 17.12.2026 (originál v project files airconsole/). Licencia zdroja neoverená.
 - `sand-hit.wav` – odpal z piesku (v439): švih + úder + sprška piesku (0,04–1,0 s, mono 22 kHz) zo súboru „Sand Wedge Swing and Hit Golf Ball 1.mp3“, ktorý poslal Martin 17.12.2026 (originál v project files airconsole/). Licencia zdroja neoverená – pozri súhlas nižšie.
+- `chair-break.wav` – rozbitie stoličky vozíkom alebo loptičkou (v566): 3,445–5,0 s, mono 32 kHz, zo súboru „Chairs Break Crash Pieces Move SOUND Effect.mp3“, ktorý poslal Martin 23.12.2026 (originál v project files airconsole/). Licencia zdroja neoverená.
 - Ostatné zvuky hry sú syntetizované v kóde (`3d/lib/sfx.js`).

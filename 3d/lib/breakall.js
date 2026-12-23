@@ -5,7 +5,7 @@
 // Modely ostávajú zlúčené (málo kresliacich volaní): až pri náraze sa zo zlúčených sietí vyberú trojuholníky kusu nábytku a zmenia sa na samostatné diely.
 //  • predmet = userData.brk na kolíznom kvádri (zdieľaný viacerými): { n: „stôl“ (4. pád), o: Object3D (súradnice), b: [x0,x1,y0,y1,z0,z1], v: [prevrátenie, rozbitie] m/s,
 //      k: "wood"|"stone"|"metal"|"plant", burst: true = rozsype sa na kusy bez pevných dielov, sel(x,y,z,mesh) = výrez podľa stredu trojuholníka (plot, bar),
-//      near: koľko môže diel presahovať z b (stred musí byť vnútri), hide: [siete], also: () => [ďalšie predmety], done: fn, inst: [InstancedMesh, i], slow: podiel rýchlosti po náraze, snd: vlastný zvuk namiesto k ("post"|"rake"|"pole"|"heavy"|"wire", "wood" = nábytok; "metal" bez snd = tenký plech), lay: [dozadu, dopredu] = padá len na chrbát alebo na čelo (os z) až po daný uhol (billboard), dmg: poškodí vozík }
+//      near: koľko môže diel presahovať z b (stred musí byť vnútri), hide: [siete], also: () => [ďalšie predmety], done: fn, inst: [InstancedMesh, i], slow: podiel rýchlosti po náraze, snd: vlastný zvuk namiesto k ("post"|"rake"|"pole"|"heavy"|"wire", "wood" = nábytok, "chair" = stolička (rozbitie = nahrávka SFX.chairBreak); "metal" bez snd = tenký plech), lay: [dozadu, dopredu] = padá len na chrbát alebo na čelo (os z) až po daný uhol (billboard), dmg: poškodí vozík }
 //  • otvor v stene (okno, dvere, lampa) = { n, f: Object3D (x = pozdĺž steny, y hore, +z von), w, h, y: spodok, d: [z0, z1], k: "glass"|"wood", v, hole: { w, h, y, z, pts } }
 // Po rozbití predmet nie je prekážka (brk.off). Súradnice sveta: three (y hore).
 import { makeRopes, ROPE_TEAR } from "./rope.js";
@@ -16,7 +16,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   const A = [], REST = [], GONE = [], PLT = [], Y = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), rnd = k => (Math.random() - .5) * k;
   const ROP = makeRopes({ THREE, scene, ground }); let hitP = null;
   const hdir = d => { const r = d.clone().setY(0); return r.lengthSq() > 1e-8 ? r.normalize() : r.set(1, 0, 0) };
-  const sfx = (k, v) => { const S = window.SFX; if (S) try { if (k === "glass") S.glass(); else if (k === "stone") { S.stone(v * 2); S.knock(v * 2) } else if (k === "post") S.postHit(v); else if (k === "rope" || k === "tear") S.ropeHit(v, k === "tear"); else if (k === "metal") S.iron(v * 2, "sheet", true); else if (k === "rake" || k === "pole" || k === "heavy" || k === "wire") S.iron(v * 2, k, true); else if (k === "plant") S.leaves(22); else S.chair(v) } catch (e) { } };
+  const sfx = (k, v, smash) => { const S = window.SFX; if (S) try { if (k === "glass") S.glass(); else if (k === "stone") { S.stone(v * 2); S.knock(v * 2) } else if (k === "post") S.postHit(v); else if (k === "rope" || k === "tear") S.ropeHit(v, k === "tear"); else if (k === "metal") S.iron(v * 2, "sheet", true); else if (k === "rake" || k === "pole" || k === "heavy" || k === "wire") S.iron(v * 2, k, true); else if (k === "plant") S.leaves(22); else if (k === "chair" && smash) S.chairBreak(v); else S.chair(v) } catch (e) { } };
   // ---------- výber trojuholníkov zo sietí ----------
   // vráti [{ mesh, comps: [[index trojuholníka, ...], ...] }] a vybrané trojuholníky zo siete odstráni
   const bad = m => { for (let q = m; q; q = q.parent) if (!q.visible || q.userData.chair || q.userData.debris) return true; return !m.isMesh || m.isInstancedMesh || !m.geometry || Array.isArray(m.material) || m.material.visible === false };
@@ -137,7 +137,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     else if (parts.length) { const C = clusters(parts, smash ? 12 : 1); for (const k of C) { const P = solidPiece(o, k); if (smash) fly(P, d, vs, 1.1 + Math.min(9, v) * .28, off); else tip(P, o, d, v, off, lay) }
       if (smash && b.k !== "metal") burst(o, R, b.k, b.k === "plant" ? 14 : 8, d, vs, .07, off) }
     if (b.done) b.done(); for (const x of b.also ? b.also() : []) if (!x.off) item(x, x.dir ? .1 : v, d);
-    sfx(b.snd || b.k, v); return smash || b.burst ? 2 : 1 }
+    sfx(b.snd || b.k, v, smash); return smash || b.burst ? 2 : 1 }
   // ---------- okno, dvere, lampa v stene ----------
   // see = priehľadný výklad: ostanú len zvyšky skla po okrajoch, cez dieru vidno dnu
   const HTS = {}, holeTex = see => { const K = see ? 1 : 0; if (HTS[K]) return HTS[K]; const c = document.createElement("canvas"); c.width = 128; c.height = 192; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 192); gr.addColorStop(0, "#0d0e10"); gr.addColorStop(1, "#23201d"); g.fillStyle = gr; if (!see) g.fillRect(0, 0, 128, 192);
