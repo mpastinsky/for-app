@@ -64,6 +64,7 @@ try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("
 import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
+import {installGlass} from "./lib/glassrefl.js";
 import {makePheasant} from "./lib/pheasant.js";
 const Q=new URLSearchParams(location.search);if(Q.has("tv")&&window.top===window){const s=document.createElement("script");s.src="../airconsole/tvbridge.js";document.head.appendChild(s)}try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
 const HIP=()=>{try{const H=JSON.parse(sessionStorage.getItem("for.hip")||"null");return H&&H.u&&Date.now()-H.t<6*3600e3?H:null}catch(_){return null}};   // v414: rozohraná jamka (index.html hipSave)
@@ -368,12 +369,12 @@ const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Arr
  function lowPack(){for(const I of LOWT){const T=I.userData.track,A=I.instanceMatrix.array,C=I.instanceColor&&I.instanceColor.array;let a=0;
    for(let k=0;k<T.src.length;k++){if(lvl[T.src[k]])continue;A.set(T.MX.subarray(k*16,k*16+16),a*16);if(C)C.set(T.CO.subarray(k*3,k*3+3),a*3);a++}
    I.count=a;I.instanceMatrix.needsUpdate=true;if(C)I.instanceColor.needsUpdate=true}}
- const FRX=[];function tick(){const c=camera.position,hc=c.y-hAt(c.x,-c.z);
+ const FRX=[];function tick(VC){const c=camera.position,hc=c.y-hAt(c.x,-c.z);
   if(!SPC){if(ld||(hc>N2*1.5&&performance.now()<PRE))return;load();return}
   if(queue.length){const t0=performance.now();build(queue.shift());BMS.push(Math.round(performance.now()-t0));return}
-  const SPV=window.__split&&window.__split.on?window.__split.cams.filter((x,k)=>window.__split.d[k]):null;   // v392: delená TV – stromy viditeľné v ktoromkoľvek z pohľadov (inak blikali pri striedaní kamier)
+  const SPV=VC||(window.__split&&window.__split.on?window.__split.cams.filter((x,k)=>window.__split.d[k]):null);   // v392: delená TV – stromy viditeľné v ktoromkoľvek z pohľadov (inak blikali pri striedaní kamier)
   if(!SPV&&++fc%3&&!dirty&&c.distanceToSquared(lp)<1&&Math.abs(camera.quaternion.dot(lq))>.99999)return;
-  if(SPV&&++fc%2)return;
+  if(SPV&&!VC&&++fc%2)return;
   dirty=false;lp.copy(c);lq.copy(camera.quaternion);const FR=SPV&&SPV.length?SPV.map((x,k)=>{x.updateMatrixWorld();const f=FRX[k]||(FRX[k]=new THREE.Frustum());return f.setFromProjectionMatrix(pm.multiplyMatrices(x.projectionMatrix,x.matrixWorldInverse))}):(camera.updateMatrixWorld(),[fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))]);
   let ch=false;
   for(const t of items){if(!G[t.kc])continue;const d=Math.hypot(c.x-t.e,c.y-t.z-t.h*.5,c.z+t.n),o=lvl[t.i];let v=d<N3+(o===3?HY:-HY)?3:d<N2+(o?HY:-HY)?2:0;if(v!==o){lvl[t.i]=v;ch=true}}
@@ -382,7 +383,7 @@ const TRD=(()=>{const N3=Infinity,N2=Infinity,HY=10,n=TR.length,lvl=new Uint8Arr
    g.L.forEach((t,j)=>{const v=lvl[t.i];if(!v)return;sp.center.set(t.e,t.z+t.h*.5,-t.n);sp.radius=Math.max(t.h,2*t.r)*.6+2;if(!FR.some(f=>f.intersectsSphere(sp)))return;
     const D=g[v],k=cnt[v]++;D.M[0].instanceMatrix.array.set(D.MX.subarray(j*16,j*16+16),k*16);D.M[1].instanceColor.array.set(D.CO.subarray(j*3,j*3+3),k*3)});
    for(const v of[3,2]){const D=g[v];D.M[1].instanceMatrix.array.set(D.M[0].instanceMatrix.array.subarray(0,cnt[v]*16));for(const x of D.M){x.count=cnt[v];x.instanceMatrix.needsUpdate=true}D.M[1].instanceColor.needsUpdate=true}}}
- return{tick,ready,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
+ return{tick,ready,settled:()=>!!SPC&&!queue.length,info:()=>({buildMs:BMS,spLoaded:!!SPC,kinds:Object.keys(G).length,near:[...lvl].filter(v=>v===3).length,mid:[...lvl].filter(v=>v===2).length})}})();
 let STK=null,stT=0;   // v352: zlomiteľné vlajkové tyčky (lib/stickbreak.js)
 // v414 (Martin 14.12.): rovnaké kvalitné vlajky ako na hranej jamke (lib/flags.js) – tenká tyčka (z diaľky opticky hrubšia), zástava s číslom
 // a klubom (18-ka) / Golden Golf Tour (akadémia), vlaje; tmavá jamka v greene. Vozík tyčky láme ako predtým (lib/stickbreak.js).
@@ -765,6 +766,9 @@ window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(s
 
 // v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
 let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
+// v541 (Martin 23.12.): skutočné odrazy v oknách klubovne (lib/glassrefl.js); pri snímke okolia sa stromy vyberú pre jej kameru, potom späť pre pohľady hráčov
+const GLR=installGlass(THREE,renderer,scene,{low:PMOB||TVO,pool:TVO?4:0,ready:()=>TRD.settled(),cull:(c,main)=>{const S=window.__split;TRD.tick(c?[c]:S&&S.on?S.cams.filter((x,k)=>S.d[k]):[main])}});
+if(Q.has("dbg")){window.__glr=GLR;window.__T=THREE;window.__trdTick=TRD.tick;window.__trdReady=TRD.ready}
 const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick){window.__cartTick();if(window.__parkTick)window.__parkTick()}if(window.__barTick)window.__barTick([camera.position]);for(let i=0;i<GATES.length;i++)GATES[i].tick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB||BRK){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);if(BRK)BRK.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}if(window.__flagTick)window.__flagTick(performance.now()/1000);DTL.tick();TRD.tick();BKR.tick();if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}

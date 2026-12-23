@@ -2,6 +2,7 @@
 // F: { p: [[e,n],[e,n]] – priamka, panely sú na pravej strane v smere p[0] → p[1]; h výška múru; pw, ph rozmer panela; gap medzera;
 //      ads: [{ bg, fg, t } | { img: "cesta.jpg" }] – striedajú sa po paneloch; skutočná reklama = stačí vymeniť položku za { img } }
 // Všetko je v otočenej skupine (x = pozdĺž plota), takže kolízny kváder vozíka (lib/cart.js) sedí presne. pos(e,n,h) -> Vector3, ground(e,n) -> výška
+import { convexMat } from "./glassrefl.js";
 const ADS = [{ bg: "#f1f2ee", fg: "#1f4f86", t: "MIESTO PRE VAŠU REKLAMU" }, { bg: "#1d3557", fg: "#ffffff", t: "MIESTO PRE VAŠU REKLAMU" }, { bg: "#dfe9ee", fg: "#2f5d50", t: "" }, { bg: "#23262b", fg: "#e9e9e6", t: "MIESTO PRE VAŠU REKLAMU" }];
 function adTex(THREE, A, ratio) {
   if (A.img) { const t = new THREE.TextureLoader().load(A.img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
@@ -30,7 +31,7 @@ export function buildFence(THREE, F, pos, ground, o = {}) {
   const P = F.p; if (P.length === 2) return fenceSeg(THREE, F, pos, ground, Object.assign({ s0: 0, last: true }, o));
   const G = new THREE.Group(); G.name = "fence"; let s0 = 0;
   for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); G.add(fenceSeg(THREE, Object.assign({}, F, { p: [P[i - 1], P[i]] }), pos, ground, Object.assign({}, o, { s0, last: false, sEnd: P.slice(i).reduce((m, q, j, A) => j ? m + Math.hypot(q[0] - A[j - 1][0], q[1] - A[j - 1][1]) : 0, 0) }))); s0 += l }
-  return G }
+  G.userData.occl = 1; return G }
 function fenceSeg(THREE, F, pos, ground, o) {
   const [A, B] = F.p, L = Math.hypot(B[0] - A[0], B[1] - A[1]), at = s => [A[0] + (B[0] - A[0]) * s / L, A[1] + (B[1] - A[1]) * s / L], h0 = ground(...A), dh = s => ground(...at(Math.max(0, Math.min(L, s)))) - h0;
   const G = new THREE.Group(), O = pos(A[0], A[1], h0), X = pos(B[0], B[1], h0).sub(O).normalize(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3().crossVectors(X, Y);
@@ -74,7 +75,7 @@ function fenceSeg(THREE, F, pos, ground, o) {
       sel: (x, y, z, m) => !m.userData.fpost && !m.userData.fpanel && x > x0 - .001 && x < x1 + .001, also: () => PB.filter(p => p.b[0] < x1 - .1 && p.b[1] > x0 + .1) }; BR.push(B); cell(x0, x1, 0, H, .46).userData.brk = B }
   mesh(WL, { map: wallTex(THREE) }, { noColl: true, pad: .15 }); mesh(PO, { color: 0xa39e93 }, { noColl: true, noBall: true, fpost: 1 }); mesh(FR, { color: 0x1f6b3f }, { noColl: true, noBall: true, fpanel: 1 });
   AQ.forEach((Q, i) => mesh(Q, { map: adTex(THREE, AD[i], (pw - 2 * fr) / (ph - 2 * fr)) }, { noColl: true, noBall: true, fpanel: 1 }));
-  return G;
+  G.userData.occl = 1; return G;
 }
 // v525 (Martin 22.12., fotky vjazdu): otvorená zelená dvojkrídlová brána + drevený stĺp elektriny.
 // D: { a, b – stĺpiky brány [e,n]; ao, bo – konce otvorených krídel (dovnútra); pole: [e,n] stĺp }
@@ -120,7 +121,7 @@ export function buildGate(THREE, D, pos, ground, o = {}) {
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const gm = new THREE.MeshLambertMaterial({ color: 0x9aa0a4, fog });
     add(g, new THREE.CylinderGeometry(.03, .03, 2.7, 8), gm, 0, 1.35, 0, { pad: .28 }); brk(g.children[g.children.length - 1], "dopravnú značku", [-.45, .45, -1.4, 1.5, -.1, .1], "metal", [1.5, 1e9], { list: () => [G] }); const pl = new THREE.PlaneGeometry(.75, .75); add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, fog }), 0, 2.4, .045, nc);
     const bk = add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, color: 0x000000, emissive: 0x8b9094, emissiveIntensity: .7, fog }), 0, 2.4, .035, nc); bk.rotation.y = Math.PI; if (s.k !== "no") bk.scale.x = -1, bk.material.side = THREE.DoubleSide }
-  return G;
+  G.userData.occl = 1; return G;
 }
 // v538 (Martin 23.12., fotka od platanov pri cvičnom greene): strihaný živý plot – rovný hranol z drobných listov, mierne nerovný povrch.
 // H: { p: [[e,n],[e,n]] os plota, h výška, w šírka } (apex.json boxHedges[]). Otočená skupina (x = pozdĺž plota) ako buildFence, kolízie vozíka aj loptičky = hranol.
@@ -157,7 +158,7 @@ export function buildHedge(THREE, H, pos, ground, o = {}) {
       for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1], [-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) { Q.push(...c(e, f)); N.push(...nv); V.push(e * .5 + .5, f * .5 + .5) } }
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute(V, 2));
     const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE, true), alphaTest: .4, fog })); tm.receiveShadow = true; tm.userData.noColl = tm.userData.noBall = true; S.add(tm) }
-  return G }
+  G.userData.occl = 1; return G }
 // v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
 export function buildRoadside(THREE, R, pos, ground, o = {}) {
@@ -169,10 +170,11 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     const st = tex(8, 256, c => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#c62a22" : "#eeeeea"; c.fillRect(0, i * 22, 8, 22) } });
     add(new THREE.CylinderGeometry(.04, .04, 3, 10), { map: st }, 0, 1.5, -.06, { pad: .28 });
     const fc = tex(256, 256, c => { c.fillStyle = "#f0efe8"; c.fillRect(0, 0, 256, 256); c.fillStyle = "#c62a22"; for (let i = 0; i < 8; i++) { const a = 10 + i * 31; c.fillRect(a, 4, 17, 14); c.fillRect(a, 238, 17, 14); c.fillRect(4, a, 14, 17); c.fillRect(238, a, 14, 17) }
-      const g = c.createLinearGradient(0, 26, 0, 230); g.addColorStop(0, "#aebccb"); g.addColorStop(.42, "#e4e9ec"); g.addColorStop(.44, "#4d6b39"); g.addColorStop(1, "#6f9150"); c.fillStyle = g; c.fillRect(26, 26, 204, 204);
-      c.fillStyle = "#8d9196"; c.beginPath(); c.moveTo(60, 230); c.quadraticCurveTo(95, 150, 150, 116); c.lineTo(166, 116); c.quadraticCurveTo(160, 160, 200, 230); c.fill() });
+      c.fillStyle = "#59636a"; c.fillRect(26, 26, 204, 204) });
     const s = add(new THREE.BoxGeometry(.78, .78, .06), { color: 0x8b9094 }, 0, 3.25, 0, nc); s.rotation.x = .08;
-    const f = add(new THREE.PlaneGeometry(.78, .78), { map: fc }, 0, 3.25, .034, nc); f.rotation.x = .08 }
+    const f = add(new THREE.PlaneGeometry(.78, .78), { map: fc }, 0, 3.25, .034, nc); f.rotation.x = .08;
+    // v541 (Martin 23.12.: „toto je tiež zrkadlo“): vypuklé sklo so skutočným odrazom cesty a okolia (lib/glassrefl.js)
+    const z = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62), convexMat(THREE, "road" + R.p.join(), new THREE.Vector3(0, 0, .05))); z.position.set(0, 3.25, .04); z.rotation.x = .08; Object.assign(z.userData, nc); G.add(z) }
   else if (R.t === "chev") {
     for (const x of [-.33, .33]) add(new THREE.CylinderGeometry(.03, .03, 1.62, 8), { color: 0x9aa0a4 }, x, .81, -.05, { pad: .28 });
     const t = tex(440, 200, c => { c.fillStyle = "#23262b"; c.fillRect(0, 0, 440, 200); c.fillStyle = "#f1f1ee"; c.fillRect(8, 8, 424, 184); if (R.l) { c.translate(440, 0); c.scale(-1, 1) } c.fillStyle = "#c62a22"; for (const x of [50, 235]) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 72, 8); c.lineTo(x + 140, 100); c.lineTo(x + 72, 192); c.lineTo(x, 192); c.lineTo(x + 68, 100); c.fill() } });

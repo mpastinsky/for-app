@@ -110,6 +110,7 @@ import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav,nav3} from "./lib/pcnav.js";
 import {makePheasant} from "./lib/pheasant.js";
+import {installGlass} from "./lib/glassrefl.js";
 import {buildObjects,buildShores,buildMarks,cartColliders} from "./lib/courseobj.js";
 window.__st="3D modul spustený, načítavam dáta ihriska";
 
@@ -585,7 +586,7 @@ function mergeStatic(root,keep){const K=new Set(keep||[]),L=[];root.traverse(o=>
 // zlúči zoznam objektov (rovnaký materiál → jeden objekt); byProps: materiály s rovnakými vlastnosťami (farba, textúra…) sa považujú za rovnaké
 function mergeList(list,root,byProps){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),B=new Map();
   const mk=m=>byProps?[m.type,m.map&&m.map.uuid,m.color&&m.color.getHex(),m.alphaTest,m.side,m.vertexColors,m.flatShading,m.opacity,m.depthWrite].join():m.uuid;
-  for(const o of list){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.hasOwnProperty("onBeforeRender"))continue;
+  for(const o of list){if(!o.isMesh||o.userData.refl===1||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.hasOwnProperty("onBeforeRender"))continue;
     let vis=true;for(let q=o;q&&q!==root;q=q.parent)if(!q.visible)vis=false;if(!vis)continue;
     const m=o.material,g=o.geometry,A=Object.keys(g.attributes).sort();if(m.transparent||m.stencilWrite||Object.keys(g.morphAttributes).length||A.some(k=>g.attributes[k].isInterleavedBufferAttribute))continue;
     const M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);if(M.determinant()<=0)continue;
@@ -1366,7 +1367,7 @@ function spBuild(){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new TH
   for(const k in SPI)delete SPI[k];   // dá sa zavolať znova (stromy okolia pridané neskôr)
   spCull(true)}
 // výber stromov v zábere (každý snímok; prepočíta sa len keď sa zmení množina viditeľných stromov). Hranica blízko/ďaleko má rezervu 15 m, aby strom neblikal.
-const _spF2=[];function spCull(force){const SC=window.__split&&window.__split.on&&window.__split.cams;   // v396: delená TV – strom viditeľný v ktoromkoľvek pohľade, vzdialenosť od bližšej kamery
+const _spF2=[];function spCull(force,VC){const SC=VC||window.__split&&window.__split.on&&window.__split.cams;   // v396: delená TV – strom viditeľný v ktoromkoľvek pohľade, vzdialenosť od bližšej kamery
   const FS=SC?SC.map((c,k)=>{c.updateMatrixWorld();return(_spF2[k]||(_spF2[k]=new THREE.Frustum())).setFromProjectionMatrix(_spM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))}):(camera.updateMatrixWorld(),[_spF.setFromProjectionMatrix(_spM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))]);const p=camera.position;
   for(const G of SPG){const{n,MX,CO,SP}=G;let a=0,b=0,key="";const H=G.hi,Lo=G.lo,A=H[0].instanceMatrix.array,AC=H[1].instanceColor.array,B=Lo&&Lo[0].instanceMatrix.array,BC=Lo&&Lo[1].instanceColor.array;
     const far=G.far||(G.far=new Uint8Array(n)),vis=G.vis||(G.vis=new Uint8Array(n));let ch=force;
@@ -3855,6 +3856,9 @@ function loop(now){if(window.__stopped)return;const rdt=lastT?(now-lastT)/1000:0
     // kamera nesmie ísť pod terén
     {const t=controls.target;t.x=Math.max(X0+5,Math.min(X1-5,t.x));t.z=Math.max(-(Y1-5),Math.min(-(Y0+5),t.z));t.y+=(hL(t.x,-t.z)-t.y)*.15;
      const cp=camera.position,gh=hL(cp.x,-cp.z)+.45;if(cp.y<gh){cp.y=gh;camera.lookAt(controls.target)}}}{const ch=camera.position.y-hL(camera.position.x,-camera.position.z);for(const l of OTHL)l.visible=ch>25}fadeTrees();if(SPG.length)spCull();if(PLOD.length)pcLod();if(PHEAS)PHEAS(dt,now);if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB&&CHB.tick)CHB.tick(dt);if(BRK&&BRK.tick)BRK.tick(dt);if(CLUB&&CLUB.bar)CLUB.bar.tick([camera.position]);if(BLADES){camera.getWorldDirection(_bv);_bv.y=0;_bv.normalize();const cp=camera.position;BLADES.tick(now/1000,cp.x,-cp.z,_bv.x,-_bv.z,cp.y-hL(cp.x,-cp.z))}if(!window.__hold){if(!TFLY){renderer.shadowMap.autoUpdate=false;if((now-shT>=48||now<shT)&&shDirty(now)){renderer.shadowMap.needsUpdate=true;shT=now}}if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(gpuN<4)gpuCheck()}if(!snapDone)requestAnimationFrame(snapOff);placeLabels();repTick();requestAnimationFrame(loop)}
+// v541 (Martin 23.12.): skutočné odrazy v oknách klubovne (lib/glassrefl.js); pri snímke okolia sa stromy vyberú pre jej kameru, potom späť pre hru
+const GLR=installGlass(THREE,renderer,scene,{low:PMOB||TVM,pool:TVM?4:0,cull:c=>{if(SPG.length)spCull(true,c&&[c])}});
+if(Q.has("dbg"))window.__glr=GLR;
 if(Q.has("dbg"))window.__v={SPG,camera,renderer,scene,FADE,PT,controls,loc,hL,W,H0,tunFor,TUNS,tunnelOut,hopOut,NXT,inside,WIN:[X0,X1,Y0,Y1],getFly:()=>TFLY,runFly};
 window.__st="scéna postavená, čakám na prvý snímok (requestAnimationFrame)";const RAF0=requestAnimationFrame(loop);
 // v369: niektoré TV/projektorové prehliadače v rámci (iframe) nevolajú requestAnimationFrame → zelená plocha bez chyby; náhradný časovač ~30 fps
