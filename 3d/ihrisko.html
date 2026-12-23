@@ -143,12 +143,7 @@ function drawRange(g,tx,ty,S,fine){const R=RG,pth=P=>{g.beginPath();P.forEach(([
   for(let k=0;k<900;k++){const i=Math.floor(rr()*(T.length-1)),f=rr(),d=2.5+rr()*7,e=T[i][0]+(T[i+1][0]-T[i][0])*f+nrm[i][0]*d,n=T[i][1]+(T[i+1][1]-T[i][1])*f+nrm[i][1]*d;g.fillRect(tx(e),ty(n),.25*S,.12*S)}}
  g.restore();
  // odpalisková línia: umelá tráva, podložky a deliace čiary
- line(T);g.lineJoin="round";g.lineCap="butt";g.lineWidth=R.teeW*S;g.strokeStyle="#4f9a82";g.stroke();
- if(fine){const cum=[0];for(let i=1;i<T.length;i++)cum.push(cum[i-1]+Math.hypot(T[i][0]-T[i-1][0],T[i][1]-T[i-1][1]));const L=cum[cum.length-1];
-  const at=s=>{let i=1;while(i<T.length-1&&cum[i]<s)i++;const f=(s-cum[i-1])/(cum[i]-cum[i-1]);return [T[i-1][0]+(T[i][0]-T[i-1][0])*f,T[i-1][1]+(T[i][1]-T[i-1][1])*f,nrm[Math.min(i,nrm.length-1)]]};
-  for(let k=0;k<R.mats;k++){const s=(k+.5)*L/R.mats,[e,n,nn]=at(s),ang=Math.atan2(-nn[1],nn[0]);g.save();g.translate(tx(e+nn[0]*.4),ty(n+nn[1]*.4));g.rotate(ang);
-   g.fillStyle="#2f6f56";g.fillRect(-.8*S,-.75*S,1.6*S,1.5*S);g.fillStyle="#f2f2ea";g.beginPath();g.arc(-1.3*S,0,.25*S,0,7);g.fill();g.restore();
-   const[e2,n2,n3]=at(k*L/R.mats);g.beginPath();g.moveTo(tx(e2-n3[0]*R.teeW/2),ty(n2-n3[1]*R.teeW/2));g.lineTo(tx(e2+n3[0]*R.teeW/2),ty(n2+n3[1]*R.teeW/2));g.lineWidth=.12*S;g.strokeStyle="rgba(255,255,255,.75)";g.stroke()}}
+ AM.paintRangeTee(g,R,tx,ty,S);
  const c=R.circle;g.beginPath();g.arc(tx(c[0]),ty(c[1]),c[2]*S,0,7);g.fillStyle="#efede4";g.fill();
  if(fine){g.beginPath();g.arc(tx(c[0]),ty(c[1]),c[2]*.35*S,0,7);g.strokeStyle="#c9c5b6";g.lineWidth=.2*S;g.stroke()}}
 // v292: podklad ihriska sa kreslí jednou funkciou – raz celé ihrisko nahrubo (1,5 px/m) a zblízka ostré dlaždice (8–10 px/m) s detailmi
@@ -477,9 +472,9 @@ if(RG){const R=RG,pts=[...R.fan,...R.tee,...((DATA.practice&&DATA.practice.range
   const pm=new THREE.MeshLambertMaterial({color:0x5a4a3a}),pg=new THREE.CylinderGeometry(.09,.09,R.roof.h,5);
   for(let k=0;k<=6;k++)for(const z of [-1,1]){const po=new THREE.Mesh(pg,pm);po.position.set(-L/2+k*L/6,R.roof.h/2,z*(R.roof.w/2-.2));rg.add(po)}
   scene.add(rg)}
- {const{buildRangeHut}=await import("./lib/areal.js");RGHUT=buildRangeHut(THREE,R,W,hAt);scene.add(RGHUT)
+ {const{buildRangeHut}=await import("./lib/areal.js");RGHUT=buildRangeHut(THREE,R,W,hMesh);scene.add(RGHUT);scene.add(AM.buildRangeMats(THREE,R,W,(e,n)=>hMesh(e,n)+BKR.bump(e,n)+.03))
    import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:RGHUT,ground:(x,z)=>hMesh(x,-z)});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}   // v341: malý automat na loptičky v strede línie
- // tabule vzdialeností 50/100/150/200 (žlto-čierne) namiesto vlajok – v246, Martin
+ // tabule vzdialeností 50/100/150/200 (žlté kruhy, v558) namiesto vlajok – v246, Martin
  {const{buildRangeSigns}=await import("./lib/areal.js");RSIGN=buildRangeSigns(THREE,R,W,hAt);scene.add(RSIGN)
    import("./lib/rangesigns.js").then(M=>{SIGNB=M.makeSignBreak({THREE,ground:(x,z)=>hMesh(x,-z)});if(Q.has("dbg")){window.__sign=SIGNB;window.__rsign=RSIGN}}).catch(e=>console.warn(e))}
  const el=document.createElement("a");el.href="#";el.className="rngl";el.textContent="🏌️ Driving range";const lc=R.tee[R.tee.length>>1];
@@ -560,7 +555,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     if(Math.hypot(e-CL.center[0],n-CL.center[1])<90)return "🏰 "+C.name;if(bd>70)return "areál Apex";const G=DATA.gc[bh-1];return `jamka ${bh} · green ${Math.round(Math.hypot(G[0]-e,G[1]-n))} m`};
    controls.enabled=false;window.__driving=true;for(const id of ["clubsh","thx","clubmenu"]){const x=document.getElementById(id);if(x)x.remove()}   // v307: dialóg „Ďakujeme za hru“ ostával nad jazdou
    const D1=M.startCart({THREE,scene,camera:sp?sp.cam:camera,renderer,W,...(sp?{split:sp.k,name:sp.name,color:sp.color,keyMap:sp.keyMap,uiBox:sp.uiBox,exitLabel:"↩ Vrátiť vozík"}:{}),newOnReturn:true,hG:(e,n)=>{const g=hMesh(e,n)+BKR.bump(e,n),q=PLV.query(e,n);return q&&q.w>.5?Math.max(g,q.h):g},   // v328: na chodníku jeho vyrovnaná výška (ako betónový pás), nie hrboľatá sieť terénu
-    trees:TR,blocks,water,greens,sand,tees,pave:PVK,look0:controls.target.clone(),paths,floors:COFL,colliders:[CL.group,...FENCES,...COBJC,...(RGHUT?[RGHUT]:[]),...(RSIGN?[RSIGN]:[])],onBump:(L,v,d,p)=>{const cm=CHB&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===RGHUT)return true;return false}))SPILL.hit(v);return BRK?BRK.hit(L,v,d,p):false},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{for(const g of GATES)g.car(sp?sp.k:0,P.e,P.n);if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});if(RAK)RAK.cart(P,BRK,b=>{const D=sp&&window.__split&&window.__split.d?window.__split.d[sp.k-1]:DRV;if(D&&D.toast)D.toast(b?"💥 Zlomil si hrable":"Odsúvaš hrable")})},
+    trees:TR,blocks,water,greens,sand,tees,pave:PVK,look0:controls.target.clone(),paths,floors:COFL,colliders:[CL.group,...FENCES,...COBJC,...(RGHUT?[RGHUT]:[]),...(RSIGN?[RSIGN]:[])],onBump:(L,v,d,p)=>{const cm=CHB&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>m.userData.spill))SPILL.hit(v);return BRK?BRK.hit(L,v,d,p):false},bounds:[e0+6,e1-6,n0+6,n1-6],onTick:P=>{for(const g of GATES)g.car(sp?sp.k:0,P.e,P.n);if(STK)STK.cart(P,b=>{if(DRV)DRV.toast(b?"💥 Zlomil si tyčku":"🚩 Vytlačil si tyčku z jamky")});if(RAK)RAK.cart(P,BRK,b=>{const D=sp&&window.__split&&window.__split.d?window.__split.d[sp.k-1]:DRV;if(D&&D.toast)D.toast(b?"💥 Zlomil si hrable":"Odsúvaš hrable")})},
     start:FG||{e:wp.x+dir.x*.35,n:-wp.z-dir.z*.35,th:Math.atan2(-dir.z,dir.x),park:1},snap:!!FG&&!!FG.seek,hud:nearHole,
     flipNote:"Nový vozík ťa čaká pri klubovni.",drownNote:"Nový vozík ti pristavia na odpalisko jamky.",bumps:TMK,tunnels:TUNS,
     // v323 (Martin): „pešo“ po prevrátení = späť do hry – jamka, pri ktorej sa vozík prevrátil (od odpaliska), nie na prehľad
