@@ -66,7 +66,7 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
     ...[10.5, 13.0, 16.0, 20.1, 24.2, 30.0].map(v => [WM, v, 0, 4.45]),                                                            // hlavné krídlo nad plechovou strechou
     ...[[30.0, 0], [30.5, 2], [24.9, 0], [25.5, 2], [21.5, 0], [16.7, 0], [14.8, 0], [10.8, 0]].map(([u, l]) => [u, WS, l ? 1 : 0, l ? 0 : 4.12]),   // južné krídlo do nádvoria
     ...[29.6, 24.5, 21.3, 17.8, 14.6, 11.3, 7.9, 3.3].map(u => [u, C.L, 1, 4.12])];                                               // severné krídlo k parkovisku
-  // v539 (Martin 23.12.: „odraz miesto statického obrázka“): sklá = samostatné tabule tesne pred stenou so skutočným odrazom (lib/glassrefl.js), v súradniciach skupiny.
+  // v541 (Martin 23.12.: „odraz miesto statického obrázka“): sklá = samostatné tabule tesne pred stenou so skutočným odrazom (lib/glassrefl.js), v súradniciach skupiny.
   // Každá fasáda (rovina) má jeden materiál a jeden mesh; PRB: miesto snímky okolia [u, v] pred fasádou a bod pri stene (výška zeme pri skle), výška snímky – nádvorie nad slnečníkmi.
   const PRB = { nw: [-5, C.L / 2, -.5, C.L / 2], sw: [C.wing / 2, -5, C.wing / 2, -.5], ne: [C.wing / 2, C.L + 5, C.wing / 2, C.L + .5], se: [C.wing + 6, C.L / 2, C.wing + .5, C.L - 5], court: [24.5, (WS + C.L - WN) / 2, 21.5, (WS + C.L - WN) / 2, 4.2] }, GMAT = {}, PANES = {};
   const gMat = (key, o) => { if (GMAT[key]) return GMAT[key]; const k = key.split("|")[0], [pu, pv, wu, wv, eye = 1.9] = PRB[k], [e, n] = at(pu, pv), q = at(wu, wv); return GMAT[key] = glassMat(THREE, k, pos(e, n, ground(e, n) + eye), Object.assign({ eye, dg: ground(...q) - ground(e, n) }, o)) };
