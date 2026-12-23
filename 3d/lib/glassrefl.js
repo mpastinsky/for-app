@@ -14,7 +14,7 @@ const VERT = `varying vec3 vP;varying vec3 vN;varying vec2 vT;varying vec4 vM;un
 void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vT=uv-.5;vM=uMM*w;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`;
-const FRAG = `uniform samplerCube uCube;uniform sampler2D uMir;uniform mat4 uMM;uniform float uHas,uG,uDg,uMOn,uSee,uConv;uniform vec3 uC,uIn;varying vec3 vP;varying vec3 vN;varying vec2 vT;varying vec4 vM;
+const FRAG = `uniform samplerCube uCube;uniform sampler2D uMir;uniform mat4 uMM;uniform float uHas,uG,uDg,uMOn,uSee,uConv,uK;uniform vec3 uC,uIn;varying vec3 vP;varying vec3 vN;varying vec2 vT;varying vec4 vM;
 #include <common>
 #include <fog_pars_fragment>
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
@@ -26,17 +26,17 @@ vec3 e=mix(vec3(.10,.16,.05),mix(vec3(.50,.64,.74),vec3(.20,.42,.72),clamp(R.y*1
 if(uHas>0.)e=mix(e,lin(textureCube(uCube,D).rgb),uHas);
 vec4 q=uConv>0.?uMM*vec4(uC+R,1.):vM;
 if(uMOn>0.&&q.w>0.){vec4 m=texture2D(uMir,q.xy/q.w);if(m.a>.004)e=e*(1.-m.a)+lin(m.rgb/m.a)*m.a;}
-float c=1.-abs(dot(V,N)),f=mix(.46,.96,c*c*c);
+float c=1.-abs(dot(V,N)),f=mix(.46*uK,.96,c*c*c);
 gl_FragColor=uConv>0.?vec4(e*.94,1.):uSee>0.?vec4(e,mix(uSee,1.,c*c*c)):vec4(mix(uIn,e,f),1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`;
 let DUM = null;
-// probe = kľúč snímky, at = jej poloha v súradniciach skupiny (o.eye m nad zemou), o.plane: false = bez živého zrkadla (strešné okná), o.see: priehľadnosť skla
+// probe = kľúč snímky, at = jej poloha v súradniciach skupiny (o.eye m nad zemou), o.plane: false = bez živého zrkadla (strešné okná), o.see: priehľadnosť skla, o.k: sila odrazu pri kolmom pohľade (1 = bežné okno)
 export function glassMat(THREE, probe, at, o = {}) {
   if (!DUM || DUM.T !== THREE) { const px = new Uint8Array([120, 140, 150, 255]), c = new THREE.CubeTexture(Array.from({ length: 6 }, () => new THREE.DataTexture(px, 1, 1))), t = new THREE.DataTexture(new Uint8Array(4), 1, 1); c.needsUpdate = t.needsUpdate = true; DUM = { T: THREE, c, t } }
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, fog: true, side: THREE.DoubleSide, transparent: !!o.see, depthWrite: !o.see,
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uHas: { value: 0 }, uG: { value: 0 }, uDg: { value: o.dg || 0 }, uC: { value: new THREE.Vector3() }, uIn: { value: new THREE.Color(o.color ?? 0x2b2926) }, uSee: { value: o.see || 0 }, uConv: { value: o.conv || 0 }, uMOn: { value: 0 }, uMM: { value: new THREE.Matrix4() }, uCube: { value: null }, uMir: { value: null } }) });
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uHas: { value: 0 }, uG: { value: 0 }, uDg: { value: o.dg || 0 }, uC: { value: new THREE.Vector3() }, uIn: { value: new THREE.Color(o.color ?? 0x2b2926) }, uSee: { value: o.see || 0 }, uConv: { value: o.conv || 0 }, uK: { value: o.k ?? 1 }, uMOn: { value: 0 }, uMM: { value: new THREE.Matrix4() }, uCube: { value: null }, uMir: { value: null } }) });
   m.uniforms.uCube.value = DUM.c; m.uniforms.uMir.value = DUM.t;
   m.userData.refl = { probe, eye: o.eye || 1.9, at: at.clone(), plane: o.plane !== false && !o.conv, conv: o.conv || 0 }; return m }
 // vypuklé zrkadlo: at v súradniciach meshu (tesne pred zrkadlom), UV 0..1 cez celú plochu; conv = sklon normály na okraji ×2
