@@ -117,6 +117,8 @@
   function swish(t, p) { nz(t, .22, "bandpass", 500, 1.4, .12 * p, .03, 2200) }   // dokončenie švihu
 
   // ---------- dopad / valenie ----------
+  /* v533: hrabanie bunkra – jeden mäkký ťah hrablí po piesku */
+  function rake() { if (!ok() || !gate("rake", 260)) return; const t = now(); nz(t, .3, "bandpass", 1500, .8, .1, .08, 900); nz(t + .02, .26, "lowpass", 700, .7, .1, .07, 400) }
   // s: "green" | "grass" | "sand" | "hard" ; v = rýchlosť pri dopade (m/s)
   function land(s, v, nb = 0) {   /* v446 (Martin: „s každým ďalším dopadom zjemniť / stíšiť“): nb = poradie odrazu v údere (0 = prvý dopad) → každý ďalší tichší a tlmenejší */
     v = fin(v); nb = cl(fin(nb), 0, 20); if (!ok() || v < .6 || !gate("land", 60)) return; const t = now(), a = cl(.15 + v / 30, .15, .8) * Math.pow(.5, nb);
@@ -361,5 +363,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, water, snap, cart, smoke, cartOff, flipCart, crash, metal, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
