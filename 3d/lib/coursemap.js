@@ -36,7 +36,7 @@ export async function courseMap(o) {
   g.globalAlpha = .85; dots([...K.trees, ...(K.row || []).map(p => [p[0], p[1], 2.5])].map(t => { const [x, y] = ak(t); return [x, y, t[2]] }), "#3e6b2e"); g.globalAlpha = 1;
   const C = D.clubhouse;
   if (C) { const v = C.v, u = [v[1], -v[0]], at = (a, b) => [C.o[0] + u[0] * a + v[0] * b, C.o[1] + u[1] * a + v[1] * b], rect = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
-    for (const r of [rect(0, C.ww, 0, C.L), rect(C.ww, C.wing, C.L - C.ww, C.L), rect(C.ww, C.wing, 0, C.ww)]) poly(r, "#d9692f", "#8a3d16");
+    for (const r of [rect(0, C.wM, 0, C.L), rect(C.wM, C.wing, C.L - C.wN, C.L), rect(C.wM, C.wing, 0, C.wS)]) poly(r, "#d9692f", "#8a3d16");
     for (const S of C.sheds || []) { const cs = Math.cos(S.a), sn = Math.sin(S.a), c = (x, y) => [S.c[0] + x * cs - y * sn, S.c[1] + x * sn + y * cs]; poly([c(-S.L / 2, -S.W / 2), c(S.L / 2, -S.W / 2), c(S.L / 2, S.W / 2), c(-S.L / 2, S.W / 2)], "#7a5a45") } }
   // čísla jamiek (pri greene)
   const num = (p, t) => { const x = X(p[0]), y = Y(p[1]), r = 9 * PX + 6; g.fillStyle = "#fff"; g.strokeStyle = "#0f3d2b"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
