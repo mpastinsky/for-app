@@ -492,47 +492,43 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
       p3.set(rot ? o : 0, Y + (rot ? H * .5 : 0), rot ? 0 : o); sc.set(len, 1, 1); bars.setMatrixAt(k++, mt.compose(p3, q, sc)) } }
     bars.castShadow = bars.receiveShadow = true; g.add(bars) }
   // menšie budovy (v530, Martin 23.12. dve dronové fotky + foto 4): Garden room (5 presklených oblúkov k terase, 5 strešných okien, biely komín pri zadnej stene)
-  // a hospodársky dom (3 hnedé dvojkrídlové vráta, jedny otvorené, na štíte 2 + 1 okno s okenicami). Lokálne x = pozdĺž (S.a), +y ENU vľavo = strana k terase = −z.
-  { const mWallS = M({ color: 0xf3e6b6 }), mRf = M({ color: 0x594a4c, roughness: .9 }), mVg = M({ color: 0xe9ddb8, roughness: .9 }), mWh = M({ color: 0xf7f4ea, roughness: .8 }), mBr = M({ color: 0x5a2a20, roughness: .75 }), mDk = M({ color: 0x2f3a40, roughness: .3, metalness: .2 }), mPip = M({ color: 0x4a3028, roughness: .6 }), mGr = M({ color: 0xe4dfd2, roughness: 1 });
-    for (const S of C.sheds || []) { const [e, n] = S.c, g = grp(e, n, ang(e, n, Math.cos(S.a), Math.sin(S.a))), eh = S.eave, k = .62, w = S.W / 2, rh = k * w, sa0 = Math.atan(k), L = S.L, garden = S.k === "garden", parts = [], tmp = new THREE.Object3D();
+  // a hospodársky dom (v535 podľa fotiek z ulice). Lokálne x = pozdĺž (S.a), +y ENU vľavo = strana k terase = −z.
+  { const mWallS = M({ color: 0xf3e6b6 }), mRf = M({ color: 0x594a4c, roughness: .9 }), mWh = M({ color: 0xf7f4ea, roughness: .8 }), mBr = M({ color: 0x5a2a20, roughness: .75 }), mDk = M({ color: 0x2f3a40, roughness: .3, metalness: .2 }), mPip = M({ color: 0x4a3028, roughness: .6 }), mShg = M({ roughness: .95, map: cv(256, 256, (c, w0, h0) => { c.fillStyle = "#4a4442"; c.fillRect(0, 0, w0, h0); const R = 6, T = 3, dx = w0 / R, dy = h0 / T;   // šesťhranné šindle, 1 dlaždica = 1 m; os x = po spáde
+      for (let i = -1; i <= R; i++) for (let j = -1; j <= T; j++) { const x = i * dx, y = (j + (i & 1) / 2) * dy, l = 36 + [4, 0, 7, 2, 6, 1, 3, 8, 5, 0, 6, 2, 7, 3, 1, 5, 8, 4][(i + R) % R * T + (j + T) % T]; c.fillStyle = `hsl(${12 + l % 5 * 3},6%,${l}%)`; c.beginPath(); c.moveTo(x + 1.5, y + dy * .22); c.lineTo(x + dx * .55, y + 2); c.lineTo(x + dx * 1.4, y + 2); c.lineTo(x + dx * 1.4, y + dy - 2); c.lineTo(x + dx * .55, y + dy - 2); c.lineTo(x + 1.5, y + dy * .78); c.closePath(); c.fill() } }) });
+    for (const S of C.sheds || []) { const [e, n] = S.c, g = grp(e, n, ang(e, n, Math.cos(S.a), Math.sin(S.a))), eh = S.eave, k = S.k === "garden" ? .62 : .96, w = S.W / 2, rh = k * w, sa0 = Math.atan(k), L = S.L, garden = S.k === "garden", parts = [], tmp = new THREE.Object3D();
       const put = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(rx, ry, rz); tmp.updateMatrix(); parts.push({ g: geo, m, M: tmp.matrix.clone() }) }, box = (m, W, H, D, ...a) => put(new THREE.BoxGeometry(W, H, D), m, ...a);
       const prism = (P, len) => { const q = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([a, b]) => new THREE.Vector2(a, b))), { depth: len, bevelEnabled: false }); q.translate(0, 0, -len / 2); q.rotateY(Math.PI / 2); return q };
       // telo so štítmi
-      const bd = add(g, prism([[-w, -.6], [w, -.6], [w, eh], [0, eh + rh], [-w, eh]], L), mWallS, 0, 0, 0, true);
+      const bd = add(g, prism([[-w, -.6], [w, -.6], [w, eh], [0, eh + rh], [-w, eh]], garden ? L : L - .3), mWallS, 0, 0, 0, true);
       const slab = (o, t0, t1) => [[-w - o, eh - k * o + t0], [0, eh + rh + t0], [w + o, eh - k * o + t0], [w + o, eh - k * o + t1], [0, eh + rh + t1], [-w - o, eh - k * o + t1]];
-      add(g, prism(slab(.5, .02, .2), L + (garden ? .7 : 0)), mRf, 0, 0, 0, true);
-      if (!garden) for (const s of [-1, 1]) put(prism(slab(.5, 0, .3), .22), mVg, s * L / 2);                      // svetlé lemy štítov
-      box(mRf, L + .3, .1, .3, 0, eh + rh + .2, 0);                                                                  // hrebeň
-      if (!garden) box(mGr, L + 1.6, .1, 2 * w + 1.6, 0, .0, 0);                                                                  // svetlý kamenný pás okolo domu
-      for (const s of [-1, 1]) { put(new THREE.CylinderGeometry(.07, .07, L + .5, 6), mPip, 0, eh - k * .5, s * (w + .52), 0, 0, Math.PI / 2); for (const x of [-1, 1]) put(new THREE.CylinderGeometry(.05, .05, eh, 6), mPip, x * (L / 2 - .12), eh / 2 - .25, s * (w + .06)) }   // žľaby a zvody
-      // oblúkové otvory na strane k terase (z = −w): biela šambrána, hnedý rám / vráta
-      const arch = (W, H, rise) => { const s = new THREE.Shape(); s.moveTo(-W / 2, 0); s.lineTo(-W / 2, H - rise); s.quadraticCurveTo(-W / 2 + W * .08, H, 0, H); s.quadraticCurveTo(W / 2 - W * .08, H, W / 2, H - rise); s.lineTo(W / 2, 0); s.closePath(); return new THREE.ShapeGeometry(s, 10).rotateY(Math.PI) };
-      const z = -w - .02, AW = 2.7, AH = 2.75, sc = f => L / 2 - f * L;               // f = podiel od čela bližšie ku kaštieľu
-      for (const [f, open] of garden ? [] : S.arches) { const x = sc(f); put(arch(AW + .44, AH + .22, .85), mWh, x, .02, z); put(arch(AW, AH, .8), open ? mDk : mBr, x, .02, z - .02);
-        if (open) { box(mBr, .07, AH - .5, AW / 2, x - AW / 2, AH / 2 - .2, z - AW / 4 - .02); box(mBr, AW / 2, AH - .5, .07, x + AW / 2 + AW / 4 - .02, AH / 2 - .2, z - .06) }   // otvorené krídla vrát
-        else box(mPip, .04, AH - .1, .03, x, AH / 2, z - .03) }
+      add(g, prism(slab(garden ? .5 : .3, .02, .2), L + (garden ? .7 : -.1)), garden ? mRf : mShg, 0, 0, 0, true);
+      box(mRf, L + (garden ? .3 : -.4), .1, .3, 0, eh + rh + .2, 0);                                                                  // hrebeň
+      if (garden) for (const s of [-1, 1]) { put(new THREE.CylinderGeometry(.07, .07, L + .5, 6), mPip, 0, eh - k * .5, s * (w + .52), 0, 0, Math.PI / 2); for (const x of [-1, 1]) put(new THREE.CylinderGeometry(.05, .05, eh, 6), mPip, x * (L / 2 - .12), eh / 2 - .25, s * (w + .06)) }   // žľaby a zvody
+      const sc = f => L / 2 - f * L;               // f = podiel od čela bližšie ku kaštieľu
       // v532 (Martin 23.12., dve fotky Garden roomu): na čele ďalej od kaštieľa sú dvoje rovnaké presklené dvere ako na dlhej strane; dvere = 2 krídla po 2×4 tabuľkách,
       // plný spodok, biela šambrána; nerezové lampy medzi oblúkmi, krokvy pod odkvapom, mriežka pri rohu; terasa = travertín, drevené stoličky, kvetináče s červenými mandevillami
-      if (garden) { const W = 2.2, Hh = 2.6, B = .75, sp = Hh - B, el = (a, b, y0, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * i / n; return [a * Math.cos(t), y0 + b * Math.sin(t)] });
-        const hw = y => y <= sp ? W / 2 : W / 2 * Math.sqrt(Math.max(0, 1 - ((y - sp) / B) ** 2)), yt = x => sp + B * Math.sqrt(Math.max(0, 1 - (x / (W / 2)) ** 2));
-        const outl = d => [[W / 2 + d, 0], ...el(W / 2 + d, B + d, sp), [-W / 2 - d, 0]], V2 = P => P.map(([a, b]) => new THREE.Vector2(a, b));
-        const mFr = M({ color: 0x4a2c20, roughness: .6 }), mLmp = M({ color: 0xb9bcbd, metalness: .5, roughness: .35 }), mBrass = M({ color: 0xb08d4a, metalness: .6, roughness: .35 });
+      // spoločné pre obe budovy: oblúk (šírka, výška, vzopätie), rám steny a nástenná lampa
+      const el = (a, b, y0, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * i / n; return [a * Math.cos(t), y0 + b * Math.sin(t)] }), V2 = P => P.map(([a, b]) => new THREE.Vector2(a, b));
+      const arcs = (W, Hh, B) => { const sp = Hh - B; return { hw: y => y <= sp ? W / 2 : W / 2 * Math.sqrt(Math.max(0, 1 - ((y - sp) / B) ** 2)), yt: x => sp + B * Math.sqrt(Math.max(0, 1 - (x / (W / 2)) ** 2)), outl: d => [[W / 2 + d, 0], ...el(W / 2 + d, B + d, sp), [-W / 2 - d, 0]] } };
+      const mLmp = M({ color: 0xb9bcbd, metalness: .5, roughness: .35 });
+      // rám steny: O = [x, z, uhol]; lokálne X pozdĺž steny, Y hore, +Z von zo steny
+      const wall = (x, z0, ry, outl) => { const Q = new THREE.Matrix4().makeRotationY(ry).setPosition(x, .02, z0), pt = (geo, m, a = 0, b = 0, d = 0, rz = 0) => { tmp.position.set(a, b, d); tmp.rotation.set(0, 0, rz); tmp.updateMatrix(); parts.push({ g: geo, m, M: Q.clone().multiply(tmp.matrix) }) };
+        return { Q, pt, bx: (m, a, b, c0, ...r) => pt(new THREE.BoxGeometry(a, b, c0), m, ...r), ring: (o, i, dep, m, d) => { const S0 = new THREE.Shape(V2([...outl(o), ...outl(i).reverse()])); pt(new THREE.ExtrudeGeometry(S0, { depth: dep, bevelEnabled: false }), m, 0, 0, d) } } };
+      const lamp = (x, z0, ry) => { const q = wall(x, z0, ry); q.pt(new THREE.CylinderGeometry(.055, .055, .24, 10), mLmp, 0, 1.8, .1); q.bx(mLmp, .06, .08, .08, 0, 1.8, .03) };
+      if (garden) { const W = 2.2, Hh = 2.6, { hw, yt, outl } = arcs(W, Hh, .75);
+        const mFr = M({ color: 0x4a2c20, roughness: .6 }), mBrass = M({ color: 0xb08d4a, metalness: .6, roughness: .35 });
         const gTex = cv(256, 256, (c, w0, h0) => { const Y = y => h0 - y / 2.7 * h0, gr = c.createLinearGradient(0, 0, 0, Y(1.1)); gr.addColorStop(0, "#8ea0b4"); gr.addColorStop(1, "#b9c0c4"); c.fillStyle = gr; c.fillRect(0, 0, w0, h0);
           for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(${34 + Math.random() * 20 | 0},${44 + Math.random() * 22 | 0},${32 + Math.random() * 12 | 0},.8)`; c.beginPath(); c.arc(Math.random() * w0, Y(1.0 + Math.random() * .6), 6 + Math.random() * 10, 0, 7); c.fill() }
           c.fillStyle = "#59683a"; c.fillRect(0, Y(1.02), w0, h0); c.fillStyle = "#8d8272"; c.fillRect(0, Y(.62), w0, h0); c.fillStyle = "rgba(24,20,18,.5)"; c.fillRect(0, 0, w0, h0);   // odraz oblohy, stromov, trávnika a terasy cez tmavý interiér
           for (let i = 0; i < 26; i++) { const x = w0 * (.36 + Math.random() * .24), y = Y(1.95 + Math.random() * .3); c.fillStyle = "rgba(255,226,160,.85)"; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill() } });   // luster
         const mGls = M({ map: gTex, roughness: .15, metalness: .1, emissive: 0xffffff, emissiveMap: gTex, emissiveIntensity: .18 });
         const gGeo = new THREE.ShapeGeometry(new THREE.Shape(V2(outl(-.04)))); { const U = gGeo.attributes.uv, P = gGeo.attributes.position; for (let i = 0; i < U.count; i++) U.setXY(i, P.getX(i) / W + .5, P.getY(i) / 2.7) }
-        // rám steny: O = [x, z, uhol]; lokálne X pozdĺž steny, Y hore, +Z von zo steny
-        const wall = (x, z0, ry) => { const Q = new THREE.Matrix4().makeRotationY(ry).setPosition(x, .02, z0), pt = (geo, m, a = 0, b = 0, d = 0, rz = 0) => { tmp.position.set(a, b, d); tmp.rotation.set(0, 0, rz); tmp.updateMatrix(); parts.push({ g: geo, m, M: Q.clone().multiply(tmp.matrix) }) };
-          return { Q, pt, bx: (m, a, b, c0, ...r) => pt(new THREE.BoxGeometry(a, b, c0), m, ...r), ring: (o, i, dep, m, d) => { const S0 = new THREE.Shape(V2([...outl(o), ...outl(i).reverse()])); pt(new THREE.ExtrudeGeometry(S0, { depth: dep, bevelEnabled: false }), m, 0, 0, d) } } };
-        const door2 = (x, z0, ry) => { const q = wall(x, z0, ry); q.ring(.2, 0, .07, mWh, 0); q.ring(.0, -.1, .05, mFr, .0);
+        const door2 = (x, z0, ry) => { const q = wall(x, z0, ry, outl); q.ring(.2, 0, .07, mWh, 0); q.ring(.0, -.1, .05, mFr, .0);
           const gm = add(g, gGeo, mGls); gm.applyMatrix4(q.Q.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, .012))); gm.castShadow = false; gm.userData.noColl = 1; hits.push(gm);
           q.bx(mFr, W - .1, .42, .05, 0, .21, .03); q.bx(mFr, .17, Hh - .06, .06, 0, Hh / 2 - .03, .035); q.bx(mPip, .02, Hh - .1, .02, 0, Hh / 2 - .05, .06);   // plný spodok, stredové stĺpiky krídel, škára
           for (const y of [.95, 1.5, 2.05]) q.bx(mFr, 2 * hw(y) - .1, .05, .04, 0, y, .03);
           for (const a of [-W / 4 - .02, W / 4 + .02]) q.bx(mFr, .05, yt(a) - .05, .04, a, yt(a) / 2, .03);
           q.bx(mBrass, .03, .22, .03, .05, 1.05, .08); q.bx(mBrass, .12, .025, .03, .1, 1.1, .1); for (const s of [-1, 1]) for (const y of [.35, 1.25, 1.75]) q.bx(mPip, .04, .1, .03, s * (W / 2 - .02), y, .06) };
-        const lamp = (x, z0, ry) => { const q = wall(x, z0, ry); q.pt(new THREE.CylinderGeometry(.055, .055, .24, 10), mLmp, 0, 1.8, .1); q.bx(mLmp, .06, .08, .08, 0, 1.8, .03) };
         for (const [f] of S.arches) door2(sc(f), -w, Math.PI); for (const f of [.045, .24, .415, .59, .765, .955]) lamp(sc(f), -w, Math.PI);
         for (const zz of [-1.9, 1.9]) door2(-L / 2, zz, -Math.PI / 2); for (const zz of [-3.55, 0, 3.55]) lamp(-L / 2, zz, -Math.PI / 2);         // čelo ďalej od kaštieľa
         for (const zz of [-3.55, -1.2, 1.2, 3.55]) lamp(L / 2, zz, Math.PI / 2);                                                             // plné čelo ku kaštieľu (foto 4): len lampy
@@ -554,8 +550,37 @@ export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
       if (garden) { for (const f of [.13, .31, .49, .72, .89]) { const [x, y, q] = slope(sc(f), w * .52, .24); box(mWh, .7, .1, 1.05, x, y, q, -sa); box(mDk, .5, .04, .8, x, y + .06, q - .02, -sa) }
         for (let i = 0; i < 18; i++) { const [x, y, q] = slope(-L / 2 + .8 + i * (L - 1.6) / 17, .45, .24); box(mWh, .22, .08, .12, x, y, q, -sa) }          // vetracie škridly pri hrebeni
         box(mWallS, 2.2, S.chim[1], .9, S.chim[0], S.chim[1] / 2, w + .1); box(mWh, 2.3, .14, 1.0, S.chim[0], S.chim[1], w + .1) }                             // komín pri zadnej stene
-      else { const x = L / 2 + .02, win = (z0, y0, W, H) => { box(mWh, .05, H + .36, W + .36, x, y0 + H / 2, z0); box(mBr, .06, H, W, x + .02, y0 + H / 2, z0) }; win(0, 3.55, .95, 1.15);
-        for (const z0 of [-1.6, 1.6]) { win(z0, 1.35, .8, 1.0); for (const s of [-1, 1]) box(mBr, .05, 1.05, .42, x + .03, 1.86, z0 + s * .72) } }              // štít: 2 okná s okenicami + podkrovné
+      else {
+        // v535 (Martin 23.12., dve fotky z ulice): rozmery zamerané z oboch fotiek naraz (barnfit.py) – strmá strecha 44° zo šesťhranných šindľov medzi vyvýšenými štítmi s tmavým oplechovaním,
+        // na oboch dlhých stranách 3 hnedé latkové brány (stredná k terase má otvorené pravé krídlo), na čelách okná s okenicami. X = metre od čela ku Garden roomu.
+        const X = x => x - L / 2, W = 2.55, Hh = 2.63, { hw, yt, outl } = arcs(W, Hh, .55), mCap = M({ color: 0x3d3638, roughness: .5, metalness: .2 }), mGt = M({ color: 0x5e3c30, roughness: .7 }), mRail = M({ color: 0x4a2e24, roughness: .7 }), mIn = M({ color: 0x33404e, roughness: .5 });
+        for (const s of [-1, 1]) { add(g, prism([[-w, -.6], [w, -.6], [w, eh - .34], [w + .23, eh - .22], [w + .23, eh - k * .23 + .42], [0, eh + rh + .42], [-w - .23, eh - k * .23 + .42], [-w - .23, eh - .22], [-w, eh - .34]], .3), mWallS, s * (L / 2 - .15), 0, 0, true); put(prism(slab(.27, .42, .48), .4), mCap, s * (L / 2 - .15));                       // štítové múry s oplechovaním
+          put(new THREE.CylinderGeometry(.075, .075, L - .1, 8), mCap, 0, eh - .16, s * (w + .34), 0, 0, Math.PI / 2); box(mWallS, L - .3, .16, .16, 0, eh - .2, s * (w + .07));                               // žľab a rímsa
+          put(new THREE.CylinderGeometry(.05, .05, eh - .3, 6), mCap, L / 2 - .1, eh / 2 - .15, s * (w + .08)) }                                                                                      // zvod len pri kaštieli
+        for (const x of [4.2, 11.6]) put(new THREE.CylinderGeometry(.012, .012, 1, 4), mCap, X(x), eh + rh + .7, 0);                                                                                   // bleskozvody
+        const leaf = s => { const P = [[0, .02], [s * W / 2, .02]]; for (let i = 0; i <= 10; i++) { const x = W / 2 * (1 - i / 10); P.push([s * x, yt(x)]) } return new THREE.ExtrudeGeometry(new THREE.Shape(V2(P)), { depth: .05, bevelEnabled: false }) };
+        // krídlo brány: s = strana (+1 vpravo pri pohľade zvonku), vodorovné laty, 3 polia s priečkami; pt/bx kreslí do rámu steny alebo do otvoreného krídla
+        const wing = (q, s) => { q.pt(leaf(s), mGt, 0, 0, 0); const mid = y => s * hw(y) / 2; for (let y = .3; y < Hh - .1; y += .13) q.bx(mRail, hw(y) - .06, .014, .012, mid(y), y, .054);
+          for (const [y, h] of [[.14, .24], [.98, .1], [1.8, .1]]) q.bx(mRail, hw(y) - .02, h, .03, mid(y), y, .06); q.bx(mRail, .09, Hh - .08, .03, s * .05, Hh / 2 - .02, .06); q.bx(mRail, .09, Hh - .57, .03, s * (W / 2 - .05), (Hh - .55) / 2, .06) };
+        const gate = (x, z0, ry, open) => { const q = wall(x, z0, ry, outl); q.ring(.2, 0, .07, mWh, 0); wing(q, -1); if (!open) return wing(q, 1);
+          q.pt(leaf(1), mGt, 0, 0, -.03); q.bx(mWh, W / 2 - .04, 2.05, .02, W / 4, 1.03, .03); q.bx(mIn, .86, 1.98, .02, W / 4 + .14, 1.0, .045); q.bx(mLmp, .03, .14, .04, W / 4 - .2, 1.02, .07);               // vnútorné dvere
+          const H = q.Q.clone().multiply(new THREE.Matrix4().makeTranslation(W / 2, 0, .06)).multiply(new THREE.Matrix4().makeRotationY(1.5)).multiply(new THREE.Matrix4().makeTranslation(-W / 2, 0, 0));
+          const pt = (geo, m, a = 0, b = 0, d = 0, rz = 0) => { tmp.position.set(a, b, d); tmp.rotation.set(0, 0, rz); tmp.updateMatrix(); parts.push({ g: geo, m, M: H.clone().multiply(tmp.matrix) }) };
+          wing({ pt, bx: (m, a, b, c0, ...o) => pt(new THREE.BoxGeometry(a, b, c0), m, ...o) }, 1);
+          const hq = new THREE.Mesh(new THREE.BoxGeometry(.12, 2, W / 2), mHid); hq.position.set(x - W / 2, 1, z0 - W / 4 - .06); g.add(hq) };                                                             // otvorené krídlo zastaví vozík
+        for (const [x, open] of S.gates[0]) gate(X(x), -w, Math.PI, open); for (const [x] of S.gates[1]) gate(X(x), w, 0, 0);
+        for (const x of [.78, 4.76, 9.09, 13.87]) lamp(X(x), -w, Math.PI); for (const x of [.8, 5.24, 9.52, 13.85]) lamp(X(x), w, 0);
+        box(mWh, .3, .3, .02, X(.35), .95, w + .01);                                                                                                                                                   // revízne dvierka
+        const win = (s, z0) => { const q = wall(s * L / 2, z0, s * Math.PI / 2); q.bx(mWh, 1.2, 1.55, .04, 0, 1.63, .01); q.bx(mRail, .95, 1.27, .03, 0, 1.63, .025); for (const a of [-.23, .23]) for (const b of [-.3, .3]) q.bx(mDk, .37, .52, .02, a, 1.63 + b, .035);
+          q.bx(mWh, 1.1, .05, .14, 0, .96, .07);
+          for (const c of [-1, 1]) { const Q = q.Q.clone().multiply(new THREE.Matrix4().makeTranslation(c * .5, 1.61, .06)).multiply(new THREE.Matrix4().makeRotationY(-c * .45)), sh = (m, a, b, d, x, y, z) => parts.push({ g: new THREE.BoxGeometry(a, b, d), m, M: Q.clone().multiply(new THREE.Matrix4().makeTranslation(c * x, y, z)) });
+            sh(mRail, .48, 1.27, .04, .25, 0, 0); for (let i = 0; i < 9; i++) for (const zz of [-.024, .024]) sh(mGt, .36, .05, .012, .25, -.5 + i * .125, zz) } };                                                // okenice pootvorené od steny
+        for (const s of [-1, 1]) for (const z0 of [-1.6, 1.4]) win(s, z0);
+        { const q = wall(L / 2, 0, Math.PI / 2); q.bx(mWh, 1.2, 1.4, .04, 0, 4.1, .01); q.bx(mRail, .95, 1.1, .03, 0, 4.1, .025); for (const a of [-.23, .23]) q.bx(mDk, .37, .94, .02, a, 4.1, .035) }             // podkrovné okno ku kaštieľu (dron)
+        { const y0 = ground(e + Math.cos(S.a) * X(-1.45) + Math.sin(S.a) * -3.7, n + Math.sin(S.a) * X(-1.45) - Math.cos(S.a) * -3.7) - ground(e, n), mB = M({ color: 0x8a7a66, roughness: .9 }), bx = X(-1.45), bz = -3.7;   // drevený latkový kôš na štrku
+          for (const a of [-.32, .32]) for (const b of [-.25, .25]) box(mB, .08, 1.05, .08, bx + a, y0 + .52, bz + b); box(mB, .78, .05, .62, bx, y0 + 1.06, bz); box(mPip, .5, .7, .38, bx, y0 + .5, bz);
+          for (let i = -2; i <= 2; i++) for (const b of [-.26, .26]) box(mB, .08, .66, .025, bx + i * .115, y0 + .5, bz + b); for (let i = -1; i <= 1; i++) for (const a of [-.33, .33]) box(mB, .025, .66, .08, bx + a, y0 + .5, bz + i * .13);
+          const hq = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.1, .65), mHid); hq.position.set(bx, y0 + .55, bz); g.add(hq) } }
       for (const m of mergeParts(THREE, parts)) { m.receiveShadow = true; m.userData.noColl = 1; g.add(m) } } }
   G.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow || false } });
   const center = at(C.wing / 2, C.L / 2);
