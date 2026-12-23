@@ -1338,7 +1338,7 @@ const PLOD=[];function pcLod(){const SC=window.__split&&window.__split.on&&windo
 const SPI={};
 function spAdd(x,y,r,h,kc,k){if(!inside(x,y))return;const kind=SPK.KIND[kc]||"dub",z=hL(x,y),near=inPlay(x,y,r+4),lv=PMOB?(near||inPlay(x,y,r+40)?3:2):3,K=SPK.kit(kind,lv);
   const s=Math.max(.3,Math.min(2.2,h/K.H)),fx=Math.max(kc==="t"?.8:.72,Math.min(kc==="t"?1.25:1.4,2*r/(K.W*s))),rot=(k*2.39)%6.283;
-  TRUNKS.push([x,y,Math.max(.12,K.P.rad0*1.2*s*fx),z+Math.max(1,K.P.len[0]*s*.6),kc,h,r]);   /* v385: druh, výška, koruna – malým kríkom vozík prejde (lib/cart.js) */
+  TRUNKS.push([x,y,Math.max(.12,(K.P.hitR||K.P.rad0*1.2)*s*fx),z+Math.max(1,K.P.len[0]*s*.6),kc,h,r]);   /* v385: druh, výška, koruna – malým kríkom vozík prejde (lib/cart.js) */
   if(near){const g=new THREE.Group(),wm=K.wm.clone(),lm=SPK.leafMip(K.lm.clone());lm.userData={aT:K.lm.userData.aT};g.add(new THREE.Mesh(K.wg,wm),new THREE.Mesh(K.lg,lm));g.children.forEach(o=>{o.castShadow=true;o.receiveShadow=true});
     g.scale.set(s*fx,s,s*fx);g.rotation.y=rot;g.position.copy(W(x,y,z));scene.add(g);g.updateMatrixWorld(true);
     FADE.push({m:[g.children[1],g.children[0]],c:W(x,y,z+h*.6),b:W(x,y,z+h*.25),r:Math.max(1,r*1.1),op:1});return}
@@ -2103,6 +2103,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,[cx,cy]=loc(C.o);const cc=loc([C.o[0]+
 const XOBST=[],XW={},OCUPS=[];   // OCUPS: diery ostatných jamiek v okne jamky (v246)
 function foreignTree(x,y,r,h,kc,k,zb){const band=!inside(x,y);if(band&&!(HQ&&PT))return false;const z=band?zb:hL(x,y);k+=7000;
   const ob=o=>{if(!band)XOBST.push(o)};
+  if(kc==="p"&&SPK){if(band)return false;spAdd(x,y,r,h,kc,k-7000);ob({x,y,r:r*.95,z0:z+h*.28,z1:z+h});return true}   // v535: platany (lib/species.js) aj v akadémii
   if(HQ&&PT){if(kc==="b"||kc==="s"){pine(x,y,Math.max(2,r*.9),h,k,band?z:null);ob({x,y,r:Math.max(2,r*.9),z0:z+h*.6,z1:z+h})}
     else if(kc==="k"||kc==="t"){const rr=kc==="t"?Math.min(r,1.4):r;bush(x,y,rr,h,k,band?z:null);ob({x,y,r:rr,z0:z,z1:z+h*.95})}
     else{const kd=kc==="a"?"n5":nPick(k,NKINDS),P=PT.PARAMS[kd];let sc;
@@ -2113,7 +2114,7 @@ function foreignTree(x,y,r,h,kc,k,zb){const band=!inside(x,y);if(band&&!(HQ&&PT)
   return true}
 const FLAGS=AR?await import("./lib/flags.js"):null;
 if(AR){try{const OK=await AR.M.buildAreal(THREE,{A:AR.A,hNum,loc,hL,H0,win:[X0,X1,Y0,Y1],farY:far.position.y,mobile:PMOB,club:!!CLUB,groundFog:!HQ,detail:foreignTree,band:HQ?60:0});scene.add(OK.group);
-  if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[]))bldAdd(c.root,c.matrix,false,c.hut,c.sign);
+  if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC||Object.keys(SPI).length)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[]))bldAdd(c.root,c.matrix,false,c.hut,c.sign);
   if(OK.hut){HUTG=OK.hut;import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:HUTG,ground:(x,z)=>hL(x,-z)+.08});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}
   if(OK.chairs){scene.updateMatrixWorld(true);bldAdd(OK.chairs);CHAIRS.push(...OK.chairs.children);chbInit()}
   if(OK.signs){SIGNG=OK.signs;import("./lib/rangesigns.js").then(M=>{SIGNB=M.makeSignBreak({THREE,ground:(x,z)=>hL(x,-z)+.03});if(Q.has("dbg"))window.__sign=SIGNB}).catch(e=>console.warn(e))}

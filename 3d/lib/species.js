@@ -399,7 +399,22 @@ function generate(P,seed){
     var a=(p.x-P.cx)/P.rx,b=(p.y-P.cy)/P.ry,c=(p.z-P.cz)/P.rz;
     return a*a+b*b+c*c;
   }
+  /* v535: mohutný kmeň s koreňovými nábehmi (P.flare = [rozšírenie, výška nábehu m, hĺbka rebier, počet rebier]) – hustejšie prstence pri zemi */
+  function addFlared(pts,radii){
+    var F=P.flare,sides=P.lowPoly&&P.skipTube<3?14:22,zs=[0,.15,.35,.6,.95,1.4,2,2.8,4],L=[0],n=pts.length,i,j;
+    for(i=1;i<n;i++)L.push(L[i-1]+pts[i].distanceTo(pts[i-1]));
+    for(i=1;i<n;i++)if(L[i]>4.6)zs.push(L[i]);
+    var row=sides+1,base=pos.length/3,ph=1.3;
+    function at(h){var k=1;while(k<n-1&&L[k]<h)k++;var t=(h-L[k-1])/(L[k]-L[k-1]);return{p:pts[k-1].clone().lerp(pts[k],t),r:radii[k-1]+(radii[k]-radii[k-1])*t}}
+    function rad(h,a){var q=at(h),e=Math.exp(-h/F[1]);return q.r*(1+F[0]*e*(1+F[2]*Math.sin(a*F[3]+ph)+F[2]*.6*Math.sin(a*2+ph*2.1))+.025*Math.sin(a*3+h*.35))}
+    for(i=0;i<zs.length;i++){var h=zs[i],c=at(h).p,sh=.6+.4*Math.min(1,h/1.8);
+      for(j=0;j<=sides;j++){var a=j/sides*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),r=rad(h,a),dh=(rad(h+.05,a)-rad(Math.max(0,h-.05),a))/(h<.05?.05+h:.1),da=(rad(h,a+.05)-rad(h,a-.05))/.1/r;
+        pos.push(c.x+ca*r,c.y,c.z+sa*r);Tv.set(ca+sa*da,-dh,sa-ca*da).normalize();nor.push(Tv.x,Tv.y,Tv.z);
+        uv.push(j/sides,h*(P.barkV||1.6));col.push(bark.r*sh,bark.g*sh,bark.b*sh)}}
+    for(i=0;i<zs.length-1;i++)for(j=0;j<sides;j++){var a0=base+i*row+j,b0=a0+1,c0=a0+row,d0=c0+1;idx.push(a0,c0,b0,b0,c0,d0)}
+  }
   function addTube(pts,radii,level){
+    if(level===0&&P.flare)return addFlared(pts,radii);
     var n=pts.length,r0=radii[0];
     var sides=r0>0.14?10:r0>0.05?8:r0>0.018?6:4;
     if(P.lowPoly)sides=r0>0.14?8:r0>0.05?6:r0>0.018?4:3;
@@ -421,7 +436,7 @@ function generate(P,seed){
         var nx=Nv.x*ca+Bv.x*sa,ny=Nv.y*ca+Bv.y*sa,nz=Nv.z*ca+Bv.z*sa;
         pos.push(pts[i].x+nx*r,pts[i].y+ny*r,pts[i].z+nz*r);
         nor.push(nx,ny,nz);
-        uv.push(j/sides,v*1.6);
+        uv.push(j/sides,v*(P.barkV||1.6));
         col.push(cc.r,cc.g,cc.b);
       }
     }
@@ -569,8 +584,8 @@ function build(kind,lite){const P=Object.assign({},PARAMS[kind],PMOB?{lowPoly:1,
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(g.pos,3));geo.setAttribute("normal",new THREE.Float32BufferAttribute(g.nor,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(g.uv,2));geo.setAttribute("color",new THREE.Float32BufferAttribute(g.col,3));geo.setIndex(g.idx);
-  const wood=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:TX.bark,vertexColors:true}));wood.castShadow=true;wood.receiveShadow=true;
-  const leaves=makeLeaves(kind,g.sites,seed,lite===2?Math.min(PMOB?380:600,P.maxLeaves):lite===3?Math.min(PMOB?900:2000,P.maxLeaves):PMOB?Math.min(lite?2000:3200,P.maxLeaves):lite?Math.min(4000,P.maxLeaves):P.maxLeaves);
+  const wood=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:TX[P.barkTex]||TX.bark,vertexColors:true}));wood.castShadow=true;wood.receiveShadow=true;
+  const leaves=makeLeaves(kind,g.sites,seed,P.leafCap?P.leafCap[(lite===2?0:2)+(PMOB?0:1)]:lite===2?Math.min(PMOB?380:600,P.maxLeaves):lite===3?Math.min(PMOB?900:2000,P.maxLeaves):PMOB?Math.min(lite?2000:3200,P.maxLeaves):lite?Math.min(4000,P.maxLeaves):P.maxLeaves);
   const grp=new THREE.Group();grp.add(wood,leaves);return{grp,wood,leaves,P}}
 /* ---- doplnky pre export (nové druhy) ---- */
 function leafCluster(w,h,seed,draw){const c=cnv(w,h),g=c.getContext("2d"),r=rng(seed);draw(g,r);return tex(c)}
@@ -659,9 +674,23 @@ TX.maple=leafCluster(128,128,23,(g,r)=>{g.strokeStyle="rgb(150,150,150)";g.lineW
     g.closePath();g.fill();g.strokeStyle="rgb(150,150,150)";g.lineWidth=1;g.stroke();g.restore()};
   leaf(64,34,0,30);for(let i=0;i<4;i++){const y=104-i*20,side=i%2?1:-1;leaf(64,y,side*(62-8*i)*DEG,26+r()*5)}});
 addKind("javor",Object.assign({},PARAMS.lipa,{cy:8.5,rx:6.4,ry:5,rz:6.2,len:[3.6,6.2,3.2,1.6,.9],angle:[0,48,52,55,55]}),Object.assign({},LEAF.lipa,{tex:"maple",leafW:1.05,leafH:1.05,hue:.22,sat:.58,lum:.25}));
+/* v535 (Martin 23.12., fotka troch platanov pri greene drivingu): mohutný hladký kmeň s koreňovými nábehmi, svetlosivá olupujúca sa kôra
+   s olivovými, hnedými a krémovými škvrnami; prvé konáre vysoko, široká presvetlená koruna, na okrajoch previsnutá takmer po oči */
+TX.platan=(()=>{const c=cnv(256,512),g=c.getContext("2d"),r=rng(41);g.fillStyle="rgb(196,193,178)";g.fillRect(0,0,256,512);
+  const blot=(x,y,w,h,f)=>{g.fillStyle=f;for(const dx of[-256,0,256])for(const dy of[-512,0,512]){if(x+dx<-60||x+dx>316||y+dy<-80||y+dy>592)continue;g.beginPath();
+      for(let k=0;k<14;k++){const a=k/14*Math.PI*2,q=.4+.6*Math.abs(Math.sin(k*k*1.7+x*3+y));k?g.lineTo(x+dx+Math.cos(a)*w*q,y+dy+Math.sin(a)*h*q):g.moveTo(x+dx+Math.cos(a)*w*q,y+dy+Math.sin(a)*h*q)}g.closePath();g.fill()}};
+  for(let i=0;i<46;i++)blot(r()*256,r()*512,14+r()*26,30+r()*60,["rgba(172,172,154,.5)","rgba(208,206,194,.55)","rgba(150,154,132,.4)"][i%3]);
+  for(let i=0;i<230;i++)blot(r()*256,r()*512,2+r()*r()*11,5+r()*r()*42,["rgba(136,134,114,.75)","rgba(124,116,98,.65)","rgba(146,148,120,.75)","rgba(224,217,184,.8)"][i%4]);
+  for(let i=0;i<60;i++)blot(r()*256,r()*512,1+r()*1.5,6+r()*30,"rgba(104,98,80,.45)");
+  return tex(c,1)})();
+addKind("platan",{hitR:1.05,flare:[1.3,1.0,.42,5],barkTex:"platan",barkV:.2,leafCap:[900,1500,2600,5200],woodMax:3,cx:0,cy:17,cz:0,rx:12,ry:12.5,rz:12,maxLevel:4,maxSeg:9000,minR:.012,pull:1.2,rad0:.6,lean:[.05,0],
+  len:[13,12.5,6.2,3,1.5],seg:[8,8,5,3,2],taper:[.66,.3,.3,.35,.4],wobble:[.03,.12,.18,.24,.28],tropism:[0,.035,-.01,-.05,-.08],spread:[0,.05,.05,.03,.02],
+  kids:[8,6,5,3,0],kidStart:[.45,.25,.25,.25,0],angle:[0,52,50,50,55],radRatio:[0,.46,.5,.6,.65],tipShrink:.35,leaderAng:7,leaderLen:1.05,leaderRad:.9,
+  barkColor:0xffffff,twigColor:0x6b5a45,leafLevel:3,leafProb:.95,maxLeaves:5200},
+  {tex:"maple",leafW:1.15,leafH:1.15,leafSpread:.8,followDir:.35,randDir:1.2,hang:.35,faceUp:.5,hue:.235,hueVar:.035,sat:.62,lum:.36,lumVar:.1});
 return{PARAMS,build,LEAF,TX}})();
 // kód v dátach (apex.json trees[k][5]) → druh generátora
-export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek",w:"vrbaker",m:"kosodrevina"};
+export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek",p:"platan",w:"vrbaker",m:"kosodrevina"};
 const KITS={};
 // listy zďaleka: mipmapy rozmažú priehľadnosť a alphaTest drobné listy „zje“ (strom vyzerá holý) – alfu zväčšíme podľa úrovne mipmapy
 export function leafMip(m){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <alphatest_fragment>","#ifdef USE_MAP\n{vec2 _d=vec2(textureSize(map,0)),_x=dFdx(vMapUv*_d),_y=dFdy(vMapUv*_d);diffuseColor.a*=1.+.45*max(0.,.5*log2(max(dot(_x,_x),dot(_y,_y))));}\n#endif\n#include <alphatest_fragment>")};m.customProgramCacheKey=()=>"leafMip";return m}

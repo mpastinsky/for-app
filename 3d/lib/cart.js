@@ -45,7 +45,7 @@ export function startCart(o) {
   for (const [e, n, rad, , kd, h, r] of o.trunks || []) { if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
     const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, Math.max(.25, rad)]) }   // v310: hra jamky – kmene s polomerom
   for (const t of o.trees || []) { const [e, n, r, h, kd] = t; if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
-    const rad = kd === "k" || kd === "t" || kd === "w" || kd === "m" ? Math.max(.5, (r || 1.5) * .7) : Math.min(.6, .3 + (h || 8) * .015);
+    const rad = kd === "k" || kd === "t" || kd === "w" || kd === "m" ? Math.max(.5, (r || 1.5) * .7) : kd === "p" ? .9 : Math.min(.6, .3 + (h || 8) * .015);
     const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, rad]) }
   // krík pod vozíkom (stred alebo predok/zadok): najväčší prekryv → [e, n, r, h, hĺbka 0–1]
   const softAt = (e, n, th) => { const c = Math.cos(th), s = Math.sin(th); let best = null;
