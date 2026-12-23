@@ -570,7 +570,7 @@ const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null,RA
 // v540 (Martin 23.12.): vozík rozbije všetko okrem stien domov a stromov (lib/breakall.js); BRR = skupiny s vybavením, BROP = okná a dvere, FNG = ploty a brány
 function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG||RAK))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP,solids:()=>CLBG?[CLBG]:[]});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
 // náraz vozíka: stolička, tabuľa na range, automat na loptičky, ostatné vybavenie
-const cartBump=(L,v,d,p)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===HUTG)return true;return false}))SPILL.hit(v);return BRK&&BRK.hit?BRK.hit(L,v,d,p):false};
+const cartBump=(L,v,d,p)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>m.userData.spill))SPILL.hit(v);return BRK&&BRK.hit?BRK.hit(L,v,d,p):false};
 function chbInit(){if(CHB||!CHAIRS.length)return;CHB=1;import("./lib/chairbreak.js").then(M=>{CHB=M.makeChairBreak({THREE,scene,ground:(x,z)=>hL(x,-z)});if(Q.has("dbg"))window.__chb={CHB,CHAIRS}}).catch(e=>{CHB=null;console.warn(e)})}
    // v353: + zlomiteľné tabule vzdialeností (lib/rangesigns.js)
    // v350: dávkovač loptičiek na range (HUTG) + vypadnuté loptičky (lib/rangeballs.js)
@@ -580,7 +580,7 @@ function bldAdd(root,pre,gnd,hut,sign){root.updateMatrixWorld(true);const m=new 
   root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.userData.hill||o.userData.noBall)return;let chair=null;for(let q=o;q;q=q.parent)if(q.userData.chair){chair=q;break}if(chair&&!o.userData.chairProxy)return;m.copy(o.matrixWorld);if(pre)m.premultiply(pre);const g=o.geometry,P=g.attributes.position,I=g.index,n=I?I.count:P.count,T=new Float32Array(n*3),box=new THREE.Box3();
     for(let i=0;i<n;i++){v.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(m);T[i*3]=v.x;T[i*3+1]=v.y;T[i*3+2]=v.z;box.expandByPoint(v)}
     const sz=box.getSize(v);if(sz.y<.3||Math.max(sz.x,sz.z)<.25)return;   // dlažba a tenké stĺpy nie
-    BLD.push({t:T,box,gnd:!!gnd,hut:!!hut,sign:sign||null,chair})})}
+    BLD.push({t:T,box,gnd:!!gnd,hut:!!hut&&!!o.userData.spill,sign:sign||null,chair})})}
 // v300: statické stavby (kôlne, lavice, tribúna, clubhouse…) – diely s rovnakým materiálom sa zlúčia do jedného objektu (menej draw callov, vzhľad rovnaký)
 function mergeStatic(root,keep){const K=new Set(keep||[]),L=[];root.traverse(o=>{if(o.isMesh&&!K.has(o))L.push(o)});mergeList(L,root,false)}
 // zlúči zoznam objektov (rovnaký materiál → jeden objekt); byProps: materiály s rovnakými vlastnosťami (farba, textúra…) sa považujú za rovnaké

@@ -2,6 +2,7 @@
 // z A3 vidno driving range, z 18-ky clubhouse, susedné jamky, ich stromy a vlajky, cesty.
 // Všetko v nízkom detaile v ENU 18-ky (apex.json), akadémia posunutá o AKO. Detailná jamka (okno X0..X1, Y0..Y1)
 // ostáva bez zmeny – zem okolia sa vo vnútri okna nekreslí (vyrezané trojuholníky + discard na hrane).
+import { buildRangeStation, buildRangeMats, paintRangeTee } from "./rangeset.js";
 
 // posun akadémie (počiatok green 1) do ENU 18-ky – rovnaký ako v 3d/ihrisko.html
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
@@ -55,13 +56,7 @@ export function paintRange(g, R, tx, ty, S, fine) {
   if (fine) { let sd = 3; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); g.fillStyle = "rgba(150,120,80,.35)";
     for (let k = 0; k < 900; k++) { const i = Math.floor(rr() * (T.length - 1)), f = rr(), d = 2.5 + rr() * 7, e = T[i][0] + (T[i + 1][0] - T[i][0]) * f + nrm[i][0] * d, n = T[i][1] + (T[i + 1][1] - T[i][1]) * f + nrm[i][1] * d; g.beginPath(); g.ellipse(tx(e), ty(n), .13 * S, .07 * S, 0, 0, 7); g.fill() } }
   g.restore();
-  line(T); g.lineJoin = "round"; g.lineCap = "butt"; g.lineWidth = R.teeW * S; g.strokeStyle = "#4f9a82"; g.stroke();
-  if (fine) { const cum = [0]; for (let i = 1; i < T.length; i++)cum.push(cum[i - 1] + Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1])); const L = cum[cum.length - 1];
-    const at = s => { let i = 1; while (i < T.length - 1 && cum[i] < s) i++; const f = (s - cum[i - 1]) / (cum[i] - cum[i - 1]); return [T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f, T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f, nrm[Math.min(i, nrm.length - 1)]] };
-    for (let k = 0; k < R.mats; k++) { const s = (k + .5) * L / R.mats, [e, n, nn] = at(s), q = .8, w = .75, c2 = [e + nn[0] * .4, n + nn[1] * .4], t = [-nn[1], nn[0]];
-      g.beginPath(); for (const [a, b] of [[-q, -w], [q, -w], [q, w], [-q, w]]) { const pe = c2[0] + nn[0] * a + t[0] * b, pn = c2[1] + nn[1] * a + t[1] * b; g.lineTo(tx(pe), ty(pn)) } g.closePath(); g.fillStyle = "#2f6f56"; g.fill();
-      g.beginPath(); g.arc(tx(c2[0] - nn[0] * 1.3), ty(c2[1] - nn[1] * 1.3), .25 * S, 0, 7); g.fillStyle = "#f2f2ea"; g.fill();
-      const [e2, n2, n3] = at(k * L / R.mats); g.beginPath(); g.moveTo(tx(e2 - n3[0] * R.teeW / 2), ty(n2 - n3[1] * R.teeW / 2)); g.lineTo(tx(e2 + n3[0] * R.teeW / 2), ty(n2 + n3[1] * R.teeW / 2)); g.lineWidth = .12 * S; g.strokeStyle = "rgba(255,255,255,.75)"; g.stroke() } }
+  paintRangeTee(g, R, tx, ty, S);
   if (R.circle) { const c = R.circle; g.beginPath(); g.arc(tx(c[0]), ty(c[1]), c[2] * S, 0, 7); g.fillStyle = "#efede4"; g.fill();
     if (fine) { g.beginPath(); g.arc(tx(c[0]), ty(c[1]), c[2] * .35 * S, 0, 7); g.strokeStyle = "#c9c5b6"; g.lineWidth = .2 * S; g.stroke() } }
 }
@@ -550,47 +545,40 @@ export function buildTunnel(THREE, O, pos, ground) {
   return g;
 }
 
-// tabule vzdialeností na driving range (v246, Martin: namiesto vlajok čísla 50/100/150/200, žlto-čierne).
-// Stoja na osi range: stred odpaliskovej línie + kolmica k lúke; čelom k línii. pos(e,n,h) -> Vector3, ground(e,n) -> výška
 // v341: stroj na loptičky na driving range (Martin 10.12.: malá búdka v strede radu, hneď za zelenými plochami odpaliska; snímka 2023)
-// R.hut = [e,n] stred; os L pozdĺž miestneho úseku línie; tmavá časť = automat (na sever), svetlejšia = prístrešok výdaja (na juh)
+// R.hut = [e,n] stred; ang = smer miestneho úseku línie
 export function rangeHutPose(R) {
   const h = R.hut, T = R.tee; let bi = 0, bd = 1e9;
   for (let k = 0; k < T.length - 1; k++) { const [a, b] = [T[k], T[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((h[0] - a[0]) * dx + (h[1] - a[1]) * dy) / (dx * dx + dy * dy))), d = Math.hypot(a[0] + dx * t - h[0], a[1] + dy * t - h[1]); if (d < bd) { bd = d; bi = k } }
   const a = T[bi], b = T[bi + 1]; return { e: h[0], n: h[1], ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
 }
-export function buildRangeHut(THREE, R, pos, ground, Mat) {
-  const M = Mat || THREE.MeshLambertMaterial, P = rangeHutPose(R), g = new THREE.Group(), z = ground(P.e, P.n);
-  const dark = new M({ color: 0x3b4146 }), light = new M({ color: 0xb9b4a8 }), roof = new M({ color: 0x5d6064 }), tray = new M({ color: 0x2a6b3c });
-  const box = (L, W, H, m, x, y, zz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(L, H, W), m); o.position.set(x, y, zz); o.castShadow = true; g.add(o); return o };
-  const aut = box(1.5, 1.5, 1.9, dark, -.85, .95, 0);       // automat
-  box(1.8, 1.6, 2.1, light, .8, 1.05, 0);       // búdka výdaja
-  box(3.5, 1.9, .1, roof, 0, 2.18, 0);          // spoločná plochá strieška
-  const vyd = box(.5, .35, .25, tray, -.85, .85, .92);      // výdaj košíkov smerom k línii (+z = západ, k podložkám)
-  aut.userData.brk = vyd.userData.brk = { n: "automat na loptičky", o: g, b: [-1.62, -.08, -.02, 1.93, -.77, 1.12], k: "metal", v: [5, 11], slow: .3, dmg: 1 };   // v540: vozíkom sa dá prevrátiť (lib/breakall.js)
-  // v350: zelený výdaj = odkiaľ vypadnú loptičky po náraze (lib/rangeballs.js); kvádre skrinky pre odraz loptičiek
-  g.userData.rangeHut = true; g.userData.spout = [-.85, .86, 1.13]; g.userData.spoutDir = [0, 0, 1]; g.userData.spoutSide = [1, 0, 0];
-  g.userData.box = [[-1.6, -.1, 0, 1.9, -.75, .75], [-.1, 1.7, 0, 2.1, -.8, .8], [-1.75, 1.75, 2.13, 2.23, -.95, .95], [-1.1, -.6, .725, .975, .745, 1.095]];
-  g.position.copy(pos(P.e, P.n, z)); g.rotation.y = P.ang; return g;
-}
-export const RANGE_DIST = [50, 100, 150, 200];
+// v558: plechový dávkovač v drevenom prístrešku + košíky, kôš, kohútik, lavičky, lampa (lib/rangeset.js)
+export const buildRangeHut = (THREE, R, pos, ground, Mat) => buildRangeStation(THREE, R, rangeHutPose(R), pos, ground, Mat || THREE.MeshLambertMaterial);
+export { buildRangeMats, paintRangeTee };
+// tabule vzdialeností na driving range: žlté kruhy s čiernym číslom na jednom svetlom stĺpiku (v558, Martinove fotky z odpaliska).
+// [m od odpaliskovej línie, m od osi range (+ = vpravo pri pohľade na lúku)] – vypočítané zo smerov na tabule na troch fotkách (tvar V);
+// posun celej skupiny pozdĺž línie je odhad (fotky nemajú polohu). Priemer 0,75 m vychádza z veľkosti kruhov na fotke.
+export const RANGE_SIGNS = [[50, -24], [100, -15], [150, -5], [200, 4], [150, 14], [100, 23], [50, 32]];
 export function rangeSignSpots(R) {
   const a = R.tee[0], b = R.tee[R.tee.length - 1], lc = R.tee[R.tee.length >> 1]; let nn = [-(b[1] - a[1]), b[0] - a[0]]; const L = Math.hypot(...nn); nn = [nn[0] / L, nn[1] / L];
   const mc = R.fan.reduce((s, p) => [s[0] + p[0] / R.fan.length, s[1] + p[1] / R.fan.length], [0, 0]); if ((mc[0] - lc[0]) * nn[0] + (mc[1] - lc[1]) * nn[1] < 0) nn = [-nn[0], -nn[1]];
-  return RANGE_DIST.map(d => ({ d, e: lc[0] + nn[0] * d, n: lc[1] + nn[1] * d, nn }));
+  return RANGE_SIGNS.map(([d, o]) => ({ d, e: lc[0] + nn[0] * d + nn[1] * o, n: lc[1] + nn[1] * d - nn[0] * o, nn }));
 }
+// pos(e,n,h) -> Vector3, ground(e,n) -> výška; čelom k odpaliskovej línii
 export function buildRangeSigns(THREE, R, pos, ground, filter) {
-  const G = new THREE.Group(), post = new THREE.MeshLambertMaterial({ color: 0x1b1b1b }), pg = new THREE.CylinderGeometry(.07, .07, 1.3, 6), bw = 3, bh = 2;
+  const G = new THREE.Group(), r = .375, y0 = .42, T = .03;   // polomer, spodok kruhu nad zemou, hrúbka
+  const post = new THREE.MeshLambertMaterial({ color: 0xc9c8c0 }), edge = new THREE.MeshLambertMaterial({ color: 0xc9b81c }), pg = new THREE.CylinderGeometry(.027, .027, y0 + r + .1, 8);
+  const dg = new THREE.CylinderGeometry(r, r, T, 36).rotateX(Math.PI / 2), P = dg.attributes.position, N = dg.attributes.normal, UV = dg.attributes.uv;
+  for (let i = 0; i < P.count; i++) if (Math.abs(N.getZ(i)) > .5) UV.setXY(i, .5 + Math.sign(N.getZ(i)) * P.getX(i) / (2 * r), .5 + P.getY(i) / (2 * r));   // číslo čitateľné z oboch strán
+  const faces = {}, face = d => { if (faces[d]) return faces[d];
+    const cv = document.createElement("canvas"); cv.width = cv.height = 256; const x = cv.getContext("2d");
+    x.fillStyle = "#f2e02a"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#1d1c10"; x.font = `700 ${d < 100 ? 104 : 92}px Arial, Helvetica, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(d), 128, 132);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return faces[d] = new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .4 }) };   // čelo je odvrátené od slnka – inak by žltá stmavla
   for (const S of rangeSignSpots(R)) { if (filter && !filter(S.e, S.n)) continue;
-    const cv = document.createElement("canvas"); cv.width = 384; cv.height = 256; const x = cv.getContext("2d");
-    x.fillStyle = "#111"; x.fillRect(0, 0, 384, 256); x.fillStyle = "#ffd200"; x.fillRect(14, 14, 356, 228);
-    x.fillStyle = "#111"; x.font = "900 170px Arial, Helvetica, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(S.d), 192, 136);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const face = new THREE.MeshLambertMaterial({ map: tex }), edge = new THREE.MeshLambertMaterial({ color: 0x111111 });
     const g = new THREE.Group(), z = ground(S.e, S.n); g.position.copy(pos(S.e, S.n, z));
     const a = pos(S.e, S.n, 0), b = pos(S.e - S.nn[0], S.n - S.nn[1], 0); g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);   // čelo (+z) k odpaliskovej línii
-    const bd = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .1), [edge, edge, edge, edge, face, face]); bd.position.y = 1.2 + bh / 2; bd.castShadow = true; bd.userData.board = true; bd.userData.pad = .15; g.add(bd);
-    for (const s of [-1, 1]) { const p = new THREE.Mesh(pg, post); p.position.set(s * bw * .32, .6, -.08); p.castShadow = true; p.userData.post = true; p.userData.pad = .1; g.add(p) }
+    const bd = new THREE.Mesh(dg, [edge, face(S.d), face(S.d)]); bd.position.y = y0 + r; bd.castShadow = true; bd.userData.board = { r, t: T }; bd.userData.pad = .15; g.add(bd);
+    const p = new THREE.Mesh(pg, post); p.position.set(0, (y0 + r + .1) / 2 - .1, -.043); p.castShadow = true; p.userData.post = true; p.userData.pad = .1; g.add(p);
     g.userData.rangeSign = { d: S.d };   // v353: zlomiteľná (lib/rangesigns.js)
     G.add(g) }
   return G;
@@ -731,6 +719,7 @@ export async function buildAreal(THREE, o) {
   const hMesh = (e, n) => { const [x, y] = L(e, n); return inWin(x, y, 1) ? hWin(x, y) + H0 : gridH(e, n) };
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
   G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v494
+  if (AP.range && AP.range.tee) G.add(buildRangeMats(THREE, AP.range, V, (e, n) => hMesh(e, n) + .03, (e, n) => near(e, n), true));   // v558
   const FN = []; for (const F of AP.fences || []) if (F.p.some(p => near(p[0], p[1]))) { const { buildFence } = await import("./fence.js"), g = buildFence(THREE, F, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }
   for (const H of AP.boxHedges || []) if (H.p.some(p => near(p[0], p[1]))) { const { buildHedge } = await import("./fence.js"), g = buildHedge(THREE, H, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v538: strihané živé ploty
   for (const C of AP.chains || []) if (C.p.some(p => near(p[0], p[1]))) { const { buildChain } = await import("./fence.js"), g = buildChain(THREE, C, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }
