@@ -729,6 +729,7 @@ export async function buildAreal(THREE, o) {
   G.add(buildPaths(THREE, pathList(AP), V, (e, n) => hA(e, n), { level: A.lev, mesh: hMesh, off: .1, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), avoid: pathAvoid(AP, AK, AKO) }));
   G.add(buildPaved(THREE, AP.paved, V, (e, n) => hA(e, n), { mesh: hMesh, off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8) }));   // v494
   const FN = []; for (const F of AP.fences || []) if (F.p.some(p => near(p[0], p[1]))) { const { buildFence } = await import("./fence.js"), g = buildFence(THREE, F, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }
+  for (const H of AP.boxHedges || []) if (H.p.some(p => near(p[0], p[1]))) { const { buildHedge } = await import("./fence.js"), g = buildHedge(THREE, H, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v538: strihané živé ploty
   for (const D of AP.gates || []) if (near(...D.a)) { const { buildGate } = await import("./fence.js"), g = buildGate(THREE, D, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v525: brána pri ceste   // v524: plot s panelmi
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
