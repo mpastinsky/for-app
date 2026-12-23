@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v550: billboard s dvomi golfovými palicami pri ceste za jamkou 4 podľa Martinovej fotky (apex.json roadside t:"billboard", lib/fence.js); vozík ho pri rýchlom náraze prevráti
 // v549: hrable ležia vždy rúčkou na tráve a hlavou v piesku (aj na jamke 5); vozík odlomí len hlavu s kolíkmi, rúčka ostane celá (3d/lib/rakes.js)
 // v548: sklo rozbije aj loptička – okná, sklá dverí, výklady, strešné okná a dopravné zrkadlo; slabý dotyk sa odrazí (3d/lib/breakall.js)
 // v547: skok vozíka podľa držaného smeru – plyn = rovno dopredu, spiatočka = dozadu, nič = odskok na voľné miesto (počítač, dotyk, mobil pri TV)
@@ -214,7 +215,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v549";
+const CACHE = "for-v550";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

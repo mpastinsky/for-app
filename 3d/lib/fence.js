@@ -161,6 +161,7 @@ export function buildHedge(THREE, H, pos, ground, o = {}) {
   G.userData.occl = 1; return G }
 // v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
+// v550 (Martin 23.12., fotka z cesty): „billboard“ pri jamke 4 – R.img = skutočná reklama (bez nej biela ošúchaná plocha ako na fotke)
 export function buildRoadside(THREE, R, pos, ground, o = {}) {
   const G = new THREE.Group(), fog = o.fog !== false, h = ground(...R.p), O = pos(R.p[0], R.p[1], h), T = pos(R.p[0] + R.d[0], R.p[1] + R.d[1], h).sub(O).normalize(), Y = new THREE.Vector3(0, 1, 0);
   G.name = "roadside"; G.position.copy(O); G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, T), Y, T));
@@ -179,9 +180,45 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     for (const x of [-.33, .33]) add(new THREE.CylinderGeometry(.03, .03, 1.62, 8), { color: 0x9aa0a4 }, x, .81, -.05, { pad: .28 });
     const t = tex(440, 200, c => { c.fillStyle = "#23262b"; c.fillRect(0, 0, 440, 200); c.fillStyle = "#f1f1ee"; c.fillRect(8, 8, 424, 184); if (R.l) { c.translate(440, 0); c.scale(-1, 1) } c.fillStyle = "#c62a22"; for (const x of [50, 235]) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 72, 8); c.lineTo(x + 140, 100); c.lineTo(x + 72, 192); c.lineTo(x, 192); c.lineTo(x + 68, 100); c.fill() } });
     add(new THREE.BoxGeometry(1.1, .5, .03), { color: 0x9aa0a4 }, 0, 1.4, 0, nc); add(new THREE.PlaneGeometry(1.1, .5), { map: t }, 0, 1.4, .018, nc) }
+  else if (R.t === "billboard") { billboard(THREE, R, G, add, tex); return G }
   else if (R.t === "cabinet") { add(new THREE.BoxGeometry(.6, .95, .32), { color: 0xa7adb0 }, 0, .42, 0, { pad: .17 }); add(new THREE.BoxGeometry(.66, .05, .38), { color: 0x8f9598 }, 0, .92, 0, nc) }
   // v540: vozík to zlomí (lib/breakall.js) – rozmer zo všetkých dielov
   { const B = new THREE.Box3(), q = new THREE.Box3(); for (const m of G.children) { m.updateMatrix(); m.geometry.computeBoundingBox(); B.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)) }
     const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]] }[R.t];
     if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: "metal", v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
   return G }
+// v550: billboard s dvomi golfovými palicami. Počiatok = stred čela na zemi, x pozdĺž panela, +z k ceste. Rozmery: dĺžka z leteckej snímky (13,5 m), zvyšok z pomerov na fotke.
+function billboard(THREE, R, G, add, tex) {
+  const L = R.L || 13.5, H = R.h || 2.6, Y0 = R.y || 3, D = .4, nc = { noColl: true }, nn = { noColl: true, noBall: true }, steel = 0x3a3d40, X0 = -L / 2, bot = -.5;
+  // materiály spoločné, geometrie zlúčené: celý billboard = 5 kreslených sietí
+  const merge = L => { const P = [], N = [], U = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array) }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); return g };
+  const box = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  const bar = (a, b, r, n = 6) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), l = d.length(); return new THREE.CylinderGeometry(r, r, l, n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l))).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2) };
+  // stojky: 5 zvislých a za nimi šikmé vzpery
+  const LG = [], px = [0, 1, 2, 3, 4].map(k => X0 + 1.2 + k * (L - 2.3) / 4), foot = -1.9;
+  for (const x of px) { LG.push(box(x - .08, x + .08, bot, Y0 + H - .1, -D + .02, -D + .18), bar([x, bot, foot - .3], [x, Y0 + .1, -D + .06], .07), box(x - .06, x + .06, Y0 - .16, Y0, -D - .1, 1)) }
+  // rám, chrbát s rebrami a lávka pred panelom (na oboch koncoch presahuje)
+  const f = .1; LG.push(box(X0, -X0, Y0, Y0 + f, -D, .04), box(X0, -X0, Y0 + H - f, Y0 + H, -D, .04), box(X0, X0 + f, Y0, Y0 + H, -D, .04), box(-X0 - f, -X0, Y0, Y0 + H, -D, .04), box(X0 - 1.35, -X0 + 1.3, Y0 - .1, Y0 - .04, .06, .95));
+  // palice: driek z hornej hrany von, hlava drivera vytočená von
+  const HD = [], FC = [];
+  for (const s of [-1, 1]) { const top = Y0 + H, z = -D / 2; LG.push(bar([s * .3, top - .25, z], [s * .72, top + 1.36, z], .055, 8));
+    const p = (x, y) => [s * x, top + y], S = k => { const q = new THREE.Shape(), c = [1.32, 1.6], t = (x, y) => p(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k), cv = (...a) => q.bezierCurveTo(...t(a[0], a[1]), ...t(a[2], a[3]), ...t(a[4], a[5]));
+      q.moveTo(...t(.67, 1.3)); cv(.72, 1.62, .98, 1.93, 1.42, 1.93); cv(1.7, 1.93, 1.88, 1.74, 1.9, 1.56); cv(1.74, 1.36, 1.5, 1.27, 1.24, 1.28); cv(1.05, 1.29, .95, 1.33, .82, 1.34); q.lineTo(...t(.67, 1.3)); return q };
+    HD.push(new THREE.ExtrudeGeometry(S(1), { depth: .2, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, z - .1));
+    const g = new THREE.ShapeGeometry(S(.9), 10), b = g.clone().rotateY(Math.PI); b.scale(-1, 1, 1); { const I = b.index; for (let i = 0; i < I.count; i += 3) { const w = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, w) } b.computeVertexNormals() }
+    FC.push(g.translate(0, 0, z + .11), b.translate(0, 0, z - .11)) }
+  add(merge(LG), { color: steel }, 0, 0, 0, nc); add(merge(HD), { color: 0x2f3336, side: THREE.DoubleSide }, 0, 0, 0, nc); add(merge(FC), { color: 0xc3c9cb }, 0, 0, 0, nn);
+  // čelo: reklama alebo prázdna biela plocha so škvrnami a spojom v strede
+  const ad = R.img ? adTex(THREE, { img: R.img }) : tex(2048, Math.round(2048 * H / L), c => { const W = 2048, h = c.canvas.height; let sd = 4177; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    c.fillStyle = "#dfe3e3"; c.fillRect(0, 0, W, h);
+    for (let i = 0; i < 46; i++) { c.fillStyle = r() < .55 ? "rgba(120,130,134,.07)" : "rgba(255,255,255,.12)"; c.fillRect(r() * W, r() * h, 60 + r() * 330, 20 + r() * 90) }
+    for (let i = 0; i < 60; i++) { c.fillStyle = "rgba(92,98,98,.06)"; c.fillRect(r() * W, 0, 2 + r() * 7, 30 + r() * h * .8) }
+    for (const [x, y, q] of [[.64, .62, 26], [.75, .43, 24], [.42, .42, 9], [.43, .6, 8], [.41, .22, 7]]) { const g = c.createRadialGradient(x * W, y * h, 0, x * W, y * h, q * 1.6); g.addColorStop(0, "rgba(84,92,96,.5)"); g.addColorStop(1, "rgba(84,92,96,0)"); c.fillStyle = g; c.fillRect(x * W - 60, y * h - 60, 120, 120) }
+    c.fillStyle = "rgba(80,86,88,.35)"; c.fillRect(W * .525, 0, 2, h) });
+  add(new THREE.PlaneGeometry(L - 2 * f, H - 2 * f), { map: ad }, 0, Y0 + H / 2, 0, nc);
+  // plech na chrbte (zvislé rebrá)
+  add(box(X0 + f, -X0 - f, Y0 + f, Y0 + H - f, -D + .19, -D + .22), { map: tex(512, 64, c => { c.fillStyle = "#8f9698"; c.fillRect(0, 0, 512, 64); for (let i = 0; i < 64; i++) { c.fillStyle = i % 2 ? "rgba(40,46,48,.28)" : "rgba(255,255,255,.12)"; c.fillRect(i * 8, 0, 4, 64) } }) }, 0, 0, 0, nc);
+  // vozík: naráža do stojok a pätiek vzpier; pri rýchlom náraze sa celý billboard prevráti (lib/breakall.js)
+  const hid = new THREE.MeshBasicMaterial({ visible: false }), B = { n: "billboard", o: G, b: [X0 - 1.5, -X0 + 1.5, bot - .1, Y0 + H + 2.1, foot - .5, 1.05], k: "metal", v: [5, 1e9], slow: .35, dmg: 1, lay: [1.75, 1.65], list: () => [G] };
+  for (const x of px) for (const z of [-D + .1, foot]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.2, .2), hid); m.position.set(x, 1, z); Object.assign(m.userData, { pad: .22, noBall: true, brk: B }); G.add(m) } }

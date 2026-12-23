@@ -5,7 +5,7 @@
 // Modely ostávajú zlúčené (málo kresliacich volaní): až pri náraze sa zo zlúčených sietí vyberú trojuholníky kusu nábytku a zmenia sa na samostatné diely.
 //  • predmet = userData.brk na kolíznom kvádri (zdieľaný viacerými): { n: „stôl“ (4. pád), o: Object3D (súradnice), b: [x0,x1,y0,y1,z0,z1], v: [prevrátenie, rozbitie] m/s,
 //      k: "wood"|"stone"|"metal"|"plant", burst: true = rozsype sa na kusy bez pevných dielov, sel(x,y,z,mesh) = výrez podľa stredu trojuholníka (plot, bar),
-//      near: koľko môže diel presahovať z b (stred musí byť vnútri), hide: [siete], also: () => [ďalšie predmety], done: fn, inst: [InstancedMesh, i], slow: podiel rýchlosti po náraze, dmg: poškodí vozík }
+//      near: koľko môže diel presahovať z b (stred musí byť vnútri), hide: [siete], also: () => [ďalšie predmety], done: fn, inst: [InstancedMesh, i], slow: podiel rýchlosti po náraze, lay: [dozadu, dopredu] = padá len na chrbát alebo na čelo (os z) až po daný uhol (billboard), dmg: poškodí vozík }
 //  • otvor v stene (okno, dvere, lampa) = { n, f: Object3D (x = pozdĺž steny, y hore, +z von), w, h, y: spodok, d: [z0, z1], k: "glass"|"wood", v, hole: { w, h, y, z, pts } }
 // Po rozbití predmet nie je prekážka (brk.off). Súradnice sveta: three (y hore).
 const V0 = { glass: 1.5, wood: 2.2 };
@@ -91,18 +91,18 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   function fly(P, d, vs, up, off) { const flat = Math.min(...P.h) * 6 < Math.max(...P.h);
     A.push({ g: P.g, h: P.h, off, v: d.clone().multiplyScalar(vs * (.6 + Math.random() * .6)).add(v1.set(rnd(vs * .5), up * (.6 + Math.random() * .7), rnd(vs * .5))), w: new THREE.Vector3(rnd(1), rnd(1), rnd(1)).multiplyScalar(flat ? 12 : 7), t: 0, n: 0 }) }
   // prevrátenie celku cez hranu v smere nárazu (tuhé teleso: φ'' = g·r·sin φ / (r² + k²)); koniec = najnižší roh na zemi
-  function tip(P, frame, d, v, off) { const base = P.g.position.clone(); frame.getWorldQuaternion(q1).invert(); const dl = d.clone().applyQuaternion(q1), hb = Math.min(.45, Math.abs(dl.x) * P.h[0] + Math.abs(dl.z) * P.h[2]), H = P.h[1];
+  function tip(P, frame, d, v, off, lay) { const base = P.g.position.clone(); frame.getWorldQuaternion(q1).invert(); const dl = d.clone().applyQuaternion(q1), hb = Math.min(lay ? 9 : .45, Math.abs(dl.x) * P.h[0] + Math.abs(dl.z) * P.h[2]), H = P.h[1];
     const piv = new THREE.Group(); piv.userData.debris = 1; piv.position.copy(base).addScaledVector(d, hb); piv.position.y -= H; scene.add(piv); piv.updateMatrixWorld(true); piv.attach(P.g);
-    A.push({ piv, g: P.g, h: P.h, d, ax: new THREE.Vector3().crossVectors(Y, d).normalize(), off, phi: 0, om: Math.min(3.2, .5 + v * .8 / Math.max(.7, H)), r: H, k2: H * H / 3 + .02, sl: Math.min(1.4, v * .3), t: 0, b: 0, y: piv.position.y - ground(piv.position.x, piv.position.z) }) }
+    A.push({ piv, lay, g: P.g, h: P.h, d, ax: new THREE.Vector3().crossVectors(Y, d).normalize(), off, phi: 0, om: Math.min(3.2, .5 + v * .8 / Math.max(.7, H)), r: H, k2: H * H / 3 + .02, sl: Math.min(1.4, v * .3), t: 0, b: 0, y: piv.position.y - ground(piv.position.x, piv.position.z) }) }
   let shT = 0;
   function tick(dt) {
     if (!(dt > 0)) return; const p1 = poolTick(SH, dt), p2 = poolTick(CH, dt); if (!A.length && !p1 && !p2) { if (REST.length > 24) bake(); return }
     for (let i = A.length - 1; i >= 0; i--) { const a = A[i]; a.t += dt;
       if (a.piv) { const n = 3, h = dt / n; let done = false;
-        for (let k = 0; k < n && !done; k++) { const pr = a.phi; a.om += 9.81 * a.r * Math.sin(Math.max(.05, a.phi)) / (a.r * a.r + a.k2) * h; a.phi = Math.min(1.75, a.phi + a.om * h); if (a.phi < 0) { a.phi = 0; a.om = Math.abs(a.om) * .3 }
-          a.piv.quaternion.setFromAxisAngle(a.ax, a.phi); if (a.phi > .5 && (a.phi >= 1.75 || low(a.g, a.h) - a.off < -.01)) { a.phi = pr; a.b++; if (a.om > .9 && a.b < 3) a.om *= -.22; else done = true } }
+        for (let k = 0; k < n && !done; k++) { const pr = a.phi; a.om += 9.81 * a.r * Math.sin(Math.max(.05, a.phi)) / (a.r * a.r + a.k2) * h; a.phi = Math.min(a.lay || 1.75, a.phi + a.om * h); if (a.phi < 0) { a.phi = 0; a.om = Math.abs(a.om) * .3 }
+          a.piv.quaternion.setFromAxisAngle(a.ax, a.phi); if (a.phi > .5 && (a.phi >= (a.lay || 1.75) || !a.lay && low(a.g, a.h) - a.off < -.01)) { a.phi = pr; a.b++; if (a.om > .9 && a.b < 3) a.om *= -.22; else done = true } }
         a.piv.position.addScaledVector(a.d, Math.max(0, a.sl * (1 - a.t * 1.5)) * dt); a.piv.position.y = ground(a.piv.position.x, a.piv.position.z) + a.y; a.piv.quaternion.setFromAxisAngle(a.ax, a.phi);
-        if (done || a.t > 8) { scene.attach(a.g); scene.remove(a.piv); a.g.position.y -= Math.min(.4, Math.max(-.4, low(a.g, a.h) - a.off)); A.splice(i, 1); REST.push(a.g) } continue }
+        if (done || a.t > 8) { scene.attach(a.g); scene.remove(a.piv); if (!a.lay) a.g.position.y -= Math.min(.4, Math.max(-.4, low(a.g, a.h) - a.off)); A.splice(i, 1); REST.push(a.g) } continue }
       const n = 2, h = dt / n, m = a.g; let rest = false;
       for (let k = 0; k < n; k++) { a.v.y -= 9.81 * h; v1.copy(m.position); m.position.addScaledVector(a.v, h); if (inSolid(m.position)) { m.position.copy(v1); a.v.x *= -.35; a.v.z *= -.35 }
         const wl = a.w.length(); if (wl > 1e-4) m.quaternion.premultiply(q1.setFromAxisAngle(v2.copy(a.w).divideScalar(wl), wl * h));
@@ -123,12 +123,13 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   function item(b, v, d) {
     if (b.off) return 0; b.off = true; const o = b.o; o.updateWorldMatrix(true, false); GONE.push([o.matrixWorld.clone().invert(), b.b, b.n === "bránu" ? 0 : .06]); unplate(GONE[GONE.length - 1][0], b.b); const smash = v >= b.v[1], R = b.b, c = v1.set((R[0] + R[1]) / 2, R[2], (R[4] + R[5]) / 2).applyMatrix4(o.matrixWorld), off = Math.max(0, Math.min(.9, (b.y0 ?? c.y + .02) - ground(c.x, c.z)));
     if (b.dir) d = hdir(new THREE.Vector3(...b.dir).transformDirection(o.matrixWorld));
+    let lay = 0; if (b.lay) { const z = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld), s = d.dot(z) < 0 ? -1 : 1; d = hdir(z.multiplyScalar(s)); lay = b.lay[s < 0 ? 0 : 1] }
     for (const m of b.hide || []) m.visible = false;
     if (b.inst) { const [im, i] = b.inst, M = new THREE.Matrix4(), me = new THREE.Mesh(im.geometry.clone(), im.material), f = new THREE.Object3D(); im.getMatrixAt(i, M); me.geometry.computeBoundingBox(); const q = me.geometry.boundingBox, cc = q.getCenter(new THREE.Vector3()); me.geometry.translate(-cc.x, -cc.y, -cc.z); im.updateWorldMatrix(true, false); M.premultiply(im.matrixWorld).decompose(f.position, f.quaternion, f.scale); f.updateMatrixWorld(true);
       const g = new THREE.Group(); g.userData.debris = 1; me.userData.debris = me.userData.noColl = me.castShadow = true; g.add(me); g.position.copy(cc).applyMatrix4(f.matrixWorld); g.quaternion.copy(f.quaternion); scene.add(g); im.setMatrixAt(i, m4.makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; const P = { g, h: q.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray() }; if (smash) fly(P, d, v * .8, 2, off); else tip(P, f, d, v, off); sfx(b.k, v); return smash ? 2 : 1 }
     const parts = carve(o, R, { sel: b.sel, near: b.near, list: b.list && b.list() }), vs = .7 + Math.min(12, v) * .6;
     if (b.burst) burst(o, R, b.k, b.burst, d, vs, b.size || .16, off, b.clr);
-    else if (parts.length) { const C = clusters(parts, smash ? 12 : 1); for (const k of C) { const P = solidPiece(o, k); if (smash) fly(P, d, vs, 1.1 + Math.min(9, v) * .28, off); else tip(P, o, d, v, off) }
+    else if (parts.length) { const C = clusters(parts, smash ? 12 : 1); for (const k of C) { const P = solidPiece(o, k); if (smash) fly(P, d, vs, 1.1 + Math.min(9, v) * .28, off); else tip(P, o, d, v, off, lay) }
       if (smash && b.k !== "metal") burst(o, R, b.k, b.k === "plant" ? 14 : 8, d, vs, .07, off) }
     if (b.done) b.done(); for (const x of b.also ? b.also() : []) if (!x.off) item(x, x.dir ? .1 : v, d);
     sfx(b.k, v); return smash || b.burst ? 2 : 1 }
