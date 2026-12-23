@@ -597,9 +597,9 @@ export function buildRangeSigns(THREE, R, pos, ground, filter) {
 }
 
 // pomocník: zlúči statické meshe skupiny podľa materiálu (clubhouse ~100 objektov -> pár volaní kreslenia)
-function mergeStatic(THREE, G) {
+function mergeStatic(THREE, G, keep) {
   G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), by = new Map(), m = new THREE.Matrix4();
-  G.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; let gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); m.multiplyMatrices(inv, o.matrixWorld); gg.applyMatrix4(m);
+  G.traverse(o => { if (!o.isMesh || o.isInstancedMesh || keep && keep.has(o)) return; let gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); m.multiplyMatrices(inv, o.matrixWorld); gg.applyMatrix4(m);
     if (!gg.attributes.normal) gg.computeVertexNormals();
     const put = (mat, x) => { const rf = o.userData.refl === 1, k = mat.uuid + rf; if (!by.has(k)) by.set(k, { mat, rf, g: [] }); by.get(k).g.push(x) };
     if (!Array.isArray(o.material)) return put(o.material, gg);
@@ -737,12 +737,17 @@ export async function buildAreal(THREE, o) {
   for (const D of AP.gates || []) if (near(...D.a)) { const { buildGate } = await import("./fence.js"), g = buildGate(THREE, D, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v525: brána pri ceste   // v524: plot s panelmi
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
-  let CLB = null, CH = null;
+  let CLB = null, CH = null, CLC = null;
   if (!o.club && AP.clubhouse && near(AP.clubhouse.o[0], AP.clubhouse.o[1])) { const { buildClubhouse } = await import("./clubhouse.js");
     CLB = buildClubhouse(THREE, AP.clubhouse, V, hA);
     // v358: stoličky na terase ostanú samostatné (zlomiteľné, lib/chairbreak.js) – presunú sa do vlastnej skupiny v G, nezlúčia sa
     if (CLB && CLB.chairs && CLB.chairs.length) { CLB.group.updateMatrixWorld(true); CH = new THREE.Group(); for (const c of CLB.chairs) { const M = c.matrixWorld.clone(); c.parent.remove(c); M.decompose(c.position, c.quaternion, c.scale); CH.add(c) } G.add(CH) }
-    if (CLB) G.add(mergeStatic(THREE, CLB.group)) }
+    // v542: keď klubovňa zasahuje do okna jamky, vozík do nej naráža a rozbíja vybavenie ako v prehľade: zlúčená kópia sa kreslí, pôvodné diely ostanú
+    // ako neviditeľné prekážky; bar a slnečníky (brk.list / hide) ostanú samostatné, lebo sa vyrezávajú z vlastnej skupiny
+    if (CLB) { const [cx, cy] = L(...AP.clubhouse.o);
+      if (cx < X0 - 80 || cx > X1 + 80 || cy < Y0 - 80 || cy > Y1 + 80) G.add(mergeStatic(THREE, CLB.group));
+      else { const keep = new Set(), hid = new THREE.MeshBasicMaterial({ visible: false }); CLB.group.traverse(o => { const b = o.userData.brk; if (!b) return; for (const q of b.list ? b.list() : []) q.traverse(m => { if (m.isMesh) keep.add(m) }); for (const m of b.hide || []) keep.add(m) });
+        const mg = mergeStatic(THREE, CLB.group, keep); CLB.group.traverse(o => { if (o.isMesh && !keep.has(o)) o.material = hid }); G.add(mg); G.add(CLB.group); CLC = { group: CLB.group, draw: mg, openings: CLB.openings || [] } } } }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
+  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, club: CLC, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
 }

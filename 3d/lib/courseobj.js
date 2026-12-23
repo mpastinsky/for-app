@@ -27,8 +27,11 @@ function hwTex(THREE,k){if(HWT[k])return HWT[k];let rs=7;const rr=()=>(rs=(rs*16
       for(let i=0;i<6;i++){x.fillStyle=`rgba(150,140,120,${.06+rr()*.08})`;x.beginPath();x.ellipse(rr()*w,h-rr()*30,10+rr()*20,4+rr()*10,0,0,7);x.fill()}});
   else if(k==="stone")c=hwCanvas(128,128,(x,w,h)=>{x.fillStyle="#6f685c";x.fillRect(0,0,w,h);for(let y=0;y<h;){const rh2=6+rr()*9;for(let X=-rr()*20;X<w;){const sw=14+rr()*26,v=.75+rr()*.35;
         x.fillStyle=`rgb(${190*v|0},${178*v|0},${158*v|0})`;x.fillRect(X+1,y+1,sw-2,rh2-2);X+=sw}y+=rh2}});
-  else if(k==="mound")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#5f6b3e";x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const r=rr();x.fillStyle=r<.35?`rgba(${105+rr()*40|0},${80+rr()*25|0},${45+rr()*20|0},.75)`:r<.8?`rgba(${70+rr()*30|0},${100+rr()*40|0},${45+rr()*20|0},.7)`:`rgba(${150+rr()*40|0},${120+rr()*30|0},${80|0},.7)`;
-        x.save();x.translate(rr()*w,rr()*h);x.rotate(rr()*6.3);x.fillRect(-2,-1,3+rr()*4,1.5+rr()*2);x.restore()}});
+  else if(k==="mound")c=hwCanvas(256,256,(x,w,h)=>{x.fillStyle="#7a5c3e";x.fillRect(0,0,w,h);   // v541: hlina – hrudky a tiene, len málo lístia a trávy; periodická (opakuje sa bez švu)
+      const at=(X,Y,f)=>{for(const a of[-w,0,w])for(const b2 of[-h,0,h]){x.save();x.translate(X+a,Y+b2);f();x.restore()}};
+      for(let i=0;i<60;i++){const R2=14+rr()*30,X=rr()*w,Y=rr()*h,c2=rr()<.5?"70,48,30":"150,118,84",g=x.createRadialGradient(0,0,0,0,0,R2);g.addColorStop(0,`rgba(${c2},.28)`);g.addColorStop(1,`rgba(${c2},0)`);at(X,Y,()=>{x.fillStyle=g;x.fillRect(-R2,-R2,2*R2,2*R2)})}
+      for(let i=0;i<3200;i++){const v=.6+rr()*.75,q=.6+rr()*1.9;x.fillStyle=`rgba(${122*v|0},${92*v|0},${62*v|0},.75)`;x.beginPath();x.ellipse(rr()*w,rr()*h,q,q*.7,rr()*3,0,7);x.fill()}
+      for(let i=0;i<150;i++){x.fillStyle=rr()<.6?"rgba(150,105,55,.6)":"rgba(95,108,58,.6)";x.save();x.translate(rr()*w,rr()*h);x.rotate(rr()*6.3);x.fillRect(-2,-.7,3+rr()*3,1.4);x.restore()}});
   else if(k==="rust")c=hwCanvas(256,128,(x,w,h)=>{x.fillStyle="#8a4f26";x.fillRect(0,0,w,h);for(let i=0;i<1400;i++){const v=rr();x.fillStyle=v<.5?`rgba(${150+rr()*40|0},${80+rr()*30|0},${35},.35)`:`rgba(${80+rr()*30|0},${45+rr()*15|0},${25},.35)`;x.fillRect(rr()*w,rr()*h,1+rr()*5,1+rr()*3)}
       for(let X=0;X<w;X+=w/4){x.fillStyle="rgba(50,25,10,.55)";x.fillRect(X,0,2,h);x.fillStyle="rgba(190,120,60,.25)";x.fillRect(X+2,0,1,h)}
       for(let i=0;i<10;i++){x.fillStyle=`rgba(60,30,12,${.1+rr()*.15})`;x.fillRect(rr()*w,0,1+rr()*3,h*(.3+rr()*.7))}});
@@ -109,7 +112,7 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   g.userData.chairs=chairs;
   // slnečník (zložený) na betónovom podstavci pred žalúziou
   {const uu=-2.5,v=Wd/2+1.0,i0=g.children.length;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
-   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9])}
+   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9]);for(const m of g.children.slice(i0))m.userData.pad=.28}
   // v540: dvere, výdajné okienko, mriežka, okno a žalúzia sa dajú vozíkom vybiť
   for(const[u,w,y,h,n,k,gl]of[[2.55,1.46,0,2.1,"dvere","wood",1],[1,.74,.5,1.54,"okienko","glass"],[-.3,.74,.08,1.98,"mriežku","wood"],[-1.85,1.1,.82,1.26,"okno","glass"],[-2.85,1,-.03,2.1,"žalúziu","wood"]])openAt(THREE,g,u,fl,fs*Wd/2,fs>0?0:Math.PI,{n,k,glass:gl,w,h,y,d:[-.03,.16],hole:{w:w-.1,h:h-.06,y:y+.03,z:.02}});
   g.rotation.y=R;g.position.copy(W(x,y,z0-.02));g.userData.halfway=1;return g}
@@ -122,21 +125,27 @@ function tm(THREE,k,c){return new THREE.MeshLambertMaterial({map:hwTex(THREE,k),
 function pose(THREE,O,{loc,W,hL}){const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),c=Math.cos(R),s=Math.sin(R);
   // miestne (X dopredu po osi a, Z doprava) → mapa; výška terénu relatívne k stredu
   const z0=hL(x,y),M=(X,Z)=>[x+X*c+Z*s,y+X*s-Z*c],hr=(X,Z)=>hL(...M(X,Z))-z0;return{x,y,z0,R,M,hr}}
-export function buildCellar(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g=new THREE.Group(),L=O.L||8.5,Wd=O.W||6.4,H=O.H||2;
+export function buildCellar(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g=new THREE.Group(),L=O.L||8.5,Wd=O.W||10.6,H=O.H||1.6;
   const a=L/2,b=Wd/2,pw=1.75,ph=2.05,pd=1.25,px=a-.55;   // portál: šírka, výška, hĺbka; predná stena na X = px+pd/2
-  // násyp: elipsoid, vpredu „odrezaný“ portálom
-  const nu=28,nv=20,pos=[],uv=[],idx=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=-1+2*i/nu,v=-1+2*j/nv,X=u*a*1.12,Z=v*b*1.12,r2=(X/a)**2+(Z/b)**2;
-    let h=r2<1?H*Math.pow(1-r2,.5):-.15*(r2-1);h=Math.max(h,-.25);if(X>px-pd/2-.1&&Math.abs(Z)<pw/2)h=-.3;   /* vnútro portálu bez násypu */pos.push(X,hr(X,Z)+h-.05,Z);uv.push(X/3,Z/3)}
+  // v541 (Martin 23.12.: „nech je to skôr ako zem a umožni na to výjsť s vozíkom“): násyp = plynulý kopček (kosínusový profil, sklon do ~0,5 – predtým elipsoid
+  // s takmer zvislým okrajom); mh(X,Z) = výška nad terénom, tá istá funkcia pre vzhľad aj podlahu vozíka (userData.floors)
+  const cX=O.cx??.8,rF=O.rf||5,rB=O.rb||6.5,fx0=px+pd/2,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  const mh=(X,Z)=>{const t=Math.hypot((X-cX)/(X>cX?rF:rB),Z/b);if(t>=1)return 0;let h=H*.5*(1+Math.cos(Math.PI*t));
+    const k=sm((X-(px-pd/2))/pd)*(1-sm((Math.abs(Z)-pw/2)/1.4));return h*(1-k)};   // pred vchodom je zem odkopaná
+  const X0=cX-rB,X1=cX+rF,nu=56,nv=48,pos=[],uv=[],idx=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const X=X0+(X1-X0)*i/nu,Z=-b+2*b*j/nv;let h=mh(X,Z);h-=.01+.3*(1-sm(h/.1));   /* okraj zapustený pod trávu – bez hnedých ostrovčekov */
+    if(X>px-pd/2+.05&&X<fx0+.2&&Math.abs(Z)<pw/2-.1)h=-.3;   /* vnútro portálu bez násypu */pos.push(X,hr(X,Z)+h,Z);uv.push(X/3,Z/3)}
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const A=i*(nv+1)+j,B=A+nv+1;idx.push(A,A+1,B,B,A+1,B+1)}
   const mg=new THREE.BufferGeometry();mg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));mg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));mg.setIndex(idx);mg.computeVertexNormals();
-  const mound=new THREE.Mesh(mg.toNonIndexed(),tm(THREE,"mound"));mound.receiveShadow=true;mound.castShadow=true;g.add(mound);
+  const mound=new THREE.Mesh(mg.toNonIndexed(),tm(THREE,"mound"));mound.receiveShadow=true;mound.castShadow=true;mound.userData.floor=mound.userData.hill=1;g.add(mound);
+  {const c=Math.cos(R),s=Math.sin(R),r=Math.max(X1,-X0,b)+.5,B=[x-r,x+r,y-r,y+r],hh=(mx,my)=>{const dx=mx-x,dy=my-y;return mh(dx*c+dy*s,dx*s-dy*c)};
+   g.userData.floors=[{b:B,h:(mx,my)=>{const h=hh(mx,my);return h>.02?io.hL(mx,my)+h:null}}];g.userData.hill={b:B,h:hh}}   // hill: v hre je kopček terénom aj pre loptičku (index.html gS)
   const mP=tm(THREE,"plaster"),mWd=tm(THREE,"wood"),mDk=new THREE.MeshBasicMaterial({color:0x14110e}),mSt=tm(THREE,"stone"),mRf=new THREE.MeshLambertMaterial({map:hwTex(THREE,"corr"),color:0x8a7a66});
   const yb=Math.min(hr(px,0),hr(px+pd/2,-pw/2),hr(px+pd/2,pw/2))-.12;   // spodok portálu (svah)
   const bx=(m,w,h,d,X,Y,Z,s=.5)=>{const ge=hwUV(THREE,new THREE.BoxGeometry(w,h,d),s);const me=new THREE.Mesh(ge,m);me.position.set(X,Y,Z);me.castShadow=me.receiveShadow=true;g.add(me);return me};
   const fx=px+pd/2,ow=.95,oh=1.62,jw=(pw-ow)/2,top=yb+.12+ph;
   // múriky portálu (ľavý/pravý), preklad, zadná časť zarezaná do násypu
   bx(mP,pd,top-yb,jw,px,(top+yb)/2,-(ow/2+jw/2));bx(mP,pd,top-yb,jw,px,(top+yb)/2,ow/2+jw/2);bx(mP,pd,top-(yb+.12+oh),ow,px,(top+yb+.12+oh)/2,0);
-  {const bk=bx(mDk,.05,oh+.1,ow,px-pd/2+.05,yb+.12+oh/2,0);bk.castShadow=false}   // tma vzadu (schody idú dole pod násyp); biele vnútorné steny a strop = múriky a preklad
+  {const bk=bx(mDk,.05,oh+.1,ow,px-pd/2+.05,yb+.12+oh/2,0);bk.castShadow=false;bx(mP,.05,oh+.1,ow,px-pd/2+.02,yb+.12+oh/2,0)}   // tma vzadu (schody idú dole pod násyp); biele vnútorné steny a strop = múriky a preklad
   // tmavý otvor so schodmi dole: čierna šachta + niekoľko schodov
   const sh=bx(mDk,pd-.1,.02,ow-.02,px,yb+.13,0);sh.castShadow=false;sh.userData.noColl=1;
   for(let i=0;i<3;i++){const st=bx(mDk,.28,.06,ow-.04,fx-.2-i*.3,yb+.1-i*.18,0);st.castShadow=false;st.userData.noColl=1}
