@@ -557,8 +557,9 @@ export const buildRangeHut = (THREE, R, pos, ground, Mat) => buildRangeStation(T
 export { buildRangeMats, paintRangeTee };
 // tabule vzdialeností na driving range: žlté kruhy s čiernym číslom na jednom svetlom stĺpiku (v558, Martinove fotky z odpaliska).
 // [m od odpaliskovej línie, m od osi range (+ = vpravo pri pohľade na lúku)] – vypočítané zo smerov na tabule na troch fotkách (tvar V);
-// posun celej skupiny pozdĺž línie je odhad (fotky nemajú polohu). Priemer 0,75 m vychádza z veľkosti kruhov na fotke.
-export const RANGE_SIGNS = [[50, -24], [100, -15], [150, -5], [200, 4], [150, 14], [100, 23], [50, 32]];
+// v561 (Martin 23.12.: pravé tabule boli za kopcom): celá skupina o ~11 m vľavo – terén aj fotky (na všetkých troch vidno každú tabuľu) sedia len tak;
+// vpravo ich kryje pahorok (100–130 m, 15–40 m od osi). Kruh zväčšený na 1 m (na fotke vychádza 0,75 m), aby sa čísla dali prečítať.
+export const RANGE_SIGNS = [[50, -36], [100, -29], [150, -21], [200, -14], [150, -3], [100, 9], [50, 20]];
 export function rangeSignSpots(R) {
   const a = R.tee[0], b = R.tee[R.tee.length - 1], lc = R.tee[R.tee.length >> 1]; let nn = [-(b[1] - a[1]), b[0] - a[0]]; const L = Math.hypot(...nn); nn = [nn[0] / L, nn[1] / L];
   const mc = R.fan.reduce((s, p) => [s[0] + p[0] / R.fan.length, s[1] + p[1] / R.fan.length], [0, 0]); if ((mc[0] - lc[0]) * nn[0] + (mc[1] - lc[1]) * nn[1] < 0) nn = [-nn[0], -nn[1]];
@@ -566,8 +567,8 @@ export function rangeSignSpots(R) {
 }
 // pos(e,n,h) -> Vector3, ground(e,n) -> výška; čelom k odpaliskovej línii
 export function buildRangeSigns(THREE, R, pos, ground, filter) {
-  const G = new THREE.Group(), r = .375, y0 = .42, T = .03;   // polomer, spodok kruhu nad zemou, hrúbka
-  const post = new THREE.MeshLambertMaterial({ color: 0xc9c8c0 }), edge = new THREE.MeshLambertMaterial({ color: 0xc9b81c }), pg = new THREE.CylinderGeometry(.027, .027, y0 + r + .1, 8);
+  const G = new THREE.Group(), r = .5, y0 = .42, T = .03;   // polomer, spodok kruhu nad zemou, hrúbka
+  const post = new THREE.MeshLambertMaterial({ color: 0xc9c8c0 }), edge = new THREE.MeshLambertMaterial({ color: 0xc9b81c }), pg = new THREE.CylinderGeometry(.034, .034, y0 + r + .1, 8);
   const dg = new THREE.CylinderGeometry(r, r, T, 36).rotateX(Math.PI / 2), P = dg.attributes.position, N = dg.attributes.normal, UV = dg.attributes.uv;
   for (let i = 0; i < P.count; i++) if (Math.abs(N.getZ(i)) > .5) UV.setXY(i, .5 + Math.sign(N.getZ(i)) * P.getX(i) / (2 * r), .5 + P.getY(i) / (2 * r));   // číslo čitateľné z oboch strán
   const faces = {}, face = d => { if (faces[d]) return faces[d];
