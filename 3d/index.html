@@ -3255,11 +3255,17 @@ function startPlay(){
     return false}
   // budova / prístrešok (v241): úsek pohybu proti trojuholníkom BLD; od steny sa loptička odrazí a stratí rýchlosť, zo strechy sa odrazí a skotúľa dolu
   const bA=new THREE.Vector3(),bB=new THREE.Vector3(),bD=new THREE.Vector3(),bP=new THREE.Vector3(),bH=new THREE.Vector3(),bN=new THREE.Vector3(),t0=new THREE.Vector3(),t1=new THREE.Vector3(),t2=new THREE.Vector3(),bBox=new THREE.Box3(),bRay=new THREE.Ray();
-  function bldHit(ox,oy,oz,roll){if(!BLD.length)return false;bA.set(ox,oz,-oy);bB.set(S.x,S.z,-S.y);bD.subVectors(bB,bA);const L=bD.length();if(L<1e-5)return false;bD.divideScalar(L);
+  function bldHit(ox,oy,oz,roll){if(!BLD.length&&!(BRK&&BRK.glass))return false;bA.set(ox,oz,-oy);bB.set(S.x,S.z,-S.y);bD.subVectors(bB,bA);const L=bD.length();if(L<1e-5)return false;bD.divideScalar(L);
     bBox.makeEmpty();bBox.expandByPoint(bA);bBox.expandByPoint(bB);bBox.expandByScalar(R+.05);bRay.set(bA,bD);let best=L+R+.02,hit=false,hC=null;
     for(const C of BLD){if(C.off||!C.box.intersectsBox(bBox))continue;const T=C.t;
       for(let i=0;i<T.length;i+=9){t0.fromArray(T,i);t1.fromArray(T,i+3);t2.fromArray(T,i+6);if(!bRay.intersectTriangle(t0,t1,t2,false,bP))continue;const d=bP.distanceTo(bA);
         if(d<best&&!(BRK&&BRK.gone&&BRK.gone(bP))){best=d;hit=true;hC=C;bH.copy(bP);bN.subVectors(t1,t0).cross(t2.sub(t0)).normalize();if(bN.dot(bD)>0)bN.negate()}}}
+    // v547 (Martin 23.12.): sklo – silný zásah kolmo na tabuľu (≥ 9 m/s, zrkadlo 7) ju rozbije, slabší sa odrazí. Za oknom domu je stena (loptička spadne pod okno), cez výklad preletí dnu.
+    const GH=BRK&&BRK.glass?BRK.glass(bA,bD,Math.min(best+.12,L+R+.02)):null;if(GH){const vz=roll?0:(S.vz||0),v=Math.hypot(S.vx,S.vy,vz),vn=-(S.vx*GH.n.x-S.vy*GH.n.z+vz*GH.n.y);
+      if(vn>=(GH.C.R&&GH.C.R.conv?7:9)){const nm=BRK.breakGlass(GH,bD,v);if(navigator.vibrate)navigator.vibrate(40);S.bldT=performance.now();const t="Rozbil si "+nm+"! 💥";msg(t);setTimeout(()=>{if($("p-msg").textContent===t)msg("")},1800);
+        if(GH.see){S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;return false}
+        const k=Math.max(0,GH.d-R-.03)/GH.d;S.x=ox+(GH.p.x-ox)*k;S.y=oy+(-GH.p.z-oy)*k;if(!roll)S.z=oz+(GH.p.y-oz)*k;const z=wallB(GH.n.x,-GH.n.z,GH.n.y,.12,.6,vz);if(!roll)S.vz=z;S.w=0;return true}
+      if(!hit||GH.d<best){best=Math.max(GH.d,1e-4);hit=true;hC={};bH.copy(GH.p);bN.copy(GH.n)}}
     if(!hit)return false;
     if(hC.hut&&SPILL)SPILL.hit(Math.hypot(S.vx,S.vy,S.vz||0));
     if(hC.chair){const r=CHB&&CHB.hit?CHB.hit(hC.chair,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"):0;hC.chr=r;if(r){if(window.SFX)SFX.chair();for(const C of BLD)if(C.chair===hC.chair)C.off=true;S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;if(navigator.vibrate)navigator.vibrate(30);msg(r===2?"Rozbil si stoličku! 💥":"Prevrátil si stoličku! 🪑");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500);return false}}   // v358: stolička sa prevráti / rozbije – loptička ňou prerazí (spomalí)
