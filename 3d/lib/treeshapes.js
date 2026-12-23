@@ -1,7 +1,7 @@
 // Jednoduché (low-poly) stromy podľa druhu pre vzdialené okolie (lib/areal.js) a 3D prehľad 18-ky (ihrisko.html).
-// Druh = kód v apex.json trees[k][5]: a agát, d dub, l lipa, j javor, b borovica, t tuja, k ker, s smrek. Bez kódu = obyčajný listnáč.
+// Druh = kód v apex.json trees[k][5]: a agát, d dub, l lipa, j javor, b borovica, t tuja, k ker, s smrek, w vŕba krovitá, m kosodrevina. Bez kódu = obyčajný listnáč.
 // Všetky stromy = 4 inštancované objekty (koruna guľa, koruna kužeľ, kmeň).
-const COL = { a: [.24, .42, .27], d: [.29, .42, .19], l: [.27, .44, .22], j: [.25, .46, .23], b: [.31, .34, .17], t: [.33, .38, .15], k: [.27, .4, .19], s: [.34, .32, .26] };
+const COL = { a: [.24, .42, .27], d: [.29, .42, .19], l: [.27, .44, .22], j: [.25, .46, .23], b: [.31, .34, .17], t: [.33, .38, .15], k: [.27, .4, .19], s: [.34, .32, .26], w: [.22, .34, .33], m: [.3, .34, .15] };
 // list: [[e, n, r, h, kc], …]; at(e, n, z) → Vector3 v scéne; hAt(e, n) → výška terénu
 export function lowTrees(THREE, list, at, hAt, o = {}) {
   const R = [], C = [], T = [];
@@ -9,7 +9,7 @@ export function lowTrees(THREE, list, at, hAt, o = {}) {
     const z = hAt(e, n);
     if (kc === "t") { C.push([e, n, z + h * .06, Math.min(r, 1.3), h * .94, kc, ix]); T.push([e, n, z, h * .1, ix]); }
     else if (kc === "s") { C.push([e, n, z + h * .33, Math.max(r, h * .28), h * .67, kc, ix]); T.push([e, n, z, h * .4, ix]); }   // v505: smrek má holý kmeň do ~1/3 výšky (Martinova fotka)
-    else if (kc === "k") R.push([e, n, z + h * .45, r * 1.1, h * .55, kc, ix]);
+    else if (kc === "k" || kc === "w" || kc === "m") R.push([e, n, z + h * .45, r * 1.1, h * .55, kc, ix]);
     else if (kc === "b") { const ch = h * .2; R.push([e, n, z + h - ch, r * 1.05, ch, kc, ix]); T.push([e, n, z, h - ch * 1.2, ix]); }
     else { const ch = Math.max(r * 1.1, h * .42); R.push([e, n, z + h - ch, r * 1.05, ch, kc, ix]); T.push([e, n, z, h - ch + .6, ix]); }
   });

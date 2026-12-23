@@ -639,6 +639,17 @@ addKind("ker",{cx:0,cy:1.35,cz:0,rx:1.7,ry:1.25,rz:1.7,maxLevel:3,maxSeg:40000,m
   kids:[8,4,3,0],kidStart:[.9,.3,.3,0],angle:[0,32,45,50],radRatio:[0,.9,.6,.6],tipShrink:.3,leaderAng:4,leaderLen:1,leaderRad:.8,
   barkColor:0x6a5a4c,twigColor:0x55463a,leafLevel:2,leafProb:.8,maxLeaves:700},
   {tex:"round",leafW:.6,leafH:.6,leafSpread:.25,followDir:.4,randDir:1.2,hang:0,faceUp:.4,hue:.27,hueVar:.05,sat:.55,lum:.21,lumVar:.09});
+// v528 (jamka 5, Martinova letecká fotka): vŕba krovitá – hustý okrúhly ker od zeme so striebristozelenými úzkymi listami; kosodrevina – nízky tmavý ihličnatý vankúš
+addKind("vrbaker",{cx:0,cy:2.3,cz:0,rx:2.5,ry:2.3,rz:2.5,maxLevel:3,maxSeg:40000,minR:.005,pull:1.4,rad0:.07,lean:[0,0],
+  len:[.2,3.1,1.5,.8],seg:[1,5,3,2],taper:[.8,.35,.4,.4],wobble:[.02,.09,.16,.2],tropism:[0,.03,.03,0],spread:[0,.07,.05,.02],
+  kids:[14,9,6,0],kidStart:[.8,.12,.15,0],angle:[0,38,42,45],radRatio:[0,.85,.5,.6],tipShrink:.3,leaderAng:4,leaderLen:1,leaderRad:.8,
+  barkColor:0x6f6656,twigColor:0x7d7048,leafLevel:2,leafProb:1,maxLeaves:3600},
+  {tex:"willow",leafW:.38,leafH:.62,leafSpread:.32,followDir:.8,randDir:.7,hang:0,faceUp:.6,hue:.225,hueVar:.03,sat:.55,lum:.4,lumVar:.1});
+addKind("kosodrevina",{cx:0,cy:.55,cz:0,rx:.95,ry:.6,rz:.95,maxLevel:2,maxSeg:40000,minR:.005,pull:1.6,rad0:.04,lean:[0,0],
+  len:[.12,.95,.4],seg:[1,4,2],taper:[.8,.4,.4],wobble:[.02,.1,.2],tropism:[0,.12,.1],spread:[0,.04,.02],
+  kids:[14,5,0],kidStart:[.8,.2,0],angle:[0,55,45],radRatio:[0,.8,.6],tipShrink:.3,leaderAng:4,leaderLen:1,leaderRad:.8,
+  barkColor:0x4c3d31,twigColor:0x4a3b2f,leafLevel:1,leafProb:1,maxLeaves:260},
+  {tex:"needle",leafW:.5,leafH:.5,leafSpread:.12,followDir:.7,randDir:.8,hang:0,faceUp:.7,hue:.3,hueVar:.03,sat:.4,lum:.15,lumVar:.05});
 addKind("dub",Object.assign({},PARAMS.t2,{maxSeg:2500,maxLeaves:700}),LEAF.t2);
 addKind("agat",Object.assign({},PARAMS.n5,{maxSeg:2500,maxLeaves:700}),LEAF.n5);
 /* javor: širšia, nižšia guľatá koruna, dlaňovité listy */
@@ -650,7 +661,7 @@ TX.maple=leafCluster(128,128,23,(g,r)=>{g.strokeStyle="rgb(150,150,150)";g.lineW
 addKind("javor",Object.assign({},PARAMS.lipa,{cy:8.5,rx:6.4,ry:5,rz:6.2,len:[3.6,6.2,3.2,1.6,.9],angle:[0,48,52,55,55]}),Object.assign({},LEAF.lipa,{tex:"maple",leafW:1.05,leafH:1.05,hue:.22,sat:.58,lum:.25}));
 return{PARAMS,build,LEAF,TX}})();
 // kód v dátach (apex.json trees[k][5]) → druh generátora
-export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek"};
+export const KIND={b:"borovica",t:"tuja",a:"agat",j:"javor",d:"dub",l:"lipa",k:"ker",s:"smrek",w:"vrbaker",m:"kosodrevina"};
 const KITS={};
 // listy zďaleka: mipmapy rozmažú priehľadnosť a alphaTest drobné listy „zje“ (strom vyzerá holý) – alfu zväčšíme podľa úrovne mipmapy
 export function leafMip(m){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <alphatest_fragment>","#ifdef USE_MAP\n{vec2 _d=vec2(textureSize(map,0)),_x=dFdx(vMapUv*_d),_y=dFdy(vMapUv*_d);diffuseColor.a*=1.+.45*max(0.,.5*log2(max(dot(_x,_x),dot(_y,_y))));}\n#endif\n#include <alphatest_fragment>")};m.customProgramCacheKey=()=>"leafMip";return m}
