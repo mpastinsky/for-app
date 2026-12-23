@@ -565,9 +565,9 @@ const seeM=new THREE.MeshStandardMaterial({color:0x3b7d33,roughness:.95,transpar
 // stromy medzi kamerou a tým, na čo sa pozeráme, sa priebežne zprehľadnia
 const FADE=[];let PIN_V=null;const TRUNKS=[];   // kmene stromov pre kolíziu loptičky: [x,y,polomer,výška vrchu]
 // budovy a prístrešky pre kolíziu loptičky (v241, Martin: loptička preletela clubhousom): trojuholníky v súradniciach scény + obal (Box3)
-const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null;const CHAIRS=[],BRR=[],BROP=[],FNG=[];   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
+const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null;const CHAIRS=[],BRR=[],BROP=[],FNG=[];let CLBG=null;   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
 // v540 (Martin 23.12.): vozík rozbije všetko okrem stien domov a stromov (lib/breakall.js); BRR = skupiny s vybavením, BROP = okná a dvere, FNG = ploty a brány
-function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
+function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP,solids:()=>CLBG?[CLBG]:[]});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
 // náraz vozíka: stolička, tabuľa na range, automat na loptičky, ostatné vybavenie
 const cartBump=(L,v,d,p)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>{for(let p=m;p;p=p.parent)if(p===HUTG)return true;return false}))SPILL.hit(v);return BRK&&BRK.hit?BRK.hit(L,v,d,p):false};
 function chbInit(){if(CHB||!CHAIRS.length)return;CHB=1;import("./lib/chairbreak.js").then(M=>{CHB=M.makeChairBreak({THREE,scene,ground:(x,z)=>hL(x,-z)});if(Q.has("dbg"))window.__chb={CHB,CHAIRS}}).catch(e=>{CHB=null;console.warn(e)})}
@@ -2120,6 +2120,7 @@ const FLAGS=AR?await import("./lib/flags.js"):null;
 if(AR){try{const OK=await AR.M.buildAreal(THREE,{A:AR.A,hNum,loc,hL,H0,win:[X0,X1,Y0,Y1],farY:far.position.y,mobile:PMOB,club:!!CLUB,groundFog:!HQ,detail:foreignTree,band:HQ?60:0});scene.add(OK.group);
   if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC||Object.keys(SPI).length)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[]))bldAdd(c.root,c.matrix,false,c.hut,c.sign);
   if(OK.fences)FNG.push(...OK.fences);
+  if(OK.club){FNG.push(OK.club.group);BRR.push(OK.club.draw);BROP.push(...OK.club.openings);CLBG=OK.club.group}   /* v542: klubovňa v okne jamky = prekážka pre vozík */
   if(OK.hut){HUTG=OK.hut;import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:HUTG,ground:(x,z)=>hL(x,-z)+.08});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}
   brkInit();
   if(OK.chairs){scene.updateMatrixWorld(true);bldAdd(OK.chairs);CHAIRS.push(...OK.chairs.children);chbInit()}

@@ -109,7 +109,7 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   g.userData.chairs=chairs;
   // slnečník (zložený) na betónovom podstavci pred žalúziou
   {const uu=-2.5,v=Wd/2+1.0,i0=g.children.length;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
-   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9])}
+   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9]);for(const m of g.children.slice(i0))m.userData.pad=.28}
   // v540: dvere, výdajné okienko, mriežka, okno a žalúzia sa dajú vozíkom vybiť
   for(const[u,w,y,h,n,k,gl]of[[2.55,1.46,0,2.1,"dvere","wood",1],[1,.74,.5,1.54,"okienko","glass"],[-.3,.74,.08,1.98,"mriežku","wood"],[-1.85,1.1,.82,1.26,"okno","glass"],[-2.85,1,-.03,2.1,"žalúziu","wood"]])openAt(THREE,g,u,fl,fs*Wd/2,fs>0?0:Math.PI,{n,k,glass:gl,w,h,y,d:[-.03,.16],hole:{w:w-.1,h:h-.06,y:y+.03,z:.02}});
   g.rotation.y=R;g.position.copy(W(x,y,z0-.02));g.userData.halfway=1;return g}
