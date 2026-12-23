@@ -42,6 +42,7 @@ export function makeChairBreak({ THREE, scene, ground }) {
     A.push({ cg, piv, ax, d, off, phi: 0, om, sl: kind === "cart" ? Math.min(1.2, speed * .35) : .1, end: 1.42 + Math.random() * .14, bounces: 0, t: 0, yaw: (Math.random() - .5) * .4 });
   }
   function smash(cg, speed, d, kind) {
+    if (window.SFX) SFX.chairBreak(kind === "ball" ? speed * .2 : speed);   // v566: zvuk rozbitia (loptička 20 m/s ≈ vozík 4 m/s)
     for (let i = A.length - 1; i >= 0; i--) if (A[i].cg === cg) A.splice(i, 1);
     cg.userData.broken = true; if (!cg.userData.down) cg.userData.down = { rest: true };
     const { off } = base(cg), parts = []; cg.traverse(o => { if (o.isMesh) parts.push(o) });
