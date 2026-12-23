@@ -59,10 +59,11 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   let z0=1e9;for(const[u,v]of[[-L/2,-Wd/2],[L/2,-Wd/2],[-L/2,Wd/2],[L/2,Wd/2],[pt[0],pt[2]],[pt[1],pt[2]]]){z0=Math.min(z0,hL(...loc2(u,v)))}
   const g=new THREE.Group(),L3=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
   const mLog=L3(0xffffff,{map:hwTex(THREE,"log")}),mRoof=L3(0xffffff,{map:hwTex(THREE,"roof"),side:THREE.DoubleSide}),mPave=L3(0xffffff,{map:hwTex(THREE,"pave"),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
-    mTrim=L3(0xb08a55),mDark=L3(0x2f2723),mGlass=L3(0x1d2226),mSteel=L3(0x9a9da0),mBlack=L3(0x1b1b1c),mUmb=L3(0xd8c69a,{flatShading:true}),mBase=L3(0xe4e2dc),
+    mTrim=L3(0xb08a55),mDark=L3(0x2f2723),mGlass=L3(0x1d2226),mGlW=L3(0x1d2226),mSteel=L3(0x9a9da0),mBlack=L3(0x1b1b1c),mUmb=L3(0xd8c69a,{flatShading:true}),mBase=L3(0xe4e2dc),
     mMenu=L3(0xffffff,{map:hwTex(THREE,"menu")}),mShut=L3(0xffffff,{map:hwTex(THREE,"shutter")}),mVent=L3(0xffffff,{map:hwTex(THREE,"vent")});
   const put=(geo,m,u,yy,v,cs)=>{const o=new THREE.Mesh(geo,m);o.position.set(u,yy,fs*v);o.castShadow=cs!==false;o.receiveShadow=true;g.add(o);return o};
   const box=(w,h,d,m,u,yy,v,cs,uvS)=>{const b=new THREE.BoxGeometry(w,h,d);if(uvS)hwUV(THREE,b,uvS);return put(b,m,u,yy,v,cs)};
+  mGlW.userData.glass=1;   // v548: okná a sklo dverí rozbije aj loptička (lib/breakall.js)
   const base=hL(x,y)-z0;   // podlaha chatky ~ 15 cm nad terénom v strede
   const fl=Math.max(.12,base+.12);
   // zrubové steny (od z0 – na svahu podmurovka zakrytá spodnými trámami)
@@ -83,12 +84,12 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   {const an=new THREE.CylinderGeometry(.012,.012,1.4,4);put(an,mSteel,.6,H+fl+rh+.7,0,false)}   // anténa (bleskozvod)
   // čelo s terasou: dvere (dvojkrídlové, horná časť sklo s priečkami), menu + výdajné okienko, menu + mriežka, okno, žalúzia
   const F0=Wd/2+.02;
-  {const du=2.55,dw=1.3;box(dw+.12,2.08,.05,mTrim,du,fl+1.04,F0);box(dw-.04,.9,.03,mGlass,du,fl+1.45,F0+.03,false);
+  {const du=2.55,dw=1.3;box(dw+.12,2.08,.05,mTrim,du,fl+1.04,F0);box(dw-.04,.9,.03,mGlW,du,fl+1.45,F0+.03,false);
    for(const k of[-1,0,1])box(.05,.9,.04,mTrim,du+k*dw/4,fl+1.45,F0+.045,false);for(const k of[0,1])box(dw-.04,.04,.04,mTrim,du,fl+1.15+k*.3,F0+.045,false);
    box(.03,2.0,.04,mDark,du+.02,fl+1.0,F0+.05,false);box(.12,.025,.05,mBlack,du+.12,fl+1.0,F0+.07,false)}
-  box(.62,.86,.02,mMenu,1.0,fl+1.55,F0+.03,false);box(.62,.5,.02,mGlass,1.0,fl+.85,F0+.03,false);box(.7,1.5,.03,mTrim,1.0,fl+1.27,F0+.01,false);
+  box(.62,.86,.02,mMenu,1.0,fl+1.55,F0+.03,false);box(.62,.5,.02,mGlW,1.0,fl+.85,F0+.03,false);box(.7,1.5,.03,mTrim,1.0,fl+1.27,F0+.01,false);
   box(.62,.9,.02,mMenu,-.3,fl+1.55,F0+.03,false);box(.62,.9,.02,mVent,-.3,fl+.6,F0+.03,false);box(.7,1.92,.03,mTrim,-.3,fl+1.07,F0+.01,false);
-  box(.95,1.1,.03,mGlass,-1.85,fl+1.45,F0+.03,false);box(1.05,1.2,.03,mTrim,-1.85,fl+1.45,F0+.01,false);
+  box(.95,1.1,.03,mGlW,-1.85,fl+1.45,F0+.03,false);box(1.05,1.2,.03,mTrim,-1.85,fl+1.45,F0+.01,false);
   box(.95,2.05,.04,mShut,-2.85,fl+1.02,F0+.02,false);box(1.0,.22,.2,mLog,-2.85,fl+2.1,F0+.1,false);
   // terasa – dlažba (rybia kosť) pred čelom, presahuje za dverný koniec
   const PC=[[pt[0],Wd/2],[pt[1],Wd/2],[pt[0],Wd/2+pt[2]],[pt[1],Wd/2+pt[2]],[(pt[0]+pt[1])/2,Wd/2+pt[2]/2]].map(q=>hL(...loc2(...q))-z0),tz=PC.reduce((a,b)=>a+b)/PC.length+.06;   // výška dlažby nad z0
