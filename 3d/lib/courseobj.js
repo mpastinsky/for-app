@@ -101,7 +101,7 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   // stolíky: okrúhla sklenená doska, čierny ratanový podstavec, 4 nohy
   for(const tu of[1.0,-.25]){const v=Wd/2+.75,i0=g.children.length;put(new THREE.CylinderGeometry(.5,.5,.025,20),mGlass,tu,tz+.74,v);put(new THREE.CylinderGeometry(.22,.26,.28,12),mBlack,tu,tz+.2,v);
     for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;box(.035,.74,.035,mBlack,tu+Math.cos(a)*.36,tz+.37,v+Math.sin(a)*.36,false)}
-    brkTag(THREE,g,g.children.slice(i0),"stolík","metal",[1.2,3])}
+    brkTag(THREE,g,g.children.slice(i0),"stolík","metal",[1.2,3],{snd:"wood"})}
   // stohy čiernych stoličiek (6 a 5 kusov) pri okne
   // v466 (Martin): stoh = samostatná skupina userData.chair → vozík aj loptička ho prevrátia / rozbijú (lib/chairbreak.js); g.userData.chairs
   const chairs=[],chPM=new THREE.MeshBasicMaterial({visible:false});
@@ -113,7 +113,7 @@ export function buildHalfway(THREE,O,{loc,W,hL}){
   g.userData.chairs=chairs;
   // slnečník (zložený) na betónovom podstavci pred žalúziou
   {const uu=-2.5,v=Wd/2+1.0,i0=g.children.length;put(new THREE.CylinderGeometry(.4,.45,.14,16),mBase,uu,tz+.07,v);put(new THREE.CylinderGeometry(.03,.03,3.0,8),mSteel,uu,tz+1.5,v);
-   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9]);for(const m of g.children.slice(i0))m.userData.pad=.28}
+   const c=new THREE.CylinderGeometry(.1,.26,1.9,10,1);put(c,mUmb,uu,tz+2.0,v);put(new THREE.ConeGeometry(.1,.25,10),mUmb,uu,tz+3.05,v);put(new THREE.CylinderGeometry(.06,.06,.06,10),mDark,uu,tz+3.2,v);brkTag(THREE,g,g.children.slice(i0),"slnečník","metal",[1.5,1e9],{snd:"pole"});for(const m of g.children.slice(i0))m.userData.pad=.28}
   // v540: dvere, výdajné okienko, mriežka, okno a žalúzia sa dajú vozíkom vybiť
   for(const[u,w,y,h,n,k,gl]of[[2.55,1.46,0,2.1,"dvere","wood",1],[1,.74,.5,1.54,"okienko","glass"],[-.3,.74,.08,1.98,"mriežku","wood"],[-1.85,1.1,.82,1.26,"okno","glass"],[-2.85,1,-.03,2.1,"žalúziu","wood"]])openAt(THREE,g,u,fl,fs*Wd/2,fs>0?0:Math.PI,{n,k,glass:gl,w,h,y,d:[-.03,.16],hole:{w:w-.1,h:h-.06,y:y+.03,z:.02}});
   g.rotation.y=R;g.position.copy(W(x,y,z0-.02));g.userData.halfway=1;return g}
@@ -182,10 +182,10 @@ export function buildSteelShed(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g
   brkTag(THREE,g,g.children.slice(J0),"haraburdie","metal",[1,1.01]);
   // vozík za auto: korba, kolesá, oje
   {const X=-.2,Z=fz+1.25,y0=gy(X),i0=g.children.length;bx(mG,1.55,.38,1.05,X,y0+.62,Z,.5);bx(mT,.5,.25,.6,X-.2,y0+.88,Z-.05,.5);for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.14,14),mT);w.rotation.x=Math.PI/2;w.position.set(X+.1,y0+.24,Z+s*.6);w.castShadow=true;g.add(w)}
-    const d=bx(mFe,1.3,.05,.05,X-1.35,y0+.42,Z,.5);d.rotation.z=.12;d.userData.noColl=1;brkTag(THREE,g,g.children.slice(i0),"príves","metal",[3,7],{slow:.5,dmg:1})}
+    const d=bx(mFe,1.3,.05,.05,X-1.35,y0+.42,Z,.5);d.rotation.z=.12;d.userData.noColl=1;brkTag(THREE,g,g.children.slice(i0),"príves","metal",[3,7],{snd:"heavy",slow:.5,dmg:1})}
   // 2 IBC nádrže (biela nádoba v kovovej mriežke na palete), jedna nakrivo
   {const ibc=(X,Z,ry,tl)=>{const q=new THREE.Group(),y0=gy(X);const t=new THREE.Mesh(hwUV(THREE,new THREE.BoxGeometry(1.0,1.0,1.2),1.15),mI);t.position.y=.62;t.castShadow=t.receiveShadow=true;q.add(t);
-      const p=new THREE.Mesh(new THREE.BoxGeometry(1.06,.14,1.24),mFe);p.position.y=.07;p.castShadow=true;q.add(p);q.position.set(X,y0,Z);q.rotation.set(0,ry,tl);g.add(q);brkTag(THREE,q,[t,p],"nádrž","metal",[2.5,1e9],{slow:.5,dmg:1})};
+      const p=new THREE.Mesh(new THREE.BoxGeometry(1.06,.14,1.24),mFe);p.position.y=.07;p.castShadow=true;q.add(p);q.position.set(X,y0,Z);q.rotation.set(0,ry,tl);g.add(q);brkTag(THREE,q,[t,p],"nádrž","metal",[2.5,1e9],{snd:"heavy",slow:.5,dmg:1})};
     ibc(1.55,fz+1.05,.25,.22);ibc(2.75,fz+1.2,-.05,0)}
   // tabuľa na stĺpiku vľavo, modrá tabuľa ležiaca na zemi
   {const X=-2.65,Z=fz+1.1,a1=bx(mW,.36,1.6,.05,X,gy(X)+.9,Z,.5),a2=bx(mMr,.32,.5,.055,X,gy(X)+1.2,Z,.5);a1.userData.pad=.2;brkTag(THREE,g,[a1,a2],"tabuľu","wood",[1,6]);const b=bx(mBl,1.1,.03,.6,X-.9,gy(X-.9)+.04,Z+.7,.5);b.rotation.y=.35;b.userData.noColl=1}
@@ -265,7 +265,7 @@ for(const O of (DATA.objects||[])){if(O.t!=="tribune")continue;const g=new THREE
   const rail=(x0,z0,x1,z1)=>{const pos=[],len=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/len,uz=(z1-z0)/len,box=(cx,cy,cz,sx,sy,sz)=>{const ge=new THREE.BoxGeometry(sx,sy,sz);ge.rotateY(-Math.atan2(uz,ux));ge.translate(cx,cy,cz);const a=ge.toNonIndexed().attributes.position.array;for(const v of a)pos.push(v);ge.dispose()};
     const hh=1.1;box((x0+x1)/2,hh,(z0+z1)/2,len,.05,.05);box((x0+x1)/2,.1,(z0+z1)/2,len,.03,.03);box((x0+x1)/2,.26,(z0+z1)/2,len,.02,.02);box((x0+x1)/2,hh-.16,(z0+z1)/2,len,.02,.02);
     const n=Math.round(len/.11);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,post=i%14===0||i===n;box(x,hh/2,z,post?.05:.016,hh,post?.05:.016);if(i%2&&i<n)box(x+ux*.055,.2,z+uz*.055,.11,.016,.016)}
-    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me);brkTag(THREE,g,[me],"zábradlie","metal",[1.5,4])};
+    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mFe);me.castShadow=true;g.add(me);brkTag(THREE,g,[me],"zábradlie","metal",[1.5,4],{snd:"pole"})};
   const xr=Ds-.06;rail(xr,-(Ws/2-sw),xr,Ws/2-sw);   // v459 (Martin): čelné zábradlie končí pri schodoch (vstup na pódium)
   // v460 (Martin): bez bočného zábradlia
   // v472 (Martin: vozík sa tu zasekával, chce vyjsť po schodoch a skočiť z pódia): oblúky mušle nie sú kváder cez celé pódium – pre vozík

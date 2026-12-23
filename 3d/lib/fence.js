@@ -100,12 +100,12 @@ export function buildGate(THREE, D, pos, ground, o = {}) {
   // skupina každého krídla smeruje k druhému stĺpiku (zatvorené), krídlo sa v nej otáča
   const LF = [], WD = Math.hypot(D.b[0] - D.a[0], D.b[1] - D.a[1]);
   for (const [a, b, c] of [[D.a, D.ao, D.b], [D.b, D.bo, D.a]]) { const h = ground(...a), O = pos(a[0], a[1], h), op = pos(b[0], b[1], h).sub(O), X = pos(c[0], c[1], h).sub(O).normalize(), L = WD / 2 - .05, Y = new THREE.Vector3(0, 1, 0), g = new THREE.Group(); g.position.copy(O); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))); G.add(g);
-    brk(add(g, new THREE.BoxGeometry(.16, 2.5, .16), gr, 0, 1, 0, { pad: .2 }), "stĺpik brány", [-.1, .1, -1.3, 1.3, -.1, .1], "metal", [4, 1e9], { slow: .6, dmg: 1 });
+    brk(add(g, new THREE.BoxGeometry(.16, 2.5, .16), gr, 0, 1, 0, { pad: .2 }), "stĺpik brány", [-.1, .1, -1.3, 1.3, -.1, .1], "metal", [4, 1e9], { snd: "heavy", slow: .6, dmg: 1 });
     const F = []; const bx = (w, hh, d, x, y) => { const q = new THREE.BoxGeometry(w, hh, d); q.translate(x, y, 0); F.push(q) };
     for (const y of [.18, 1.95]) bx(L - .15, .07, .06, .1 + (L - .15) / 2, y); for (const x of [.13, L]) bx(.07, 1.84, .06, x, 1.065); const n = Math.round((L - .2) / .14); for (let i = 1; i < n; i++) bx(.035, 1.75, .035, .13 + (L - .13) * i / n, 1.065);
     const V = [], N = [], I = []; for (const q of F) { const s = V.length / 3; V.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (const i of q.index.array) I.push(s + i) }
     const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); q.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); q.setIndex(I);
-    const lf = add(g, q, gr, 0, 0, 0, { pad: .08, dyn: 1 }), Zv = new THREE.Vector3().crossVectors(X, Y), ti = Math.atan2(-op.dot(Zv), op.dot(X)); brk(lf, "bránu", [0, L + .1, 0, 2.1, -.1, .1], "metal", [3, 1e9], { slow: .7, dmg: 1 }); LF.push({ lf, ti, to: -Math.sign(ti) * 1.54 }) }
+    const lf = add(g, q, gr, 0, 0, 0, { pad: .08, dyn: 1 }), Zv = new THREE.Vector3().crossVectors(X, Y), ti = Math.atan2(-op.dot(Zv), op.dot(X)); brk(lf, "bránu", [0, L + .1, 0, 2.1, -.1, .1], "metal", [3, 1e9], { snd: "heavy", slow: .7, dmg: 1 }); LF.push({ lf, ti, to: -Math.sign(ti) * 1.54 }) }
   // v527 (Martin 23.12.): brána sa z vozíka zatvára a otvára. k: 1 = otvorená dovnútra (ako na fotke), 0 = zatvorená, -1 = otvorená von.
   // Otvára sa vždy od vozíka; keď v dráhe krídel stojí vozík, zatvorenie sa odmietne, rozbehnutý pohyb počká. car() hlási polohy vozíkov, tick() každý snímok.
   { const c = [(D.a[0] + D.b[0]) / 2, (D.a[1] + D.b[1]) / 2], lx = (D.b[0] - D.a[0]) / WD, ly = (D.b[1] - D.a[1]) / WD, sg = Math.sign((D.ao[0] - D.a[0]) * -ly + (D.ao[1] - D.a[1]) * lx) || 1, nx = -ly * sg, ny = lx * sg, cars = new Map();
@@ -133,7 +133,7 @@ export function buildGate(THREE, D, pos, ground, o = {}) {
     if (s.k === "no") { c.fillStyle = "#e9e9e6"; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.fillStyle = "#c8281e"; c.beginPath(); c.arc(128, 128, 118, 0, 7); c.fill(); c.fillStyle = "#f4f4f1"; c.fillRect(38, 106, 180, 44) }
     else { const up = s.k === "warn"; tri(up, 126, "#c8281e"); tri(up, 82, "#f4f4f1"); if (up) { c.fillStyle = "#1b1b1b"; c.fillRect(119, 98, 18, 58); c.beginPath(); c.arc(128, 172, 10, 0, 7); c.fill() } }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const gm = new THREE.MeshLambertMaterial({ color: 0x9aa0a4, fog });
-    add(g, new THREE.CylinderGeometry(.03, .03, 2.7, 8), gm, 0, 1.35, 0, { pad: .28 }); brk(g.children[g.children.length - 1], "dopravnú značku", [-.45, .45, -1.4, 1.5, -.1, .1], "metal", [1.5, 1e9], { list: () => [G] }); const pl = new THREE.PlaneGeometry(.75, .75); add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, fog }), 0, 2.4, .045, nc);
+    add(g, new THREE.CylinderGeometry(.03, .03, 2.7, 8), gm, 0, 1.35, 0, { pad: .28 }); brk(g.children[g.children.length - 1], "dopravnú značku", [-.45, .45, -1.4, 1.5, -.1, .1], "metal", [1.5, 1e9], { snd: "pole", list: () => [G] }); const pl = new THREE.PlaneGeometry(.75, .75); add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, fog }), 0, 2.4, .045, nc);
     const bk = add(g, pl, new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, color: 0x000000, emissive: 0x8b9094, emissiveIntensity: .7, fog }), 0, 2.4, .035, nc); bk.rotation.y = Math.PI; if (s.k !== "no") bk.scale.x = -1, bk.material.side = THREE.DoubleSide }
   G.userData.occl = 1; return G;
 }
@@ -227,7 +227,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
   // v540: vozík to zlomí (lib/breakall.js) – rozmer zo všetkých dielov
   { const B = new THREE.Box3(), q = new THREE.Box3(); for (const m of G.children) { m.updateMatrix(); m.geometry.computeBoundingBox(); B.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)) }
     const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], sign: ["dopravnú značku", [1.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"] }[R.t];
-    if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: K[2] || "metal", v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
+    if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: K[2] || "metal", snd: { mirror: "pole", sign: "pole" }[R.t], v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
   return G }
 // v555 (Martin 23.12., fotky): drevený smerovník na križovatke chodníkov. R.arms: [text, uhol, horný index] – uhol v stupňoch, 0 = doprava pri pohľade na čelo, 90 = k pozorovateľovi, 180 = doľava.
 // Rozmery z pomerov na fotke: stĺpik 10 × 10 cm, výška 2,28 m, šípky 42 × 12 cm. Text je z oboch strán (zadná strana na fotke nie je vidno).
@@ -290,7 +290,7 @@ function billboard(THREE, R, G, add, tex) {
   // plech na chrbte (zvislé rebrá)
   add(box(X0 + f, -X0 - f, Y0 + f, Y0 + H - f, -D + .19, -D + .22), { map: tex(512, 64, c => { c.fillStyle = "#8f9698"; c.fillRect(0, 0, 512, 64); for (let i = 0; i < 64; i++) { c.fillStyle = i % 2 ? "rgba(40,46,48,.28)" : "rgba(255,255,255,.12)"; c.fillRect(i * 8, 0, 4, 64) } }) }, 0, 0, 0, nc);
   // vozík: naráža do stojok a pätiek vzpier; pri rýchlom náraze sa celý billboard prevráti (lib/breakall.js)
-  const hid = new THREE.MeshBasicMaterial({ visible: false }), B = { n: "billboard", o: G, b: [X0 - 1.5, -X0 + 1.5, bot - .1, Y0 + H + 2.1, foot - .5, 1.05], k: "metal", v: [5, 1e9], slow: .35, dmg: 1, lay: [1.75, 1.65], list: () => [G] };
+  const hid = new THREE.MeshBasicMaterial({ visible: false }), B = { n: "billboard", o: G, b: [X0 - 1.5, -X0 + 1.5, bot - .1, Y0 + H + 2.1, foot - .5, 1.05], k: "metal", snd: "heavy", v: [5, 1e9], slow: .35, dmg: 1, lay: [1.75, 1.65], list: () => [G] };
   for (const x of px) for (const z of [-D + .1, foot]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.2, .2), hid); m.position.set(x, 1, z); Object.assign(m.userData, { pad: .22, noBall: true, brk: B }); G.add(m) } }
 // v558 (Martin 23.12., fotka chodníka k hospodárskemu domu): nízke tmavozelené stĺpiky, medzi nimi voľne prevesená svetlá retiazka.
 // C: { p: [[e,n], …] stĺpiky po poradí, h výška } (apex.json chains[]). Všetko v dvoch sieťach; vozík zlomí stĺpik (spadnú obe susedné retiazky) alebo strhne retiazku (lib/breakall.js)

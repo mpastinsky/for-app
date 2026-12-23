@@ -99,7 +99,7 @@ export function buildRangeStation(THREE, R, P, pos, ground, M) {
   g.userData.box = [[-.46, .54, my + .3, my + 1.58, mz - md, mz]];
   // --- stojan so 4 stohmi drôtených košíkov
   const cone = (T, m, r1, r2, h, x, y, z) => T.put(m, new THREE.CylinderGeometry(r1, r2, h, 20, 1, true), x, y + h / 2, z), F0 = ZC + D2;
-  thing(1.72, F0 - .02, { n: "stojan s košíkmi", b: [-.45, .45, -.08, .95, -.45, .45], k: "metal", v: [1.2, 5], burst: true, slow: .8 }, T => {
+  thing(1.72, F0 - .02, { n: "stojan s košíkmi", b: [-.45, .45, -.08, .95, -.45, .45], k: "metal", snd: "wire", v: [1.2, 5], burst: true, slow: .8 }, T => {
     const d = .19; for (const x of [-d, d]) { for (const z of [-d, d]) { T.box(zinc, .05, .22, .05, x, .11, z); T.box(zinc, .09, .012, .09, x, .006, z) } T.box(zinc, .05, .05, 2 * d, x, .2, 0) } T.box(zinc, 2 * d, .05, .05, 0, .2, 0);
     for (const [x, z, n, grey] of [[-d, d, 6, [0]], [d, d, 5, [0, 2, 3, 4]], [-d, -d, 6, [0]], [d, -d, 7, []]]) for (let k = 0; k < n; k++) { const m = grey.includes(k) ? wireG : wireK, y = .22 + k * .05, s = Math.sin(k * 5 + x * 40 + z * 9) * .008;
       cone(T, m, .115, .065, .2, x + s, y, z - s); T.tor(m === wireG ? zinc : dark, .117, .0045, x + s, y + .2, z - s); T.tor(m === wireG ? zinc : dark, .119, .004, x + s, y + .19, z - s, 3.14, Math.PI / 2 + .12, 0) } });
@@ -112,11 +112,11 @@ export function buildRangeStation(THREE, R, P, pos, ground, M) {
     T.tor(zinc, .185, .022, 0, .8, 0); for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; T.box(dark, .035, .16, .012, Math.sin(a) * .185, .88, Math.cos(a) * .185, 0, a, 0) } T.cyl(zinc, .23, .23, .012, 0, .965, 0, 24) });
   // --- vodovodný kohútik v betónovej skruži (vľavo vzadu)
   const tapM = mk(0xb9634b), conc = mk(0x9a9a94);
-  thing(-1.75, ZC - .35, { n: "vodovodný kohútik", b: [-.35, .35, -.08, 1.1, -.35, .35], k: "metal", v: [2, 6], slow: .8 }, T => { T.cyl(tapM, .15, .15, .2, 0, .1, 0, 16); T.cyl(conc, .14, .14, .02, 0, .205, 0, 16); T.cyl(zinc, .022, .022, .75, 0, .57, 0, 8); T.box(zinc, .16, .045, .045, .07, .94, 0); T.cyl(zinc, .018, .02, .1, .14, .89, 0, 8); T.box(tapM, .12, .012, .02, .12, .985, 0) }, { pad: .28 });
+  thing(-1.75, ZC - .35, { n: "vodovodný kohútik", b: [-.35, .35, -.08, 1.1, -.35, .35], k: "metal", snd: "pole", v: [2, 6], slow: .8 }, T => { T.cyl(tapM, .15, .15, .2, 0, .1, 0, 16); T.cyl(conc, .14, .14, .02, 0, .205, 0, 16); T.cyl(zinc, .022, .022, .75, 0, .57, 0, 8); T.box(zinc, .16, .045, .045, .07, .94, 0); T.cyl(zinc, .018, .02, .1, .14, .89, 0, 8); T.box(tapM, .12, .012, .02, .12, .985, 0) }, { pad: .28 });
   // --- žltý kolík pri prístrešku
   thing(1.17, F0 - .22, { n: "žltý kolík", b: [-.2, .2, -.05, .6, -.2, .2], k: "wood", v: [1, 6], slow: .95 }, T => T.box(mk(0xe0a83c), .045, .52, .045, 0, .25, 0, 0, 0, .1), { pad: .2 });
   // --- stĺp osvetlenia s dvomi reflektormi
-  thing(1.62, F0 - 1.3, { n: "stĺp osvetlenia", b: [-.5, .5, -.08, 8.4, -.4, .4], k: "metal", v: [7, 1e9], slow: .3, dmg: 1 }, T => { T.cyl(zinc, .075, .08, 1.3, 0, .65, 0, 10); T.cyl(zinc, .042, .058, 6.8, 0, 4.7, 0, 10); T.box(zinc, .7, .05, .05, 0, 8.05, 0); for (const s of [-1, 1]) T.box(dark, .34, .07, .3, s * .3, 8.16, .06, .5, 0, s * .15) }, { pad: .25 });
+  thing(1.62, F0 - 1.3, { n: "stĺp osvetlenia", b: [-.5, .5, -.08, 8.4, -.4, .4], k: "metal", snd: "heavy", v: [7, 1e9], slow: .3, dmg: 1 }, T => { T.cyl(zinc, .075, .08, 1.3, 0, .65, 0, 10); T.cyl(zinc, .042, .058, 6.8, 0, 4.7, 0, 10); T.box(zinc, .7, .05, .05, 0, 8.05, 0); for (const s of [-1, 1]) T.box(dark, .34, .07, .3, s * .3, 8.16, .06, .5, 0, s * .15) }, { pad: .25 });
   // --- dve lavičky za kobercom ďalej pozdĺž línie, čelom k lúke
   const TL = teeLine(R); let sH = 0, bd = 1e9; for (let s = 0; s < TL.L; s += .25) { const q = TL.at(s), d = Math.hypot(q.e - P.e, q.n - P.n); if (d < bd) { bd = d; sH = s } }
   for (const ds of [5.2, 8.4]) { const q = TL.at(sH + ds, -R.teeW / 2 + .15), de = q.e - P.e, dn = q.n - P.n, wx = q.nn[0] * ca + q.nn[1] * sa, wz = q.nn[0] * sa - q.nn[1] * ca;

@@ -128,10 +128,11 @@ export function makeRakes({ THREE, scene, list, g, meshes = [], light, onChange 
       for (const q of r.C) for (let k = 0; k <= 4; k++) { const x = q[0] + (q[3] - q[0]) * k / 4, y = q[1] + (q[4] - q[1]) * k / 4, dx = x - P.e, dy = y - P.n, a = (dx * c + dy * s) * sg, b = -dx * s + dy * c; if (Math.abs(a) < A && Math.abs(b) < B && A - a > pen) { pen = A - a; lx = x; ly = y } }
       if (!pen) continue;
       if (sp >= SMASH && brk) { smash(r, brk, sp, c * sg, s * sg); if (cb) cb(true); continue }
+      { const t = performance.now(); if (!(t - r.snT < 900) && window.SFX) SFX.iron(3 + sp * 2, "rake", true); r.snT = t }   // v564: dotyk vozíka = železo (raz, kým ich tlačí)
       if (cb && !r.told) { r.told = 1; cb(false) } pen = Math.min(pen, .25); r.x += c * sg * pen; r.y += s * sg * pen; const t = ((lx - r.mx) * s - (ly - r.my) * c) * sg; r.mx += c * sg * pen; r.my += s * sg * pen; turn(r, Math.max(-.08, Math.min(.08, t * pen * .8))); moved() } }
   function smash(r, brk, sp, dx, dy) {   // hlava odletí ako jeden kus, rúčka sa celá odšmykne a ostane ležať
     const m = new THREE.Mesh(geo.clone(), mat); m.applyMatrix4(r.M); scene.add(m); m.updateMatrixWorld(true); im.setMatrixAt(r.i, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true;
-    m.userData.brk = { n: "hrable", o: m, b: [-.12, .14, -.06, .16, -HEAD - .05, HEAD + .05], k: "metal", v: [0, .1], list: () => [m] };
+    m.userData.brk = { n: "hrable", o: m, b: [-.12, .14, -.06, .16, -HEAD - .05, HEAD + .05], k: "metal", snd: "rake", v: [0, .1], list: () => [m] };
     brk.hit([m], Math.min(sp + 1, 7), new THREE.Vector3(dx, 0, -dy), new THREE.Vector3(r.x, m.position.y, -r.y)); scene.remove(m);
     const k = Math.min(sp * .5, 2.4); r.off = true; r.vx = dx * k; r.vy = dy * k; r.w = (r.i % 2 ? 1 : -1) * Math.min(1.6, sp * .25); fit(r); moved() }
   // odlomená rúčka sa po náraze šmýka a trením zastaví
