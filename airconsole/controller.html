@@ -144,24 +144,12 @@ let PEER=null,WAS=0,RT=0,NX="",KC="",LASTRX=0,LASTTRY=0;   // v473: KC = kód TV
 function peerGo(k,re){KC=k;LASTTRY=Date.now();$("kf").hidden=true;if(!re){$("wt").textContent="Pripájam sa k TV "+k+"…";$("ws").textContent=""}
   try{PEER&&PEER.destroy()}catch(_){}const peer=PEER=new Peer(PSO());
   const retry=()=>{if(peer!==PEER)return;if(WAS&&RT<90){RT++;show("wv");$("wt").textContent="TV načítava…";$("ws").textContent="Pripájam sa znova (kód "+k+")";setTimeout(()=>{if(peer===PEER)peerGo(k,1)},2000);return true}return false};
-  peer.on("error",e=>{if(e.type==="webrtc"&&!DEAD)return;if(retry())return;stop();$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent=e.type==="peer-unavailable"?"Kód "+k+" nesedí – skontroluj kód na TV":e.type;$("kf").hidden=false});
-  // v567 (Martin 24.12.: správca, ktorý zdieľa dáta, sa nevedel pripojiť): mobil s hotspotom sa k TV za vlastným hotspotom často priamo (WebRTC) nedostane.
-  // Keď sa priame spojenie neotvorí do 4 s (alebo zlyhá), tie isté správy idú cez signalizačný server (relay). Priame spojenie má prednosť, ak sa predsa otvorí.
-  let direct=false,relay=false,rx=false,DEAD=false,sq=null,sT=0,hT=0,gT=0;const live=()=>peer===PEER&&!DEAD,stop=()=>{DEAD=true;clearTimeout(sT);clearInterval(hT);clearTimeout(gT)};
-  peer.on("open",()=>{if(!live()||peer._flc)return;const dst=re&&NX&&RT%3!==0?NX:"fwlive-"+k,c=peer._flc=peer.connect(dst,{reliable:true}),hello={t:"hello",cid:CIDV,p:PROF};
-    const tx=d=>{try{peer.socket.send({type:"CANDIDATE",dst,payload:{fl:d}})}catch(e){}};
-    const flush=()=>{clearTimeout(sT);sT=0;if(sq){tx(sq);sq=null}};
-    const viaRelay=()=>{if(!live()||direct||relay)return;relay=true;tx(hello);hT=setInterval(()=>{if(!live()||direct||rx)clearInterval(hT);else tx(hello)},3000);
-      NET.send=d=>{if(!live())return;if(d.t==="steer"){sq=d;if(!sT)sT=setTimeout(flush,100)}else{flush();tx(d)}}};   // volant najviac 10× za sekundu
-    const lost=()=>{stop();if(retry())return;show("wv");$("wt").textContent="Spojenie s TV prerušené";$("ws").textContent="";$("kf").hidden=false};
-    peer.socket.on("message",m=>{const d=m&&m.payload&&m.payload.fl;if(!d||!live()||direct||!relay||m.src!==dst)return;if(d.t==="bye"){lost();return}
-      if(!rx){rx=true;WAS=1;RT=0;RLYON=1;clearTimeout(gT);$("wt").textContent="Pripojené ✓"}onMsg(d)});
-    peer.on("disconnected",()=>{if(live()&&relay&&!direct)lost()});
-    c.on("open",()=>{if(!live())return;direct=true;RLYON=0;clearInterval(hT);clearTimeout(gT);WAS=1;RT=0;LASTRX=Date.now();NET.send=d=>{try{c.send(d)}catch(e){}};NET.send(hello);$("wt").textContent="Pripojené ✓"});
-    c.on("data",d=>{if(live())onMsg(d)});c.on("close",()=>{if(!live())return;if(direct)lost();else viaRelay()});
-    setTimeout(viaRelay,RLYON?0:4000);
-    gT=setTimeout(()=>{if(!live()||direct||rx)return;stop();if(retry())return;$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent="TV neodpovedá. Skontroluj, či má TV internet, a skús to znova.";$("kf").hidden=false},20000)})}
-let RLYON=0;   // naposledy fungovala len cesta cez server → pri ďalšej jamke ju použi hneď
+  peer.on("error",e=>{if(retry())return;$("wt").textContent="Nepodarilo sa pripojiť";$("ws").textContent=e.type==="peer-unavailable"?"Kód "+k+" nesedí – skontroluj kód na TV":e.type;$("kf").hidden=false});
+  // v568: priame spojenie sa neotvorilo do 20 s (alebo zlyhalo) → povedz prečo, nečakaj donekonečna
+  let ok=false,dead=false;const fail=()=>{if(ok||dead||peer!==PEER)return;dead=true;if(retry())return;show("wv");$("wt").textContent="Nepodarilo sa spojiť s TV";$("ws").textContent="Ak tento mobil zdieľa internet (hotspot) pre TV, nech ho zdieľa iný mobil, ktorý nehrá.";$("kf").hidden=false};
+  peer.on("open",()=>{if(dead||peer._f)return;peer._f=setTimeout(fail,20000);const c=peer.connect(re&&NX&&RT%3!==0?NX:"fwlive-"+k,{reliable:true});
+    c.on("open",()=>{ok=true;clearTimeout(peer._f);WAS=1;RT=0;LASTRX=Date.now();NET.send=d=>{try{c.send(d)}catch(e){}};NET.send({t:"hello",cid:CIDV,p:PROF});$("wt").textContent="Pripojené ✓"});
+    c.on("data",onMsg);c.on("close",()=>{if(!ok){fail();return}if(retry())return;show("wv");$("wt").textContent="Spojenie s TV prerušené";$("ws").textContent="";$("kf").hidden=false})})}
 function boot(){
   if(LOCAL){   // mimo AirConsole: kód z TV (?k=1234 z QR) → PeerJS; bez kódu lokálny test cez BroadcastChannel
     const k=new URLSearchParams(location.search).get("k");
