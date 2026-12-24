@@ -234,9 +234,22 @@ const PK = (+ss("fl.tvk") || 0) + 1; ss("fl.tvk", String(PK));   // poradie tejt
 const NXID = () => code ? "fwlive-" + code + "-" + (PK + 1) : "";
 function wire(pr) {
   pr.on("disconnected", () => { try { pr.reconnect() } catch (e) {} });
-  pr.on("connection", c => { c.on("open", () => { OUT[c.peer] = d => c.send(d) }); c.on("data", d => inMsg(c.peer, d));
-    c.on("close", () => { delete OUT[c.peer]; delete LASTS[c.peer]; mpHud(); if (master === c.peer) { master = Object.keys(OUT).find(k => k !== "bc") || null; last = ""; if (master == null) waiting() } }) });
+  pr.on("connection", c => { let f = null; c.on("open", () => { OUT[c.peer] = f = d => c.send(d); delete RLY[c.peer]; delete LASTS[c.peer] }); c.on("data", d => inMsg(c.peer, d));
+    c.on("close", () => { if (f && OUT[c.peer] === f) gone(c.peer) }) });   // v567: zlyhané priame spojenie nesmie zrušiť náhradnú cestu toho istého mobilu
+  // v567 (Martin 24.12.: „neviem sa ako administrátor pripojiť, zdieľam dáta“): mobil, ktorý robí hotspot, sa na TV za vlastným hotspotom často priamo (WebRTC) nedostane.
+  // Náhradná cesta: tie isté správy cez signalizačný server, na ktorom je mobil aj TV aj tak pripojená (správa CANDIDATE s poľom fl, PeerJS ju inak ignoruje).
+  pr.socket.on("message", m => { const id = m && m.src, d = m && m.payload && m.payload.fl; if (!id || !d) return;
+    if (d.t === "bye") { if (RLY[id]) gone(id); return }
+    if (!OUT[id]) { OUT[id] = relay(pr, id); RLY[id] = 1 }
+    inMsg(id, d) });
 }
+const RLY = {};
+function gone(id) { delete OUT[id]; delete LASTS[id]; delete RLY[id]; mpHud(); if (master === id) { master = Object.keys(OUT).find(k => k !== "bc") || null; last = ""; if (master == null) waiting() } }
+function relay(pr, id) {   // stav hry najviac 4× za sekundu (vždy ten najnovší), ostatné správy hneď
+  let q = null, tm = 0, t0 = 0; const tx = d => { try { pr.socket.send({ type: "CANDIDATE", dst: id, payload: { fl: d } }) } catch (e) {} };
+  const fl = () => { clearTimeout(tm); tm = 0; if (q) { t0 = Date.now(); tx(q); q = null } };
+  return d => { if (d.t !== "state") { fl(); tx(d); return } q = d; if (!tm) tm = setTimeout(fl, Math.max(0, 250 - (Date.now() - t0))) } }
+setInterval(() => { for (const id in RLY) if (Date.now() - (LASTM[id] || 0) > 15000) gone(id) }, 3000);   // server odchod mobilu neohlási
 function startK() {   // jedinečný identifikátor tejto stránky (na neho sa po prechode pripoja spárované mobily)
   if (peerK || !code) return; const pr = peerK = new Peer("fwlive-" + code + "-" + PK, PSO()); wire(pr);
   pr.on("open", () => { if (!peer || !peer.open) { showCode(); waiting() } });
@@ -254,7 +267,7 @@ function start() {
       else setTimeout(start, 200) }   // nový kód je obsadený inou TV → iný
     else if (!peerK || !peerK.open) { $("tvh").textContent = "Spojenie: " + e.type + " – obnov stránku"; waiting() } });
 }
-NET.bye = () => { try { peer && peer.destroy() } catch (e) {} try { peerK && peerK.destroy() } catch (e) {} };
+NET.bye = () => { for (const id in RLY) NET.send(id, { t: "bye" }); try { peer && peer.destroy() } catch (e) {} try { peerK && peerK.destroy() } catch (e) {} };
 addEventListener("pagehide", NET.bye);
 
 // ---------- ovládač → hra ----------
