@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v567: mobil, ktorý zdieľa dáta (hotspot) pre TV, sa pripojí aj keď priame spojenie nejde – náhradná cesta cez signalizačný server (tvbridge.js, controller.html)
 // v566: rozbitá stolička znie Martinovou nahrávkou (3d/snd/chair-break.wav, SFX.chairBreak)
 // v565: medzi stĺpikmi za clubhousom je lano, nie retiazka – po náraze klesne na zem alebo sa roztrhne (3d/lib/rope.js), nový zvuk lana (SFX.ropeHit, postHit)
 // v564: starý plechový zvuk (SFX.metal) zrušený v celej hre – hrable znejú ako železo, brány/značky/billboard/koše podľa materiálu (SFX.iron, brk.snd)
@@ -231,7 +232,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v566";
+const CACHE = "for-v567";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
