@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v577: palice v bagoch sa hýbu a jemne zahrkajú pri skoku, dopade, zákrutách a nárazoch (lib/golfbag.js bagMotion, SFX.bagRattle)
 // v576: kopec pri jamke 17 = zásobáreň piesku s navozenými kopami (3d/lib/sandstore.js, apex.json objects t:"sandstore"), 6 falošných bunkrov preč, stromy podľa leteckej snímky
 // v575: vozík sa po dopade z výšky neprevráti, zostane na kolesách (lib/cart.js)
 // v574: vozík sa na moste nad podjazdom neprepadne do podchodu (v hre ani po vyslobodení pri zvodidlách) – úroveň si drží lib/cart.js; zvodidlá na moste držia; škrípavá nahrávka z v573 zrušená
@@ -241,7 +242,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v576";
+const CACHE = "for-v577";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

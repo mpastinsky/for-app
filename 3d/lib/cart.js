@@ -289,7 +289,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (Math.PI / 2 + .12); air = false; tip = 0; lean.textContent = ""; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
   function flipTick(now, dt) {
     const k = (now - flipT) / 1000, f = Math.min(1, k / .75), ef = f * f * (3 - 2 * f); roll = flipA0 + (flipA - flipA0) * ef;
-    if (!flipS && k >= .68) { flipS = 1; if (window.SFX) SFX.flipCart() }   /* v445 (Martin: „spustí sa až keď sa prevráti“): raz, v okamihu dopadu na bok */
+    if (!flipS && k >= .68) { flipS = 1; if (window.SFX) SFX.flipCart(); if (car.userData.bags) car.userData.bags.jolt(6) }   /* v445 (Martin: „spustí sa až keď sa prevráti“): raz, v okamihu dopadu na bok */
     v *= Math.pow(.15, dt); const ne = e + Math.cos(th) * v * dt, nn = n + Math.sin(th) * v * dt; if (!hitAt(ne, nn, th)) { e = ne; n = nn } else v = 0;
     const yT = hG(e, n) + onPath(e, n); yS += (yT - yS) * Math.min(1, dt * 8);
     // v327 (Martin): prevrátený vo vode → neostane na hladine, čľapne a klesne ku dnu
@@ -300,6 +300,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       const kw = (now - flipW) / 1000; sink = Math.min(2.9, sink + dt * (.35 + kw * .9));
       for (const r of rings) { const u = Math.max(0, kw - r.userData.d); r.scale.setScalar(.01 + u * 4); r.material.opacity = Math.max(0, .8 - u * .55) } }
     car.quaternion.copy(baseQ); car.rotateX(roll);
+    if (car.userData.bags) car.userData.bags.step(dt, v, 0, yS, roll);
     car.position.copy(W(e, n, yS + .62 * Math.abs(Math.sin(roll)) + 2.05 * Math.max(0, -Math.cos(roll)) - sink));
     if (k > (flipW ? 3.2 : 1.3) && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
       d.innerHTML = `${flipW ? "💦 Utopený vozík" : "🙃 Prevrátený vozík"}<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
@@ -396,7 +397,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       if (yS <= yT && !HOP) { const imp = -vY; yS = yT;
         // v575 (Martin 25.12.: „ak dopadne z výšky, neprevracaj ho na bok“): po dopade vozík vždy zostane na kolesách, z akejkoľvek výšky aj na svahu
         // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
-        air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; tip = 0; landS = imp > 2; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } }
+        air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; tip = 0; landS = imp > 2; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; if (car.userData.bags && imp > .8) car.userData.bags.jolt(imp); sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
@@ -446,6 +447,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     roll += (Math.max(-1, Math.min(1, tip)) * .45 - roll) * Math.min(1, dt * 10); car.quaternion.copy(baseQ); car.rotateZ(air ? airP * .5 : 0); car.rotateX(roll);
     sqV += (-170 * sq - 20 * sqV) * dt; sq += sqV * dt; if (sq < -.2) { sq = -.2; sqV = Math.max(0, sqV) }
     car.position.copy(W(e, n, yS + sq - sink + .62 * Math.abs(Math.sin(roll)) * .5 + (onS && thr || burn ? (Math.random() - .5) * .05 : 0)));
+    if (car.userData.bags) car.userData.bags.step(dt, v, v * Math.tan(st) / WB, yS + sq, roll, lift ? .12 : pv ? .35 : .6, air);   // v577: palice v bagoch reagujú na pohyb vozíka
     fxTick(dt);
     for (const f of car.userData.front) f.rotation.y = st;
     if (car.userData.spins) { wSpin += (air ? 0 : v) * dt / car.userData.R; for (const w of car.userData.spins) w.rotation.z = wSpin }   // v455: kolesá sa točia podľa rýchlosti

@@ -1,6 +1,8 @@
 // v572 (Martin 25.12., obrázok predlohy): dva cartbagy s palicami vzadu na vozíku – modrý vľavo, sivý vpravo; vrecká so zipsami, pruhy, gumička s týčkami,
 // čierny golier, návleky na drevách, železá so skutočným tvarom hlavy, návleky na putteroch (okrúhly a kvetovaný), uterák a rukavica.
 // Všetko je zlúčené do 2 sietí (látka + kov) s jednou spoločnou textúrou, takže vozík má menej kresliacich volaní ako predtým.
+// v577 (Martin 25.12.: „ak skočím s vozíkom, nech sa palice trocha zahrkajú, nech reagujú na pohyby vozíka“): každá palica, uterák a rukavica má vlastnú kosť
+// (SkinnedMesh, stále 2 siete) a pružne sa hýbe podľa zrýchlenia vozíka – pohyb počíta bagMotion, volá ho cart.js.
 // Súradnice bagu: x doprava (pri pohľade zozadu), y hore od nosiča, z dozadu od vozíka.
 const BW = .34, BD = .26, BH = .86;              // telo bagu: šírka, hĺbka, výška
 const TW = 1024, BPX = 400, UX = .36, UY = .88;  // textúra: bag zaberá BPX × TW bodov = UX × UY metrov
@@ -53,19 +55,22 @@ const UV = { flower: cell(0, 224), tread: cell(224, 224), towel: cell(448, 224),
 
 let CACHE = null;   // geometria je rovnaká pre všetky vozíky (až 4 hráči na TV) – postaví sa raz
 function build(THREE) {
-  const out = { cloth: { p: [], n: [], u: [], c: [] }, metal: { p: [], n: [], u: [], c: [] } }, col = new THREE.Color(), V = new THREE.Vector3(), N = new THREE.Vector3(), NM = new THREE.Matrix3();
-  let base = new THREE.Matrix4();
+  const out = { cloth: { p: [], n: [], u: [], c: [], b: [] }, metal: { p: [], n: [], u: [], c: [], b: [] } }, bones = [{ x: 0, y: 0, z: 0 }], col = new THREE.Color(), V = new THREE.Vector3(), N = new THREE.Vector3(), NM = new THREE.Matrix3();
+  let base = new THREE.Matrix4(), bone = 0;
+  // ďalšie diely patria novej kosti s čapom v bode bagu (x, y, z); k: "c" palica, "h" visí (uterák, rukavica)
+  const pivot = (x, y, z, k = "c") => { V.set(x, y, z).applyMatrix4(base); bone = bones.push({ x: V.x, y: V.y, z: V.z, k }) - 1 };
   const M4 = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1));
   // m = matica v bagu, hex = farba, uv(x,y,z v bagu) → [u,v] alebo nič (jednofarebné)
   const add = (g0, m, hex, uv, to = "cloth", colF) => { const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, Q = g.attributes.normal, O = out[to], M = base.clone().multiply(m); NM.getNormalMatrix(M); col.set(hex);
     for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).applyMatrix4(m); const w = uv ? uv(V.x, V.y, V.z) : WHITE; O.u.push(w[0], w[1]); if (colF && i % 3 === 0) col.set(colF(i / 3 | 0));
-      V.applyMatrix4(base); N.fromBufferAttribute(Q, i).applyMatrix3(NM).normalize(); O.p.push(V.x, V.y, V.z); O.n.push(N.x, N.y, N.z); O.c.push(col.r, col.g, col.b) } };
+      V.applyMatrix4(base); N.fromBufferAttribute(Q, i).applyMatrix3(NM).normalize(); O.p.push(V.x, V.y, V.z); O.n.push(N.x, N.y, N.z); O.c.push(col.r, col.g, col.b); O.b.push(bone) } };
   const rrect = (w, h, r) => { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5); return s };
   const slab = (w, h, r, d, bev = .008, cs = 3) => new THREE.ExtrudeGeometry(rrect(w - 2 * bev, h - 2 * bev, Math.max(.004, r - bev)), { depth: Math.max(.001, d - bev), bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: cs });
   const rod = (a, b, r0, r1, hex, to = "cloth", seg = 6) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
     add(new THREE.CylinderGeometry(r1, r0, L, seg, 1, true), new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), q, new THREE.Vector3(1, 1, 1)), hex, null, to) };
   // návlek: hadica po krivke s premenlivým polomerom a guľatým koncom (tam sú prstence hustejšie, TT); cf(po dĺžke 0–1, po obvode 0–1) = farba plôšky
-  const sock = (pts, rad, cf, flat = .85) => { const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), NS = 18, NR = 16, pos = [], idx = [], TT = w => w < .5 ? w * 1.4 : 1 - .3 * (2 - 2 * w) ** 1.7, U = new THREE.Vector3(0, 0, 1), rAt = t => { const k = t * (rad.length - 1), i = Math.min(rad.length - 2, k | 0), f = k - i, s = f * f * (3 - 2 * f); return rad[i] * (1 - s) + rad[i + 1] * s };
+  const sock = (pts, rad, cf, flat = .85) => { pivot(pts[0][0], BH - .15, pts[0][2]); rod([pts[0][0], BH - .16, pts[0][2]], pts[0], rad[0] * .9, rad[0], cf(0, .6));   // spodok siaha pod dno goliera, aby sa pri nadskočení neodhalil
+    const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), NS = 18, NR = 16, pos = [], idx = [], TT = w => w < .5 ? w * 1.4 : 1 - .3 * (2 - 2 * w) ** 1.7, U = new THREE.Vector3(0, 0, 1), rAt = t => { const k = t * (rad.length - 1), i = Math.min(rad.length - 2, k | 0), f = k - i, s = f * f * (3 - 2 * f); return rad[i] * (1 - s) + rad[i + 1] * s };
     for (let i = 0; i <= NS; i++) { const t = TT(i / NS), P = cv.getPoint(t), T = cv.getTangent(t), S = new THREE.Vector3().crossVectors(T, U).normalize(), F = new THREE.Vector3().crossVectors(S, T), e = Math.max(0, (t - .8) / .2), r = Math.max(.001, rAt(t) * Math.sqrt(1 - e * e));
       for (let j = 0; j < NR; j++) { const a = j / NR * Math.PI * 2; pos.push(P.x + (S.x * Math.cos(a) + F.x * Math.sin(a) * flat) * r, P.y + (S.y * Math.cos(a) + F.y * Math.sin(a) * flat) * r, P.z + (S.z * Math.cos(a) + F.z * Math.sin(a) * flat) * r) } }
     for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * NR + j, b = i * NR + (j + 1) % NR, c = a + NR, d = b + NR; idx.push(a, b, c, b, d, c) }
@@ -75,7 +80,7 @@ function build(THREE) {
   const IRON = (() => { const s = new THREE.Shape(); s.moveTo(-.006, .012); s.quadraticCurveTo(.035, .02, .074, .012); s.quadraticCurveTo(.09, .002, .087, -.018); s.quadraticCurveTo(.083, -.044, .066, -.043); s.lineTo(.012, -.017); s.quadraticCurveTo(.002, -.014, -.006, -.016); s.closePath();
     return new THREE.ExtrudeGeometry(s, { depth: .007, bevelEnabled: true, bevelSize: .002, bevelThickness: .003, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, -.0035) })();
   const CAV = (() => { const s = new THREE.Shape(); s.moveTo(.02, .004); s.lineTo(.07, .003); s.quadraticCurveTo(.078, -.012, .07, -.031); s.lineTo(.02, -.011); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: .001, bevelEnabled: false, curveSegments: 4 }) })();
-  const club = (x, z, h, lx, lz, ry) => { const y0 = BH - .06, tip = [x + lx, h, z + lz]; rod([x, y0, z], tip, .0055, .0045, "#d5d8dc", "metal"); const d = new THREE.Vector3(lx, h - y0, lz).normalize();
+  const club = (x, z, h, lx, lz, ry) => { const y0 = BH - .06, tip = [x + lx, h, z + lz], q = .1 / (h - y0); pivot(x, BH - .15, z); rod([x - lx * q, y0 - .1, z - lz * q], tip, .0055, .0045, "#d5d8dc", "metal"); const d = new THREE.Vector3(lx, h - y0, lz).normalize();
     rod([tip[0] - d.x * .05, tip[1] - d.y * .05, tip[2] - d.z * .05], [tip[0] + d.x * .004, tip[1] + d.y * .004, tip[2] + d.z * .004], .0068, .0085, "#b9bec4", "metal", 8);
     rod([tip[0] - d.x * .062, tip[1] - d.y * .062, tip[2] - d.z * .062], [tip[0] - d.x * .05, tip[1] - d.y * .05, tip[2] - d.z * .05], .0075, .0075, "#17181a");   // čierna objímka
     const m = M4(...tip, 0, ry, 0).multiply(M4(0, 0, 0, .3, 0, .42)); add(IRON, m, "#dfe3e8", null, "metal"); for (const s of [-1, 1]) add(CAV, m.clone().multiply(M4(0, 0, s > 0 ? .0062 : -.0072)), s > 0 ? "#6f767e" : "#a4abb3", null, "metal") };
@@ -104,36 +109,68 @@ function build(THREE) {
       sock([[.085, Y - .05, -.04], [.085, Y + .15, -.045], [.105, Y + .28, -.045], [.16, Y + .37, -.04], [.235, Y + .385, -.035]], [.024, .03, .044, .054, .046], (t, a) => t < .1 ? "#8d9298" : (a > .55 && a < .66) || (a > .8 && a < .88) ? "#f1f0ea" : "#17181b");   // drevo, čierny s bielymi pruhmi
       club(-.13, .02, Y + .15, -.015, .02, Math.PI); club(-.09, .05, Y + .13, .005, .02, 2.6); club(-.02, .0, Y + .25, .01, 0, -1.0); club(.05, .03, Y + .2, .01, .01, 2.9); club(.1, .05, Y + .165, .01, .02, .2); club(.13, .02, Y + .19, .015, .01, -.25); club(.07, .07, Y + .13, 0, .02, 3.3);
       // putter: okrúhly čierny návlek (mallet)
-      rod([-.02, Y - .06, .085], [-.015, Y + .1, .115], .006, .006, "#d5d8dc", "metal");
+      pivot(-.02, Y - .15, .085); rod([-.024, Y - .16, .066], [-.015, Y + .1, .115], .006, .006, "#d5d8dc", "metal");
       { const m = M4(-.01, Y + .125, .13, .55, 0, .1); add(new THREE.CylinderGeometry(.082, .086, .045, 22), m, "#1b1c1f"); add(new THREE.TorusGeometry(.083, .005, 5, 24), m.clone().multiply(M4(0, .006, 0, Math.PI / 2)), "#e9e9e4");
         add(new THREE.CylinderGeometry(.07, .07, .004, 22), m.clone().multiply(M4(0, .023, 0)), "#26282c"); add(new THREE.RingGeometry(.024, .031, 20).rotateX(-Math.PI / 2), m.clone().multiply(M4(-.02, .0262, 0)), "#f1f0ea"); add(new THREE.CircleGeometry(.01, 12).rotateX(-Math.PI / 2), m.clone().multiply(M4(-.02, .0262, 0)), "#f1f0ea") }
       // uterák s oranžovým lemom a biela rukavica na vonkajšom boku
+      pivot(-BW / 2 - .03, .66, .02, "h");
       { const g = new THREE.PlaneGeometry(.2, .5, 8, 10), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), f = (.25 - y) / .5; P.setX(k, x * (.35 + .65 * f)); P.setZ(k, Math.sin(x * 46) * .012 * (.4 + f) + f * .03) } g.computeVertexNormals();
         const w = .2, q = g.toNonIndexed(), U = q.attributes.uv; let n = 0; const at = () => UV.towel(U.getX(n), U.getY(n++)), m = M4(-BW / 2 - .035, .41, .02, 0, -Math.PI / 2, 0); add(q, m, "#fff", at);
         const b = q.clone(), A = ["position", "normal", "uv"]; for (const k of A) { const a = b.attributes[k], z = a.itemSize; for (let t = 0; t < a.count; t += 3) for (let e = 0; e < z; e++) { const s = a.array[t * z + e]; a.array[t * z + e] = a.array[(t + 1) * z + e]; a.array[(t + 1) * z + e] = s } } for (let k = 0; k < b.attributes.normal.array.length; k++) b.attributes.normal.array[k] *= -1;
         const UB = b.attributes.uv; n = 0; add(b, m, "#fff", () => UV.towel(UB.getX(n), UB.getY(n++))) }
-      add(new THREE.TorusGeometry(.022, .004, 5, 12), M4(-BW / 2 - .03, .67, .02, 0, Math.PI / 2), "#c9cdd2", null, "metal");
-      { const gx = -BW / 2 - .05, gz = .1; add(slab(.075, .1, .025, .018, .006), M4(gx, .56, gz, 0, -1.2, .1), "#f0f0ec"); for (let k = 0; k < 4; k++) rod([gx + .005, .52, gz - .027 + k * .017], [gx + .002, .45 + Math.abs(k - 1.5) * .008, gz - .03 + k * .019], .009, .008, "#f0f0ec"); rod([gx, .56, gz + .035], [gx, .515, gz + .058], .009, .008, "#f0f0ec") }
+      bone = 0; add(new THREE.TorusGeometry(.022, .004, 5, 12), M4(-BW / 2 - .03, .67, .02, 0, Math.PI / 2), "#c9cdd2", null, "metal");
+      { const gx = -BW / 2 - .05, gz = .1; pivot(gx, .61, gz, "h"); add(slab(.075, .1, .025, .018, .006), M4(gx, .56, gz, 0, -1.2, .1), "#f0f0ec"); for (let k = 0; k < 4; k++) rod([gx + .005, .52, gz - .027 + k * .017], [gx + .002, .45 + Math.abs(k - 1.5) * .008, gz - .03 + k * .019], .009, .008, "#f0f0ec"); rod([gx, .56, gz + .035], [gx, .515, gz + .058], .009, .008, "#f0f0ec") }
     } else {   // sivý bag
       sock([[-.04, Y - .05, -.075], [-.04, Y + .1, -.078], [-.045, Y + .22, -.08], [-.045, Y + .34, -.08], [-.04, Y + .43, -.08]], [.034, .046, .046, .072, .066], (t, a) => t < .1 ? "#2c2e32" : t > .52 && t < .56 ? "#54575c" : "#1b1c1f");   // driver, čierny
       { const g = new THREE.CylinderGeometry(.0735, .0665, .06, 12, 1, true, -.75, 1.5), q = g.toNonIndexed(), U = q.attributes.uv; let n = 0; add(q, M4(-.044, Y + .315, -.079).multiply(new THREE.Matrix4().makeScale(1, 1, .9)), "#fff", () => UV.script(U.getX(n), U.getY(n++))) }   // nápis
       sock([[.1, Y - .05, -.05], [.1, Y + .13, -.055], [.115, Y + .24, -.055], [.165, Y + .325, -.05], [.245, Y + .35, -.045]], [.026, .032, .044, .052, .045], (t, a) => t < .1 ? "#8d9298" : a > .5 && a < .74 ? "#f1f0ea" : a > .74 && a < .81 ? "#8fb0cf" : "#1c2740");   // drevo, bielo-modrý
       club(-.12, .0, Y + .27, -.005, .01, 3.0); club(-.1, .05, Y + .13, -.01, .02, 2.8); club(.03, -.02, Y + .23, .01, 0, -1.1); club(.06, .02, Y + .2, .01, 0, .9); club(.1, .05, Y + .15, .01, .02, .15); club(.135, .02, Y + .18, .015, .01, -.2); club(.13, .06, Y + .125, .01, .02, .3);
       // putter: kvetovaný návlek v tvare L (blade)
-      rod([.0, Y - .06, .085], [.01, Y + .06, .11], .006, .006, "#d5d8dc", "metal");
+      pivot(0, Y - .15, .085); rod([-.008, Y - .16, .064], [.01, Y + .06, .11], .006, .006, "#d5d8dc", "metal");
       { const s = new THREE.Shape(); s.moveTo(.055, -.055); s.lineTo(.06, .035); s.quadraticCurveTo(.058, .062, .03, .064); s.lineTo(-.075, .062); s.quadraticCurveTo(-.1, .055, -.096, .03); s.quadraticCurveTo(-.09, .008, -.065, .008); s.lineTo(-.02, .002); s.lineTo(-.018, -.055); s.closePath();
         const g = new THREE.ExtrudeGeometry(s, { depth: .03, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3, curveSegments: 6 }), m = M4(.02, Y + .095, .105, -.12, 0, -.06);
         add(g, m, "#fff", (x, y) => UV.flower(Math.max(0, Math.min(1, (x + .1) / .2)), Math.max(0, Math.min(1, (y - Y - .01) / .18)))); add(new THREE.CircleGeometry(.018, 16), m.clone().multiply(M4(.02, -.025, .0435)), "#dfe7ef"); add(new THREE.RingGeometry(.012, .015, 16), m.clone().multiply(M4(.02, -.025, .0445)), "#33507c") }
-    } });
+    }
+    bone = 0 });
   // nosič: ryhovaný plech, čierna predná lišta, bočnice a zadná opierka
   base = new THREE.Matrix4(); const bx = (x0, x1, y0, y1, w, z, hex, uv) => add(new THREE.BoxGeometry(x1 - x0, y1 - y0, w), M4((x0 + x1) / 2, (y0 + y1) / 2, z), hex, uv);
   bx(1.24, 1.645, .36, .398, 1.02, 0, "#fff", (x, y, z) => UV.tread(Math.max(0, Math.min(1, z + .5)), Math.max(0, Math.min(1, (x - 1.24) / .41)))); bx(1.635, 1.67, .32, .41, 1.08, 0, "#232527");
   for (const s of [-1, 1]) { bx(1.24, 1.64, .34, .43, .03, s * .525, "#232527"); rod([1.27, .4, s * .47], [1.24, 1.0, s * .47], .016, .016, "#232527") } rod([1.24, 1.0, -.486], [1.24, 1.0, .486], .016, .016, "#232527");
-  const geo = O => { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [["position", O.p, 3], ["normal", O.n, 3], ["uv", O.u, 2], ["color", O.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.computeBoundingSphere(); return g };
+  const geo = O => { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [["position", O.p, 3], ["normal", O.n, 3], ["uv", O.u, 2], ["color", O.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+    const n = O.b.length, I = new Uint8Array(n * 4), S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { I[i * 4] = O.b[i]; S[i * 4] = 255 } g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(S, 4, true));
+    g.computeBoundingBox(); g.boundingBox.expandByScalar(.1); g.computeBoundingSphere(); g.boundingSphere.radius += .1; return g };
   const tx = new THREE.CanvasTexture(paint()); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
-  return { T: THREE, g: [geo(out.cloth), geo(out.metal)], m: [new THREE.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: .72 }), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .3 })] };
+  return { T: THREE, bones, g: [geo(out.cloth), geo(out.metal)], m: [new THREE.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: .72 }), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .3 })] };
+}
+// Pohyb palíc: každá má vlastnú frekvenciu a tlmenie, sklon obmedzuje golier bagu (dotyk = zaťukanie), pri dopade poskočí a padne späť do bagu.
+// Sily sú v sústave vozíka: +x dozadu, +y hore, +z doľava.
+const LEAN = .13, HOPMAX = .065;
+function bagMotion(THREE, bones, skel) {
+  const S = bones.slice(1).map(b => { const c = b.k === "c", r = Math.random; return { b, c, w2: (c ? 13 + r() * 7 : 6 + r() * 1.5) ** 2, d: c ? 4.5 + r() * 2 : 2.2, g: c ? 2 + r() * 1.2 : 2.6, ax: 0, az: 0, vx: 0, vz: 0, y: 0, vy: 0 } });
+  const E = new THREE.Euler(), M = skel.bones; let v0 = null, y0 = 0, vy0 = 0, asleep = true, hit = 0;
+  const lim = (s, a, v, lo, hi) => { if (s[a] > hi || s[a] < lo) { const out = s[a] > hi ? s[v] : -s[v]; s[a] = s[a] > hi ? hi : lo; if (out > 0) { if (s.c) hit = Math.max(hit, out * .3); s[v] *= -.35 } } };
+  // k = sila nárazu zdola (m/s, napr. rýchlosť dopadu)
+  const jolt = k => { asleep = false; for (const s of S) { const r = .5 + Math.random() * .7; if (s.c) s.vy = Math.max(s.vy, Math.min(1.1, .25 + k * .13) * r); const t = Math.min(2.2, .4 + k * .3); s.vx += (Math.random() - .5) * 2 * t; s.vz += (Math.random() - .5) * 2 * t } hit = Math.max(hit, Math.min(1, .2 + k * .1)) };
+  // v rýchlosť vozíka (m/s), w uhlová rýchlosť, y výška vozíka, roll náklon do strany, rough 0–1 nerovnosť povrchu
+  const step = (dt, v, w, y, roll = 0, rough = 0, air = false) => { if (!(dt > 0)) return;
+    const vy = (y - y0) / dt, ok = v0 != null && Math.abs(y - y0) < 1.5, c = (x, m) => Math.max(-m, Math.min(m, x)), fx = ok ? c((v - v0) / dt, 45) : 0, fz = c(-v * w, 20) + 9.81 * Math.sin(roll), ay = ok ? c((vy - vy0) / dt, 60) : 0;
+    v0 = v; y0 = y; vy0 = ok ? vy : 0; if (!air && ay > 22) jolt((ay - 22) * .03);
+    const sh = air ? 0 : rough * Math.min(1, Math.abs(v) / 14) * 16; if (asleep && Math.abs(fx) + Math.abs(fz) + sh < .3) return;
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; let e = 0;
+    for (let i = 0; i < n; i++) for (const s of S) { const q = s.c ? 1 : -1;   // čo visí, má ťažisko pod čapom → opačný smer otáčania
+      s.vx += (-s.w2 * s.ax - s.d * s.vx + s.g * q * fx + (Math.random() - .5) * sh * 2) * h; s.vz += (-s.w2 * s.az - s.d * s.vz + s.g * q * fz + (Math.random() - .5) * sh * 2) * h; s.ax += s.vx * h; s.az += s.vz * h;
+      if (s.c) { lim(s, "ax", "vx", -LEAN, LEAN); lim(s, "az", "vz", -LEAN, LEAN); s.vy -= Math.max(0, 9.81 + (air ? Math.min(ay, 0) : 0)) * h; s.y += s.vy * h;
+        if (s.y > HOPMAX) { s.y = HOPMAX; s.vy = Math.min(0, s.vy) } if (s.y < 0) { s.y = 0; if (s.vy < -.3) { hit = Math.max(hit, -s.vy * .5); s.vy *= -.3 } else s.vy = 0 } }
+      else { lim(s, "ax", "vx", -.5, .5); lim(s, "az", "vz", -.55, .02) }   // uterák nejde cez bag, len od neho
+      if (i === n - 1) e = Math.max(e, Math.abs(s.vx) + Math.abs(s.vz) + (Math.abs(s.ax) + Math.abs(s.az)) * 5 + s.y * 20) }
+    asleep = e < .01; S.forEach((s, i) => { M[i + 1].matrixWorld.makeRotationFromEuler(E.set(s.az, 0, -s.ax)).setPosition(s.b.x, s.b.y + s.y, s.b.z) });
+    if (hit > .12 && window.SFX && SFX.bagRattle) SFX.bagRattle(Math.min(1, hit)); hit = 0 };
+  return { step, jolt, S };
 }
 export function golfBags(THREE) {
   if (!CACHE || CACHE.T !== THREE) CACHE = build(THREE);
-  return CACHE.g.map((g, i) => { const m = new THREE.Mesh(g, CACHE.m[i]); m.castShadow = true; return m });
+  // kosti nie sú v scéne: ich matice sú v sústave vozíka ("detached"), takže stojaci vozík nič nestojí a presnosť nezávisí od polohy na ihrisku
+  const B = CACHE.bones, skel = new THREE.Skeleton(B.map(b => { const q = new THREE.Bone(); q.matrixWorld.makeTranslation(b.x, b.y, b.z); return q }), B.map(b => new THREE.Matrix4().makeTranslation(-b.x, -b.y, -b.z)));
+  const meshes = CACHE.g.map((g, i) => { const m = new THREE.SkinnedMesh(g, CACHE.m[i]); m.bindMode = "detached"; m.bind(skel, new THREE.Matrix4()); m.boundingBox = g.boundingBox.clone(); m.boundingSphere = g.boundingSphere.clone(); m.castShadow = true; return m });
+  return { meshes, motion: bagMotion(THREE, B, skel) };
 }
