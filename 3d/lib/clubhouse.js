@@ -3,6 +3,7 @@
 // Vráti {group, hits:[meshe na klik], carts, chairs:[skupiny stoličiek na terase, v358 zlomiteľné], center:[e,n], top:výška} alebo null.
 import { behTex, BEH_U, BEH_V, travTex, TRAV_M } from "./areal.js";
 import { glassMat, liveReflect } from "./glassrefl.js";
+import { golfBags } from "./golfbag.js";
 import { buildWell, WELL } from "./well.js";
 export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   if (!C) return null;
@@ -765,10 +766,9 @@ export function cartModel(THREE, o = {}) {
   if (!CMAT || CMAT.T !== THREE) { const M = c => new THREE.MeshStandardMaterial(Object.assign({ roughness: .55 }, c));
     CMAT = { T: THREE, cream: M({ color: 0xf1f0ea, roughness: .4 }), teal: M({ color: 0xf4f3ee, roughness: .3, metalness: .05 }), dark: M({ color: 0x2b2d2f, roughness: .8 }), grey: M({ color: 0x55595d, roughness: .7 }),
       seat: M({ color: 0xe6dfcd, roughness: .75 }), seatD: M({ color: 0x8a8e92, roughness: .7 }), silver: M({ color: 0x2f3134, metalness: .3, roughness: .5 }), rim: M({ color: 0xd4d6d8, metalness: .45, roughness: .35 }), steel: M({ color: 0xc9cdd2, metalness: .7, roughness: .3 }), tyre: M({ color: 0x1b1b1b, roughness: .9 }),
-      bagA: M({ color: 0x6b3a2a, roughness: .6 }), bagB: M({ color: 0xe8e2d0, roughness: .5 }), bagT: M({ color: 0x3f6f7a, roughness: .5 }),
       blk: M({ color: 0x232527, roughness: .75 }), mat: M({ color: 0x1c1d1e, roughness: .95 }), gold: M({ color: 0xb8964a, roughness: .4, metalness: .5 }), roofU: M({ color: 0xdedcd5, roughness: .6 }),
       glass: new THREE.MeshLambertMaterial({ color: 0xa89c8c, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }),
-      lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d0 }), iron: M({ color: 0xd9dde2, metalness: .8, roughness: .25 }), cover: [M({ color: 0x1d2f55, roughness: .9 }), M({ color: 0x9b2c2c, roughness: .9 })] } }
+      lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d0 }) } }
   if (o.num == null && o.rental) o = Object.assign({ num: 10 }, o);
   const K = CMAT, c = new THREE.Group(), parts = [], tmp = new THREE.Object3D();
   const put = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(rx, ry, rz); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); parts.push({ g, m, M: tmp.matrix.clone() }) };
@@ -823,19 +823,9 @@ export function cartModel(THREE, o = {}) {
   rod(K.dark, [-.5, .85, -.27], [-.36, 1.22, -.27], .02);
   if (!o.steer) { const g = new THREE.TorusGeometry(.17, .025, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
   // zadný nosič bagov (čierny)
-  box(K.blk, 1.2, 1.5, .34, .4, .9); box(K.blk, 1.2, 1.3, .3, .5, 1.12); rod(K.blk, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.blk, [1.5, .4, .42], [1.5, .95, .42]); rod(K.blk, [1.5, .95, -.42], [1.5, .95, .42]);
-  if (o.rental) for (const [z, mb] of [[-.24, K.bagA], [.24, K.bagB]]) {   // dva bagy s palicami
-    put(new THREE.CylinderGeometry(.16, .14, .95, 12), mb, 1.3, .9, z, 0, 0, -.25); put(new THREE.CylinderGeometry(.165, .165, .12, 12), K.bagT, 1.43, 1.33, z, 0, 0, -.25);
-    // palice hlavami hore (v310, Martin: „nech to vyzerá ako golfové palice“): driver a drevo s návlekmi, železá s plochou čepeľou, putter
-    const ax = [Math.sin(.25), Math.cos(.25)], top = [1.3 + .475 * ax[0], .9 + .475 * ax[1]];
-    const CL = [[-.07, -.05, .52, "drv"], [.06, -.06, .46, "fw"], [-.08, .05, .4, "ir"], [0, .07, .38, "ir"], [.08, .03, .36, "ir"], [.03, -.01, .33, "pt"]];
-    for (const [ox, oz, L, kd] of CL) { const bx = top[0] + ox * ax[1], by = top[1] - ox * ax[0] - .05, ex = bx + ax[0] * L, ey = by + ax[1] * L, zz = z + oz;
-      rod(K.steel, [bx, by, zz], [ex, ey, zz], .009);
-      if (kd === "drv" || kd === "fw") { const r = kd === "drv" ? .075 : .06; put(new THREE.SphereGeometry(r, 10, 8).scale(1.15, .8, .95), K.cover[kd === "drv" ? 0 : 1], ex + .01, ey + r * .55, zz);   // návlek na hlave
-        put(new THREE.CylinderGeometry(r * .55, r * .75, .09, 8), K.cover[kd === "drv" ? 0 : 1], ex - .005, ey - .03, zz, 0, 0, -.25); put(new THREE.TorusGeometry(r * .55, .012, 5, 10), K.bagB, ex - .01, ey - .07, zz, Math.PI / 2, 0, -.25) }
-      else if (kd === "ir") { put(new THREE.BoxGeometry(.085, .045, .014), K.iron, ex + .035, ey + .005, zz, 0, 0, -.25 - .2); put(new THREE.CylinderGeometry(.012, .009, .05, 6), K.iron, ex, ey - .02, zz, 0, 0, -.25) }
-      else { put(new THREE.BoxGeometry(.1, .025, .03), K.dark, ex + .045, ey, zz, 0, 0, -.25); put(new THREE.BoxGeometry(.03, .028, .032), K.iron, ex + .005, ey, zz, 0, 0, -.25) } }
-  }
+  box(K.blk, 1.2, 1.3, .3, .5, 1.12);
+  if (o.rental) for (const m of golfBags(THREE)) c.add(m);   // v571: nosič s dvoma bagmi a palicami podľa Martinovej predlohy (golfbag.js)
+  else { box(K.blk, 1.2, 1.5, .34, .4, .9); rod(K.blk, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.blk, [1.5, .4, .42], [1.5, .95, .42]); rod(K.blk, [1.5, .95, -.42], [1.5, .95, .42]); }
   // kolesá: pneumatika + strieborný disk
   const wheel = (gp, x, z, list) => { const s = z > 0 ? 1 : -1; const g1 = new THREE.CylinderGeometry(R, R, .2, 16), g2 = new THREE.CylinderGeometry(.165, .165, .21, 14);
     list.push({ g: g1, m: K.tyre, x, z }, { g: g2, m: K.rim, x, z: z + s * .005 }, { g: new THREE.CylinderGeometry(.04, .04, .216, 10), m: K.dark, x, z: z + s * .005 });   // strieborný disk + stredová krytka
