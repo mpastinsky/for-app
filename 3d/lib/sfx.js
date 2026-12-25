@@ -352,15 +352,10 @@
   // v444 (Martin 17.12.: „tá prvá sekundová stopa je jediná správna“): náraz vozíka do stromu = prvý úder zo „sound of ax hits and rotten wood splitting“ (0,68–1,53 s)
   const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
-  // v577 (Martin 25.12.: „nech sa palice trocha zahrkajú“); v579: Martinova nahrávka „zvuk na pohyb palíc“ (Remove Golf Club From Golf Bag.mp3)
-  // BAGL = 3 dlhšie zahrkania (skok, dopad, prudký náraz), BAGS = 8 krátkych ťuknutí (zákruta, brzdenie, doznievanie); jeden súbor, kým sa nenačíta, znie syntéza
-  const BAGL = { url: "bag-rattle.wav", offs: [0, .64, 1.28], len: .6, buf: null, st: 0, last: -1 }, BAGS = { offs: [1.92, 2.16, 2.4, 2.64, 2.88, 3.12, 3.36, 3.6], len: .2, last: -1 };
-  let bagT = 0;
-  function bagRattle(k = .5) { k = cl(fin(k, .5), 0, 1); if (!ok() || !gate("bag", 90)) return; loadS(BAGL);
-    if (BAGL.buf) { const m = performance.now(), rt = .94 + Math.random() * .12; BAGS.buf = BAGL.buf;
-      if (k > .5 && m - bagT > 500) { bagT = m; sample(BAGL, .12 + .3 * k, rt, 0) } else if (m - bagT > 260) sample(BAGS, .06 + .2 * k, rt, 0); return }
-    const t = now(), n = 1 + (k * 3 | 0);
-    for (let i = 0; i < n; i++) { const u = t + i * (.018 + Math.random() * .03), b = .8 + Math.random() * .5, a = (.035 + .1 * k) * (1 - i * .2); nz(u, .022, "bandpass", 1700 * b, 2.2, a); tone(u, "triangle", 880 * b, 760 * b, .03, a * .35, .001) } }
+  // v577 hrkanie palíc v bagoch na vozíku; v580 (Martin 25.12.: „zapínaj ich len ak vozík silnejšie dopadne, prípadne do niečoho narazí“): volá ho len cart.js
+  // pri dopade / náraze nad BAG_MIN m/s, nie pohyb palíc. bag-rattle.wav = 1 zahrkanie z „clubs rattling as put down“ (dvakrát v offs = častejšie) + 2 z „Remove Golf Club From Golf Bag“
+  const BAGL = { url: "bag-rattle.wav", offs: [0, .79, 0, 2.37], len: .75, buf: null, st: 0, last: -1 }, BAG_MIN = 3.5;
+  function bagRattle(J = 5) { J = fin(J, 0); if (J < BAG_MIN || !ok() || !gate("bag", 500)) return; loadS(BAGL); if (BAGL.buf) sample(BAGL, cl(.12 + J * .025, .2, .45), .94 + Math.random() * .12, 0) }
   function crash(J = 5, kind = "bld", sf = "grass") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
     if (kind === "rail") return;   /* v573: zvodidlo znie cez rail() */
     if (kind === "bld" || kind === "cart") kind = "tree";   /* v495 (Martin 21.12.: „ten zvuk pri narazení do vozíkov je nejaký zlý“): od v487 išiel náraz do zaparkovaného vozíka cez kick() s kind "cart" = syntetické „tok-tok“ + cinkanie palíc; vrátené na zvuk spred v487 (Martinova nahrávka ako budova/strom) */   /* v466 (Martin): náraz vozíka do budovy (drevený domček Halfway a pod.) = rovnaký zvuk ako strom (bez listov); starý „bld“ zvuk a chrastenie (rattle) zrušené */
