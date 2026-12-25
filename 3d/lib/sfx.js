@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(CHBR); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(CHBR); loadS(RAIL); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -212,6 +212,10 @@
   function chairBreak(v = 4) { v = fin(v, 4); if (!ok()) return; loadS(CHBR); if (!CHBR.buf) { chair(v); return }
     const n = performance.now(); gates.chair = n;   /* vozík / loptička po náraze volá aj chair() – pri rozbití má znieť len nahrávka */
     if (n - chbT < 120) return; const near = n - chbT < 900; chbT = n; vib(40); sample(CHBR, cl(.2 + v * .025, .22, .42) * (near ? .55 : 1), .94 + Math.random() * .14, 0) }
+  /* v573 (Martin 25.12.: „škrípľavý zvuk ak vozík narazí do zvodidiel“, v nahrávke „2-3 sec“): náraz + škrípanie plechu 2,55–3,86 s; slide = vozík sa len šúcha pozdĺž → iba škrípavá časť */
+  const RAIL = { url: "rail-scrape.wav", offs: [0], len: 1.31, buf: null, st: 0, last: -1 }, RAILS = { offs: [.33], len: .98, last: -1 };
+  function rail(v = 4, slide = false) { v = fin(v, 4); if (!ok() || !gate("rail", 850)) return; loadS(RAIL); vib(slide ? 20 : 40); if (!RAIL.buf) { iron(v * 1.3, "heavy", true); return }
+    RAILS.buf = RAIL.buf; sample(slide ? RAILS : RAIL, cl(.1 + v * .025, .12, .4) * (slide ? .7 : 1), .93 + Math.random() * .14, 0) }
   function water(big) { vib([40, 40, 60]); if (!ok() || !gate("water", 300)) return; const t = now(), k = big ? 1.2 : .8;
     if (WAT.buf && !big) { sample(WAT, .9, .94 + Math.random() * .12, 0); return }   // vozík vo vode (big) ostáva syntetický – väčšie čľupnutie
     nz(t, big ? .7 : .45, "bandpass", 1600, .8, .55 * k, .01, 350); nz(t, .12, "lowpass", 500, .8, .4 * k);
@@ -350,6 +354,7 @@
   const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
   function crash(J = 5, kind = "bld", sf = "grass") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
+    if (kind === "rail") return;   /* v573: zvodidlo znie cez rail() */
     if (kind === "bld" || kind === "cart") kind = "tree";   /* v495 (Martin 21.12.: „ten zvuk pri narazení do vozíkov je nejaký zlý“): od v487 išiel náraz do zaparkovaného vozíka cez kick() s kind "cart" = syntetické „tok-tok“ + cinkanie palíc; vrátené na zvuk spred v487 (Martinova nahrávka ako budova/strom) */   /* v466 (Martin): náraz vozíka do budovy (drevený domček Halfway a pod.) = rovnaký zvuk ako strom (bez listov); starý „bld“ zvuk a chrastenie (rattle) zrušené */
     loadS(TREE); if (kind === "tree" && TREE.buf) { sample(TREE, cl(.2 + a * .4, .2, .6), .92 + Math.random() * .16, 0); return }   /* v444: Martinova nahrávka (prvý úder sekery) */
     if (kind === "tree") { tone(t, "sine", 170 * b, 110 * b, .16, a * .55, .002); nz(t, .07, "bandpass", 650 * b, 2.5, a * .6); tone(t, "triangle", 420 * b, 310 * b, .09, a * .3, .001);
@@ -391,5 +396,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, chairBreak, water, snap, cart, smoke, cartOff, flipCart, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, chairBreak, rail, water, snap, cart, smoke, cartOff, flipCart, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
