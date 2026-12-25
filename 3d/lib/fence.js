@@ -199,9 +199,9 @@ export function buildGuardrail(THREE, R, pos, ground, o = {}) {
         for (const F of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) { const n = F.map(i => v(...c8[i], .72)); I.push(n[0], n[1], n[2], n[0], n[2], n[3]) } } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.userData.noColl = true; S.add(m);
-    // vozík: každá zvodnica = vlastný kváder; pomalší náraz ho zastaví, rýchly ju vytrhne (lib/breakall.js)
+    // vozík: každá zvodnica = vlastný kváder; pomalší náraz ho zastaví, rýchly ju vytrhne (lib/breakall.js); na moste nad podjazdom drží vždy (v574, inak vozík spadol dole)
     const xm = (x0 + x1) / 2, ym = hs(xm) - h0, t = Math.max(top(x0), top(x1)), b = new THREE.Mesh(new THREE.BoxGeometry(dl, t, .2), hid); b.position.set(xm, ym + t / 2, -.04 * zs); Object.assign(b.userData, { noBall: true, pad: .1 });
-    b.userData.brk = { n: "zvodidlo", o: S, b: [x0, x1, ym, ym + t + .2, -.3, .3], k: "metal", v: [6, 1e9], snd: "rail", slow: .4, dmg: 1, list: () => [m], sel: () => true }; S.add(b) }
+    b.userData.brk = { n: "zvodidlo", o: S, b: [x0, x1, ym, ym + t + .2, -.3, .3], k: "metal", v: tun.some(T => x1 > T.s - T.r && x0 < T.s + T.r) ? [1e9, 1e9] : [6, 1e9], snd: "rail", slow: .4, dmg: 1, list: () => [m], sel: () => true }; S.add(b) }
   G.userData.occl = 1; return G }
 // v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník, "sign" dopravná značka zozadu.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])

@@ -14,6 +14,8 @@ export function startCart(o) {
   // o.tunnels: [{ e, n, d:[os tunela], r:[os cesty], Lt, w, ts, floor, road }]; tunLow = vozík je dole (pod úrovňou cesty), nie na moste
   const TUN = o.tunnels || []; let tunLow = false;
   const tunLoc = (T, x, y) => { const dx = x - T.e, dy = y - T.n; return [dx * T.d[0] + dy * T.d[1], dx * T.r[0] + dy * T.r[1]] };
+  // v574: vozík postavený na miesto bez známej výšky (štart, návrat): na moste stojí hore, dole len keď je v otvore a mieri pozdĺž podchodu
+  const tunStart = (T, a, b) => Math.abs(a) >= T.Lt / 2 + .4 || Math.abs(b) < T.w / 2 && Math.abs(Math.cos(th) * T.d[0] + Math.sin(th) * T.d[1]) > .7;
   // v328 (Martin: „spadol som pod cestu“, „chodník hrboľatý“): dole = rovné dno + dlhá hladká rampa len v koridore otvoru (|b| < w/2);
   // hore (na moste) = úroveň cesty; steny podchodu (w/2 < |b| < ts) sú pevné od dna až po cestu
   const hG0 = TUN.length ? (x, y) => { const h0 = o.hG(x, y);
@@ -116,7 +118,7 @@ export function startCart(o) {
   // najbližšia voľná poloha (rovnaký smer, potom pootočený), kde sa dá pohnúť vpred aj vzad; r0 = min. posun
   const pushOut = (r0 = 0) => { const ok = (a, b, t) => !hitAt(a, b, t) && (!hitAt(a + Math.cos(t) * .35, b + Math.sin(t) * .35, t) || !hitAt(a - Math.cos(t) * .35, b - Math.sin(t) * .35, t));
     for (let r = Math.max(.25, r0); r <= 4; r += .25) for (const dt2 of [0, .5, -.5, 1.57]) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, t = th + dt2;
-      if (ok(pe, pn, t) && !inZ(WZ, pe, pn)) { e = pe; n = pn; th = t; v = 0; yS = null; toast("↔ Vozík vyslobodený"); return true } }
+      if (ok(pe, pn, t) && !inZ(WZ, pe, pn)) { e = pe; n = pn; th = t; v = 0; yS = hG(e, n) + onPath(e, n);   /* v574 (Martin 25.12.: „vozík sa prepadne dole“): vyslobodený vozík ostáva na svojej úrovni – s yS = null sa pri zvodidlách na moste ocitol v podchode */ toast("↔ Vozík vyslobodený"); return true } }
     return false };   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   // v543 (Martin 23.12.: „nevracajme vozík na nejaké miesto, ale nech vozík odskočí“): tlačidlo vpravo / H = krátky skok z miesta, kde vozík stojí,
   // na najbližšie voľné miesto – najradšej ~2,6 m preč od prekážky, do ktorej tlačil (dopredu narazil → odskočí dozadu)
@@ -308,7 +310,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now;
     if (!o.split || o.split === 1) window.__cartPos = [e, n, v, th];   // v345: poloha vozíka pre zvieratá (bažant sa vyplaší)
     if (flipT) { flipTick(now, dt); return }
-    if (TUN.length) { let low = false; for (const T of TUN) { const [a, b] = tunLoc(T, e, n); if (Math.abs(b) < T.ts + 1 && Math.abs(a) < T.Lt / 2 + T.ramp) { low = tunLow ? (yS == null || yS < T.road - .6) : (yS == null ? true : yS < T.road - 1.2); break } } tunLow = low }
+    if (TUN.length) { let low = false; for (const T of TUN) { const [a, b] = tunLoc(T, e, n); if (Math.abs(b) < T.ts + 1 && Math.abs(a) < T.Lt / 2 + T.ramp) { low = yS == null ? tunStart(T, a, b) : tunLow ? yS < T.road - .6 : yS < T.road - 1.2; break } } tunLow = low }
     if (drownT) {   // potápanie
       const k = (now - drownT) / 1000; sink = Math.min(2.6, sink + dt * (.6 + k * 1.2)); car.position.copy(W(e, n, yS - sink)); car.rotateZ(dt * .25);
       for (const r of rings) { const u = Math.max(0, k - r.userData.d); r.scale.setScalar(.01 + u * 4); r.material.opacity = Math.max(0, .8 - u * .55) }
@@ -356,9 +358,11 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       // v472 (Martin: vozík sa zasekáva pri tribúne a chatke Halfway): šikmý náraz do budovy/stola = vozík sa po nej zošmykne (natočí pozdĺž), nezastane ako pri čelnom náraze
       let slid = false;
       if (h && air && JMP && JMP.slow && !h.startsWith("🗺️")) { const low = vY > 0 && (h.startsWith("🧱 Vysoký") || h.startsWith("🏠") && hitCO && hitCO.every(C => C.wb.max.y - 2.5 - hG(e, n) < 1.35)); if (!low) v = 0; slid = true; h = null }   // v547: skok z miesta – nízke preskočí, pred vysokým len poskočí
+      // v574: zvodidlo sa trhá podľa zložky rýchlosti kolmo naň – pri šikmom náraze sa vozík po ňom zošmykne, neprerazí ho
+      const railV = m => { const b = m.userData.brk; if (!b || b.snd !== "rail") return Math.abs(v); const E = b.o.matrixWorld.elements, l = Math.hypot(E[0], E[2]) || 1; return Math.abs(v * (Math.cos(th) * -E[2] - Math.sin(th) * E[0]) / l) };
       // v497 (Martin: „metrovníky sa nedajú zlomiť“): zlomiteľné objekty (tabule vzdialeností, stoličky) sa nezošmyknú – inak sa vozík
       // pri jemnom prieniku (60 fps = malý krok) vždy odklonil, onBump sa nezavolal a tabuľa/stolička sa nikdy nezlomila
-      const brk = hitCO && o.onBump && hitCO.some(C => { if (brkOf(C.m, Math.abs(v))) return true; /* v540 */ for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
+      const brk = hitCO && o.onBump && hitCO.some(C => { if (brkOf(C.m, railV(C.m))) return true; /* v540 */ for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
       const rail = h && hitCO && hitCO.some(C => { const b = C.m.userData.brk; return b && !b.off && b.snd === "rail" }), vr = Math.abs(v);   // v573: zvodidlo škrípe (náraz aj šúchanie pozdĺž)
       if (h && !air && !brk && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
         for (const k of [.2, -.2, .4, -.4, .65, -.65]) { const t2 = nth + k * sg, e2 = e + Math.cos(t2) * d * Math.cos(k) * sg, n2 = n + Math.sin(t2) * d * Math.cos(k) * sg;
