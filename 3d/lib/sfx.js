@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(CHBR); loadS(RAIL); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(CHBR); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -212,10 +212,9 @@
   function chairBreak(v = 4) { v = fin(v, 4); if (!ok()) return; loadS(CHBR); if (!CHBR.buf) { chair(v); return }
     const n = performance.now(); gates.chair = n;   /* vozík / loptička po náraze volá aj chair() – pri rozbití má znieť len nahrávka */
     if (n - chbT < 120) return; const near = n - chbT < 900; chbT = n; vib(40); sample(CHBR, cl(.2 + v * .025, .22, .42) * (near ? .55 : 1), .94 + Math.random() * .14, 0) }
-  /* v573 (Martin 25.12.: „škrípľavý zvuk ak vozík narazí do zvodidiel“, v nahrávke „2-3 sec“): náraz + škrípanie plechu 2,55–3,86 s; slide = vozík sa len šúcha pozdĺž → iba škrípavá časť */
-  const RAIL = { url: "rail-scrape.wav", offs: [0], len: 1.31, buf: null, st: 0, last: -1 }, RAILS = { offs: [.33], len: .98, last: -1 };
-  function rail(v = 4, slide = false) { v = fin(v, 4); if (!ok() || !gate("rail", 850)) return; loadS(RAIL); vib(slide ? 20 : 40); if (!RAIL.buf) { iron(v * 1.3, "heavy", true); return }
-    RAILS.buf = RAIL.buf; sample(slide ? RAILS : RAIL, cl(.1 + v * .025, .12, .4) * (slide ? .7 : 1), .93 + Math.random() * .14, 0) }
+  /* v574 (Martin 25.12.: „ten zvuk zábradlia nie je dobrý, odstráň ho, prípadne použi len niečo, čo sa hodí“): škrípavá nahrávka z v573 je zrušená, nevracať.
+     Zvodidlo = tupý náraz do hrubého železa ako brána; šúchanie pozdĺž = len jeden tichý dotyk */
+  function rail(v = 4, slide = false) { v = fin(v, 4); if (!ok() || !gate("rail", 850)) return; if (slide) iron(Math.min(v, 6) * .5, "heavy"); else iron(Math.min(v, 14), "heavy", true) }
   function water(big) { vib([40, 40, 60]); if (!ok() || !gate("water", 300)) return; const t = now(), k = big ? 1.2 : .8;
     if (WAT.buf && !big) { sample(WAT, .9, .94 + Math.random() * .12, 0); return }   // vozík vo vode (big) ostáva syntetický – väčšie čľupnutie
     nz(t, big ? .7 : .45, "bandpass", 1600, .8, .55 * k, .01, 350); nz(t, .12, "lowpass", 500, .8, .4 * k);
