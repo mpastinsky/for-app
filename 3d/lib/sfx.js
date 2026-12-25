@@ -38,7 +38,7 @@
   function unlock() {
     if (ctx && (bad || ctx.state === "interrupted" || ctx.state === "closed")) rebuild();
     if (!init()) return;
-    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(CHBR); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
+    if (!DRV.st) try { loadS(DRV); loadS(IRN); loadS(CUPS); loadS(TREE); loadS(CHBR); loadS(FLIP); loadS(WROLL); loadS(PUTT); loadS(HARD); loadS(WAT); loadS(TURF); loadS(SAND); loadS(BAGL) } catch (e) {}   // nahrávku drivera načítať hneď (malý súbor), nech prvý odpal už znie z nej
     try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback" } catch (e) {}
     if (ctx.state !== "running") { try { ctx.resume() } catch (e) {} try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0) } catch (e) {} }
   }
@@ -352,8 +352,14 @@
   // v444 (Martin 17.12.: „tá prvá sekundová stopa je jediná správna“): náraz vozíka do stromu = prvý úder zo „sound of ax hits and rotten wood splitting“ (0,68–1,53 s)
   const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
-  // v577 (Martin 25.12.: „nech sa palice trocha zahrkajú“): tiché tlmené zaťukanie palíc o seba a o bag; bez vysokého cinkania (to v470 odmietol)
-  function bagRattle(k = .5) { k = cl(fin(k, .5), 0, 1); if (!ok() || !gate("bag", 70)) return; const t = now(), n = 1 + (k * 3 | 0);
+  // v577 (Martin 25.12.: „nech sa palice trocha zahrkajú“); v579: Martinova nahrávka „zvuk na pohyb palíc“ (Remove Golf Club From Golf Bag.mp3)
+  // BAGL = 3 dlhšie zahrkania (skok, dopad, prudký náraz), BAGS = 8 krátkych ťuknutí (zákruta, brzdenie, doznievanie); jeden súbor, kým sa nenačíta, znie syntéza
+  const BAGL = { url: "bag-rattle.wav", offs: [0, .64, 1.28], len: .6, buf: null, st: 0, last: -1 }, BAGS = { offs: [1.92, 2.16, 2.4, 2.64, 2.88, 3.12, 3.36, 3.6], len: .2, last: -1 };
+  let bagT = 0;
+  function bagRattle(k = .5) { k = cl(fin(k, .5), 0, 1); if (!ok() || !gate("bag", 90)) return; loadS(BAGL);
+    if (BAGL.buf) { const m = performance.now(), rt = .94 + Math.random() * .12; BAGS.buf = BAGL.buf;
+      if (k > .5 && m - bagT > 500) { bagT = m; sample(BAGL, .12 + .3 * k, rt, 0) } else if (m - bagT > 260) sample(BAGS, .06 + .2 * k, rt, 0); return }
+    const t = now(), n = 1 + (k * 3 | 0);
     for (let i = 0; i < n; i++) { const u = t + i * (.018 + Math.random() * .03), b = .8 + Math.random() * .5, a = (.035 + .1 * k) * (1 - i * .2); nz(u, .022, "bandpass", 1700 * b, 2.2, a); tone(u, "triangle", 880 * b, 760 * b, .03, a * .35, .001) } }
   function crash(J = 5, kind = "bld", sf = "grass") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
     if (kind === "rail") return;   /* v573: zvodidlo znie cez rail() */
