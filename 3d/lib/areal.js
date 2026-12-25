@@ -649,6 +649,7 @@ export async function buildAreal(THREE, o) {
   for (const P of (AP.practice && AP.practice.greens) || []) grn(P);
   if (AP.range) paintRange(g, AP.range, tx, ty, PPM, false);
   for (const P of [...AP.bunkers, ...(AK ? AK.bunkers.map(B => B.map(akp)) : [])]) fl(P, "#eadcae");
+  for (const O of (AP.objects || []).filter(O => O.t === "sandstore")) { fl(O.out, "#6d8547"); fl(O.floor, "#a8a086"); for (const P of O.sand) fl(P, "#d6ccb2") }   // v576: zásobáreň piesku v okolí inej jamky
   paintRoads(g, ar.roads, tx, ty, PPM);
   paintPathVerge(g, AP.paths, tx, ty, PPM);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
