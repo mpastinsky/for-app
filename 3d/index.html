@@ -112,6 +112,7 @@ import {pcNav,nav3} from "./lib/pcnav.js";
 import {makePheasant} from "./lib/pheasant.js";
 import {installGlass} from "./lib/glassrefl.js";
 import {buildObjects,buildShores,buildMarks,cartColliders} from "./lib/courseobj.js";
+import {sandStore,buildSandstore} from "./lib/sandstore.js";
 window.__st="3D modul spustený, načítavam dáta ihriska";
 
 // Akadémia Apex Golf, Báč. Terén z DMR 5.0 (ÚGKK SR, CC BY 4.0), greeny/bunkre/stromy obkreslené zo satelitu
@@ -362,6 +363,7 @@ scene.add(sun,sun.target);
 // predĺži tak, aby tunel tesne za odpaliskom (do 170 m) bol v plne postavenej scéne – prelet tam pokračuje už v detailnej grafike.
 // (okno X0..Y1 sa počíta hneď za c)
 const SEG=2;
+const SST=(DATA.objects||[]).filter(O=>O.t==="sandstore").map(sandStore);   // v576: zásobáreň piesku pri jamke 17 (lib/sandstore.js) – kopy a piesok má vlastná jemná sieť, hrubý terén pod ňou je nižšie
 // zdieľané s 3D steblami: zem pod steblami je tmavšia (tieň pri koreňoch), aby steblá z nej rástli a nevznášali sa
 const BGU={uC:{value:new THREE.Vector2(1e6,1e6)},uS:{value:22},kT:{value:null},uG:{value:new THREE.Vector4(X0,Y0,X1,Y1)}};
 const geo=new THREE.PlaneGeometry(X1-X0,Y1-Y0,(X1-X0)/SEG,(Y1-Y0)/SEG);geo.rotateX(-Math.PI/2);
@@ -369,7 +371,8 @@ geo.translate((X0+X1)/2,0,-(Y0+Y1)/2);
 {const p=geo.attributes.position,m=4.5;for(let i=0;i<p.count;i++){const x=p.getX(i),y=-p.getZ(i);let h=hL(x,y);
   // pod jemnou sieťou greenu hrubý terén mierne znížime, aby cez ňu nepresvital (inak ostrý „odrezaný“ okraj pri bunkri)
   if(x>GB.x0-7+m&&x<GB.x1+7-m&&y>GB.y0-7+m&&y<GB.y1+7-m&&!myBunkers.some(B=>inPoly([x,y],B)))h-=.35;
-  else if(myBunkers.some(B=>x>B.bb[0]+2.5&&x<B.bb[1]-2.5&&y>B.bb[2]+2.5&&y<B.bb[3]-2.5))h-=.35;p.setY(i,h)}geo.computeVertexNormals()}
+  else if(myBunkers.some(B=>x>B.bb[0]+2.5&&x<B.bb[1]-2.5&&y>B.bb[2]+2.5&&y<B.bb[3]-2.5))h-=.35;
+  if(SST.length){const q=enu(x,y);if(SST.some(S=>S.inCore(q[0],q[1])))h-=.6;else if(SST.some(S=>S.deep(q[0],q[1],6)))h-=.3}p.setY(i,h)}geo.computeVertexNormals()}
 const[TEXW,TEXH]=(()=>{let w=2048*(X1-X0)/340,h=Math.max(2048,2048*(Y1-Y0)/(c+220));const k=Math.min(1,3072/w,3072/h,Math.sqrt(2048*3072/(w*h)));return[Math.round(w*k/8)*8,Math.round(h*k/8)*8]})(),cv=document.createElement("canvas");cv.width=TEXW;cv.height=TEXH;   // v263: šírka aj výška podľa okna (rovnaká ostrosť), spolu najviac 2048×3072 px   // v260: pri dlhšom okne vyššia textúra (rovnaká ostrosť)
 const g2=cv.getContext("2d");
 const tx=x=>(x-X0)/(X1-X0)*TEXW,ty=y=>(Y1-y)/(Y1-Y0)*TEXH,ppm=TEXW/(X1-X0);
@@ -1381,6 +1384,8 @@ const _spF2=[];function spCull(force,VC){const SC=VC||window.__split&&window.__s
     for(const[M,k]of[[H,a],[Lo,b]]){if(!M)continue;for(const x of M){x.count=k;x.instanceMatrix.needsUpdate=true}M[0].instanceMatrix.array!==M[1].instanceMatrix.array&&M[1].instanceMatrix.array.set(M[0].instanceMatrix.array.subarray(0,k*16));M[1].instanceColor.needsUpdate=true}}}
 DATA.trees.forEach(([e,n,r,h,g,kc,tl],k)=>{const[x,y]=loc([e,n]);if(SPC&&kc)spAdd(x,y,r,h,kc,k,tl&&loc([e+tl[0],n+tl[1]]).map((v,i)=>v-(i?y:x)));else if(PROC[k])procTree(x,y,PROC[k]);else if(HQ&&PT&&!g){const kd=nPick(k,NKINDS),sc=procClone(x,y,kd,h,k*2.39);if(sc)NP[k]={kd,s:sc}}else if(g)bush(x,y,r,h,k);else tree(x,y,r,h,k)});
 const COBJ=buildObjects(THREE,DATA,{loc,W,hL}),COFL=[],COBC=[];for(const g of COBJ){scene.add(g);BRR.push(g);BROP.push(...(g.userData.openings||[]));bldAdd(g);if(g.userData.floors)COFL.push(...g.userData.floors);if(!g.isInstancedMesh){const cc=cartColliders(THREE,g);if(cc.children.length){scene.add(cc);COBC.push(cc)}}   /* v472: vozík v hre – kolízie objektov (kôlne, Halfway, tribúna) + podlahy pódia/schodov */const chM=[];for(const c of g.userData.chairs||[]){CHAIRS.push(c);c.traverse(o=>{if(o.isMesh)chM.push(o)})}mergeStatic(g,chM);if(chM.length)chbInit()}   // v360: kôlne, patio, tribúna, slnečník (lib/courseobj.js, spoločné s prehľadom)
+for(const S of SST){const m=buildSandstore(THREE,S,{loc,W,h:(e,n)=>hL(...loc([e,n])),inside,detail:t=>grassDetail(t,.2)});if(!m)continue;scene.add(m);GMESH.push(m);const[a,b,c2,d]=S.bO,q=[[a,c2],[a,d],[b,c2],[b,d]].map(loc),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),B=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)],hh=(x,y)=>S.heap(...enu(x,y));
+  m.userData.hill={b:B,h:hh};COBJ.push(m);COFL.push({b:B,h:(x,y)=>{const v=hh(x,y);return v>.02?hL(x,y)+v+.05:null}})}   // v576: kopy = terén pre loptičku aj vozík
 // portál tunela pod hlavnou cestou (k jamke 11): v okne jamky na jej detailnom teréne
 const TUNS=[];   // tunely v okne jamky (prelet podchodom na ďalšiu jamku, v248)
 if(AR)for(const O of (DATA.objects||[])){if(O.t!=="tunnel")continue;const[x,y]=loc(O.p);if(!inside(x,y))continue;const g=AR.M.buildTunnel(THREE,O,(e,n,h)=>W(...loc([e,n]),h),(e,n)=>hL(...loc([e,n])));scene.add(g);bldAdd(g,null,1);TUNS.push({O,g})}
@@ -2264,7 +2269,8 @@ function startPlay(){
     // tvrdé povrchy – vysoký odskok (r), skoro žiadne tlmenie (kt, k2), spätná rotácia chytí menej (g), valenie s malým trením (f) – rýchlejšie než green.
     // Cudzí green (iná jamka, cvičný green) = rovnaký povrch ako green (predtým sa počítal ako rough a pat skoro stál).
     road:{n:"cesta",at:"Na ceste",r:.66,f:.3,m:1,g:.45,ph:{e:[.8,.004,.62],mu:.5,pen:0}},path:{n:"chodník",at:"Na chodníku",r:.6,f:.38,m:1,g:.55,ph:{e:[.74,.004,.56],mu:.5,pen:0}}};
-  const sfxK=sf=>sf===SURF.green||sf===SURF.ogreen||sf===SURF.collar?"green":sf===SURF.sand?"sand":sf===SURF.road||sf===SURF.path||sf===SURF.tun?"hard":"grass";SURF.ogreen=Object.assign({},SURF.green,{n:"iný green",at:"Na inom greene"});SURF.tun=Object.assign({},SURF.road,{n:"podchod",at:"V podchode"});
+  const sfxK=sf=>sf===SURF.green||sf===SURF.ogreen||sf===SURF.collar?"green":sf===SURF.sand||sf===SURF.store?"sand":sf===SURF.road||sf===SURF.path||sf===SURF.tun?"hard":"grass";SURF.ogreen=Object.assign({},SURF.green,{n:"iný green",at:"Na inom greene"});SURF.tun=Object.assign({},SURF.road,{n:"podchod",at:"V podchode"});
+  SURF.store={n:"zásobáreň piesku",at:"V zásobárni piesku",r:.1,f:4.5,m:.8,g:.9,ph:{ek:.35,mu:.4,pen:1.7}};   // v576: sypký piesok skládky – nie bunker (loptička sa nezaborí, bez hrabania)
   // dopad plného úderu (Martin 23.11.: loptička sa kotúľala príliš dlho). Fyzika: náraz do svahu (kolmá a pozdĺžna zložka voči terénu),
   // odskok r, strata rýchlosti v tráve k a pri prvom dopade spätná rotácia – čím viac loftu a rýchlejší úder, tým viac sa loptička „zabrzdí“.
   // Výsledok na rovine (plný úder): driver ~35 m kotúľania na fairway, 7 železo ~9 m, SW ~2,5 m (v196: Martin chcel trochu viac); v200 (24.11.: „dopad na fairway ide krátko“) fairway trenie 1.6→1.1, k .66 – kotúľanie po fairway ~1,5× dlhšie; na greene ďalej, v roughu kratšie.
@@ -2347,6 +2353,7 @@ function startPlay(){
     for(const O of OGRN){const b=O.b;if(x>b[0]&&x<b[1]&&y>b[2]&&y<b[3]&&inPoly([x,y],O.P))return SURF.ogreen}
     if(DZ&&(x-DZ[0])**2+(y-DZ[1])**2<DZR*DZR)return SURF.fair;
     if(mowL){for(const P of mowL)if(inPoly([x,y],P))return SURF.fair}else if(Math.abs(x)<12&&y>22&&y<f-2)return SURF.fair;
+    if(SST.length){const q=enu(x,y);if(SST.some(S=>S.inSand(q[0],q[1])))return SURF.store}
     return SURF.rough}
   // výška povrchu (vrátane jemnej siete greenu). V bunkri je piesok nižšie: záplata pri greene leží na +3 cm, ostatné bunkre priamo na teréne –
   // predtým loptička v piesku „plávala“ 5–8 cm nad ním, a preto nebolo vidno zaborenie ani kráter
