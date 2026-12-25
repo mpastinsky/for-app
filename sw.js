@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v578: pri jazde vozíkom za okraj jamky sa farby nezmenia – prehľad areálu má rovnakú oblohu s oblakmi, slnko a farby trávy ako hra (3d/lib/sky.js)
 // v577: palice v bagoch sa hýbu a jemne zahrkajú pri skoku, dopade, zákrutách a nárazoch (lib/golfbag.js bagMotion, SFX.bagRattle)
 // v576: kopec pri jamke 17 = zásobáreň piesku s navozenými kopami (3d/lib/sandstore.js, apex.json objects t:"sandstore"), 6 falošných bunkrov preč, stromy podľa leteckej snímky
 // v575: vozík sa po dopade z výšky neprevráti, zostane na kolesách (lib/cart.js)
@@ -242,12 +243,12 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v577";
+const CACHE = "for-v578";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js", "3d/lib/sandstore.js",
-  "3d/lib/areal.js", "3d/lib/clubhouse.js", "3d/lib/golfbag.js", "3d/lib/glassrefl.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/rangeset.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/breakall.js", "3d/lib/rope.js", "3d/lib/rakes.js", "3d/lib/well.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/fence.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js", "3d/lib/splitlay.js", "3d/lib/bunkertrace.js"];
+  "3d/lib/areal.js", "3d/lib/sky.js", "3d/lib/clubhouse.js", "3d/lib/golfbag.js", "3d/lib/glassrefl.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/rangeset.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/breakall.js", "3d/lib/rope.js", "3d/lib/rakes.js", "3d/lib/well.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/fence.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js", "3d/lib/splitlay.js", "3d/lib/bunkertrace.js"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };
