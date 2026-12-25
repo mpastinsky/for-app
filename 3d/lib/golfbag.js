@@ -144,7 +144,8 @@ function build(THREE) {
 }
 // Pohyb palíc: každá má vlastnú frekvenciu a tlmenie, sklon obmedzuje golier bagu , pri dopade poskočí a padne späť do bagu.
 // Sily sú v sústave vozíka: +x dozadu, +y hore, +z doľava.
-const LEAN = .13, HOPMAX = .065;
+// v581 (Martin 25.12.: „hýbanie palicami počas jazdy daj len veľmi jemne“): RIDE = podiel síl z bežnej jazdy (rozjazd, brzda, zákruta); náraz (zmena > 40 m/s²), dopad a prevrátenie ostávajú naplno
+const LEAN = .13, HOPMAX = .065, RIDE = .15;
 function bagMotion(THREE, bones, skel) {
   const S = bones.slice(1).map(b => { const c = b.k === "c", r = Math.random; return { b, c, w2: (c ? 13 + r() * 7 : 6 + r() * 1.5) ** 2, d: c ? 4.5 + r() * 2 : 2.2, g: c ? 2 + r() * 1.2 : 2.6, ax: 0, az: 0, vx: 0, vz: 0, y: 0, vy: 0 } });
   const E = new THREE.Euler(), M = skel.bones; let v0 = null, y0 = 0, vy0 = 0, asleep = true;
@@ -153,9 +154,9 @@ function bagMotion(THREE, bones, skel) {
   const jolt = k => { asleep = false; for (const s of S) { const r = .5 + Math.random() * .7; if (s.c) s.vy = Math.max(s.vy, Math.min(1.1, .25 + k * .13) * r); const t = Math.min(2.2, .4 + k * .3); s.vx += (Math.random() - .5) * 2 * t; s.vz += (Math.random() - .5) * 2 * t } };
   // v rýchlosť vozíka (m/s), w uhlová rýchlosť, y výška vozíka, roll náklon do strany, rough 0–1 nerovnosť povrchu
   const step = (dt, v, w, y, roll = 0, rough = 0, air = false) => { if (!(dt > 0)) return;
-    const vy = (y - y0) / dt, ok = v0 != null && Math.abs(y - y0) < 1.5, c = (x, m) => Math.max(-m, Math.min(m, x)), fx = ok ? c((v - v0) / dt, 45) : 0, fz = c(-v * w, 20) + 9.81 * Math.sin(roll), ay = ok ? c((vy - vy0) / dt, 60) : 0;
-    v0 = v; y0 = y; vy0 = ok ? vy : 0; if (!air && ay > 22) jolt((ay - 22) * .03);
-    const sh = air ? 0 : rough * Math.min(1, Math.abs(v) / 14) * 16; if (asleep && Math.abs(fx) + Math.abs(fz) + sh < .3) return;
+    const vy = (y - y0) / dt, ok = v0 != null && Math.abs(y - y0) < 1.5, c = (x, m) => Math.max(-m, Math.min(m, x)), a0 = ok ? c((v - v0) / dt, 45) : 0, fx = a0 * (Math.abs(a0) > 40 ? 1 : RIDE), fz = c(-v * w, 20) * RIDE + 9.81 * Math.sin(roll) * (Math.abs(roll) > .6 ? 1 : RIDE), ay = ok ? c((vy - vy0) / dt, 60) : 0;
+    v0 = v; y0 = y; vy0 = ok ? vy : 0; if (!air && ay > 40) jolt(Math.min(.6, (ay - 40) * .03));
+    const sh = air ? 0 : rough * Math.min(1, Math.abs(v) / 14) * 4; if (asleep && Math.abs(fx) + Math.abs(fz) + sh < .3) return;
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; let e = 0;
     for (let i = 0; i < n; i++) for (const s of S) { const q = s.c ? 1 : -1;   // čo visí, má ťažisko pod čapom → opačný smer otáčania
       s.vx += (-s.w2 * s.ax - s.d * s.vx + s.g * q * fx + (Math.random() - .5) * sh * 2) * h; s.vz += (-s.w2 * s.az - s.d * s.vz + s.g * q * fz + (Math.random() - .5) * sh * 2) * h; s.ax += s.vx * h; s.az += s.vz * h;
