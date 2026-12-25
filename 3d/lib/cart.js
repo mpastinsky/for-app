@@ -359,16 +359,18 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       // v497 (Martin: „metrovníky sa nedajú zlomiť“): zlomiteľné objekty (tabule vzdialeností, stoličky) sa nezošmyknú – inak sa vozík
       // pri jemnom prieniku (60 fps = malý krok) vždy odklonil, onBump sa nezavolal a tabuľa/stolička sa nikdy nezlomila
       const brk = hitCO && o.onBump && hitCO.some(C => { if (brkOf(C.m, Math.abs(v))) return true; /* v540 */ for (let q = C.m; q; q = q.parent) if (q.userData && (q.userData.rangeSign || q.userData.chair)) return true; return false });
+      const rail = h && hitCO && hitCO.some(C => { const b = C.m.userData.brk; return b && !b.off && b.snd === "rail" }), vr = Math.abs(v);   // v573: zvodidlo škrípe (náraz aj šúchanie pozdĺž)
       if (h && !air && !brk && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
         for (const k of [.2, -.2, .4, -.4, .65, -.65]) { const t2 = nth + k * sg, e2 = e + Math.cos(t2) * d * Math.cos(k) * sg, n2 = n + Math.sin(t2) * d * Math.cos(k) * sg;
           if (!hitAt(e2, n2, t2)) { e = e2; n = n2; th = t2; v *= Math.cos(k) * .97; slid = true; lastHit = now; break } } }
+      if (rail && !brk && vr > 1 && window.SFX) SFX.rail(vr, slid);
       if (slid) h = null;
       else if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
       else { lastHit = now; const gone = hitCO && o.onBump ? o.onBump(hitCO.map(C => C.m), Math.abs(v), W(e + Math.cos(th) * Math.sign(v), n + Math.sin(th) * Math.sign(v), 0).sub(W(e, n, 0)), W(e + Math.cos(th) * HL * Math.sign(v), n + Math.sin(th) * HL * Math.sign(v), hG(e, n) + 1)) : false, G3 = gone && typeof gone === "object" ? gone : null;   // v350: napr. dávkovač loptičiek; v353: true = prekážka povolila (zlomená tabuľa) – bez odrazu, len pribrzdí
-        if (G3 && !G3.stop) { if (G3.dmg) hurt(Math.min(6, Math.abs(v) * .6), 1, false, 300, "post"); v *= G3.slow; toast(G3.msg) }   // v540: rozbitý predmet (lib/breakall.js) povolil, ťažší viac pribrzdí
+        if (G3 && !G3.stop) { if (G3.dmg) hurt(Math.min(6, Math.abs(v) * .6), 1, false, 300, rail ? "rail" : "post"); v *= G3.slow; toast(G3.msg) }   // v540: rozbitý predmet (lib/breakall.js) povolil, ťažší viac pribrzdí
         else if (gone && !G3) { v *= .8; if (window.SFX) SFX.chair(); toast(typeof gone === "string" ? gone : "💥 Zlomená tabuľa") } else {   // v358: reťazec = vlastná hláška (stolička)
        
-        const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700, h.startsWith("🌳") ? "tree" : /^🏠|^🧱|^🏛|^🏚|^⛺|^🛖/.test(h) ? "bld" : "post") : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
+        const J0 = Math.abs(v) * 1.15, hm = J0 > 3 && !h.startsWith("🗺️") && !h.startsWith("🚧") ? hurt(J0, 1, v > 0 && J0 > 6.5, 700, rail ? "rail" : h.startsWith("🌳") ? "tree" : /^🏠|^🧱|^🏛|^🏚|^⛺|^🛖/.test(h) ? "bld" : "post") : null;   // v412 (Martin): budova, strom, tuja, stĺp, plot, stena = rovnaké poškodenie ako náraz vozíka (zmena rýchlosti ~ v·1,15)
         if (G3) toast(G3.msg); else if (Math.abs(v) > .4 && (hm || performance.now() - hurtT > 1800)) { toast(hm || h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     if (HOP) hopTick(dt);
     if (ex || ey || wy) {   // v391: šmyk po náraze iného vozíka – po zemi (trenie ~0,6 g), stromy/budovy ho zastavia
