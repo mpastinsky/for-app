@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v571: živé ploty a stromy pri hlavnej ceste podľa leteckej snímky 2023, falošné bunkre (hromady piesku) pri ceste preč
 // v570: oceľové zvodidlá pri hlavnej ceste nad podjazdom k jamke 11 (buildGuardrail v 3d/lib/fence.js, apex.json guardrails)
 // v569: mapka pri jazde vozíkom je SVG (na iPhone ostávala prázdna), rýchlosť a miesto sa pod ňu neschovajú (3d/lib/coursemap.js)
 // v568: náhradná cesta cez signalizačný server z v567 zrušená (server ju odmieta); TV skúša aj adresu iPhone v jeho hotspote (172.20.10.1), mobil po neúspechu poradí, čo spraviť
@@ -235,7 +236,7 @@
 // v434: vlastný zvuk elektrického vozíka – tichý motor, hlavne kolesá podľa povrchu (škáry na betóne, šuchot trávy, chrumkanie piesku, čľapot), bez nahrávky
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
-const CACHE = "for-v570";
+const CACHE = "for-v571";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
