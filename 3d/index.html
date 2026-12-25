@@ -263,30 +263,12 @@ document.getElementById("note").textContent="Terén © ÚGKK SR, DMR 5.0 (CC BY 
 
 // --- scéna
 const scene=new THREE.Scene();
-const sky=STYLE.sunWest?0xd9e3ea:0xc4dbee,skyTop=STYLE.sunWest?0x6f9bd0:0x4f8fd8;
+const SKYL=await import("./lib/sky.js"),sky=STYLE.sunWest?0xd9e3ea:SKYL.SKY.low,skyTop=STYLE.sunWest?0x6f9bd0:SKYL.SKY.top;
 scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(HQ?0xa6b9a6:sky,Math.max(350,c+120),Math.max(900,c+550));
-// obloha: jedna guľa s textúrou nakreslenou raz pri načítaní – prechod od obzoru do modra + prirodzené biele kopovité oblaky (nehýbu sa).
-// Oblaky sa počítajú ako šum na rovine vo výške nad ihriskom, premietnutej na oblohu, takže pri obzore sú menšie a riedke ako v skutočnosti.
-{const Wd=1024,Hh=256,cv=document.createElement("canvas");cv.width=Wd;cv.height=Hh*2;const x=cv.getContext("2d"),im=x.createImageData(Wd,Hh),o=im.data;
- const cA=new THREE.Color(sky),cB=new THREE.Color(skyTop);let sd=(CRS==="apex"?77:11)+hNum*131;const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
- const P=new Uint8Array(512),pm=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(rnd()*(i+1));[pm[i],pm[j]]=[pm[j],pm[i]]}for(let i=0;i<512;i++)P[i]=pm[i&255];
- const sm=t=>t*t*(3-2*t),vn=(X,Y)=>{const xi=Math.floor(X),yi=Math.floor(Y),fx=sm(X-xi),fy=sm(Y-yi),a=P[(P[xi&255]+yi)&511],b=P[(P[(xi+1)&255]+yi)&511],c2=P[(P[xi&255]+yi+1)&511],d=P[(P[(xi+1)&255]+yi+1)&511];
-   return((a+(b-a)*fx)+((c2+(d-c2)*fx)-(a+(b-a)*fx))*fy)/255},
-   fbm=(X,Y)=>{let s=0,am=.5,f=1;for(let k=0;k<5;k++){s+=am*vn(X*f+k*17.3,Y*f-k*9.1);f*=2.03;am*=.5}return s/.97};
- const cov=STYLE.sunWest?.64:.62,ox=rnd()*50,oy=rnd()*50;
- for(let j=0;j<Hh;j++){const el=Math.PI/2*(1-j/Hh),se=Math.sin(el),t=Math.pow(Math.max(0,se),.55);
-   const br=cA.r+(cB.r-cA.r)*t,bg=cA.g+(cB.g-cA.g)*t,bb=cA.b+(cB.b-cA.b)*t,dist=el>.035?Math.cos(el)/Math.max(se,.035):30,fade=Math.exp(-dist/9)*Math.min(1,(el-.02)/.06);
-   for(let i=0;i<Wd;i++){const az=i/Wd*Math.PI*2,px=Math.cos(az)*dist*1.15+ox,py=Math.sin(az)*dist*1.15+oy;let a=0,sh=0;
-     if(fade>.01){const n=fbm(px,py)*.75+vn(px*.22+31,py*.22-7)*.35,d=(n-cov)/(1-cov);if(d>0){a=Math.min(1,d*2.2)*fade;sh=Math.min(1,d*1.3)}}
-     // biele okraje, mierne sivšie hustejšie jadro
-     const cr=1-.2*sh,cg=1-.18*sh,cb=1-.13*sh,q=(j*Wd+i)*4;
-     o[q]=255*(br+(cr-br)*a);o[q+1]=255*(bg+(cg-bg)*a);o[q+2]=255*(bb+(cb-bb)*a);o[q+3]=255}}
- x.putImageData(im,0,0);x.fillStyle=HQ?"#6f8c55":"#"+cA.getHexString();x.fillRect(0,Hh,Wd,Hh);if(HQ){const g=x.createLinearGradient(0,Hh-6,0,Hh+10);g.addColorStop(0,"rgba(111,140,85,0)");g.addColorStop(.4,"#9fb3a0");g.addColorStop(1,"#6f8c55");x.fillStyle=g;x.fillRect(0,Hh-6,Wd,16)}
- const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=THREE.RepeatWrapping;tx.anisotropy=4;
- const dome=new THREE.Mesh(new THREE.SphereGeometry(1300,48,24),new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,depthWrite:false}));dome.renderOrder=-1;dome.frustumCulled=false;
- // v415 (Martin 14.12.: biela kupola na TV): matica sa musí prepočítať hneď – inak pri delenej TV (2 kamery v jednom snímku) bola obloha
- // centrovaná na kameru druhého hráča; keď sa vozíky vzdialili > ~200 m, kraj oblohy presiahol far a v diere bolo vidieť pozadie
- dome.onBeforeRender=(r,sc,cam)=>{dome.position.copy(cam.position);dome.updateMatrixWorld();dome.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,dome.matrixWorld)};scene.add(dome)}
+// obloha a svetlo: lib/sky.js (spoločné s prehľadom/jazdou po areáli, aby sa pri prechode vozíkom farby nezmenili)
+SKYL.makeSky(THREE,scene,{seed:SKYL.skySeed(CRS,hNum),sky,skyTop,cov0:STYLE.sunWest?.64:.62,hq:HQ});
+// v578: prehľad pokračuje s tými istými oblakmi v tom istom smere
+try{sessionStorage.setItem("for.sky",SKYL.skySeed(CRS,hNum)+","+Math.atan2(rt[1],rt[0]).toFixed(4))}catch(_){}
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1500);
 window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:!TVL,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
@@ -349,8 +331,8 @@ function grassDetail(mat,amt,under){mat.onBeforeCompile=sh=>{sh.uniforms.dTex={v
  float sd=(s1-.5)*.6*n1+(s2-.5)*.45*n2+(s3-.5)*.3+rk*.04*n1+rk2*.05*n2+(cm-.5)*.25;
  diffuseColor.rgb*=mix(vec3(1.+gm),(1.+vec3(sd)+vec3(.04,.01,-.05)*(cl-.5)*4.)*vec3(1.07,1.02,.93),sm);}`:"#include <map_fragment>\n{float f=texture2D(dTex,vWp*vec2(1.9,1.3)).r,g=texture2D(dTex,vWp*.045).g,h=texture2D(dTex,vWp*.31).g;diffuseColor.rgb*=1.+((f-.5)*.5+(g-.5)*.9+(h-.5)*.5)*dA;}")};
   return mat}          // svet: X vpravo, Y hore, -Z dopredu
-const hemi=new THREE.HemisphereLight(0xdff1ff,0x3a5a2a,STYLE.sunWest?1.9:1.15);scene.add(hemi);
-const sun=new THREE.DirectionalLight(STYLE.sunWest?0xfff1d6:0xffffff,STYLE.sunWest?1.25:1.6);
+const hemi=new THREE.HemisphereLight(SKYL.HEMI[0],SKYL.HEMI[1],STYLE.sunWest?1.9:SKYL.HEMI[2]);scene.add(hemi);
+const sun=new THREE.DirectionalLight(STYLE.sunWest?0xfff1d6:SKYL.SUN[0],STYLE.sunWest?1.25:SKYL.SUN[1]);
 // slnko: z juhu (poobede), pri jamke 3 večer zo západu
 const sunDir=STYLE.sunWest?[-1,0.15]:[0.3,-1];const sl=loc([T[0]+sunDir[0]*200,T[1]+sunDir[1]*200]);
 sun.position.copy(W(sl[0],sl[1],170));sun.target.position.copy(W(0,c*.5,0));sun.castShadow=true;
