@@ -824,7 +824,7 @@ export function cartModel(THREE, o = {}) {
   if (!o.steer) { const g = new THREE.TorusGeometry(.17, .025, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
   // zadný nosič bagov (čierny)
   box(K.blk, 1.2, 1.3, .3, .5, 1.12);
-  if (o.rental) for (const m of golfBags(THREE)) c.add(m);   // v571: nosič s dvoma bagmi a palicami podľa Martinovej predlohy (golfbag.js)
+  if (o.rental) for (const m of golfBags(THREE)) c.add(m);   // v572: nosič s dvoma bagmi a palicami podľa Martinovej predlohy (golfbag.js)
   else { box(K.blk, 1.2, 1.5, .34, .4, .9); rod(K.blk, [1.5, .4, -.42], [1.5, .95, -.42]); rod(K.blk, [1.5, .4, .42], [1.5, .95, .42]); rod(K.blk, [1.5, .95, -.42], [1.5, .95, .42]); }
   // kolesá: pneumatika + strieborný disk
   const wheel = (gp, x, z, list) => { const s = z > 0 ? 1 : -1; const g1 = new THREE.CylinderGeometry(R, R, .2, 16), g2 = new THREE.CylinderGeometry(.165, .165, .21, 14);

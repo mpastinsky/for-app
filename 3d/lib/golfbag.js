@@ -1,4 +1,4 @@
-// v571 (Martin 25.12., obrázok predlohy): dva cartbagy s palicami vzadu na vozíku – modrý vľavo, sivý vpravo; vrecká so zipsami, pruhy, gumička s týčkami,
+// v572 (Martin 25.12., obrázok predlohy): dva cartbagy s palicami vzadu na vozíku – modrý vľavo, sivý vpravo; vrecká so zipsami, pruhy, gumička s týčkami,
 // čierny golier, návleky na drevách, železá so skutočným tvarom hlavy, návleky na putteroch (okrúhly a kvetovaný), uterák a rukavica.
 // Všetko je zlúčené do 2 sietí (látka + kov) s jednou spoločnou textúrou, takže vozík má menej kresliacich volaní ako predtým.
 // Súradnice bagu: x doprava (pri pohľade zozadu), y hore od nosiča, z dozadu od vozíka.
