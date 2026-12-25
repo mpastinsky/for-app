@@ -114,7 +114,7 @@ export function startCart(o) {
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipS = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   curPose = () => [e, n, th];
-  let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0; let flDrop = false, lastHit = 0, wedgeT = 0;
+  let sq = 0, sqV = 0, landT = 0, landS = false, good = null, goodT = 0, stuckT = 0; let flDrop = false, lastHit = 0, wedgeT = 0;
   // najbližšia voľná poloha (rovnaký smer, potom pootočený), kde sa dá pohnúť vpred aj vzad; r0 = min. posun
   const pushOut = (r0 = 0) => { const ok = (a, b, t) => !hitAt(a, b, t) && (!hitAt(a + Math.cos(t) * .35, b + Math.sin(t) * .35, t) || !hitAt(a - Math.cos(t) * .35, b - Math.sin(t) * .35, t));
     for (let r = Math.max(.25, r0); r <= 4; r += .25) for (const dt2 of [0, .5, -.5, 1.57]) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, t = th + dt2;
@@ -148,7 +148,7 @@ export function startCart(o) {
     vY = Math.sqrt(2 * G * (Math.max(0, y1 - y0) + up)); HOP = { t: 0, T: vY / G + Math.sqrt(2 * (y0 + vY * vY / 2 / G - y1) / G), e0: e, n0: n, h0: th, e1, n1, h1: t1 };
     air = true; yS = y0; v = ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast("↷ Vozík odskočil"); return !!best };
   const hopTick = dt => { v = ex = ey = wy = 0; const H = HOP; H.t += dt; const k = Math.min(1, H.t / H.T); e = H.e0 + (H.e1 - H.e0) * k; n = H.n0 + (H.n1 - H.n0) * k; th = H.h0 + (H.h1 - H.h0) * k; if (k >= 1) { HOP = null; hopL = true; ghost.clear() } };
-  const baseQ = new THREE.Quaternion(), upV = new THREE.Vector3(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
+  const baseQ = new THREE.Quaternion(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   // v405: seek "keep" = vozík, ktorý hráč zaparkoval (v hre jamky / pred odchodom z prehľadu) – ostane presne tam, posunie sa len z budovy či vody
   if (o.start.seek) for (let d = 0; d <= 60; d += 2) { const pe = o.start.e + Math.cos(th) * d, pn = o.start.n + Math.sin(th) * d; if (!hitAt(pe, pn, th) && !inZ(WZ, pe, pn) && (o.start.seek === "keep" || !inZ(SZ, pe, pn) && !inZ(GZ, pe, pn))) { e = pe; n = pn; break } }
@@ -284,9 +284,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     const y0 = hG(e, n) + .05;
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .85, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
       m.position.copy(W(e, n, y0)); m.userData.d = k * .35; m.scale.setScalar(.01); scene.add(m); rings.push(m) } }
-  function flip(side, upside) {   // v316: prevrátenie – vozík sa zvalí na bok (pri tvrdom dopade aj na strechu), potom voľba nový vozík / pešo
+  function flip(side) {   // v316: prevrátenie – vozík sa zvalí na bok, potom voľba nový vozík / pešo
     flipT = performance.now(); flipS = 0; if (window.SFX) SFX.cartOff(SID);   /* v445: zvuk až keď vozík dopadne na bok / strechu (flipTick) */
-    tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (upside ? Math.PI : Math.PI / 2 + .12); air = false; tip = 0; lean.textContent = ""; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
+    tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (Math.PI / 2 + .12); air = false; tip = 0; lean.textContent = ""; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
   function flipTick(now, dt) {
     const k = (now - flipT) / 1000, f = Math.min(1, k / .75), ef = f * f * (3 - 2 * f); roll = flipA0 + (flipA - flipA0) * ef;
     if (!flipS && k >= .68) { flipS = 1; if (window.SFX) SFX.flipCart() }   /* v445 (Martin: „spustí sa až keď sa prevráti“): raz, v okamihu dopadu na bok */
@@ -391,15 +391,12 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     const c2 = Math.cos(th), s2 = Math.sin(th), wh = (a2, b2) => { const pe = e + c2 * a2 - s2 * b2, pn = n + s2 * a2 + c2 * b2; return hG(pe, pn) + onPath(pe, pn) };
     const hFL = wh(.75, .55), hFR = wh(.75, -.55), hRL = wh(-.75, .55), hRR = wh(-.75, -.55), yT = (hFL + hFR + hRL + hRR) / 4;
     if (yS == null) yS = yT;
-    let crash = 0;
     if (air) {   // v316: let – gravitácia, nos pomaly klesá; dopad podľa rýchlosti a natočenia
       vY -= 9.81 * dt; yS += vY * dt; airP = Math.min(.6, airP + dt * .25);
       if (yS <= yT && !HOP) { const imp = -vY; yS = yT;
-        const sF = (hFL + hFR - hRL - hRR) / 2 / 1.5, sL = (hFL + hRL - hFR - hRR) / 2 / 1.1, c3 = Math.cos(th), s3 = Math.sin(th);
-        const tU = new THREE.Vector3(-c3 * sF + s3 * sL, 1, s3 * sF + c3 * sL).normalize(), mis = upV.set(0, 1, 0).applyQuaternion(car.quaternion).angleTo(tU);   // natočenie vozíka vs. terén
-        if (!hopL && (imp > 9.5 || mis > .9)) crash = imp > 12 ? 2 : 1;
-        else {   // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
-          air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } } }
+        // v575 (Martin 25.12.: „ak dopadne z výšky, neprevracaj ho na bok“): po dopade vozík vždy zostane na kolesách, z akejkoľvek výšky aj na svahu
+        // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
+        air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; tip = 0; landS = imp > 2; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
@@ -416,14 +413,15 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       for (const [be, bn] of BM) { if (Math.abs(be - e) > 2 || Math.abs(bn - n) > 2) continue;
         if ([[.79, .58], [.79, -.58], [-.8, .58], [-.8, -.58]].some(([a4, b4]) => Math.hypot(e + c4 * a4 - s4 * b4 - be, n + s4 * a4 + c4 * b4 - bn) < .22)) { bumpT = now; air = true; vY = .9 + Math.min(1.8, Math.abs(v) * .09); airP = 0; break } } }
     // v316: prevrátenie – ostrá zákruta vo vysokej rýchlosti alebo príliš strmý bočný svah
-    if (!air) { const aL = v * v * Math.tan(st) / WB, sR = (hFL + hRL - hFR - hRR) / 2 / 1.1, rate = Math.max(0, Math.abs(aL) / 9.81 - 4.5) * 1.2 + Math.max(0, Math.abs(sR) - .5) * 6;
+    if (!air) { const aL = v * v * Math.tan(st) / WB, sR = (hFL + hRL - hFR - hRR) / 2 / 1.1, grace = landS && now - landT < 1500;
+      if (landS && !grace && Math.abs(sR) <= .5) landS = false;   // v575: po dopade ho neprevráti ani strmý bočný svah, kým z neho nezíde
       // v319 (Martin): náklon je so znamienkom – zatočením na opačnú stranu sa vozík vyrovná; prevráti sa až pri náklone 1
-      const d = Math.max(0, Math.abs(aL) / 9.81 - 4.5) * 1.2 * (-Math.sign(aL) || 1) - Math.sign(sR) * Math.max(0, Math.abs(sR) - .5) * 6;
+      const d = (grace ? 0 : Math.max(0, Math.abs(aL) / 9.81 - 4.5) * 1.2 * (-Math.sign(aL) || 1)) - (landS ? 0 : Math.sign(sR) * Math.max(0, Math.abs(sR) - .5) * 6);
       if (d && tip && Math.sign(d) !== Math.sign(tip)) tip += d * dt - Math.sign(tip) * dt * 2.5;   // protismer: rýchle vyrovnanie
       else if (d) tip += d * dt;
       else { const rec = Math.abs(aL) > 9.81 && Math.sign(-aL) !== Math.sign(tip) ? 3.5 : 1.5; tip = Math.sign(tip) * Math.max(0, Math.abs(tip) - dt * rec) }
       const lp = Math.round(Math.min(1, Math.abs(tip)) * 100); lean.textContent = lp > 15 ? `⚠️ Náklon ${lp} % – zatoč opačne!` : ""; lean.style.background = lp > 70 ? "#c0392b" : "#e67e22" }
-    if (crash || Math.abs(tip) >= 1) { flip(crash ? (Math.random() < .5 ? 1 : -1) : Math.sign(tip), crash === 2); return }
+    if (Math.abs(tip) >= 1) { flip(Math.sign(tip)); return }
     // green: stopy kolies (zadné kolesá, každých ~0,3 m)
     // stopy kolies: green (hnedé), odpalisko (tmavé), bunker (vyhrabaný piesok) – v308
     const onG = inZ(GZ, e, n), onS = !onG && inZ(SZ, e, n), onT = !onG && !onS && inZ(TZ, e, n);
