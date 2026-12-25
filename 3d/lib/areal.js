@@ -520,15 +520,13 @@ export function buildTunnel(THREE, O, pos, ground) {
   // lokálne: x = os tunela (kolmo na cestu), z = pozdĺž cesty; zs = znamienko smeru cesty v lokálnom z
   const c0 = pos(...P(0, 0), 0), c1 = pos(...P(0, 1), 0), zs = Math.sign((c1.x - c0.x) * Math.sin(th) + (c1.z - c0.z) * Math.cos(th)) || 1;
   const mC = new THREE.MeshLambertMaterial({ color: 0xb9b2a8 }), mI = new THREE.MeshLambertMaterial({ color: 0x8f8a82 }), mF = new THREE.MeshLambertMaterial({ color: 0xa69d93 }),
-    mA = new THREE.MeshLambertMaterial({ color: 0x7d7f80 }), mW = new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), mS = new THREE.MeshLambertMaterial({ color: 0x8f9a6a });
+    mA = new THREE.MeshLambertMaterial({ color: 0x7d7f80 }), mS = new THREE.MeshLambertMaterial({ color: 0x8f9a6a });
   const box = (sx, sy, sz, x, y, z, m = mC) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; g.add(k); return k };
   const sw = ts - w / 2;
   box(Lt, 2, w + .2, 0, -.97, 0, mF);                                                                   // dno (betón, siaha pod terén)
   for (const s of [-1, 1]) {
     box(Lt, R + 1.5, sw, 0, (R - 1.5) / 2, s * (w / 2 + sw / 2), [mC, mC, mC, mC, s > 0 ? mC : mI, s > 0 ? mI : mC]); // bočné steny (vnútri tmavší betón)
     box(.35, .25, 2 * ts, s * (Lt / 2 - .1), R + .12, 0);                                               // rímsa na čele
-    box(.06, .06, 2 * ts, s * (Lt / 2 - .45), R + .55, 0, mW);                                          // zábradlie (madlo)
-    for (let z = -ts + .3; z <= ts; z += 2) box(.06, .5, .06, s * (Lt / 2 - .45), R + .28, z, mW);
   }
   box(Lt, R - h, w + .02, 0, h + (R - h) / 2, 0, mI);                                                   // strop
   // v248: vozovku navrchu kreslí pás buildRoad (rovnaká textúra ako celá cesta) – tu len betónová doska mosta
@@ -725,6 +723,7 @@ export async function buildAreal(THREE, o) {
   for (const H of AP.boxHedges || []) if (H.p.some(p => near(p[0], p[1]))) { const { buildHedge } = await import("./fence.js"), g = buildHedge(THREE, H, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v538: strihané živé ploty
   for (const C of AP.chains || []) if (C.p.some(p => near(p[0], p[1]))) { const { buildChain } = await import("./fence.js"), g = buildChain(THREE, C, V, hMesh, { fog: o.groundFog !== false, paths: pathList(AP), lift: .1 }); G.add(g); FN.push(g) }
   for (const R of AP.roadside || []) if (near(...R.p)) { const { buildRoadside } = await import("./fence.js"), g = buildRoadside(THREE, R, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }
+  for (const R of AP.guardrails || []) if (R.p.some(p => near(p[0], p[1]))) { const { buildGuardrail } = await import("./fence.js"), g = buildGuardrail(THREE, R, V, hA, { off: .08, tunnels: (AP.objects || []).filter(O => O.t === "tunnel"), fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v570: zvodidlá nad podjazdom
   for (const D of AP.gates || []) if (near(...D.a)) { const { buildGate } = await import("./fence.js"), g = buildGate(THREE, D, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v525: brána pri ceste   // v524: plot s panelmi
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
