@@ -352,6 +352,9 @@
   // v444 (Martin 17.12.: „tá prvá sekundová stopa je jediná správna“): náraz vozíka do stromu = prvý úder zo „sound of ax hits and rotten wood splitting“ (0,68–1,53 s)
   const TREE = { url: "tree-hit.wav", offs: [0], len: .85, buf: null, st: 0, last: -1 };
   function clubs(t, a, n) { for (let i = 0; i < n; i++) { const u = t + .02 + Math.random() * .18, f = 2600 + Math.random() * 2400; tone(u, "sine", f, f * .99, .09, a * .05, .001); tone(u, "sine", f * 1.48, f * 1.47, .06, a * .025, .001) } }   // palice v bagu
+  // v577 (Martin 25.12.: „nech sa palice trocha zahrkajú“): tiché tlmené zaťukanie palíc o seba a o bag; bez vysokého cinkania (to v470 odmietol)
+  function bagRattle(k = .5) { k = cl(fin(k, .5), 0, 1); if (!ok() || !gate("bag", 70)) return; const t = now(), n = 1 + (k * 3 | 0);
+    for (let i = 0; i < n; i++) { const u = t + i * (.018 + Math.random() * .03), b = .8 + Math.random() * .5, a = (.035 + .1 * k) * (1 - i * .2); nz(u, .022, "bandpass", 1700 * b, 2.2, a); tone(u, "triangle", 880 * b, 760 * b, .03, a * .35, .001) } }
   function crash(J = 5, kind = "bld", sf = "grass") { J = fin(J, 5); vib(J > 4 ? 70 : 30); if (!ok() || !gate("crash", 200)) return; const t = now(), a = cl(J / 10, .2, 1), b = cvar();
     if (kind === "rail") return;   /* v573: zvodidlo znie cez rail() */
     if (kind === "bld" || kind === "cart") kind = "tree";   /* v495 (Martin 21.12.: „ten zvuk pri narazení do vozíkov je nejaký zlý“): od v487 išiel náraz do zaparkovaného vozíka cez kick() s kind "cart" = syntetické „tok-tok“ + cinkanie palíc; vrátené na zvuk spred v487 (Martinova nahrávka ako budova/strom) */   /* v466 (Martin): náraz vozíka do budovy (drevený domček Halfway a pod.) = rovnaký zvuk ako strom (bez listov); starý „bld“ zvuk a chrastenie (rattle) zrušené */
@@ -395,5 +398,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, chairBreak, rail, water, snap, cart, smoke, cartOff, flipCart, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, chairBreak, rail, water, snap, cart, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
