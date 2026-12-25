@@ -174,6 +174,35 @@ export function buildHedge(THREE, H, pos, ground, o = {}) {
     const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute(V, 2));
     const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: hedgeTex(THREE, true), alphaTest: .4, fog })); tm.receiveShadow = true; tm.userData.noColl = tm.userData.noBall = true; S.add(tm) }
   G.userData.occl = 1; return G }
+// v570 (Martin 25.12., Street View): oceľové zvodidlá pri hlavnej ceste nad podjazdom k jamke 11 (apex.json guardrails[]).
+// R: { p: [[e,n],[e,n]] čiara zvodidla, q: vzdialenosť od osi cesty, side: 1 = cesta je vľavo v smere p[0] → p[1], -1 = vpravo }
+// Výška sleduje vozovku (rovnaký vyhladený profil ako buildRoad, cez podjazd rovno), o.off = výška pásu cesty nad terénom; oba konce klesajú k zemi.
+export function buildGuardrail(THREE, R, pos, ground, o = {}) {
+  const G = new THREE.Group(), [A, B] = R.p, L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, sd = R.side || 1, q = R.q || 5; G.name = "guardrail";
+  const H = .75, RAMP = 4, SEG = 4, N = Math.max(3, Math.round(L / SEG)), dl = L / N;   // výška hornej hrany, dĺžka nábehu, dĺžka zvodnice
+  const ax = s => [A[0] + ux * s - uy * sd * q, A[1] + uy * s + ux * sd * q];   // bod na osi cesty
+  const tun = (o.tunnels || []).map(T => ({ s: (T.p[0] - A[0]) * ux + (T.p[1] - A[1]) * uy, r: (T.ts || 7.5) + 3, d: Math.abs(-(T.p[0] - A[0]) * uy + (T.p[1] - A[1]) * ux) })).filter(T => T.d < 15);
+  const g0 = s => { const T = tun.find(T => Math.abs(s - T.s) < T.r); if (!T) return ground(...ax(s)); const a = ground(...ax(T.s - T.r)), b = ground(...ax(T.s + T.r)); return a + (b - a) * (s - T.s + T.r) / (2 * T.r) };
+  const M = 6, HS = Array.from({ length: Math.ceil(L) + 1 }, (_, i) => { let t = 0; for (let j = -M; j <= M; j += 2) t += g0(i + j); return t / (M + 1) + (o.off || 0) });
+  const hs = s => { const x = Math.max(0, Math.min(HS.length - 1.001, s)), i = x | 0; return HS[i] + (HS[i + 1] - HS[i]) * (x - i) };
+  const top = s => { const k = Math.max(0, Math.min(1, Math.min(s, L - s) / RAMP)); return H * k + .06 * (1 - k) };
+  const h0 = hs(L / 2), O = pos(A[0], A[1], h0), X = pos(B[0], B[1], h0), S = new THREE.Group(), th = Math.atan2(-(X.z - O.z), X.x - O.x); S.position.copy(O); S.rotation.y = th; G.add(S);
+  const Q = pos(...ax(0), h0).sub(O), zs = Math.sign(Q.x * Math.sin(th) + Q.z * Math.cos(th)) || 1;   // strana cesty v miestnom z
+  const W = [[0, 0], [-.02, .01], [-.065, .08], [-.105, .08], [-.15, .01], [-.16, .01], [-.205, .08], [-.245, .08], [-.29, .01], [-.31, 0]];   // profil zvodnice v tvare W: [y od hornej hrany, z k ceste]
+  const mat = new THREE.MeshLambertMaterial({ color: 0xa9afb1, emissive: 0x33373a, vertexColors: true, side: THREE.DoubleSide, fog: o.fog !== false }), hid = new THREE.MeshBasicMaterial({ visible: false });
+  for (let k = 0; k < N; k++) { const x0 = k * dl, x1 = x0 + dl, P = [], I = [], C = [], c = .92 + .08 * ((k * 7) % 5) / 4;
+    const v = (x, y, z, l = 1) => { P.push(x, y, z * zs); C.push(l * c, l * c, l * c); return P.length / 3 - 1 };
+    for (let i = 0; i <= 4; i++) { const x = x0 + dl * i / 4, y = hs(x) - h0 + top(x); for (const [a, z] of W) v(x, y + a, z, z < .02 ? .8 : 1); if (i) for (let j = 0; j < W.length - 1; j++) { const b = P.length / 3 - 2 * W.length + j, e = b + W.length; I.push(b, b + 1, e, b + 1, e + 1, e) } }
+    // stĺpiky po 2 m za zvodnicou (na nábehu nižšie), zapustené do zeme
+    for (const f of [.25, .75]) { const x = x0 + dl * f, y1 = hs(x) - h0 + top(x) - .05, y0 = hs(x) - h0 - .9; if (top(x) < .3) continue;
+      for (const [w, a, b, z0, z1] of [[.05, y0, y1, -.16, -.06], [.03, y1 - .2, y1 - .06, -.06, .01]]) { const c8 = []; for (const y of [a, b]) for (const [i, z] of [[-w, z0], [w, z0], [w, z1], [-w, z1]]) c8.push([x + i, y, z]);
+        for (const F of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) { const n = F.map(i => v(...c8[i], .72)); I.push(n[0], n[1], n[2], n[0], n[2], n[3]) } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.userData.noColl = true; S.add(m);
+    // vozík: každá zvodnica = vlastný kváder; pomalší náraz ho zastaví, rýchly ju vytrhne (lib/breakall.js)
+    const xm = (x0 + x1) / 2, ym = hs(xm) - h0, t = Math.max(top(x0), top(x1)), b = new THREE.Mesh(new THREE.BoxGeometry(dl, t, .2), hid); b.position.set(xm, ym + t / 2, -.04 * zs); Object.assign(b.userData, { noBall: true, pad: .1 });
+    b.userData.brk = { n: "zvodidlo", o: S, b: [x0, x1, ym, ym + t + .2, -.3, .3], k: "metal", v: [6, 1e9], snd: "heavy", slow: .4, dmg: 1, list: () => [m], sel: () => true }; S.add(b) }
+  G.userData.occl = 1; return G }
 // v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník, "sign" dopravná značka zozadu.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
 // v550 (Martin 23.12., fotka z cesty): „billboard“ pri jamke 4 – R.img = skutočná reklama (bez nej biela ošúchaná plocha ako na fotke)
