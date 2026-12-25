@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v576: kopec pri jamke 17 = zásobáreň piesku s navozenými kopami (3d/lib/sandstore.js, apex.json objects t:"sandstore"), 6 falošných bunkrov preč, stromy podľa leteckej snímky
+// v575: vozík sa po dopade z výšky neprevráti, zostane na kolesách (lib/cart.js)
 // v574: vozík sa na moste nad podjazdom neprepadne do podchodu (v hre ani po vyslobodení pri zvodidlách) – úroveň si drží lib/cart.js; zvodidlá na moste držia; škrípavá nahrávka z v573 zrušená
 // v573: náraz vozíka do zvodidiel škrípe – Martinova nahrávka (3d/snd/rail-scrape.wav, SFX.rail)
 // v572: dva cartbagy s palicami na vozíku podľa Martinovej predlohy (3d/lib/golfbag.js)
