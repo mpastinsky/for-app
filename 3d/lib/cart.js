@@ -289,7 +289,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     tst.style.opacity = "0"; flipK = side || 1; flipA0 = roll; flipA = flipK * (Math.PI / 2 + .12); air = false; tip = 0; lean.textContent = ""; ui.querySelectorAll(".st,.pd,.act").forEach(x => x.style.display = "none") }
   function flipTick(now, dt) {
     const k = (now - flipT) / 1000, f = Math.min(1, k / .75), ef = f * f * (3 - 2 * f); roll = flipA0 + (flipA - flipA0) * ef;
-    if (!flipS && k >= .68) { flipS = 1; if (window.SFX) SFX.flipCart(); if (car.userData.bags) car.userData.bags.jolt(6) }   /* v445 (Martin: „spustí sa až keď sa prevráti“): raz, v okamihu dopadu na bok */
+    if (!flipS && k >= .68) { flipS = 1; if (window.SFX) { SFX.flipCart(); SFX.bagRattle(6) } if (car.userData.bags) car.userData.bags.jolt(6) }   /* v445 (Martin: „spustí sa až keď sa prevráti“): raz, v okamihu dopadu na bok */
     v *= Math.pow(.15, dt); const ne = e + Math.cos(th) * v * dt, nn = n + Math.sin(th) * v * dt; if (!hitAt(ne, nn, th)) { e = ne; n = nn } else v = 0;
     const yT = hG(e, n) + onPath(e, n); yS += (yT - yS) * Math.min(1, dt * 8);
     // v327 (Martin): prevrátený vo vode → neostane na hladine, čľapne a klesne ku dnu
@@ -397,7 +397,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       if (yS <= yT && !HOP) { const imp = -vY; yS = yT;
         // v575 (Martin 25.12.: „ak dopadne z výšky, neprevracaj ho na bok“): po dopade vozík vždy zostane na kolesách, z akejkoľvek výšky aj na svahu
         // v322 (Martin: „celá hra má zodpovedať fyzike“): vozík po dopade neodskakuje – náraz zachytí pruženie (stlačí sa a tlmene dosadne), stratí časť rýchlosti
-        air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; tip = 0; landS = imp > 2; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; if (car.userData.bags && imp > .8) car.userData.bags.jolt(imp); sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } }
+        air = hopL = false; JMP = null; airH = 0; vY = 0; landT = now; tip = 0; landS = imp > 2; if (window.SFX && imp > 2) SFX.crash(imp * .6, "land", wz ? "water" : sz ? "sand" : lift || pv ? "hard" : inZ(GZ, e, n) ? "green" : "grass");   /* v470: dopad podľa povrchu */ vYg = v * grade; if (car.userData.bags && imp > .8) car.userData.bags.jolt(imp); if (window.SFX) SFX.bagRattle(imp); /* v580: palice zahrkajú len pri silnejšom dopade a náraze (hurt) */ sqV -= imp * .3; v *= 1 - Math.min(.25, imp * .02); if (imp > 8) toast("💥 Tvrdý dopad!") } }
     else {
       const yN = yS + (yT - yS) * Math.min(1, dt * 12), vyN = dt > 0 ? (yN - yS) / dt : 0;
       // hrana / hrbolček: terén klesá rýchlejšie než by padal vozík → vozík vyletí
@@ -501,7 +501,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   let hurtT = 0;
   function hurt(J, df = 1, front = false, gap = 250, kind = "cart") {
     const now = performance.now(); if (J <= 1.5 || now - hurtT < gap || stopped || drownT || flipT) return null; hurtT = now;
-    if (window.SFX) SFX.crash(J, kind); let tm = null; const d0 = dmg; dmg += Math.min(.75, (J - 1.5) * .11 * df);   /* v416 (Martin): ničí sa omnoho pomalšie – tvrdý náraz max .75 → ~14 tvrdých nárazov do zničenia (predtým 3,2 → 4) */
+    if (window.SFX) { SFX.crash(J, kind); SFX.bagRattle(J) } let tm = null; const d0 = dmg; dmg += Math.min(.75, (J - 1.5) * .11 * df);   /* v416 (Martin): ničí sa omnoho pomalšie – tvrdý náraz max .75 → ~14 tvrdých nárazov do zničenia (predtým 3,2 → 4) */
     if (front && d0 >= 8.5 && GLS.length < 6 && Math.random() < Math.min(.9, (J - 6.5) / 6 + .35)) { GLS.push([+(.3 + Math.random() * .4).toFixed(3), +(.35 + Math.random() * .4).toFixed(3), Math.min(1, (J - 6) / 8 + .35), (Math.random() * 1e9) | 0]); glassCracks(THREE, car, GLS); if (window.SFX) SFX.glass(); if (o.glassSave !== false) saveGlass(GLS); if (o.onGlass) o.onGlass(GLS); tm = "💥 Prasklo čelné sklo!" }
     if (dmg >= 10 && !dead) { dead = now; tm = "💥 Vozík je zničený – motor zhasol" } else if (dmg >= 8.5 && d0 < 8.5) tm = "💨 Vozík silno dymí!"; else if (dmg >= 6 && d0 < 6) tm = "💨 Vozík dymí – ďalšie nárazy ho zničia";   // v416: dym až neskôr (6 = ~8 tvrdých nárazov, silný 8,5 = ~12); čelné sklo od nárazu praskne len pri silnom dyme, inak len od loptičky
     if (tm) hitMsg = 0; return tm }

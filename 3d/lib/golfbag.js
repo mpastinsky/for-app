@@ -142,15 +142,15 @@ function build(THREE) {
   const tx = new THREE.CanvasTexture(paint()); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
   return { T: THREE, bones, g: [geo(out.cloth), geo(out.metal)], m: [new THREE.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: .72 }), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .3 })] };
 }
-// Pohyb palíc: každá má vlastnú frekvenciu a tlmenie, sklon obmedzuje golier bagu (dotyk = zaťukanie), pri dopade poskočí a padne späť do bagu.
+// Pohyb palíc: každá má vlastnú frekvenciu a tlmenie, sklon obmedzuje golier bagu , pri dopade poskočí a padne späť do bagu.
 // Sily sú v sústave vozíka: +x dozadu, +y hore, +z doľava.
 const LEAN = .13, HOPMAX = .065;
 function bagMotion(THREE, bones, skel) {
   const S = bones.slice(1).map(b => { const c = b.k === "c", r = Math.random; return { b, c, w2: (c ? 13 + r() * 7 : 6 + r() * 1.5) ** 2, d: c ? 4.5 + r() * 2 : 2.2, g: c ? 2 + r() * 1.2 : 2.6, ax: 0, az: 0, vx: 0, vz: 0, y: 0, vy: 0 } });
-  const E = new THREE.Euler(), M = skel.bones; let v0 = null, y0 = 0, vy0 = 0, asleep = true, hit = 0;
-  const lim = (s, a, v, lo, hi) => { if (s[a] > hi || s[a] < lo) { const out = s[a] > hi ? s[v] : -s[v]; s[a] = s[a] > hi ? hi : lo; if (out > 0) { if (s.c) hit = Math.max(hit, out * .3); s[v] *= -.35 } } };
+  const E = new THREE.Euler(), M = skel.bones; let v0 = null, y0 = 0, vy0 = 0, asleep = true;
+  const lim = (s, a, v, lo, hi) => { if (s[a] > hi || s[a] < lo) { const out = s[a] > hi ? s[v] : -s[v]; s[a] = s[a] > hi ? hi : lo; if (out > 0) s[v] *= -.35 } };
   // k = sila nárazu zdola (m/s, napr. rýchlosť dopadu)
-  const jolt = k => { asleep = false; for (const s of S) { const r = .5 + Math.random() * .7; if (s.c) s.vy = Math.max(s.vy, Math.min(1.1, .25 + k * .13) * r); const t = Math.min(2.2, .4 + k * .3); s.vx += (Math.random() - .5) * 2 * t; s.vz += (Math.random() - .5) * 2 * t } hit = Math.max(hit, Math.min(1, .2 + k * .1)) };
+  const jolt = k => { asleep = false; for (const s of S) { const r = .5 + Math.random() * .7; if (s.c) s.vy = Math.max(s.vy, Math.min(1.1, .25 + k * .13) * r); const t = Math.min(2.2, .4 + k * .3); s.vx += (Math.random() - .5) * 2 * t; s.vz += (Math.random() - .5) * 2 * t } };
   // v rýchlosť vozíka (m/s), w uhlová rýchlosť, y výška vozíka, roll náklon do strany, rough 0–1 nerovnosť povrchu
   const step = (dt, v, w, y, roll = 0, rough = 0, air = false) => { if (!(dt > 0)) return;
     const vy = (y - y0) / dt, ok = v0 != null && Math.abs(y - y0) < 1.5, c = (x, m) => Math.max(-m, Math.min(m, x)), fx = ok ? c((v - v0) / dt, 45) : 0, fz = c(-v * w, 20) + 9.81 * Math.sin(roll), ay = ok ? c((vy - vy0) / dt, 60) : 0;
@@ -160,11 +160,11 @@ function bagMotion(THREE, bones, skel) {
     for (let i = 0; i < n; i++) for (const s of S) { const q = s.c ? 1 : -1;   // čo visí, má ťažisko pod čapom → opačný smer otáčania
       s.vx += (-s.w2 * s.ax - s.d * s.vx + s.g * q * fx + (Math.random() - .5) * sh * 2) * h; s.vz += (-s.w2 * s.az - s.d * s.vz + s.g * q * fz + (Math.random() - .5) * sh * 2) * h; s.ax += s.vx * h; s.az += s.vz * h;
       if (s.c) { lim(s, "ax", "vx", -LEAN, LEAN); lim(s, "az", "vz", -LEAN, LEAN); s.vy -= Math.max(0, 9.81 + (air ? Math.min(ay, 0) : 0)) * h; s.y += s.vy * h;
-        if (s.y > HOPMAX) { s.y = HOPMAX; s.vy = Math.min(0, s.vy) } if (s.y < 0) { s.y = 0; if (s.vy < -.3) { hit = Math.max(hit, -s.vy * .5); s.vy *= -.3 } else s.vy = 0 } }
+        if (s.y > HOPMAX) { s.y = HOPMAX; s.vy = Math.min(0, s.vy) } if (s.y < 0) { s.y = 0; s.vy = s.vy < -.3 ? s.vy * -.3 : 0 } }
       else { lim(s, "ax", "vx", -.5, .5); lim(s, "az", "vz", -.55, .02) }   // uterák nejde cez bag, len od neho
       if (i === n - 1) e = Math.max(e, Math.abs(s.vx) + Math.abs(s.vz) + (Math.abs(s.ax) + Math.abs(s.az)) * 5 + s.y * 20) }
     asleep = e < .01; S.forEach((s, i) => { M[i + 1].matrixWorld.makeRotationFromEuler(E.set(s.az, 0, -s.ax)).setPosition(s.b.x, s.b.y + s.y, s.b.z) });
-    if (hit > .12 && window.SFX && SFX.bagRattle) SFX.bagRattle(Math.min(1, hit)); hit = 0 };
+  };
   return { step, jolt, S };
 }
 export function golfBags(THREE) {
