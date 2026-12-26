@@ -292,7 +292,7 @@ function onCtl(m, who) {
     case "turn": if (g && g.S.mode === "aim") g.turnSet(m.v); break;
     case "club": if (g && g.S.mode === "aim") { const b = $(m.v > 0 ? "p-cp" : "p-cm"); b && b.click() } break;
     case "zoom": { const b = g && $("p-z"); b && b.click() } break;
-    case "shot": if (g && g.S.mode === "aim") { const cl = g.CLUBS[g.S.club]; const p = Math.max(.03, Math.min(1.1, m.p)); if (m.dx) { g.S.aim -= Math.max(-18, Math.min(18, +m.dx || 0)) / 18 * (cl.a ? .035 : .017); try { cl.a ? g.drawAim && g.drawAim() : 0 } catch (e) {} } /* v385: naklonenie ťahu do strany ako v hre */ if (!cl.a) g.S.pRes = g.puttLine(p); g.shoot(p, Math.max(-1, Math.min(1, m.u))) } break;
+    case "shot": if (g && g.S.mode === "aim") { const cl = g.CLUBS[g.S.club]; const p = Math.max(.03, Math.min(1.1, m.p)); /* v583: ťah do strany smer nemení, rozhoduje ručička */ if (!cl.a) g.S.pRes = g.puttLine(p); g.shoot(p, Math.max(-1, Math.min(1, m.u))) } break;
     case "dist": DIST = +m.v || 0; break;   // v389: kruh dopadu ďalej/bližšie (drží sa tlačidlo)
     case "steer": window.__cartAx = typeof m.v === "number" ? Math.max(-1, Math.min(1, m.v)) : null; break;   // v388: joystick na mobile
     case "key": try { key(m.code, m.down) } catch (e) {} break;
