@@ -46,7 +46,19 @@ body.allv .lab.hole{display:block!important}.lab.hole.cur{background:#ffd400;col
 </style>
 <script>/* v588 (Martin 26.12., iPhone: „vypadol detail palíc na vozíku aj ľavá mapka“): kreslené textúry držať v bežnej pamäti, nie v grafickej – keď iPhone grafickú pamäť uvoľní, ostali prázdne */
 (()=>{if(!(matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent)))return;const g=HTMLCanvasElement.prototype.getContext;
-HTMLCanvasElement.prototype.getContext=function(t,o){return t==="2d"&&(!this.isConnected||this.id==="p-map")?g.call(this,t,Object.assign({willReadFrequently:true},o)):g.call(this,t,o)}})()</script>
+const L=[];window.__cvFree=()=>{for(const w of L){const c=w.deref&&w.deref();if(c&&!c.isConnected)c.width=c.height=0}L.length=0};   /* v592: pri odchode zo stránky uvoľniť kreslené textúry (~120 MB na jamku), Safari si inak starú stránku drží v pamäti */
+HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="2d"&&!this.__tr&&!this.isConnected&&window.WeakRef){this.__tr=1;L.push(new WeakRef(this))}return t==="2d"&&(!this.isConnected||this.id==="p-map")?g.call(this,t,Object.assign({willReadFrequently:true},o)):g.call(this,t,o)}})()</script>
+<script>/* v592 (Martin 26.12.: „potiahnem loptičku k sebe, na sekundu biela obrazovka a znova sa načítava“): Safari na iPhone berie ťah nadol ako „potiahni a obnov stránku“
+   a overscroll-behavior ho nevypne (WebKit chyba 275947). Dotyky na 3D ploche a loptičke preto stránku nikdy neposúvajú; rolovať sa dajú len zoznamy, a nie za ich okraj. */
+(()=>{let x0=0,y0=0;const O={passive:false,capture:true};
+ addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;const T=e.target;
+  if(e.cancelable&&T.closest&&(T.tagName==="CANVAS"||T===document.body||T===document.documentElement||T.closest("#p-hit,#p-pull")))e.preventDefault()},O);
+ addEventListener("touchmove",e=>{if(!e.cancelable)return;const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0,V=Math.abs(dy)>=Math.abs(dx);
+  if(e.touches.length===1){if(e.target.closest&&e.target.closest("input,textarea,select"))return;
+   for(let n=e.target;n&&n.nodeType===1&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n);
+    if(V&&/auto|scroll/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return;
+    if(!V&&/auto|scroll/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+1)return}}
+  e.preventDefault()},O)})()</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -81,7 +93,7 @@ HTMLCanvasElement.prototype.getContext=function(t,o){return t==="2d"&&(!this.isC
    a ukáže sa až keď má vykreslený prvý záber; stará sa potom zahodí. Odkazy mimo 3D (späť do appky) idú normálne. */
 (function(){const EMB=window.parent!==window;window.__EMB=EMB;let frames=[];
  const abs=u=>new URL(u,location.href).href,in3d=u=>false;   // 3D obrazovky sa otvárajú normálnym načítaním stránky (rámce s dvoma scénami naraz sekali – Martin, v140)
- const snap=u=>{try{if(window.__snap&&/\/3d\//.test(new URL(u,location.href).pathname)){const d=window.__snap();if(d)sessionStorage.setItem("for.snap",d)}}catch(e){}};
+ const snap=u=>{try{if(window.__snap&&/\/3d\//.test(new URL(u,location.href).pathname)){const d=window.__snap();if(d){sessionStorage.setItem("for.snap",d);window.__snapSet=1}}}catch(e){}};
  // v264: pred odchodom sa 3D scéna hneď uvoľní (posledný záber ostane ako obrázok) – iPhone inak držal v pamäti aj predošlé jamky a nová jamka sa občas vykreslila čierna
  window.forNav=function(url){if(!in3d(url)){snap(url);try{if(window.__freeze&&!EMB)window.__freeze()}catch(e){}(EMB?top:window).location.href=abs(url);return}
    if(window.__playHere&&window.__playHere(abs(url)))return;   // tá istá jamka → hra sa spustí hneď, bez nového načítania scény
@@ -96,7 +108,14 @@ HTMLCanvasElement.prototype.getContext=function(t,o){return t==="2d"&&(!this.isC
    const h=a.getAttribute("href");if(!h||h[0]==="#"||/^(javascript|mailto|tel|sms|whatsapp):/i.test(h))return;e.preventDefault();forNav(h)});
 })();</script>
 <script>/* plynulý prechod: posledný záber predchádzajúcej obrazovky ostane viditeľný, kým sa nová scéna nevykreslí */
-try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("for.snap");const i=document.createElement("img");i.id="snapimg";i.decoding="sync";i.src=s;
+/* v592 (Martin 26.12.: „jamka sa načíta a potom biela obrazovka a načíta sa znova“): iPhonu došla pamäť a hra sa obnovila. Záber preto ostáva
+   uložený, kým jamka nebeží 12 s – prípadné obnovenie ho ukáže namiesto bielej – a po obnovení sa jamka načíta úspornejšie (__LITE). */
+(()=>{const G=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){return null}};
+ const died=G("for.boot")===location.href;window.__glog=w=>{G("for.lite",String(Date.now()));try{localStorage.setItem("for.glog",new Date().toLocaleString("sk")+" · "+w)}catch(e){}};
+ if(died)window.__glog("stránka spadla po načítaní");
+ else try{const n=performance.getEntriesByType("navigation")[0];if(n&&n.type==="reload"&&!G("for.gpurl"))localStorage.setItem("for.glog",new Date().toLocaleString("sk")+" · obnovenie stránky (potiahnutím)")}catch(e){}G("for.gpurl",null);window.__LITE=Date.now()-(+G("for.lite")||0)<18e5;G("for.boot",location.href);
+ window.__bootEnd=()=>{G("for.boot",null);if(!window.__snapSet)G("for.snap",null)};addEventListener("pagehide",window.__bootEnd)})();
+try{const s=sessionStorage.getItem("for.snap");if(s){const i=document.createElement("img");i.id="snapimg";i.decoding="sync";i.src=s;
  i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:50;pointer-events:none;transition:opacity .35s";document.body.appendChild(i);
  /* záber prekrýva aj lišty a tlačidlá (kým sa nenačítajú, menili sa – preblikávalo); kým sa čaká, beží „Načítavam…“ */
  const w=document.createElement("div");w.id="snappill";w.innerHTML='<i></i>Zametám bunkre…';w.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:51;background:rgba(20,30,20,.78);color:#fff;font:600 .95rem system-ui,sans-serif;padding:9px 16px;border-radius:22px;display:flex;align-items:center;gap:9px;pointer-events:none;transition:opacity .35s";if(/"to":/.test(sessionStorage.getItem("for.tfly")||"")&&w.animate){w.style.opacity="0";w.animate([{opacity:0},{opacity:1}],{duration:400,delay:2500,fill:"forwards"})}   /* v260: príchod preletom – bez „Načítavam…“ ak je to rýchle */
@@ -262,7 +281,7 @@ document.getElementById("h-s").textContent=TEE_N[tIdx]+" · "+(f+cP-c)+" / "+cP+
 document.querySelectorAll("#holes a").forEach(a=>{a.href="?"+CQ+"h="+a.dataset.h+"&t="+tIdx;a.classList.toggle("on",+a.dataset.h===hNum)});
 {const hs=document.getElementById("holes"),on=hs.querySelector("a.on");if(on&&hs.classList.contains("scroll"))hs.scrollLeft=on.offsetLeft-hs.offsetLeft-hs.clientWidth/2+on.offsetWidth/2}
 document.querySelectorAll("#tees a").forEach(a=>{a.href="?"+CQ+"h="+hNum+"&t="+a.dataset.t;a.classList.toggle("on",+a.dataset.t===tIdx)});
-document.getElementById("note").textContent="Terén © ÚGKK SR, DMR 5.0 (CC BY 4.0)";
+document.getElementById("note").textContent="Terén © ÚGKK SR, DMR 5.0 (CC BY 4.0)"+(()=>{try{const g=localStorage.getItem("for.glog");return g?" · obnovené: "+g:""}catch(e){return""}})();
 
 // --- scéna
 const scene=new THREE.Scene();
@@ -274,7 +293,7 @@ SKYL.makeSky(THREE,scene,{seed:SKYL.skySeed(CRS,hNum),sky,skyTop,cov0:STYLE.sunW
 try{sessionStorage.setItem("for.sky",SKYL.skySeed(CRS,hNum)+","+Math.atan2(rt[1],rt[0]).toFixed(4))}catch(_){}
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1500);
 window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:!TVL,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,window.__LITE?1:matchMedia("(pointer:coarse)").matches?1.5:2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
 const W=(x,y,h)=>new THREE.Vector3(x,h,-y);
 // jemné detaily povrchu zblízka (jedna 512 px textúra, opakovaná): R = steblá trávy (krátke ťahy), G = väčšie trsy/fľaky, B = zrnká piesku
@@ -358,7 +377,7 @@ geo.translate((X0+X1)/2,0,-(Y0+Y1)/2);
   if(x>GB.x0-7+m&&x<GB.x1+7-m&&y>GB.y0-7+m&&y<GB.y1+7-m&&!myBunkers.some(B=>inPoly([x,y],B)))h-=.35;
   else if(myBunkers.some(B=>x>B.bb[0]+2.5&&x<B.bb[1]-2.5&&y>B.bb[2]+2.5&&y<B.bb[3]-2.5))h-=.35;
   if(SST.length){const q=enu(x,y);if(SST.some(S=>S.inCore(q[0],q[1])))h-=.6;else if(SST.some(S=>S.deep(q[0],q[1],6)))h-=.3}p.setY(i,h)}geo.computeVertexNormals()}
-const[TEXW,TEXH]=(()=>{let w=2048*(X1-X0)/340,h=Math.max(2048,2048*(Y1-Y0)/(c+220));const k=Math.min(1,3072/w,3072/h,Math.sqrt(2048*3072/(w*h)));return[Math.round(w*k/8)*8,Math.round(h*k/8)*8]})(),cv=document.createElement("canvas");cv.width=TEXW;cv.height=TEXH;   // v263: šírka aj výška podľa okna (rovnaká ostrosť), spolu najviac 2048×3072 px   // v260: pri dlhšom okne vyššia textúra (rovnaká ostrosť)
+const[TEXW,TEXH]=(()=>{let w=2048*(X1-X0)/340,h=Math.max(2048,2048*(Y1-Y0)/(c+220));const k=Math.min(1,3072/w,3072/h,Math.sqrt(2048*3072/(w*h)))*(window.__LITE?.75:1);return[Math.round(w*k/8)*8,Math.round(h*k/8)*8]})(),cv=document.createElement("canvas");cv.width=TEXW;cv.height=TEXH;   // v263: šírka aj výška podľa okna (rovnaká ostrosť), spolu najviac 2048×3072 px   // v260: pri dlhšom okne vyššia textúra (rovnaká ostrosť)
 const g2=cv.getContext("2d");
 const tx=x=>(x-X0)/(X1-X0)*TEXW,ty=y=>(Y1-y)/(Y1-Y0)*TEXH,ppm=TEXW/(X1-X0);
 // v286: maľovanie povrchu je funkcia – raz celé okno jamky (hlavná textúra), raz ostrá záplata okolo greenu (vyššie rozlíšenie, rovnaký vzhľad)
@@ -3751,7 +3770,10 @@ function runFly(pts,look,D,prof,done){D*=+(Q.get("tfslow")||1);   // ?tfslow=N: 
   const F={cv,L:cv.getLength(),D,s0};runFly.last=F;TFLY=now=>{const k=window.__flyK!=null?window.__flyK:Math.max(0,Math.min(1,(now-s0)/D)),u=Math.min(1,prof(k)),p=cv.getPointAt(u);cv.getTangentAt(u,tan);
     camera.position.copy(p);camera.lookAt(look(u,k,p,tan));if(k>=1){TFLY=null;renderer.shadowMap.autoUpdate=true;done(p)}};return F}
 // v259: objekty, ktoré kamera ešte nevidela (podchod, cesta), sa nahrajú do GPU vopred, keď je na obrazovke výsledok jamky (obraz stojí) – nie až počas letu
-function warmAll(){const fc=[],hid=[];try{scene.traverse(o=>{if(o.frustumCulled){fc.push(o);o.frustumCulled=false}if(!o.visible){hid.push(o);o.visible=true}});
+// v592: na telefóne len to, čo leží pri trase letu (predtým celý areál aj s klubovňou: +80 MB textúr tesne pred načítaním ďalšej jamky)
+function warmAll(){const fc=[],hid=[];const a=camera.position,b=NXT?W(...loc(NXT.tp)):a,vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||1,sp=new THREE.Sphere();
+  const near=o=>{if(!o.geometry||o.isInstancedMesh)return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);const x=sp.center.x-a.x,z=sp.center.z-a.z,k=Math.max(0,Math.min(1,(x*vx+z*vz)/l2));return Math.hypot(x-vx*k,z-vz*k)<sp.radius+120};
+  try{scene.traverse(o=>{if(PMOB){if(o.frustumCulled&&o.visible&&near(o)){fc.push(o);o.frustumCulled=false}return}if(o.frustumCulled){fc.push(o);o.frustumCulled=false}if(!o.visible){hid.push(o);o.visible=true}});
   const rt=warmAll.rt||(warmAll.rt=new THREE.WebGLRenderTarget(8,8)),pr=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(pr)}catch(e){}
   for(const o of fc)o.frustumCulled=true;for(const o of hid)o.visible=false}
 // v249 (Martin 25.11.: „prelet ide kostrbato – od jamky vyleť vyššie, zamier do podjazdu, potom hore cez stromy k jamke 11, rovno“):
@@ -3850,7 +3872,8 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 let lastT=0;const _bv=new THREE.Vector3();
 // prechod medzi obrazovkami bez zábleskov: uloží posledný záber, nová stránka ho ukáže, kým sa nevykreslí
 function snapGo(url){forNav(url)}
-window.__hostStop=()=>{if(window.__stopped)return;window.__stopped=true;try{renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}catch(e){}};
+window.__hostStop=()=>{if(window.__stopped)return;window.__stopped=true;try{renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}catch(e){}
+  try{scene.traverse(o=>{if(o.geometry){o.geometry.attributes={};o.geometry.index=null}});window.__cvFree&&window.__cvFree()}catch(e){}};
 // pred prechodom na inú 3D obrazovku: posledný záber ostane ako obrázok a 3D scéna sa hneď uvoľní (na mobile naraz len jedna 3D scéna v pamäti – inak sa iPhone zasekol)
 // posledný záber (malý JPEG) pre ďalšiu stránku, aby pri prechode nepreblikla prázdna obrazovka
 // v263: pri prevzatí záberu po prelete (for.tfly „to“) ostáva snímka na obrazovke kým sa ďalšia jamka nepostaví → ostrá (do 1800 px), inak malá
@@ -3865,12 +3888,15 @@ window.snapGo=snapGo;let snapDone=false;const snapOff=()=>{if(snapDone)return;sn
 document.querySelectorAll("#holes a").forEach(a=>a.addEventListener("click",ev=>{if(ev.metaKey||ev.ctrlKey)return;ev.preventDefault();snapGo(a.href)}));
 // v264 (Martin 26.11.: „občas to padne“ – jamka po prelete celá čierna: textúry sa nenahrali, GPU bez pamäte): kontrola po prvých snímkach –
 // stratený kontext, chyba OUT_OF_MEMORY alebo čierna obloha → jedno automatické znovunačítanie (najviac raz za minútu)
-let gpuN=0;function gpuRetry(){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}if(Date.now()-t<60000)return;try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}
-  try{window.__hostStop()}catch(e){}location.reload()}
+let gpuN=0;function gpuRetry(why){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}if(Date.now()-t<60000)return;try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}
+  window.__glog(why);window.__snapSet=1;try{sessionStorage.setItem("for.gpurl","1")}catch(e){}   // záber z príchodu (ak je ešte uložený) prežije obnovenie
+  let s=null;try{s=sessionStorage.getItem("for.snap")}catch(e){}
+  if(s&&!document.getElementById("snapimg")){const i=new Image();i.src=s;i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:50;pointer-events:none";document.body.appendChild(i)}
+  try{window.__hostStop()}catch(e){}setTimeout(()=>location.reload(),60)}
 function gpuCheck(){if(++gpuN!==3)return;try{const gl=renderer.getContext();let bad=gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY;
   if(!bad){const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,px=new Uint8Array(4);let dk=0;for(let i=1;i<=5;i++){gl.readPixels(Math.floor(w*i/6),h-1-Math.max(1,h*.03|0),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(px[0]+px[1]+px[2]<24)dk++}bad=dk>=4}
-  if(bad)gpuRetry()}catch(e){}}
-renderer.domElement.addEventListener("webglcontextlost",e=>{if(!window.__stopped)gpuRetry()});
+  if(bad)gpuRetry("prázdny obraz")}catch(e){}}
+renderer.domElement.addEventListener("webglcontextlost",e=>{if(!window.__stopped)gpuRetry("došla grafická pamäť")});
 // pri odchode zo stránky (aj do vyrovnávacej pamäte Safari) uvoľniť 3D; pri návrate tlačidlom Späť stránku načítať znova
 addEventListener("pagehide",()=>{try{window.__hostStop()}catch(e){}});
 addEventListener("pageshow",e=>{if(e.persisted&&window.__stopped)location.reload()});
@@ -3914,7 +3940,8 @@ const QLV=[{pr:2,bl:1},{pr:1.5,bl:.55},{pr:1,bl:.3,sh:1024},{pr:-1,bl:.3,sh:1024
 function setQL(l){l=Math.max(0,Math.min(4,l));if(l===QF.l)return;QF.l=l;const q=QLV[l];renderer.setPixelRatio(q.pr<0?Math.min(1,(q.rows||540)/Math.max(1,innerHeight)):Math.min(devicePixelRatio,q.pr));if(q.ns)renderer.shadowMap.enabled=false;renderer.setSize(innerWidth,innerHeight);
   if(BLADES)BLADES.setQ(q.bl);if(q.sh&&sun.shadow.mapSize.x>q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
 const MOBILE=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
-setQL(Q.has("q")?+Q.get("q"):MOBILE?1:0);
+setQL(Q.has("q")?+Q.get("q"):window.__LITE?2:MOBILE?1:0);
+setTimeout(()=>{if(!window.__stopped)window.__bootEnd()},12000);   // v592: jamka beží stabilne → uložený záber už netreba
 function qTick(dt){if(Q.has("q")||QF.l>=2||!dt)return;QF.warm+=dt;if(QF.warm<3)return;QF.n++;QF.t+=dt;
   if(QF.t>=2){const fps=QF.n/QF.t;QF.n=0;QF.t=0;if(fps<40)setQL(QF.l+1)}}
 // skrytý diagnostický panel (?fps=1): fps, najdlhší snímok, draw cally, trojuholníky, rozlíšenie, stupeň kvality, čas načítania

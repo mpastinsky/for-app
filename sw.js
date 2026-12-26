@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v592: ďalšia jamka sa po načítaní už nenačíta druhýkrát s bielou obrazovkou (menej pamäte pri prechode, pri obnovení ostane záber)
 // v591: pat z prvej osoby = kamera v očiach golfistu celý čas (pri zameriavaní zdvihne hlavu k jamke)
 // v590: pohľad z prvej osoby len pri patovaní (👁), pri ostatných úderoch zrušený
 // v589: tenšia žltá čiara, bez krúžku okolo loptičky, kamera bližšie ku golfistovi, 👁 aj pohľad z prvej osoby (S.view 4, pamätá sa)
@@ -256,7 +257,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v591";
+const CACHE = "for-v592";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
