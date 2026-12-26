@@ -300,7 +300,7 @@ pull.addEventListener("pointerdown",e=>{if(st.mode!=="aim"||SW)return;e.preventD
   const r=pull.getBoundingClientRect();SW={pid:e.pointerId,f0:[e.clientX,e.clientY],f:[e.clientX,e.clientY],ph2:0,p:0,q:Math.min(1,st.q||1),ok:0,act:0,dx:0,dy:0,t:performance.now()};
   $("p-rg").style.left=BX+"px";$("p-rg").style.top=(BY+DR)+"px";clearTimeout(swF);document.body.classList.remove("swfade");document.body.classList.add("swing");$("p-meter").className="pre";zLast=-1;zones(0);$("p-pull").hidden=false;meterAt();pullDraw()});
 pull.addEventListener("pointermove",e=>{if(SW&&e.pointerId===SW.pid)SW.f=[e.clientX,e.clientY]});
-pull.addEventListener("pointerup",e=>{if(!SW||e.pointerId!==SW.pid)return;const p=SW.p,u=needleSeen(e.timeStamp),act=SW.act,ok=act&&p>=.03;if(ok)ndDraw(u);swEnd(ok);   // v582: ručička ostane stáť tam, odkiaľ sa ráta smer; ťah do strany smer nemení
+pull.addEventListener("pointerup",e=>{if(!SW||e.pointerId!==SW.pid)return;const p=SW.p,u=needleSeen(e.timeStamp),act=SW.act,ok=act&&p>=.03;if(ok)ndDraw(u);swEnd(ok);   // v583: ručička ostane stáť tam, odkiaľ sa ráta smer; ťah do strany smer nemení
   if(!ok)return;NET.send({t:"shot",p,u});vib(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20)});
 pull.addEventListener("pointercancel",()=>swEnd());
 (function tick(now){requestAnimationFrame(tick);if(!SW)return;const dt=Math.min(.05,(now-SW.t)/1000);SW.t=now;
