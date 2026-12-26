@@ -20,7 +20,10 @@ export function loadGolfer(THREE) {
     lo.setIndex(new THREE.BufferAttribute(arr(Uint16Array, H.body.lo), 1)); lo.boundingSphere = body.boundingSphere;
     const clips = {}; for (const k in H.clips) { const c = H.clips[k]; clips[k] = { dur: c.dur, fps: c.fps, n: c.n, st: c.st, mv: c.mv, sq: arr(Int16Array, c.sq), mq: arr(Int16Array, c.mq), rt: arr(Float32Array, c.rt), ct: c.ct && arr(Float32Array, c.ct) } }
     const clubs = {}; for (const k in H.clubs) clubs[k] = geo(H.clubs[k]);
-    return { bones: H.bones, body, lo, alpha: geo(H.alpha), clubs, clips, ball: H.ball,
+    // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
+    const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck)/.test(b[0]) ? 1 : 0), out = [];
+      const isH = v => { let s = 0; for (let j = 0; j < 4; j++) s += hd[J[v * 4 + j]] * w[v * 4 + j]; return s > 60 }; for (let i = 0; i < I.length; i += 3) if (!isH(I[i]) && !isH(I[i + 1]) && !isH(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); nohead.setIndex(out); nohead.boundingSphere = body.boundingSphere }
+    return { bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), clubs, clips, ball: H.ball,
       mat: new THREE.MeshStandardMaterial({ map, roughness: .78, side: THREE.DoubleSide }), amat: new THREE.MeshStandardMaterial({ map: amap, roughness: .9, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
       cmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15 }) } })().catch(e => { LOAD = null; throw e }));
 }
@@ -51,6 +54,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const setClub = k => { for (const q in club) club[q].visible = q === k };
   // tieň na zemi: tá istá postava „splasnutá“ v smere slnka do roviny trávnika (mapa tieňov ihriska je na postavu prihrubá a prekresľovala by sa celá).
   // Stencil 0x40 = každý bod sa stmaví len raz; kreslí sa úplne nakoniec, jamka (stencil 1) je už hotová.
+  const g0 = body.geometry, headless = on => { const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } };
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.clubs.driver, m); sh = [a, b];
@@ -60,7 +64,7 @@ export function makeGolfer(THREE, G, o = {}) {
     const i = 1 / Math.max(.12, n.dot(sun)), d = n.dot(p); P.set(1 - sun.x * n.x * i, -sun.x * n.y * i, -sun.x * n.z * i, sun.x * d * i, -sun.y * n.x * i, 1 - sun.y * n.y * i, -sun.y * n.z * i, sun.y * d * i, -sun.z * n.x * i, -sun.z * n.y * i, 1 - sun.z * n.z * i, sun.z * d * i, 0, 0, 0, 1);
     obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true;
     if (c) { sh[1].geometry = G.clubs[c]; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
-  return { obj, bones, sk, pose, blend, setClub, shadow, body, club };
+  return { obj, bones, sk, headless, pose, blend, setClub, shadow, body, club };
 }
 
 // vodič vozíka: car = cartModel (dopredu −x, volant pri z = −.27); vráti steer(st) – natočenie volantu podľa jazdy
@@ -75,7 +79,7 @@ export function seatDriver(THREE, G, car) {
 export function makePlayer(THREE, G, o) {
   const P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), BL = G.ball, TOP = 1.62; P.obj.visible = false; o.scene.add(P.obj);
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), O = new THREE.Vector3(), V = new THREE.Vector3();
-  let clip = "svih", ph = "addr", t = 0, k = 0, kT = 0, cb = null, wait = 0, key = "", first = true;
+  const EYE = new THREE.Vector3(), HB = P.bones.find(b => b.name === "head"); let clip = "svih", ph = "addr", t = 0, k = 0, kT = 0, cb = null, wait = 0, key = "", first = true;
   const lerp = (A, B, x) => { let i = 0; while (i < A.length - 2 && x > A[i + 1]) i++; return B[i] + (B[i + 1] - B[i]) * Math.max(0, Math.min(1, (x - A[i]) / (A[i + 1] - A[i]))) };
   const T0 = () => BL.rel[clip][0][0], IMP = () => BL[clip + "T"];
   const frac = p => Math.min(1, Math.pow(Math.max(0, p), clip === "pat" ? .6 : .8));
@@ -86,7 +90,7 @@ export function makePlayer(THREE, G, o) {
     O.set(x, h0, -y); P.obj.position.copy(O).addScaledVector(X, -b[0]).addScaledVector(Z, -b[2]);
     const f = [[.12, .2], [.12, -.2]].map(([z, s]) => { V.set(s, 0, z).applyQuaternion(P.obj.quaternion).add(P.obj.position); return o.g(V.x, -V.z) - V.y }), res = (f[0] + f[1]) / 2; P.obj.position.y += Math.max(-.1, Math.min(.1, res)) * .7 }
   return {
-    P, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, vis: P.obj.visible, pos: P.obj.position.toArray() }),
+    P, eye: () => EYE, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, vis: P.obj.visible, pos: P.obj.position.toArray() }),
     hide() { P.obj.visible = false; P.shadow(false); key = "" },
     hit(p, f) { kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
     tick(dt, st) {
@@ -95,11 +99,12 @@ export function makePlayer(THREE, G, o) {
         if (ph !== "addr" || clip !== st.clip) { ph = "addr"; k = kT = 0; cb = null; if (clip !== st.clip) key = ""; clip = st.clip }
         P.setClub(st.club); place(st.x, st.y, st.aim);
         kT = st.pull == null ? 0 : frac(st.pull) }
-      if (ph === "addr") { k += (kT - k) * (1 - Math.exp(-dt * (st.pull == null ? 5 : 11))); t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
+      if (ph === "addr") { k += (kT - k) * (1 - Math.exp(-dt * (st.pull == null ? 5 : 11))); t = T0() + k * (TOP - T0()); P.pose(clip, t, dt);
+        if (k < .03) { P.obj.updateMatrixWorld(); EYE.set(0, .07, .1).applyMatrix4(HB.matrixWorld).applyMatrix4(P.obj.matrixWorld) } }
       else if (ph === "back") { wait += dt; k = Math.min(kT, Math.max(k, k + dt * (clip === "pat" ? 2 : 2.6))); if (k > kT) k = kT;   // rýchle potiahnutie / TV: nápriah sa ešte dokončí
         if (k >= kT - .02) { P.blend(.07); ph = "down"; t = lerp(BL.rel[clip][0], BL.rel[clip][1], T0() + k * (TOP - T0())) } else t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
       else if (ph === "down") { t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
       // kamera príliš blízko postavy (let cez ňu, detail jamky) → skryť
-      const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; P.obj.visible = !near;
+      const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .4; P.headless(fp); P.obj.visible = fp || !near && !(st.fp && (st.mode !== "fly" || Math.hypot(c.x - EYE.x, c.z - EYE.z) < 3));   // z prvej osoby: vidno len ruky, telo a palicu; pri mierení nič
       P.shadow(st.sun !== false, o.sun, V.set(0, 1, 0).applyQuaternion(P.obj.quaternion), O.copy(q).addScaledVector(V, .025)) } };
 }
