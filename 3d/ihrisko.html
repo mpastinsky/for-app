@@ -30,9 +30,9 @@ canvas{display:block;touch-action:none;position:fixed;left:0;top:0}
 </style>
 <script>/* v588 (Martin 26.12., iPhone: „vypadol detail palíc na vozíku aj ľavá mapka“): kreslené textúry držať v bežnej pamäti, nie v grafickej – keď iPhone grafickú pamäť uvoľní, ostali prázdne */
 (()=>{if(!(matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent)))return;const g=HTMLCanvasElement.prototype.getContext;
-const L=[];window.__cvFree=()=>{for(const w of L){const c=w.deref&&w.deref();if(c&&!c.isConnected)c.width=c.height=0}L.length=0};   /* v591: pri odchode zo stránky uvoľniť kreslené textúry (~120 MB na jamku), Safari si inak starú stránku drží v pamäti */
+const L=[];window.__cvFree=()=>{for(const w of L){const c=w.deref&&w.deref();if(c&&!c.isConnected)c.width=c.height=0}L.length=0};   /* v592: pri odchode zo stránky uvoľniť kreslené textúry (~120 MB na jamku), Safari si inak starú stránku drží v pamäti */
 HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="2d"&&!this.__tr&&!this.isConnected&&window.WeakRef){this.__tr=1;L.push(new WeakRef(this))}return t==="2d"&&(!this.isConnected||this.id==="p-map")?g.call(this,t,Object.assign({willReadFrequently:true},o)):g.call(this,t,o)}})()</script>
-<script>/* v591 (Martin 26.12.: „potiahnem loptičku k sebe, na sekundu biela obrazovka a znova sa načítava“): Safari na iPhone berie ťah nadol ako „potiahni a obnov stránku“
+<script>/* v592 (Martin 26.12.: „potiahnem loptičku k sebe, na sekundu biela obrazovka a znova sa načítava“): Safari na iPhone berie ťah nadol ako „potiahni a obnov stránku“
    a overscroll-behavior ho nevypne (WebKit chyba 275947). Dotyky na 3D ploche a loptičke preto stránku nikdy neposúvajú; rolovať sa dajú len zoznamy, a nie za ich okraj. */
 (()=>{let x0=0,y0=0;const O={passive:false,capture:true};
  addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;const T=e.target;
