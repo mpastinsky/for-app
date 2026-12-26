@@ -105,6 +105,6 @@ export function makePlayer(THREE, G, o) {
         if (k >= kT - .02) { P.blend(.07); ph = "down"; t = lerp(BL.rel[clip][0], BL.rel[clip][1], T0() + k * (TOP - T0())) } else t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
       else if (ph === "down") { t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
       // kamera príliš blízko postavy (let cez ňu, detail jamky) → skryť
-      const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .4; P.headless(fp); P.obj.visible = fp || !near && !(st.fp && (st.mode !== "fly" || Math.hypot(c.x - EYE.x, c.z - EYE.z) < 3));   // z prvej osoby: vidno len ruky, telo a palicu; pri mierení nič
+      const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .4; P.headless(fp); P.obj.visible = fp || !near && !st.fp;   // z prvej osoby: vidno len ruky, telo a palicu; pri mierení nič
       P.shadow(st.sun !== false, o.sun, V.set(0, 1, 0).applyQuaternion(P.obj.quaternion), O.copy(q).addScaledVector(V, .025)) } };
 }
