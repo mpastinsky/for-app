@@ -112,7 +112,7 @@ HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="2d"&&!this.__tr&&!t
    uložený, kým jamka nebeží 12 s – prípadné obnovenie ho ukáže namiesto bielej – a po obnovení sa jamka načíta úspornejšie (__LITE). */
 (()=>{const G=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){return null}};
 
- /* v596 (Martin 26.12.: „odpálim, biela čierna obrazovka, načíta sa rovnaký obraz a znova musím odpaľovať“): for.boot = kde jamka práve je; ak po načítaní ostal, stránka spadla.
+ /* v597 (Martin 26.12.: „odpálim, biela čierna obrazovka, načíta sa rovnaký obraz a znova musím odpaľovať“): for.boot = kde jamka práve je; ak po načítaní ostal, stránka spadla.
     for.live = rozohraný úder, for.lsnap = posledný záber – po neželanom obnovení sa pokračuje presne tam a úder sa nestratí (liveTick nižšie). */
  const J=k=>{try{return JSON.parse(G(k)||"null")}catch(e){return null}},B=J("for.boot"),same=B&&B.u===location.href,now=Date.now();let nt="";try{nt=performance.getEntriesByType("navigation")[0].type}catch(e){}
  window.__glog=(w,lite)=>{if(lite)G("for.lite",String(Date.now()));try{localStorage.setItem("for.glog",new Date().toLocaleString("sk")+" · "+w)}catch(e){}};
@@ -3063,7 +3063,7 @@ function startPlay(){
   if(!Q.has("nogolf"))import("./lib/golfer.js").then(async m=>{const G=await m.loadGolfer(THREE);GLF=m.makePlayer(THREE,G,{scene,camera,g:gS,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()});if(Q.has("dbg"))window.__glf=GLF}).catch(e=>console.warn(e));
   const glfSt={};
   function glfTick(dt){if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand;glfSt.x=S.x;glfSt.y=S.y;glfSt.aim=S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":"svih";glfSt.club=put?"putter":snd?"wedge":S.club<3?"driver":"iron";glfSt.pull=SW&&S.mode==="aim"?SW.p:null;glfSt.fp=fpOn()?2:0;{const G=S.gz>0&&!SW&&S.mode==="aim"?1:0;S.gz=Math.max(0,(S.gz||0)-dt);S.gl=(S.gl||0)+(G-(S.gl||0))*(1-Math.exp(-dt*(SW?9:4)))};GLF.tick(dt,glfSt)}
-  // v596: rozohraný úder sa priebežne ukladá (for.live) – po neželanom obnovení stránky jamka pokračuje tam, kde bola, a práve odpálený úder sa zopakuje sám
+  // v597: rozohraný úder sa priebežne ukladá (for.live) – po neželanom obnovení stránky jamka pokračuje tam, kde bola, a práve odpálený úder sa zopakuje sám
   const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!(window.__mp&&window.__mp.on);let lvK="",lvT0=0,lvShot=0,lvN=0;
   const lvSave=shot=>{const st={};for(const k of HIPK)st[k]=Array.isArray(S[k])?S[k].slice():S[k];try{sessionStorage.setItem("for.live",JSON.stringify({c:CRS,h:hNum,t:Date.now(),s:st,cart:CARTPOSE?CARTPOSE.slice():null,shot}))}catch(_){}};
   function liveTick(now){if(LVOFF())return;window.__bootM&&window.__bootM(S.mode==="aim"?SW?"ťahanie loptičky":"mierenie":{swing:"švih",fly:"let loptičky",roll:"kotúľanie",ride:"jazda",in:"v jamke"}[S.mode]||S.mode);
@@ -3943,7 +3943,7 @@ let gpuN=0;function gpuRetry(why){let t=0;try{t=+sessionStorage.getItem("for.gpu
 function gpuCheck(){if(++gpuN!==3)return;try{const gl=renderer.getContext();let bad=gl.isContextLost()||gl.getError()===gl.OUT_OF_MEMORY;
   if(!bad){const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,px=new Uint8Array(4);let dk=0;for(let i=1;i<=5;i++){gl.readPixels(Math.floor(w*i/6),h-1-Math.max(1,h*.03|0),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(px[0]+px[1]+px[2]<24)dk++}bad=dk>=4}
   if(bad)gpuRetry("prázdny obraz")}catch(e){}}
-// v596: strata grafickej pamäte už stránku neobnovuje – hra na okamih zastane (na obrazovke ostane posledný záber), three.js nahrá scénu späť a pokračuje sa tým istým úderom.
+// v597: strata grafickej pamäte už stránku neobnovuje – hra na okamih zastane (na obrazovke ostane posledný záber), three.js nahrá scénu späť a pokračuje sa tým istým úderom.
 // Až keď sa grafika do 6 s nevráti, stránka sa načíta znova. Pri druhej strate do 5 minút sa zníži rozlíšenie.
 var CTXL=0,ctxT=0,ctxI=null;   // var: loop môže bežať skôr
 const ctxOff=()=>{const i=ctxI;ctxI=null;if(i)requestAnimationFrame(()=>requestAnimationFrame(()=>i.forEach(e=>e.remove())))};
@@ -3952,7 +3952,7 @@ renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();i
   try{const d=sessionStorage.getItem("for.lsnap")||sessionStorage.getItem("for.snap"),i=document.createElement(d?"img":"div");if(d)i.src=d;i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:1;pointer-events:none;background:#5e8443";document.body.appendChild(i);ctxI=[i]}catch(_){}
   setTimeout(()=>{if(CTXL===c0&&!window.__stopped)gpuRetry("došla grafická pamäť")},6000)});
 renderer.domElement.addEventListener("webglcontextrestored",()=>{if(window.__stopped)return;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}warmAll.rt=null;renderer.shadowMap.needsUpdate=true;shT=-1e9;shSig=NaN;CTXL=0;ctxOff()});
-// v596: po neželanom obnovení krátko ukázať dôvod (pomôže nájsť príčinu, keby sa to ešte dialo)
+// v597: po neželanom obnovení krátko ukázať dôvod (pomôže nájsť príčinu, keby sa to ešte dialo)
 if(window.__why&&PLAY&&!TVM){const d=document.createElement("div");d.id="whyT";d.textContent="Obnovené: "+window.__why;d.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 118px);transform:translateX(-50%);z-index:60;max-width:80vw;background:rgba(0,0,0,.6);color:#fff;font:600 .78rem system-ui,sans-serif;padding:6px 12px;border-radius:12px;text-align:center;pointer-events:none";document.body.appendChild(d);setTimeout(()=>d.remove(),12000)}
 // pri odchode zo stránky (aj do vyrovnávacej pamäte Safari) uvoľniť 3D; pri návrate tlačidlom Späť stránku načítať znova
 addEventListener("pagehide",()=>{try{window.__hostStop()}catch(e){}});
