@@ -6,6 +6,7 @@
 // Kamera ide za vozíkom; ťahom po obrazovke sa dá rozhliadnuť (po pustení sa vráti za vozík). Nič sa neukladá.
 import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 import { brkOf } from "./breakall.js";
+import { loadGolfer, seatDriver } from "./golfer.js";
 
 export function startCart(o) {
   const SID = "c" + (o.split || 0) + "_" + Math.random().toString(36).slice(2, 6);   // v420: zvuk motora (každý vozík vlastný)
@@ -109,6 +110,7 @@ export function startCart(o) {
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
+  let DRV = null; loadGolfer(THREE).then(G => { if (car.parent) DRV = seatDriver(THREE, G, car) }).catch(e => console.warn(e));   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista za volantom, ruky idú s volantom
   const GLS = o.glass || loadGlass(); glassCracks(THREE, car, GLS);   // v408: prasknuté čelné sklo (od loptičky) ostáva, kým nedostaneš nový vozík
   let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
@@ -462,6 +464,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
     if (car.userData.wheel) car.userData.wheel.rotation.z = st * 3.2;   // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
+    if (DRV) { DRV.steer(st / .46); DRV.obj.visible = camMode !== 2 }   // z pohľadu od volantu by bolo vidno hlavu zvnútra
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw);
       ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, 1.25, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
@@ -485,7 +488,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (stopped) return; stopped = true;
     window.__cartPos = null;
     if (drowned && (drowned.again || drowned.ret && o.newOnReturn)) { GLS.length = 0; if (o.glassSave !== false) saveGlass(GLS) }   // v408: nový vozík = celé sklo
-    scene.remove(car); car.visible = false;   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
+    scene.remove(car); car.visible = false; if (DRV) { DRV.dispose(); DRV = null }   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
     for (const x of [LVm, sPts, mPts]) { if (x.material.map) x.material.map.dispose(); scene.remove(x); x.geometry.dispose(); x.material.dispose() }
     for (const r of rings) { scene.remove(r); r.geometry.dispose(); r.material.dispose() }
     for (const x of hidLines) x.visible = true;
