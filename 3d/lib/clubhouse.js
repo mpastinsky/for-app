@@ -838,7 +838,7 @@ export function cartModel(THREE, o = {}) {
   rod(K.silver, [-.66, 1.25, -.5], [-.66, 1.25, .5], .018);
   // volant
   rod(K.dark, [-.5, .85, -.27], [-.36, 1.22, -.27], .02);
-  if (!o.steer) { const g = new THREE.TorusGeometry(.17, .025, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
+  if (!o.steer) { const g = new THREE.TorusGeometry(.17, .017, 6, 18); put(g, K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, .5) }
   // zadný nosič bagov (čierny)
   box(K.blk, 1.2, 1.3, .3, .5, 1.12);
   if (o.rental) { const b = golfBags(THREE); c.add(...b.meshes); c.userData.bags = b.motion }   // v572: nosič s dvoma bagmi a palicami podľa Martinovej predlohy (golfbag.js)
@@ -865,8 +865,9 @@ export function cartModel(THREE, o = {}) {
     for (const m of mergeParts(THREE, sub)) sp.add(m) }
   c.userData.front = pivots; c.userData.spins = spins; c.userData.R = R;
   // v362: volant vozíka, ktorý sa dá riadiť, je samostatný a otáča sa (vidno ho z pohľadu od volantu); os stĺpika = lokálna os Z prstenca
-  if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, -.27); hub.rotation.set(0, Math.PI / 2, .5); c.add(hub);
-    const sw = new THREE.Group(); hub.add(sw); sw.add(new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 8, 24), K.dark));
+  if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, -.27); hub.rotation.set(0, Math.PI / 2, 0); c.add(hub);   // v596: ramená volantu pri jazde rovno vodorovne, tenší veniec, aby ho ruky mohli zovrieť
+   
+    const sw = new THREE.Group(); hub.add(sw); sw.add(new THREE.Mesh(new THREE.TorusGeometry(.17, .017, 10, 40), K.dark));
     sw.add(new THREE.Mesh(new THREE.BoxGeometry(.32, .035, .02), K.dark)); { const sp = new THREE.Mesh(new THREE.BoxGeometry(.035, .16, .02), K.dark); sp.position.y = -.08; sw.add(sp) }
     { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .04, 12), K.grey); cap.rotation.x = Math.PI / 2; sw.add(cap) }
     c.userData.wheel = sw }
