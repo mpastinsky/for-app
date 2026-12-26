@@ -3064,12 +3064,12 @@ function startPlay(){
   const glfSt={};
   function glfTick(dt){if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand;glfSt.x=S.x;glfSt.y=S.y;glfSt.aim=S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":"svih";glfSt.club=put?"putter":snd?"wedge":S.club<3?"driver":"iron";glfSt.pull=SW&&S.mode==="aim"?SW.p:null;glfSt.fp=fpOn()?2:0;{const G=S.gz>0&&!SW&&S.mode==="aim"?1:0;S.gz=Math.max(0,(S.gz||0)-dt);S.gl=(S.gl||0)+(G-(S.gl||0))*(1-Math.exp(-dt*(SW?9:4)))};GLF.tick(dt,glfSt)}
   // v596: rozohraný úder sa priebežne ukladá (for.live) – po neželanom obnovení stránky jamka pokračuje tam, kde bola, a práve odpálený úder sa zopakuje sám
-  const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!(window.__mp&&window.__mp.on);let lvK="",lvT=0,lvShot=0,lvN=0;
+  const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!(window.__mp&&window.__mp.on);let lvK="",lvT0=0,lvShot=0,lvN=0;
   const lvSave=shot=>{const st={};for(const k of HIPK)st[k]=Array.isArray(S[k])?S[k].slice():S[k];try{sessionStorage.setItem("for.live",JSON.stringify({c:CRS,h:hNum,t:Date.now(),s:st,cart:CARTPOSE?CARTPOSE.slice():null,shot}))}catch(_){}};
   function liveTick(now){if(LVOFF())return;window.__bootM&&window.__bootM(S.mode==="aim"?SW?"ťahanie loptičky":"mierenie":{swing:"švih",fly:"let loptičky",roll:"kotúľanie",ride:"jazda",in:"v jamke"}[S.mode]||S.mode);
     if(S.over||S.mode==="in"){if(lvK!=="-"){lvK="-";try{for(const k of["for.live","for.lsnap"])sessionStorage.removeItem(k)}catch(_){}}return}
-    if(S.mode!=="aim"||SW)return;const k=S.strokes+"|"+S.x+"|"+S.y;if(k!==lvK){lvK=k;lvT=now;lvS=0;lvSave(null)}
-    else if(!lvShot&&now-lvT>1500&&!TFLY&&!document.getElementById("snapimg")){lvShot=1;try{const d=window.__snap();if(d){sessionStorage.setItem("for.lsnap",d);if(!window.__snapSet)sessionStorage.removeItem("for.snap")}}catch(_){}}}
+    if(SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait")return;const k=S.strokes+"|"+S.x+"|"+S.y;if(k!==lvK){lvK=k;lvT0=now;lvShot=0;lvSave(null)}
+    else if(S.mode==="aim"&&!lvShot&&now-lvT0>1500&&!TFLY&&!document.getElementById("snapimg")){lvShot=1;try{const d=window.__snap();if(d){sessionStorage.setItem("for.lsnap",d);if(!window.__snapSet)sessionStorage.removeItem("for.snap")}}catch(_){}}}
   function shoot(p,u=0){if(S.mode!=="aim")return;if(!LVOFF()){const o={p,u,n:lvN};for(const k of LVK)o[k]=S[k];lvSave(o);lvN=0}if(!GLF||GLF.busy)return shot(p,u);S.mode="swing";$("p-hit").disabled=true;GLF.hit(p,()=>{if(S.mode!=="swing")return;S.mode="aim";shot(p,u)})}
   function shot(p,u=0){if(S.mode!=="aim")return;if(S.mk){S.mk=0;mkSync()}S.rideDone=0;{const w=$("p-wch");if(w)w.style.display="none"}const cl=CLUBS[S.club];if(window.SFX)try{SFX.hit(cl.k,p,Math.abs(u)<zoneOf(p)[0],S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"")}catch(_){}REC.G.shot({h:hNum,n:S.strokes+1,club:cl.n,pow:Math.round(p*100),lie:S.tee?"odpalisko":S.lie.n,from:[S.x,S.y]});S.prev=[S.x,S.y];S.lastPutt=!cl.a;S.strokes++;S.hop=0;S.bh=S.bv=0;S.pinPass=0;S.lm=markAt(S.x,S.y);S.sink=0;S.plugF=S.sinkF||0;S.sinkF=0;const trk=S.trk;S.trk=0;if(BTR&&S.lie===SURF.sand&&!S.tee)BTR.add(S.x,S.y,S.aim,btWho());if(SB)SB.cr.visible=false;if(SB)SB.gr.visible=false;if(S.lie===SURF.sand&&cl.a)sandBurst(S.x,S.y,9,Math.sin(S.aim),Math.cos(S.aim),1);S.tee=false;
     let a=S.aim,dist;S.side=0;
@@ -3772,7 +3772,7 @@ function startPlay(){
   // v414: návrat do rozohranej jamky (?hip=1 z prehľadu) – loptička, údery a vozík ako pred odchodom; &ride=1 = hneď ďalej v jazde
   const RSM=window.__live&&window.__live.c===CRS&&window.__live.h===hNum&&window.__live.s?window.__live:null;window.__live=null;
   {let H=null;try{H=JSON.parse(sessionStorage.getItem("for.hip")||"null")}catch(_){}
-   if(RSM){for(const k of HIPK)if(RSM.s[k]!=null)S[k]=RSM.s[k];S.rideDone=1;if(CARTON&&RSM.cart&&!S.tee){CART0=RSM.cart.slice();CARTPOSE=RSM.cart.slice();CPIN=null;cartPark()}
+   if(RSM){for(const k of HIPK)if(RSM.s[k]!=null)S[k]=RSM.s[k];S.rideDone=1;if(S.strokes)document.body.classList.add("started");if(CARTON&&RSM.cart&&!S.tee){CART0=RSM.cart.slice();CARTPOSE=RSM.cart.slice();CPIN=null;cartPark()}
      const o=RSM.shot;if(o&&!o.n){const t0=Date.now(),iv=setInterval(()=>{if(S.mode!=="aim"||Date.now()-t0>15000){clearInterval(iv);return}if(!window.__3dok||SW||document.hidden||Date.now()-t0<1800||(!GLF&&!Q.has("nogolf")&&Date.now()-t0<6000))return;clearInterval(iv);for(const k of LVK)if(o[k]!==undefined)S[k]=o[k];lvN=1;shoot(o.p,o.u)},100)}}
    else if(Q.has("hip")&&H&&H.c===CRS&&H.h===hNum&&H.s&&Date.now()-H.t<6*3600e3){const tx=S.x,ty=S.y;for(const k of HIPK)if(H.s[k]!==undefined&&H.s[k]!==null||k==="prev")S[k]=H.s[k];
      S.vx=S.vy=S.vz=0;S.sink=0;S.rideDone=1;
