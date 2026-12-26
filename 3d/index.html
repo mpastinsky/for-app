@@ -2604,7 +2604,8 @@ function startPlay(){
    others:L=>{L=(L||[]).filter(Boolean);if(!CMOD)return;while(CARTX.length<L.length){const m=CMOD.cartModel(THREE,{rental:true});scene.add(m);CARTX.push(m)}
     CARTX.forEach((m,i)=>{const P=L[i];m.visible=!!P;if(P){m.position.copy(W(P[0],P[1],gS(P[0],P[1])));m.rotation.set(0,P[2]+Math.PI,0);m.userData.pose=P;CMOD.glassCracks(THREE,m,P.gl||[])}})}};
   // v474: hráč na rade práve šoféruje vo svojom okne delenej TV → jeho zaparkovaný vozík sa neukazuje (inak 2 vozíky jedného hráča)
-  const curRides=()=>{const SP=window.__split,M=window.__mp;return !!(SP&&SP.on&&SP.add&&M&&M.on&&SP.pl.some((p,k)=>p&&p.slot===M.idx&&SP.d[k]))};
+  // v586 (Martin 26.12.: „po Vyskúšať jamku 17 ďalší transparentný vozík“): RIDE1 = jazda na celej obrazovke – ak sa model vozíka dočíta až počas jazdy, zaparkovaný sa neukáže
+  let RIDE1=false;const curRides=()=>{if(RIDE1)return true;const SP=window.__split,M=window.__mp;return !!(SP&&SP.on&&SP.add&&M&&M.on&&SP.pl.some((p,k)=>p&&p.slot===M.idx&&SP.d[k]))};
   const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,pkG(x,y,th)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=!curRides();CMOD.glassCracks(THREE,CARTP,GL)};
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
   // v349 (Martin 11.12.: „pri akadémii sa s vozíkom neviem dostať ďalej, sprístupni vždy celé ihrisko“): na okraji okna jamky
@@ -2750,7 +2751,7 @@ function startPlay(){
     forNav(`?${CQ}h=${h}&t=${tIdx}&play=1&one=1${OVQ}&cart=1`+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):""))}
   const holeLbl=h=>(CRS==="apex"?"":"A")+h;
   let goH=null;
-  function startRide(){S.mode="ride";goH=null;const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
+  function startRide(){S.mode="ride";RIDE1=true;goH=null;const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
       const D=M.startCart({THREE,scene,camera,renderer,W,hG:cG,tunnels:CTUN,pave:paveK,trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
         tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,k)=>[px+4.5*Math.cos(k*Math.PI/6),py+4.5*Math.sin(k*Math.PI/6)]))],
@@ -2759,7 +2760,7 @@ function startPlay(){
         hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
         onEdge:TVM?null:cartEdge,menu:TVM||(window.__mp&&window.__mp.on)?null:cartMenu,flipNote:"Nový vozík ti pristavia pri odpalisku.",
         act:(e,n,th)=>{const h=rideAway(e,n);return h&&{t:"⛳ Vyskúšať jamku "+holeLbl(h),f:()=>{goH=h;D.stop()}}},   // vystúpenie → onExit otvorí jamku h
-        onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;
+        onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;RIDE1=false;
           if(!drowned&&!flipped){const h=goH||(S.strokes?null:rideAway(e,n));goH=null;if(h){if(BARR)BARR.style.display="none";cbEnd();CBT=null;rideGo(h,e,n,th);return}}   /* v406: vystúpil pri inej jamke → hrá sa tá; v414 (Martin): rozohraná jamka (už odpálil) sa „Vystúpiť a hrať“ vždy dohráva – inú jamku otvorí len tlačidlo ⛳ Vyskúšať jamku M */
           if(BARR)BARR.style.display="none";controls.enabled=ctl0;cbEnd();CBT=null;
           if(drowned&&again)flipped=true;   // v330 (Martin): po utopení nový vozík na odpalisku jamky
@@ -2768,7 +2769,7 @@ function startPlay(){
           if(drowned){CARTPOSE=null;if(CARTP)CARTP.visible=false;setTimeout(()=>{msg("💦 Utopený vozík – ďalej ideš pešo");setTimeout(()=>{if($("p-msg").textContent.startsWith("💦"))msg("")},3000)},300)}
           else{CARTPOSE=[e,n,th];cartPark()}
           S.rideDone=1;S.mode="wait";prepare()}});
-      CBT=D.toast;window.__cartTick=D.tick;if(Q.has("dbg"))window.__drv=D}).catch(e=>{console.warn(e);S.rideDone=1;S.mode="wait";if(CARTP)CARTP.visible=true;controls.enabled=ctl0;prepare()})}
+      CBT=D.toast;window.__cartTick=D.tick;if(Q.has("dbg"))window.__drv=D}).catch(e=>{console.warn(e);RIDE1=false;S.rideDone=1;S.mode="wait";if(CARTP)CARTP.visible=true;controls.enabled=ctl0;prepare()})}
   // v313 (Martin 9.12.): vozík a loptička. Loptička v ceste sa od vozíka odrazí (podľa rýchlosti a smeru vozíka, aj pri zatáčaní),
   // pomalým vozíkom ju vieš potlačiť. Kotúľa sa ako po údere (trenie povrchu, sklon, stromy, budovy). Bez trestnej rany – hrá sa odtiaľ,
   // kde zastane; skončí vo vode alebo mimo ihriska → vráti sa na pôvodné miesto. Pristavenie vedľa loptičky bez dotyku ju nepohne.
