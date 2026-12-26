@@ -464,10 +464,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
     if (car.userData.wheel) car.userData.wheel.rotation.z = st * 3.2;   // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
-    if (DRV) { DRV.steer(st / .46); DRV.obj.visible = camMode !== 2 }   // z pohľadu od volantu by bolo vidno hlavu zvnútra
-    if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne
+    if (DRV) { DRV.steer(st / .46); DRV.headless(camMode === 2) }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
+    if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw);
-      ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, 1.25, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
+      ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, camera.aspect < 1 ? -.5 : .3, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
     if (inPark && (Math.abs(v) > .4 || Math.hypot(e - o.start.e, n - o.start.n) > .6)) { inPark = false; tStart = now - 600 }   /* v488 (Martin): kamera spredu, kým sa vozík nezačne hýbať */   // v486: vyšiel z prístrešku → kamera plynulo za vozík
