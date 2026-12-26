@@ -2856,8 +2856,9 @@ function startPlay(){
   // v408 (Martin 14.12.: „ak letí čelom na vozík, odrazí sa, ale rozbije sklo; z boku, kde je voľná plocha, preletí“): tvar vozíka podľa Club Car (cartModel).
   // Lokálne a = dopredu, b = doľava, h = výška stredu loptičky nad zemou pod vozíkom. Pevné: kapota, karoséria pod sedadlom, sedadlo, operadlo, strecha,
   // zadný nosič + bagy, kolesá; čelné sklo = šikmá rovina (ako stĺpiky). Kabína po bokoch otvorená (bez dverí) → loptička preletí naprieč.
+  // v584: medzi kapotou a sedadlom je priestor na nohy – tam je pevná len podlaha.
   // [a0,a1,b0,b1,h0,h1,e,mu,názov]
-  const CSH=[[.46,1.32,-.58,.58,.2,.9,.4,.3,"kapota"],[-1.24,.46,-.58,.58,.2,.84,.4,.3,"karoséria"],[-.58,-.02,-.52,.52,.84,.98,.15,.5,"sedadlo"],
+  const CSH=[[.46,1.32,-.58,.58,.2,.9,.4,.3,"kapota"],[-1.24,-.03,-.58,.58,.2,.84,.4,.3,"karoséria"],[-.03,.46,-.58,.58,.2,.41,.3,.5,"podlaha"],[-.58,-.02,-.52,.52,.84,.98,.15,.5,"sedadlo"],
     [-.74,-.6,-.53,.53,.84,1.42,.2,.5,"operadlo"],[-.95,.95,-.62,.62,1.93,2.05,.45,.3,"strecha"],[-1.5,-1.2,-.56,.56,.3,.95,.35,.4,"nosič"],[-1.5,-1.08,-.42,.42,.95,1.75,.2,.5,"bag"],
     ...WHL.map(([wa,wb])=>[wa-.27,wa+.27,wb-.1,wb+.1,-1,.54,.55,.4,"koleso"])];
   const WS={a0:.58,k:.234,h0:.9,h1:1.94,b:.5},WSN=Math.hypot(1,WS.k);   // čelné sklo: a = a0 + k·(h − h0), |b| ≤ 0,5
@@ -2878,7 +2879,7 @@ function startPlay(){
     for(const[P,M,GLL,sv]of L){const c=Math.cos(P[2]),s=Math.sin(P[2]),g0=gS(P[0],P[1]);if(Math.hypot(S.x-P[0],S.y-P[1])>2.5&&Math.hypot(ox-P[0],oy-P[1])>2.5&&Math.hypot(S.x-ox,S.y-oy)<3)continue;
       const lc=(x,y,z)=>{const dx=x-P[0],dy=y-P[1];return[dx*c+dy*s,-dx*s+dy*c,z-g0]},o=lc(ox,oy,oz),n=lc(S.x,S.y,S.z);
       const H=cartSweep(o,n);
-      if(!H){if(Math.abs(o[1])>=.58&&Math.abs(n[1])<.58&&n[0]>-.6&&n[0]<.57&&n[2]>.98&&n[2]<1.93&&performance.now()-CABT>3000){CABT=performance.now();   // otvorený bok: preletí kabínou
+      if(!H){if(Math.abs(o[1])>=.58&&Math.abs(n[1])<.58&&n[0]>-.6&&n[0]<.57&&n[2]>(n[0]>0?.45:.98)&&n[2]<1.93&&performance.now()-CABT>3000){CABT=performance.now();   // otvorený bok: preletí kabínou
           msg("🕳️ Loptička preletela cez vozík");setTimeout(()=>{if($("p-msg").textContent.startsWith("🕳️"))msg("")},1600)}continue}
       const[na,nb,nh]=H.N,Nx=na*c-nb*s,Ny=na*s+nb*c,Nz=nh,vn=-(S.vx*Nx+S.vy*Ny+(S.vz||0)*Nz);
       const p=H.p.map((v,k)=>v+H.N[k]*.004);S.x=P[0]+p[0]*c-p[1]*s;S.y=P[1]+p[0]*s+p[1]*c;S.z=p[2]+g0;

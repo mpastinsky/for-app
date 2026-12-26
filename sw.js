@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v584: vozík má priestor na nohy (otvorená podlaha s rohožou) a 2 pedále; loptička tadiaľ preletí (lib/clubhouse.js cartModel, index.html CSH)
 // v582: hrkanie palíc podľa pravidla – dopad z výšky a prevrátenie jeden zvuk, náraz druhý, nič náhodné (lib/sfx.js BAGK)
 // v581: palice na vozíku sa počas jazdy hýbu len veľmi jemne (lib/golfbag.js RIDE)
 // v580: palice na vozíku hrkajú len pri silnejšom dopade a náraze, pridaná druhá Martinova nahrávka (SFX.bagRattle z lib/cart.js)
@@ -248,7 +249,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v583";
+const CACHE = "for-v584";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
