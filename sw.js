@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v596: po výpadku grafiky alebo obnovení stránky sa hrá ďalej tým istým úderom (for.live), dôvod sa krátko ukáže
+// v595: vozík, pohľad od volantu – vidno ruky vodiča, ako točia volantom
 // v594: mierenie aj potiahnutím žltej čiary do strán (dĺžka úderu ostáva)
 // v593: pat očami golfistu – loptička v strede, ruky rovnomerne; potiahnutie dole kdekoľvek = úder, do strán = mierenie
 // v592: ďalšia jamka sa po načítaní už nenačíta druhýkrát s bielou obrazovkou (menej pamäte pri prechode, pri obnovení ostane záber)

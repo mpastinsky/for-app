@@ -71,7 +71,7 @@ export function makeGolfer(THREE, G, o = {}) {
 export function seatDriver(THREE, G, car) {
   const g = makeGolfer(THREE, G, { lo: true, noClub: true, cast: true }); g.obj.position.set(0, 0, -.27); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
   g.pose("vozik", 1);
-  return { obj: g.obj, dispose() { g.sk.dispose() }, steer(v) { s = Math.max(-1, Math.min(1, v)); if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } } };
+  return { obj: g.obj, headless: g.headless, dispose() { g.sk.dispose() }, steer(v) { s = Math.max(-1, Math.min(1, v)); if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } } };
 }
 
 // hráč pri loptičke. o: { scene, camera, sun (smer k slnku), g(x,y) výška zeme, lo }
