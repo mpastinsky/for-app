@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v589: tenšia žltá čiara, bez krúžku okolo loptičky, kamera bližšie ku golfistovi, 👁 aj pohľad z prvej osoby (S.view 4, pamätá sa)
 // v588: golfista sa vo vozíku netrasie, mapka jamky sa počas jazdy obnovuje, kreslené textúry (palice) nezaberajú grafickú pamäť telefónu
 // v587: golfista – odpaľuje, hrá z bunkra, patuje a sedí za volantom vozíka (3d/lib/golfer.js, 3d/models/golfer.bin); ťahanie loptičky = nápriah, loptička vyletí pri zásahu palicou
 // v586: po „Vyskúšať jamku“ sa pri jazde neukáže druhý, zaparkovaný vozík, ktorým sa dalo prejsť (index.html RIDE1)
@@ -253,7 +254,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v588";
+const CACHE = "for-v589";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
