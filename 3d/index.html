@@ -3026,7 +3026,7 @@ function startPlay(){
     if(CARTON&&CARTPOSE&&!SPON&&!K2&&!S.rideDone&&!S.tee&&S.mode!=="ride"&&Math.hypot(S.x-CARTPOSE[0],S.y-CARTPOSE[1])>35&&!(S.prev&&Math.hypot(S.x-S.prev[0],S.y-S.prev[1])<30)&&!S.lastPutt){startRide();return}
     // v330 (Martin): loptička blízko vozíka (≤ 35 m), krátky úder (< 30 m) alebo pat = hráš ďalej pešo, vozík ostane stáť
     S.view=0;   // v298 (Martin): pred každým úderom vždy pohľad od loptičky; zhora len cez 👁
-    S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok myšou: do strán smer, hore/dole vzdialenosť · koliesko = zoom":"Chyť krúžok prstom: do strán smer, hore/dole vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();if(FP&&GLF&&!CLUBS[S.club].a){S.view=4;S.gz=2}info();drawAim();$("p-hit").disabled=false;
+    S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok alebo žltú čiaru: do strán smer, krúžkom aj vzdialenosť · koliesko = zoom":"Chyť krúžok alebo žltú čiaru: do strán smer, krúžkom aj vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();if(FP&&GLF&&!CLUBS[S.club].a){S.view=4;S.gz=2}info();drawAim();$("p-hit").disabled=false;
     $("p-ht").textContent=CLUBS[S.club].a?"Potiahni loptičku dole":"Potiahni dole – pat";place();
     if(RAK&&!S.tee&&RAK.clear(S.x,S.y)){const m="Hrable odložené nabok";msg(m);setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1000)}
     if(S.lie===SURF.sand&&!S.tee)setTimeout(()=>{if(S.mode==="aim"){msg(S.trk?"V stope: úder bude kratší a menej presný":"Bunker: užší zelený stred a rýchlejšie kyvadlo");setTimeout(()=>{if(/^(Bunker|V stope)/.test($("p-msg").textContent))msg("")},2600)}},1000)}
@@ -3643,7 +3643,7 @@ function startPlay(){
   function orbOff(){if(!S.orb)return;S.orb=0;controls.enableZoom=controls.enablePan=controls.enableRotate=false;info()}
   // malé tlačidlá kamery (lib/pcnav.js) aj pri mierení – stlačenie prepne na voľnú kameru (Martin 27.11.)
   nav3.before=()=>{if(S.mode==="aim"&&!SW&&!S.orb)orbOn()};let aimNav=null;
-  function orbSync(){const on=S.mode==="aim"&&!SW&&!ringDrag;if(on!==aimNav){aimNav=on;document.body.classList.toggle("aimnav",on)}controls.enabled=on;const o=!!S.orb&&on;controls.enableZoom=controls.enablePan=controls.enableRotate=o}
+  function orbSync(){const on=S.mode==="aim"&&!SW&&!ringDrag&&!lineDrag;if(on!==aimNav){aimNav=on;document.body.classList.toggle("aimnav",on)}controls.enabled=on;const o=!!S.orb&&on;controls.enableZoom=controls.enablePan=controls.enableRotate=o}
   renderer.domElement.addEventListener("wheel",e=>{if(S.mode!=="aim"||SW)return;e.preventDefault();if(!S.orb)orbOn()},{passive:false,capture:true});   // potom ten istý wheel spracuje OrbitControls (zoom ku kurzoru)
   // klávesy + − = tlačidlá ＋ − na Akadémii (krok .94 k stredu pohľadu)
   addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea")||S.mode!=="aim"||SW)return;const zi=e.key==="+"||e.key==="=",zo=e.key==="-"||e.key==="_";if(!zi&&!zo)return;
@@ -3668,20 +3668,38 @@ function startPlay(){
     if(t>0&&Math.abs(t-h.distance)<30)h.point.copy(o).addScaledVector(d,t);return h};
   // dva prsty: roztiahnutie = priblížiť na miesto dopadu, zovretie = späť za loptičku (ako zoom fotky v telefóne)
   const PT2=new Map();let pz=null;const pDist=()=>{const[a,b]=[...PT2.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])},pAng=()=>{const[a,b]=[...PT2.values()];return Math.atan2(b[1]-a[1],b[0]-a[0])};
-  renderer.domElement.addEventListener("pointerdown",e=>{PT2.set(e.pointerId,[e.clientX,e.clientY]);if(PT2.size===2&&S.mode==="aim"&&!SW){if(tap&&(dragT||ringDrag)){S.aim=tap[3];S.tl=tap[4];S.club=tap[5];S.man=tap[6];drawAim()}ringDrag=false;drag=null;tap=null;dragT=false;dY=null;pz=1;orbOn();orbSync()}},true);   // druhý prst: voľná kamera (OrbitControls spracuje gesto hneď od začiatku)
+  renderer.domElement.addEventListener("pointerdown",e=>{PT2.set(e.pointerId,[e.clientX,e.clientY]);if(PT2.size===2&&S.mode==="aim"&&!SW){if(tap&&(dragT||ringDrag||lineDrag)){S.aim=tap[3];S.tl=tap[4];S.club=tap[5];S.man=tap[6];drawAim()}ringDrag=false;lineDrag=null;drag=null;tap=null;dragT=false;dY=null;pz=1;orbOn();orbSync()}},true);   // druhý prst: voľná kamera (OrbitControls spracuje gesto hneď od začiatku)
   addEventListener("pointermove",e=>{if(PT2.has(e.pointerId))PT2.set(e.pointerId,[e.clientX,e.clientY])},true);
   for(const ev of["pointerup","pointercancel"])addEventListener(ev,e=>{PT2.delete(e.pointerId);if(pz&&PT2.size<2){pz=null;tap=null;drag=null;dragT=false}},true);
   // chytenie dopadovej zóny prstom: vždy (aj po priblížení) sa dá ťahať – cieľ ide presne pod prst, bez prepínania pohľadu
   const camAnchor=()=>{if(S.zoom>0&&!S.ca&&CLUBS[S.club].a)S.ca=[TG.x,TG.y,S.aim,TG.L||tgtL()]};
   let ringDrag=false,rOff=[0,0];const nearRing=(cx,cy)=>{if(!CLUBS[S.club].a||!ring.visible)return false;tv.set(TG.x,gS(TG.x,TG.y),-TG.y).project(camera);
     const px=(tv.x+1)/2*innerWidth,py=(1-tv.y)/2*innerHeight;if(Math.hypot(cx-px,cy-py)<48)return true;const h=tgtHit(cx,cy);return!!h&&Math.hypot(h.point.x-TG.x,-h.point.z-TG.y)<2*ring.scale.x+1};
+  // v594 (Martin 26.12.: „mierenie aj potiahnutím žltej čiary, ako pri patovaní“): čiara chytená kdekoľvek po dĺžke = len smer, dĺžka úderu ostáva.
+  // Za loptičkou sa obraz otáča s prstom (ako pri krúžku); pri voľnej kamere a pohľade zhora sa otáča čiara tak, aby chytený bod ostal pod prstom.
+  let lineDrag=null,lnP=null;const lnV=new THREE.Vector3();
+  const lnScr=(r,h,a)=>{lnV.set(S.x+Math.sin(a)*r,h,-(S.y+Math.cos(a)*r)).project(camera);return lnV.z<1?[(lnV.x+1)/2*innerWidth,(1-lnV.y)/2*innerHeight]:null};
+  function nearLine(cx,cy,tol){const u=arcM.geometry.userData;if(!CLUBS[S.club].a||!arcM.visible||!u||!u.C)return null;camera.updateMatrixWorld();let best=null,bd=tol,p0=null;
+    for(let i=0;i<=48;i++){const k=i*18,r=Math.hypot(u.C[k]-S.x,-u.C[k+2]-S.y),h=u.C[k+1],p=lnScr(r,h,S.aim);
+      if(p&&p0){const vx=p[0]-p0[0],vy=p[1]-p0[1],q=Math.max(0,Math.min(1,((cx-p0[0])*vx+(cy-p0[1])*vy)/(vx*vx+vy*vy||1))),x=p0[0]+vx*q,y=p0[1]+vy*q,d=Math.hypot(cx-x,cy-y);
+        if(d<bd){bd=d;best={r:p0[2]+(r-p0[2])*q,h:p0[3]+(h-p0[3])*q,ox:x-cx,oy:y-cy}}}
+      p0=p&&[p[0],p[1],r,h]}
+    return best}
+  function lineAim(cx,cy){const L=lineDrag;if(!L)return;const X=cx+L.ox,Y=cy+L.oy;let a=S.aim;camera.updateMatrixWorld();
+    for(let i=0;i<6;i++){const p=lnScr(L.r,L.h,a),q=lnScr(L.r,L.h,a+.002);if(!p||!q)return;const jx=(q[0]-p[0])/.002,jy=(q[1]-p[1])/.002,d=((X-p[0])*jx+(Y-p[1])*jy)/(jx*jx+jy*jy+400);a+=Math.max(-.2,Math.min(.2,d));if(Math.abs(d)<1e-4)break}
+    if(Math.abs(a-S.aim)>1e-5){S.aim=a;drawAim()}}
+  addEventListener("pointermove",e=>{if(!lineDrag||!lineDrag.fix||pz||S.mode!=="aim"||SW)return;const f=!lnP;lnP=[e.clientX,e.clientY];if(f)requestAnimationFrame(()=>{const q=lnP;lnP=null;if(q&&S.mode==="aim"&&!SW)lineAim(q[0],q[1])})},true);
+  for(const ev of["pointerup","pointercancel"])addEventListener(ev,()=>{if(lineDrag){lineDrag=null;tap=null;drag=null}},true);
   addEventListener("pointermove",e=>{if(!ringDrag||pz||S.mode!=="aim"||SW)return;const h=tgtHit(e.clientX+rOff[0],e.clientY+rOff[1]);if(h)setTargetRAF(h.point.x,-h.point.z)},true);
   addEventListener("pointerup",()=>{if(ringDrag){ringDrag=false;tap=null;drag=null;dragT=false}},true);
-  renderer.domElement.addEventListener("pointerdown",e=>{if(pz)return;const full=!!CLUBS[S.club].a,grab=full&&S.mode==="aim"&&!SW&&nearRing(e.clientX,e.clientY);if(full&&!grab&&e.pointerType==="mouse"&&S.mode==="aim"&&!SW&&!S.orb)orbOn();   // v279 (Martin): na PC ťahanie myšou hneď otáča kameru (predtým až po kolieske)
+  renderer.domElement.addEventListener("pointerdown",e=>{if(pz)return;const full=!!CLUBS[S.club].a,grab=full&&S.mode==="aim"&&!SW&&nearRing(e.clientX,e.clientY);
+    lineDrag=full&&!grab&&S.mode==="aim"&&!SW?nearLine(e.clientX,e.clientY,e.pointerType==="mouse"?12:24):null;
+    if(lineDrag){lineDrag.fix=!!S.orb||S.zoom>.5||S.view===3;controls.enabled=false;camAnchor()}
+    if(full&&!grab&&!lineDrag&&e.pointerType==="mouse"&&S.mode==="aim"&&!SW&&!S.orb)orbOn();   // v279 (Martin): na PC ťahanie myšou hneď otáča kameru (predtým až po kolieske)
        // v248 (Martin 25.11.: kurzor sa posúval aj pri ťuknutí/ťahaní vedľa neho → pokazený zoom): zameriavač sa hýbe IBA keď ho chytíš za krúžok
     ringDrag=grab&&(S.zoom>.5||S.orb);if(ringDrag){controls.enabled=false;tv.set(TG.x,gS(TG.x,TG.y),-TG.y).project(camera);rOff=[(tv.x+1)/2*innerWidth-e.clientX,(1-tv.y)/2*innerHeight-e.clientY]}if(ringDrag)camAnchor();   // v235: stred krúžku drží odstup od prsta (chytíš ho za okraj a jamku vidno, prst ju nezakrýva)   // bez priblíženia funguje ťahanie ako doteraz (do strán smer, hore/dole dĺžka)
     tap=[e.clientX,e.clientY,performance.now(),S.aim,S.tl,S.club,S.man];dragT=false;drag=null;
-    if(S.mode==="aim"&&!SW&&(!full||grab)){drag=e.clientX;dragT=true}},true);   // pat: ťahanie do strán kdekoľvek = smer (nie je krúžok); úder: len za krúžok   // (capture: pred OrbitControls, aby chytenie zóny vypnulo kameru) ťahanie kdekoľvek: do strán = smer, hore/dole = vzdialenosť dopadu
+    if(S.mode==="aim"&&!SW&&(!full||grab)){drag=e.clientX;dragT=true}else if(lineDrag&&!lineDrag.fix)drag=e.clientX},true);   // pat: ťahanie do strán kdekoľvek = smer (nie je krúžok); úder: len za krúžok   // (capture: pred OrbitControls, aby chytenie zóny vypnulo kameru) ťahanie kdekoľvek: do strán = smer, hore/dole = vzdialenosť dopadu
   addEventListener("pointermove",e=>{if(!dragT||S.mode!=="aim"||SW||S.zoom>.5||S.orb||ringDrag)return;if(dY==null){dY=e.clientY;return}
     const cl=CLUBS[S.club];if(!cl.a){dY=e.clientY;return}const L=tgtL(),nL=Math.max(3,L+(dY-e.clientY)*Math.max(.12,L/700));dY=e.clientY;setTarget(S.x+Math.sin(S.aim)*nL,S.y+Math.cos(S.aim)*nL)});
   addEventListener("pointerup",()=>{dY=null});
@@ -3740,7 +3758,7 @@ function startPlay(){
   {let F=null;try{F=JSON.parse(sessionStorage.getItem("for.tfly")||"null");sessionStorage.removeItem("for.tfly")}catch(e){}
    if(F&&F.to===hNum&&Date.now()-F.ts<120000&&F.p&&F.t){const Tg=camT.clone(),P=camP.clone();$("p-hit").disabled=true;
      tunnelIn(F,P,Tg,()=>{camP.copy(camera.position);camT.copy(Tg);if(S.mode==="aim")$("p-hit").disabled=false})}}
-  if(Q.has("dbg"))window.__g={THREE,PAR,get BTR(){return BTR},mark:o=>mark(o),canMark:()=>canMark(),BMKR,cartHit:(a,b,c)=>cartHit(a,b,c),cartP:()=>({CARTP,CARTPOSE,GL,CMOD}),TEE:{N:TEE_N,i:tIdx,K:TEE_K,D:TEE_DIST,pads:(DATA.pads[hNum]||[]).map(loc)},startRide:()=>startRide(),rideStart:p=>rideStart(p),toENU:(x,y,th)=>{const[E,N]=enu(x,y),c=Math.cos(th),s=Math.sin(th);return[E,N,Math.atan2(c*rt[1]+s*u[1],c*rt[0]+s*u[0])]},
+  if(Q.has("dbg"))window.__g={THREE,PAR,nearLine,nearRing,get BTR(){return BTR},mark:o=>mark(o),canMark:()=>canMark(),BMKR,cartHit:(a,b,c)=>cartHit(a,b,c),cartP:()=>({CARTP,CARTPOSE,GL,CMOD}),TEE:{N:TEE_N,i:tIdx,K:TEE_K,D:TEE_DIST,pads:(DATA.pads[hNum]||[]).map(loc)},startRide:()=>startRide(),rideStart:p=>rideStart(p),toENU:(x,y,th)=>{const[E,N]=enu(x,y),c=Math.cos(th),s=Math.sin(th);return[E,N,Math.atan2(c*rt[1]+s*u[1],c*rt[0]+s*u[0])]},
     fromENU:(E,N,H)=>{const[x,y]=loc([E,N]);if(!(x>WX0+4&&x<WX1-4&&y>WY0+4&&y<WY1-4)||waterL.some(P=>inPoly([x,y],P)))return null;const c=Math.cos(H),s=Math.sin(H);return[x,y,Math.atan2(c*u[0]+s*u[1],c*rt[0]+s*rt[1])]},win:[WX0,WX1,WY0,WY1],pin,camera,renderer,scene,get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
 }
 
