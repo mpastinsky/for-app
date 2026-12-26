@@ -27,10 +27,12 @@ export function loadGolfer(THREE) {
 
 // jedna postava; o.lo = menej trojuholníkov (vozík, TV)
 export function makeGolfer(THREE, G, o = {}) {
-  const obj = new THREE.Group(), N = G.bones.length, bones = [], inv = [];
-  for (const [name, p, h] of G.bones) { const b = new THREE.Bone(); b.name = name; const q = p >= 0 ? G.bones[p][2] : [0, 0, 0]; b.position.set(h[0] - q[0], h[1] - q[1], h[2] - q[2]); if (p >= 0) bones[p].add(b); else obj.add(b); bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2])) }
+  // v588 (Martin 26.12.: „golfista sa vo vozíku občas trasie“): kosti nie sú v scéne, ich matice sú v sústave postavy ("detached", ako palice v golfbag.js).
+  // Predtým boli vo svete a three.js ich pri prekreslení tieňov nestihol obnoviť – postava bola o snímku pozadu za vozíkom (hlava až o 14 cm).
+  const obj = new THREE.Group(), rig = new THREE.Object3D(), N = G.bones.length, bones = [], inv = [];
+  for (const [name, p, h] of G.bones) { const b = new THREE.Bone(); b.name = name; const q = p >= 0 ? G.bones[p][2] : [0, 0, 0]; b.position.set(h[0] - q[0], h[1] - q[1], h[2] - q[2]); if (p >= 0) bones[p].add(b); else rig.add(b); bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2])) }
   const sk = new THREE.Skeleton(bones, inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
-  const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
+  const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = "detached"; s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
   const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat); body.receiveShadow = true; body.castShadow = !!o.cast;
   const club = {}; if (!o.noClub) for (const k in G.clubs) { const m = club[k] = new THREE.Mesh(G.clubs[k], G.cmat); m.visible = false; m.userData.noSig = 1; m.frustumCulled = false; obj.add(m) }
   let cur = null, bl = 0, blT = 0; const Qa = new Float32Array((N + 1) * 4), Qf = new Float32Array((N + 1) * 4), Ta = new Float32Array(6), Tf = new Float32Array(6);
@@ -42,7 +44,7 @@ export function makeGolfer(THREE, G, o = {}) {
     if (bl < blT) { bl += dt; const w = 1 - Math.min(1, bl / blT), v = w * w * (3 - 2 * w);
       for (let k = 0; k <= N; k++) { const d = k * 4; let s = 0, l = 0; for (let j = 0; j < 4; j++) s += Qa[d + j] * Qf[d + j]; s = s < 0 ? -1 : 1; for (let j = 0; j < 4; j++) { const q = Qa[d + j] * (1 - v) + Qf[d + j] * v * s; Qa[d + j] = q; l += q * q } l = 1 / Math.sqrt(l || 1); for (let j = 0; j < 4; j++) Qa[d + j] *= l }
       for (let j = 0; j < 6; j++) Ta[j] = Ta[j] * (1 - v) + Tf[j] * v }
-    for (let k = 0; k < N; k++) bones[k].quaternion.fromArray(Qa, k * 4); bones[0].position.set(Ta[0], Ta[1], Ta[2]);
+    for (let k = 0; k < N; k++) bones[k].quaternion.fromArray(Qa, k * 4); bones[0].position.set(Ta[0], Ta[1], Ta[2]); rig.updateMatrixWorld(true);
     if (c.ct) for (const k in club) if (club[k].visible) { club[k].position.set(Ta[3], Ta[4], Ta[5]); club[k].quaternion.fromArray(Qa, N * 4) }
     cur = name }
   const blend = s => { if (!cur) return; Qf.set(Qa); Tf.set(Ta); bl = 0; blT = s };
@@ -56,8 +58,8 @@ export function makeGolfer(THREE, G, o = {}) {
   // sun = smer k slnku, n = normála zeme, p = bod roviny (svet)
   const shadow = (on, sun, n, p) => { if (!sh) return; const k = on && obj.visible; sh[0].visible = !!k; const c = Object.keys(club).find(q => club[q].visible); sh[1].visible = !!(k && c); if (!k) return;
     const i = 1 / Math.max(.12, n.dot(sun)), d = n.dot(p); P.set(1 - sun.x * n.x * i, -sun.x * n.y * i, -sun.x * n.z * i, sun.x * d * i, -sun.y * n.x * i, 1 - sun.y * n.y * i, -sun.y * n.z * i, sun.y * d * i, -sun.z * n.x * i, -sun.z * n.y * i, 1 - sun.z * n.z * i, sun.z * d * i, 0, 0, 0, 1);
-    sh[0].matrix.copy(P); sh[0].matrixWorldNeedsUpdate = true;
-    if (c) { obj.updateMatrixWorld(); sh[1].geometry = G.clubs[c]; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
+    obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true;
+    if (c) { sh[1].geometry = G.clubs[c]; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
   return { obj, bones, sk, pose, blend, setClub, shadow, body, club };
 }
 

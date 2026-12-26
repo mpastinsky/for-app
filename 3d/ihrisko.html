@@ -28,6 +28,9 @@ canvas{display:block;touch-action:none;position:fixed;left:0;top:0}
 #top,#bar,#tees,#note{z-index:3}
 #ldpill{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:3;background:rgba(20,30,20,.78);color:#fff;font:600 .95rem system-ui,sans-serif;padding:9px 16px;border-radius:22px;display:flex;align-items:center;gap:9px;pointer-events:none}#ldpill i,#snappill i{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:ldsp .8s linear infinite}@keyframes ldsp{to{transform:rotate(360deg)}}
 </style>
+<script>/* v588 (Martin 26.12., iPhone: „vypadol detail palíc na vozíku aj ľavá mapka“): kreslené textúry držať v bežnej pamäti, nie v grafickej – keď iPhone grafickú pamäť uvoľní, ostali prázdne */
+(()=>{if(!(matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent)))return;const g=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(t,o){return t==="2d"&&(!this.isConnected||this.id==="p-map")?g.call(this,t,Object.assign({willReadFrequently:true},o)):g.call(this,t,o)}})()</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
