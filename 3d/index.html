@@ -3027,7 +3027,14 @@ function startPlay(){
   const gs=()=>rr()+rr()+rr();   // ~normálne rozdelenie (súčet 3 rovnomerných), sigma ≈ 1
   {const T=null;/* v422 (Martin 16.12.: „obtiažnosť odstráň“) – chip skrytý, platí uložená / Normálna */if(T){const d=document.createElement("a");d.id="p-diff";d.title="Obtiažnosť: rozptyl úderu";const up=()=>{d.textContent="🎯 "+DIFF[DF]};up();
     d.onclick=e=>{e.preventDefault();DF=(DF+1)%3;try{localStorage.setItem("for.diff",DF)}catch(_){}up();msg("Obtiažnosť: "+DIFF[DF]+(DF?" · aj perfektný úder má malý rozptyl":" · perfektný úder ide presne do kruhu"));const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},2200)};T.appendChild(d)}}
-  function shoot(p,u=0){if(S.mode!=="aim")return;if(S.mk){S.mk=0;mkSync()}S.rideDone=0;{const w=$("p-wch");if(w)w.style.display="none"}const cl=CLUBS[S.club];if(window.SFX)try{SFX.hit(cl.k,p,Math.abs(u)<zoneOf(p)[0],S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"")}catch(_){}REC.G.shot({h:hNum,n:S.strokes+1,club:cl.n,pow:Math.round(p*100),lie:S.tee?"odpalisko":S.lie.n,from:[S.x,S.y]});S.prev=[S.x,S.y];S.lastPutt=!cl.a;S.strokes++;S.hop=0;S.bh=S.bv=0;S.pinPass=0;S.lm=markAt(S.x,S.y);S.sink=0;S.plugF=S.sinkF||0;S.sinkF=0;const trk=S.trk;S.trk=0;if(BTR&&S.lie===SURF.sand&&!S.tee)BTR.add(S.x,S.y,S.aim,btWho());if(SB)SB.cr.visible=false;if(SB)SB.gr.visible=false;if(S.lie===SURF.sand&&cl.a)sandBurst(S.x,S.y,9,Math.sin(S.aim),Math.cos(S.aim),1);S.tee=false;
+  // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista pri loptičke (lib/golfer.js). Ťahanie loptičky = nápriah, pustenie = švih;
+  // loptička vyletí až v okamihu, keď ju palica trafí (S.mode "swing" medzi pustením a zásahom, ~0,3 s). ?nogolf=1 = bez postavy.
+  let GLF=null,swCam=null;
+  if(!Q.has("nogolf"))import("./lib/golfer.js").then(async m=>{const G=await m.loadGolfer(THREE);GLF=m.makePlayer(THREE,G,{scene,camera,g:gS,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()});if(Q.has("dbg"))window.__glf=GLF}).catch(e=>console.warn(e));
+  const glfSt={};
+  function glfTick(dt){if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand;glfSt.x=S.x;glfSt.y=S.y;glfSt.aim=S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":"svih";glfSt.club=put?"putter":snd?"wedge":S.club<3?"driver":"iron";glfSt.pull=SW&&S.mode==="aim"?SW.p:null;GLF.tick(dt,glfSt)}
+  function shoot(p,u=0){if(S.mode!=="aim")return;if(!GLF||GLF.busy)return shot(p,u);S.mode="swing";$("p-hit").disabled=true;GLF.hit(p,()=>{if(S.mode!=="swing")return;S.mode="aim";shot(p,u)})}
+  function shot(p,u=0){if(S.mode!=="aim")return;if(S.mk){S.mk=0;mkSync()}S.rideDone=0;{const w=$("p-wch");if(w)w.style.display="none"}const cl=CLUBS[S.club];if(window.SFX)try{SFX.hit(cl.k,p,Math.abs(u)<zoneOf(p)[0],S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"")}catch(_){}REC.G.shot({h:hNum,n:S.strokes+1,club:cl.n,pow:Math.round(p*100),lie:S.tee?"odpalisko":S.lie.n,from:[S.x,S.y]});S.prev=[S.x,S.y];S.lastPutt=!cl.a;S.strokes++;S.hop=0;S.bh=S.bv=0;S.pinPass=0;S.lm=markAt(S.x,S.y);S.sink=0;S.plugF=S.sinkF||0;S.sinkF=0;const trk=S.trk;S.trk=0;if(BTR&&S.lie===SURF.sand&&!S.tee)BTR.add(S.x,S.y,S.aim,btWho());if(SB)SB.cr.visible=false;if(SB)SB.gr.visible=false;if(S.lie===SURF.sand&&cl.a)sandBurst(S.x,S.y,9,Math.sin(S.aim),Math.cos(S.aim),1);S.tee=false;
     let a=S.aim,dist;S.side=0;
     if(cl.a){const acc=S.lie===SURF.rough?1.2:S.lie===SURF.sand?2.6:.6,bk=S.lie===SURF.sand;
       // presnosť z kyvadla: v strede rovno, mimo stredu hák (vľavo) / slajs (vpravo) a strata dĺžky
@@ -3407,12 +3414,13 @@ function startPlay(){
   // voľná kamera pri priblížení: S.pan = posun stredu pohľadu (ťahanie 1 prstom), S.yaw = otočenie okolo neho (otočenie 2 prstov), S.zd = vzdialenosť (ďalšie roztiahnutie/zovretie)
   // v299 (Martin 8.12.): keď ťaháš loptičku, kamera prejde na pohľad z prvej osoby – tesne za loptičkou v smere mierenia.
   // Natočenie sa dopočíta tak, aby 3D loptička ostala na tom istom mieste obrazovky ako ťahaný ovládač (stred kyvadla).
-  function fpvGoal(){const b=2.1,hc=.95,t=Math.tan(27.5*Math.PI/180),a=S.aim,dx=Math.sin(a),dy=Math.cos(a),
+  function fpvGoal(){const t=Math.tan(27.5*Math.PI/180),b=GLF?Math.max(3,Math.min(7.2,1.7/(t*camera.aspect))):2.1,hc=.95+(b-2.1)*.28,   // v587: s golfistom ďalej, aby ho bolo vidno celého pri nápriahu
+      a=S.aim,dx=Math.sin(a),dy=Math.cos(a),
       nx=Math.max(-.8,Math.min(.8,2*SW.bx/innerWidth-1)),ny=Math.max(-.85,Math.min(.3,1-2*SW.by/innerHeight)),
       cx=S.x-dx*b,cy=S.y-dy*b,cz=Math.max(S.z+hc,gS(cx,cy)+.6),p0=Math.atan2(S.z-cz,b),
       h=a-Math.atan(nx*t*camera.aspect),p=p0-Math.atan(ny*t),L=12;S.low=1;
     return[[cx,cy,cz],[cx+Math.sin(h)*Math.cos(p)*L,cy+Math.cos(h)*Math.cos(p)*L,cz+Math.sin(p)*L]]}
-  function camGoal(){if(SW&&S.mode==="aim"&&CLUBS[S.club].a)return fpvGoal();const g=camGoal0();if(!(S.zoom>0&&S.mode==="aim"))return g;const A=S.aim+(S.yaw||0),dx=Math.sin(A),dy=Math.cos(A),k=S.zoom*S.zoom*(3-2*S.zoom),zd=S.zd||1,pn=S.pan||[0,0];let l;
+  function camGoal(){if(SW&&S.mode==="aim"&&CLUBS[S.club].a)return swCam=fpvGoal();if(S.mode==="swing"&&swCam&&CLUBS[S.club].a){S.low=1;return swCam}swCam=null;const g=camGoal0();if(!(S.zoom>0&&S.mode==="aim"))return g;const A=S.aim+(S.yaw||0),dx=Math.sin(A),dy=Math.cos(A),k=S.zoom*S.zoom*(3-2*S.zoom),zd=S.zd||1,pn=S.pan||[0,0];let l;
     if(!CLUBS[S.club].a){const L=Math.max(2,toPin()),b=(2.2+L*.5+L/2)*zd,hz=Math.max(gS(S.x,S.y),gS(PIN[0],PIN[1]));if(k>.35)S.low=0;
       const fx=(S.x+PIN[0])/2+pn[0],fy=(S.y+PIN[1])/2+pn[1];l=[[fx-dx*b,fy-dy*b,hz+(1.4+L*.55)*zd],[fx,fy,gS(fx,fy)]]}
     else{const C=S.ca,L=C?C[3]:TG.L||tgtL(),b=Math.min(16,6+L*.07)*zd,fx=(C?C[0]:TG.x)+pn[0],fy=(C?C[1]:TG.y)+pn[1],hz=gS(fx,fy);let ex=dx,ey=dy;if(C){ex=Math.sin(C[2]+(S.yaw||0));ey=Math.cos(C[2]+(S.yaw||0))}   // S.ca = kotva: po chytení/ťuknutí cieľa ostane kamera stáť (inak ide za kruhom a ten uteká spod prsta/kurzora)
@@ -3466,9 +3474,11 @@ function startPlay(){
       camP.copy(camera.position);camT.copy(controls.target);if(camera.near!==.1||camera.fov!==55){camera.near=.1;camera.fov=55;camera.updateProjectionMatrix()}return}
     if(S.mode==="sink"&&!snap){camera.lookAt(camT);return}   // čľupnutie: kamera ostane, kde bola
     if(!snap&&!S.hop&&(S.mode==="fly"||S.mode==="roll"&&CLUBS[S.club].a)){const B=W(S.x,S.y,S.z),dx=Math.sin(S.aim),dy=Math.cos(S.aim);
+      // v587: po zásahu kamera ~0,45 s stojí a pozerá za loptičkou, aby bolo vidno došvih golfistu; potom loptičku dobehne
+      if(GLF&&!CO&&S.mode==="fly"&&S.t<.45&&GLF.phase==="down"){camT.lerp(_cv.copy(camT).setY(Math.max(camT.y,Math.min(B.y,camT.y+6))),1-Math.exp(-dt*2));camera.position.copy(camP);camera.lookAt(camT);return}
       if(!CO){CO=camP.clone().sub(B);CT=camT.clone().sub(B)}
       const fl=S.mode==="fly",bk=fl?11:9,up=fl?3.4:2.8;
-      CO.lerp(_cv.set(-dx*bk,up,dy*bk),1-Math.exp(-dt*1.4));CT.lerp(_cv.set(0,0,0),1-Math.exp(-dt*3));
+      CO.lerp(_cv.set(-dx*bk,up,dy*bk),1-Math.exp(-dt*(GLF&&CO.lengthSq()>400?3.2:1.4)));CT.lerp(_cv.set(0,0,0),1-Math.exp(-dt*3));
       camP.copy(B).add(CO);{const gh=gS(camP.x,-camP.z)+1.2;if(camP.y<gh)camP.y=gh}camT.copy(B).add(CT);
       camera.position.copy(camP);camera.lookAt(camT);{const nr=clipN(camP.x,-camP.z,camP.y,camP.distanceTo(B));if(camera.near!==nr){camera.near=nr;camera.updateProjectionMatrix()}}return}
     CO=CT=null;const[p,t]=camGoal();const P=W(p[0],p[1],Math.max(p[2],gS(p[0],p[1])+(S.cd||S.low?.25:1.2))),T=W(...t);
@@ -3661,7 +3671,7 @@ function startPlay(){
       if(window.__mpTick)window.__mpTick();   // v380: TV hra viacerých hráčov – zrážky loptičiek (airconsole/tvbridge.js)
       if(S.mode!=="aim"&&S.mode!=="in"&&S.mode!=="ride"&&!S.wPend){S.nt=(S.nt||0)+dt;if(S.nt>(S.mode==="wait"?8:35)){S.nt=0;try{S.vx=S.vy=S.vz=0;S.sink=0;S.hop=0;if(S.mode!=="wait")S.z=gS(S.x,S.y)+R;S.mode="wait";prepare()}catch(e){gameErr(e)}}}else S.nt=0;
       if(S.mode!=="ride"&&window.__split&&window.__split.on&&window.__split.add&&window.__cartTick)window.__cartTick();   // v401: druhý hráč šoféruje, kým tento hrá
-      if(S.mode==="ride"){fxTick(dt);if(window.__cartTick)window.__cartTick();if(S.cbm){for(let k=0;k<4;k++)cbStep(dt/4)}ballSz();place();bmkUpd();mkSync();ballArrow();return}   // v310: jazda vozíkom k loptičke; v313: loptička odrazená vozíkom sa kotúľa
+      if(S.mode==="ride"){glfTick(dt);fxTick(dt);if(window.__cartTick)window.__cartTick();if(S.cbm){for(let k=0;k<4;k++)cbStep(dt/4)}ballSz();place();bmkUpd();mkSync();ballArrow();return}   // v310: jazda vozíkom k loptičke; v313: loptička odrazená vozíkom sa kotúľa
       hudTick();fxTick(dt);orbSync();
       if(turn&&S.mode==="aim"){S.turnT=(S.turnT||0)+dt;S.aim+=turn*dt*Math.min(1.2,.2+S.turnT*.8)*aimK();drawAim()}else S.turnT=0;   // ◀ ▶: podržaním sa otáčanie zrýchľuje
       if(S.pDirty&&S.mode==="aim"&&(!SW||SW.ph===2)&&(++pLast%2===0||!turn)){S.pDirty=0;if(!CLUBS[S.club].a)S.pRes=puttLine(SW?SW.p:putNeed())}
@@ -3670,7 +3680,7 @@ function startPlay(){
       const n=4;for(let i=0;i<n;i++)step(dt/n);
       if(S.mode==="fly"||S.mode==="roll"||S.mode==="drop"||S.mode==="sink"){place();if(S.tr<600&&CLUBS[S.club].a){trailP.set([S.x,S.z+.05,-S.y],S.tr*3);S.tr++;trailG.setDrawRange(0,S.tr);trailG.attributes.position.needsUpdate=true}
         if(S.mode==="roll"||S.mode==="wait")info()}
-      camUpd(dt,false);
+      camUpd(dt,false);glfTick(dt);
       ballSz();   // v313: reálna veľkosť; v316 (Martin: „dosť malinká“): mierne zväčšenie z diaľky, najviac 2,2× (Ø ~9 cm), zblízka reálna
 
       if(S.mode!=="in")place();   // výška loptičky podľa aktuálnej veľkosti (leží na tráve)
