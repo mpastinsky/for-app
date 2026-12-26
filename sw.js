@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v594: mierenie aj potiahnutím žltej čiary do strán (dĺžka úderu ostáva)
+// v593: pat očami golfistu – loptička v strede, ruky rovnomerne; potiahnutie dole kdekoľvek = úder, do strán = mierenie
 // v592: ďalšia jamka sa po načítaní už nenačíta druhýkrát s bielou obrazovkou (menej pamäte pri prechode, pri obnovení ostane záber)
 // v591: pat z prvej osoby = kamera v očiach golfistu celý čas (pri zameriavaní zdvihne hlavu k jamke)
 // v590: pohľad z prvej osoby len pri patovaní (👁), pri ostatných úderoch zrušený
