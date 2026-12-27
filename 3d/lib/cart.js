@@ -201,7 +201,7 @@ export function startCart(o) {
       const w = W(p.x, p.y, p.z); sPos[k * 3] = w.x; sPos[k * 3 + 1] = w.y; sPos[k * 3 + 2] = w.z }
     sPts.visible = any; sg.attributes.position.needsUpdate = true }
   const q = new THREE.Quaternion(), mB = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), F = new THREE.Vector3();
-  const near0 = camera.near, far0 = camera.far; camera.near = .3; camera.far = Math.min(far0, 4000); camera.updateProjectionMatrix();
+  const near0 = camera.near, far0 = camera.far, fov0 = camera.fov; camera.near = .3; camera.far = Math.min(far0, 4000); camera.updateProjectionMatrix();
   // ---------- ovládanie ----------
   const key = { f: 0, b: 0, l: 0, r: 0, sp: 0 }, ptr = new Map();
   const css = document.createElement("style"); css.textContent = `${o.hideCss || ""}body.cartmode .hole,body.cartmode .akl,body.cartmode .clubl,body.cartmode .rngl,body.cartmode .rp18,body.cartmode #fab18,body.cartmode #rec18,body.cartmode #me3b,body.cartmode #me3p,body.cartmode #rnd18,body.cartmode #pop18,body.cartmode #tees,body.cartmode #bar,body.cartmode #nav3,body.cartmode #top,body.cartmode #note{display:none!important}
@@ -312,8 +312,11 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       d.innerHTML = `${flipW ? "💦 Utopený vozík" : "🙃 Prevrátený vozík"}<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
       d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1 }) }; ui.appendChild(d) }
     fxTick(dt); camera.lookAt(lookS.lerp(W(e, n, yS + .8), Math.min(1, dt * 3))) }
+  // v599 (Martin 27.12.: „ten pohľad z prvej osoby na vozíku oddiaľ trocha“): od volantu širší zorný uhol; dozadu sa kamera posunúť nedá, bola by v tele vodiča
+  function eyeFov(on) { const f = on ? (camera.aspect < 1 ? 68 : 62) : fov0; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix() } }
   function tick() {
     if (stopped) return;
+    eyeFov(camMode === 2 && !flipT && !drownT);
     const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now;
     if (!o.split || o.split === 1) window.__cartPos = [e, n, v, th];   // v345: poloha vozíka pre zvieratá (bažant sa vyplaší)
     if (flipT) { flipTick(now, dt); return }
@@ -471,7 +474,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (DRV) { DRV.steer(st / .46); DRV.headless(camMode === 2) }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw);
-      ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, camera.aspect < 1 ? -.5 : .3, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
+      ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, camera.aspect < 1 ? -.5 : .1, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
     if (inPark && (Math.abs(v) > .4 || Math.hypot(e - o.start.e, n - o.start.n) > .6)) { inPark = false; tStart = now - 600 }   /* v488 (Martin): kamera spredu, kým sa vozík nezačne hýbať */   // v486: vyšiel z prístrešku → kamera plynulo za vozík
@@ -499,7 +502,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     ui.remove(); css.remove(); if (!document.getElementById("cartui")) document.body.classList.remove("cartmode");
     removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("blur", blur);
     dom.removeEventListener("pointerdown", pd); removeEventListener("pointermove", pm); removeEventListener("pointerup", pu); removeEventListener("pointercancel", pu);
-    camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
+    camera.near = near0; camera.far = far0; camera.fov = fov0; camera.updateProjectionMatrix();
     if (o.onExit) o.onExit({ e, n, th, drowned: drowned === true || !!(drowned && drowned.drown), flipped: !!(drowned && drowned.flip), again: !!(drowned && drowned.again), dead: !!(drowned && drowned.dead), returned: !!(drowned && drowned.ret) });
   }
   edgeOK = true;
