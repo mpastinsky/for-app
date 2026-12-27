@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v598: vozík neprejde cez zvodidlá pri ceste – sú pevné, aj zo svahu, na koncoch a pri rýchlej jazde (3d/lib/fence.js, cart.js)
 // v597: po výpadku grafiky alebo obnovení stránky sa hrá ďalej tým istým úderom (for.live), dôvod sa krátko ukáže
 // v596: vodič vozíka naozaj zviera volant (prsty okolo venca, ruky idú s ním)
 // v595: vozík, pohľad od volantu – vidno ruky vodiča, ako točia volantom
@@ -262,7 +263,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v597";
+const CACHE = "for-v598";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
