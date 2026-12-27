@@ -95,6 +95,10 @@ export function startCart(o) {
         let hit = false; for (const y of [.45, 1.5]) { pl.copy(W(pe, pn, ph + y)).applyMatrix4(C.inv); if (C.b.containsPoint(pl)) { hit = true; break } }
         if (hit) { out.push(C); break } } }
     return out };
+  const isRail = C => { const b = C.m.userData.brk; return !!b && b.snd === "rail" };
+  // v598: dlhý krok (rýchla jazda, zošmyknutie, šmyk) nesmie preskočiť tenké zvodidlo – kontrola po 0,25 m
+  const railPath = (e0, n0, t0, e1, n1, t1) => { const ns = Math.ceil(Math.hypot(e1 - e0, n1 - n0) / .25); for (let k = 1; k < ns; k++) { const f = k / ns; if (coHit(e0 + (e1 - e0) * f, n0 + (n1 - n0) * f, t0 + (t1 - t0) * f, RLS).length) return true } return false };
+  const RLS = CO.filter(isRail);
   let hitTree = null, edgeGo = false, edgeOK = false, hitCO = null;
   const hitAt = (e, n, th, CL = CO) => { hitCO = null;   // CL: užší zoznam objektov (odskok – len blízke okolie)
     if (e < B0[0] || e > B0[1] || n < B0[2] || n > B0[3]) { if (o.onEdge && edgeOK && !edgeGo && !drownT && !flipT) { edgeGo = true; toast("🗺️ Pokračuješ po celom ihrisku…"); setTimeout(() => o.onEdge({ e, n, th }), 350) } return o.onEdge ? "🗺️ Celé ihrisko" : "🚧 Tu končí areál" }   // v349 (Martin): z jamky (napr. akadémia) ďalej po celom areáli – prechod do prehľadu s vozíkom
@@ -102,7 +106,7 @@ export function startCart(o) {
     for (const k of [HL - .1, 0, -HL + .1]) { const x = e + c * k, y = n + s * k; for (const B of BL) if (x > B.b[0] && x < B.b[1] && y > B.b[2] && y < B.b[3] && pip(B.P, x, y)) return B.m }
     for (const k of [-.8, 0, .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = TG.get(tk(a, b)); if (L) for (const [te, tn, r] of L) if (Math.hypot(te - x, tn - y) < r + .62) { hitTree = [te, tn, r]; return "🌳 Strom" } } }
-    let H = coHit(e, n, th, CL).filter(C => !ghost.has(C));
+    let H = coHit(e, n, th, CL).filter(C => !ghost.has(C)); if (H.some(isRail)) { hitCO = H; return "🏠 Prekážka" }   // v598: zvodidlo nikdy nie je „duch“ (nižšie), inak by ním vozík prešiel
     if (H.length && curPose) { const P = curPose(); if (coHit(P[0], P[1], P[2], CO).length) { for (const C of H) ghost.add(C); H = [] } }   // v488: vozík už v prekážke (napr. zadná stena prístrešku po šmyku/odtlačení) – smie z nej vyjsť, nezasekne sa
     if (H.length) { hitCO = H; return "🏠 Prekážka" }
     if (TUN.length) for (const [a3, b3] of [[HL, HW], [HL, -HW], [-HL, HW], [-HL, -HW]]) if (tunWall(e + c * a3 - s * b3, n + s * a3 + c * b3)) return "🧱 Stena podchodu";
@@ -308,7 +312,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       d.innerHTML = `${flipW ? "💦 Utopený vozík" : "🙃 Prevrátený vozík"}<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
       d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1 }) }; ui.appendChild(d) }
     fxTick(dt); camera.lookAt(lookS.lerp(W(e, n, yS + .8), Math.min(1, dt * 3))) }
-  // v598 (Martin 27.12.: „ten pohľad z prvej osoby na vozíku oddiaľ trocha“): od volantu širší zorný uhol; dozadu sa kamera posunúť nedá, bola by v tele vodiča
+  // v599 (Martin 27.12.: „ten pohľad z prvej osoby na vozíku oddiaľ trocha“): od volantu širší zorný uhol; dozadu sa kamera posunúť nedá, bola by v tele vodiča
   function eyeFov(on) { const f = on ? (camera.aspect < 1 ? 68 : 62) : fov0; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix() } }
   function tick() {
     if (stopped) return;
@@ -372,7 +376,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       const rail = h && hitCO && hitCO.some(C => { const b = C.m.userData.brk; return b && !b.off && b.snd === "rail" }), vr = Math.abs(v);   // v573: zvodidlo škrípe (náraz aj šúchanie pozdĺž)
       if (h && !air && !brk && /^🏠|^🧱/.test(h) && Math.abs(v) > .05) { const d = Math.hypot(ne - e, nn - n), sg = Math.sign(v);
         for (const k of [.2, -.2, .4, -.4, .65, -.65]) { const t2 = nth + k * sg, e2 = e + Math.cos(t2) * d * Math.cos(k) * sg, n2 = n + Math.sin(t2) * d * Math.cos(k) * sg;
-          if (!hitAt(e2, n2, t2)) { e = e2; n = n2; th = t2; v *= Math.cos(k) * .97; slid = true; lastHit = now; break } } }
+          if (!hitAt(e2, n2, t2) && !(RLS.length && railPath(e, n, th, e2, n2, t2))) { e = e2; n = n2; th = t2; v *= Math.cos(k) * .97; slid = true; lastHit = now; break } } }
       if (rail && !brk && vr > 1 && window.SFX) SFX.rail(vr, slid);
       if (slid) h = null;
       else if (!h) { e = ne; n = nn; th = nth; for (const C of [...ghost]) if (!coHit(e, n, th, [C]).length) ghost.delete(C) }
@@ -384,7 +388,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
         if (G3) toast(G3.msg); else if (Math.abs(v) > .4 && (hm || performance.now() - hurtT > 1800)) { toast(hm || h); if (hitTree && h.startsWith("🌳") && now - leafT > 600) { leafT = now; leafBurst(hitTree[0], hitTree[1], hG(hitTree[0], hitTree[1]) + 3 + Math.random() * 2, Math.min(30, 10 + Math.abs(v) * 3)) } } v *= -.15; if (Math.abs(v) < .2) v = 0 } } }
     if (HOP) hopTick(dt);
     if (ex || ey || wy) {   // v391: šmyk po náraze iného vozíka – po zemi (trenie ~0,6 g), stromy/budovy ho zastavia
-      const ne2 = e + ex * dt, nn2 = n + ey * dt, nt2 = th + wy * dt; if (!hitAt(ne2, nn2, nt2)) { e = ne2; n = nn2; th = nt2 } else { ex = ey = wy = 0 }
+      const ne2 = e + ex * dt, nn2 = n + ey * dt, nt2 = th + wy * dt; if (!hitAt(ne2, nn2, nt2) && !(RLS.length && railPath(e, n, th, ne2, nn2, nt2))) { e = ne2; n = nn2; th = nt2 } else { ex = ey = wy = 0 }
       const sl = Math.hypot(ex, ey), dec = (air ? 0 : 6) * dt; if (sl <= dec) ex = ey = 0; else { ex -= ex / sl * dec; ey -= ey / sl * dec }
       wy *= Math.exp(-dt * (air ? .3 : 4)); if (Math.abs(wy) < .02) wy = 0 }
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
