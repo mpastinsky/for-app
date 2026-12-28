@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v602: vozík, pohľad od volantu – otáča sa len v rozsahu hlavy a nevidno dovnútra tela vodiča
+// v601: golfista má pri držaní palice rovnejšie pravé zápästie (models/golfer.bin)
 // v600: golfista má detailnú rukavicu, chronograf na ľavej ruke a presnejší úchop palice (lib/golfer.js, models/golfer.bin); bez značiek
 // v599: vozík, pohľad od volantu je oddialený (širší záber)
 // v598: vozík neprejde cez zvodidlá pri ceste – sú pevné, aj zo svahu, na koncoch a pri rýchlej jazde (3d/lib/fence.js, cart.js)
