@@ -312,11 +312,13 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       d.innerHTML = `${flipW ? "💦 Utopený vozík" : "🙃 Prevrátený vozík"}<small>${o.flipNote || "Vráť sa pre nový vozík alebo pokračuj pešo."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
       d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1 }) }; ui.appendChild(d) }
     fxTick(dt); camera.lookAt(lookS.lerp(W(e, n, yS + .8), Math.min(1, dt * 3))) }
-  // v599 (Martin 27.12.: „ten pohľad z prvej osoby na vozíku oddiaľ trocha“): od volantu širší zorný uhol; dozadu sa kamera posunúť nedá, bola by v tele vodiča
-  function eyeFov(on) { const f = on ? (camera.aspect < 1 ? 68 : 62) : fov0; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix() } }
+  // v599/v602 (Martin): od volantu širší záber (27.12. „oddiaľ trocha“) a kamera naozaj v mieste hlavy, nad ramenami (28.12. „nech mu nevidíme vnútorné orgány“) –
+  // predtým bola za chrbticou vo výške krku a cez orezané plecia bolo vidno do dutého tela. Bližšia orezová rovina, aby sa plecia neorezali.
+  const EYE_X = .17, EYE_Y = 1.73, HEAD = 1.2;   // HEAD = najväčšie otočenie hlavy (~70° na každú stranu)
+  function eyeCam(on) { const f = on ? (camera.aspect < 1 ? 74 : 66) : fov0, nr = on ? .12 : .3; if (camera.fov !== f || camera.near !== nr) { camera.fov = f; camera.near = nr; camera.updateProjectionMatrix() } }
   function tick() {
     if (stopped) return;
-    eyeFov(camMode === 2 && !flipT && !drownT);
+    eyeCam(camMode === 2 && !flipT && !drownT);
     const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now;
     if (!o.split || o.split === 1) window.__cartPos = [e, n, v, th];   // v345: poloha vozíka pre zvieratá (bažant sa vyplaší)
     if (flipT) { flipTick(now, dt); return }
@@ -473,8 +475,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (car.userData.wheel) car.userData.wheel.rotation.z = st / .46 * .803;   /* v596 (Martin 26.12.: „volant by mal držať“): volant sa točí presne o toľko ako ruky (46°), takže ho stále zvierajú */     // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
     if (DRV) { DRV.steer(st / .46); DRV.headless(camMode === 2) }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
-      car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw);
-      ct.set(.3, 1.6, -.27).applyMatrix4(car.matrixWorld); lookT.set(.3 - 10 * ca, camera.aspect < 1 ? -.5 : .1, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
+      camYaw = Math.max(-HEAD, Math.min(HEAD, Math.atan2(Math.sin(camYaw), Math.cos(camYaw))));
+      car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw), d0 = camera.aspect < 1 ? .32 : .25, dn = Math.tan(d0 + (.14 - d0) * Math.abs(camYaw) / HEAD);   // dopredu pohľad nižšie (ruky na volante), do strany skôr na ihrisko
+      ct.set(EYE_X, EYE_Y, -.27).applyMatrix4(car.matrixWorld); lookT.set(EYE_X - 10 * ca, EYE_Y - 10 * dn, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
     if (inPark && (Math.abs(v) > .4 || Math.hypot(e - o.start.e, n - o.start.n) > .6)) { inPark = false; tStart = now - 600 }   /* v488 (Martin): kamera spredu, kým sa vozík nezačne hýbať */   // v486: vyšiel z prístrešku → kamera plynulo za vozík
