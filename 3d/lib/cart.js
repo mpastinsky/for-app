@@ -125,7 +125,7 @@ export function startCart(o) {
   // najbližšia voľná poloha (rovnaký smer, potom pootočený), kde sa dá pohnúť vpred aj vzad; r0 = min. posun
   const pushOut = (r0 = 0) => { const ok = (a, b, t) => !hitAt(a, b, t) && (!hitAt(a + Math.cos(t) * .35, b + Math.sin(t) * .35, t) || !hitAt(a - Math.cos(t) * .35, b - Math.sin(t) * .35, t));
     for (let r = Math.max(.25, r0); r <= 4; r += .25) for (const dt2 of [0, .5, -.5, 1.57]) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, t = th + dt2;
-      if (ok(pe, pn, t) && !inZ(WZ, pe, pn)) { e = pe; n = pn; th = t; v = 0; yS = hG(e, n) + onPath(e, n);   /* v574 (Martin 25.12.: „vozík sa prepadne dole“): vyslobodený vozík ostáva na svojej úrovni – s yS = null sa pri zvodidlách na moste ocitol v podchode */ toast("↔ Vozík vyslobodený"); return true } }
+      if (ok(pe, pn, t) && !inZ(WZ, pe, pn)) { e = pe; n = pn; th = t; v = 0; yS = hG(e, n) + onPath(e, n);   /* v574 (Martin 25.12.: „vozík sa prepadne dole“): vyslobodený vozík ostáva na svojej úrovni – s yS = null sa pri zvodidlách na moste ocitol v podchode */ return true } }
     return false };   // v322: pruženie (stlačenie m, rýchlosť) – po dopade dosadne, jemne dokmitne
   // v543 (Martin 23.12.: „nevracajme vozík na nejaké miesto, ale nech vozík odskočí“): tlačidlo vpravo / H = krátky skok z miesta, kde vozík stojí,
   // na najbližšie voľné miesto – najradšej ~2,6 m preč od prekážky, do ktorej tlačil (dopredu narazil → odskočí dozadu)
@@ -134,12 +134,19 @@ export function startCart(o) {
   let JMP = null, HOP = null, hopL = false, hopT = -1e9, lastThr = 1;
   // v610 (Martin 28.12.: „ten skok daj skôr dopredu“): bez držania skočí dopredu (alebo šikmo dopredu, ak je pred ním prekážka); dozadu len keď vpredu niet miesta. auto = samovyslobodenie, to ide preč od prekážky
   const hop = auto => { const now = performance.now(); if (stopped || drownT || flipT || dead || HOP || air || yS == null || now - hopT < 350) return false;
-    const held = [...ptr.values()], f = key.f || held.includes("f"), b = key.b || held.includes("b"), dir = f && !b ? 1 : b && !f ? -1 : 0;
-    if (dir) { hopT = now; const v1 = Math.max(3.6, v * dir); JMP = { slow: v * dir < 5 }; v = dir * v1; hopL = JMP.slow; yS = Math.max(yS, hG(e, n) + onPath(e, n)); vY = tunLow ? 1.7 : 4.4; air = true; ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast(dir > 0 ? "⤴ Skok dopredu" : "⤵ Skok dozadu"); return true }
+    // v621 (Martin 28.12.: „nech neodskakuje tak, že sa zastaví, skôr normálne nadskočenie, ktoré poslúži aj keď sa vozík zasekne“): vozík nadskočí a ide ďalej svojou rýchlosťou;
+    // zo státia sa pohne dopredu (držaná spiatočka = dozadu). Ak v tom smere nie je miesto alebo vozík väzí v prekážke, ten istý skok ho prenesie na voľné miesto. Bez hlásenia.
+    const held = [...ptr.values()], f = key.f || held.includes("f"), b = key.b || held.includes("b"), hd = f && !b ? 1 : b && !f ? -1 : 0, dir = hd || (v < -.5 ? -1 : 1), v1 = Math.max(hd ? 3.6 : 2.4, v * dir), vUp = tunLow ? 1.7 : 4.4;
     // čistý test miesta: bez výnimiek pre objekty, v ktorých vozík práve väzí, a bez prechodu na celé ihrisko pri okraji
-    const gh = [...ghost], cp0 = curPose, eo = edgeOK; ghost.clear(); curPose = null; edgeOK = false;
+    const gh = [...ghost], cp0 = curPose, eo = edgeOK, ah0 = airH; ghost.clear(); curPose = null; edgeOK = false;
     const here = W(e, n, yS), near = CO.filter(C => C.m.userData.dyn || C.wb.distanceToPoint(here) < 14), free = (a, b, t) => !hitAt(a, b, t, near), gy = (a, b) => hG(a, b) + onPath(a, b);
-    const y0 = Math.max(yS, gy(e, n)), pref = auto && lastThr > 0 ? th + Math.PI : th, PW = auto ? .8 : 1.3, L = []; let best = null;
+    const clear = () => { const Y0 = Math.max(yS, gy(e, n)), T = 2 * vUp / 9.81, ch = Math.cos(th) * dir, sh = Math.sin(th) * dir; airH = 0; if (!free(e, n, th)) return false;
+      for (let k = 1; k <= 8; k++) { const t = T * k / 8, pe = e + ch * v1 * t, pn = n + sh * v1 * t, g = gy(pe, pn), y = Y0 + vUp * t - 4.905 * t * t; airH = k < 8 ? Math.max(0, y - g) : 0; if (!free(pe, pn, th) || g - Y0 > 1.2 || k === 8 && (g - Y0 < -2.5 || !hd && inZ(WZ, pe, pn))) return false }
+      return true };
+    const restore = () => { airH = ah0; for (const C of gh) ghost.add(C); curPose = cp0; edgeOK = eo };
+    if (!auto) { let go = v * dir >= 5; if (!go) try { go = clear() } catch (x) { restore(); throw x } airH = ah0; if (go) restore();
+      if (go) { hopT = now; JMP = { slow: v * dir < 5 }; v = dir * v1; hopL = JMP.slow; yS = Math.max(yS, gy(e, n)); vY = vUp; air = true; ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; return true } }
+    const y0 = Math.max(yS, gy(e, n)), pref = (auto ? lastThr > 0 : dir < 0) ? th + Math.PI : th, PW = auto ? .8 : 1.3, L = []; let best = null;
     try {
       for (const rs of [[1.8, 2.6, 3.4, 4.4], [5.5, 7, 9, 11]]) { L.length = 0;
         for (const r of rs) for (let k = 0; k < 16; k++) { const a = pref + k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, y1 = gy(pe, pn), dy = y1 - y0; if (dy > 1.2 || dy < -2.5 || inZ(WZ, pe, pn)) continue;
@@ -151,11 +158,11 @@ export function startCart(o) {
           const D = Math.hypot(pe - e, pn - n); let bad = 0; for (let d = .5; d < D; d += .5) if (!free(e + (pe - e) * d / D, n + (pn - n) * d / D, th)) bad++;   // cez prekážku (plot, múr) len ak niet inej cesty
           const w = q + bad * .9; if (!best || w < best[0]) best = [w, pe, pn, t, c[4]] }
         if (best) break }
-    } finally { for (const C of gh) ghost.add(C); curPose = cp0; edgeOK = eo }
+    } finally { restore() }
     hopT = now; const [, e1, n1, t1, y1] = best || [0, e, n, th, gy(e, n)], G = 9.81, up = tunLow ? .15 : .8;   // v podchode nízko pod stropom
     vY = Math.sqrt(2 * G * (Math.max(0, y1 - y0) + up)); HOP = { t: 0, T: vY / G + Math.sqrt(2 * (y0 + vY * vY / 2 / G - y1) / G), e0: e, n0: n, h0: th, e1, n1, h1: t1 };
-    air = true; yS = y0; v = ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast(best && Math.cos(Math.atan2(n1 - n, e1 - e) - th) > .5 ? "⤴ Skok dopredu" : "↷ Vozík odskočil"); return !!best };
-  const hopTick = dt => { v = ex = ey = wy = 0; const H = HOP; H.t += dt; const k = Math.min(1, H.t / H.T); e = H.e0 + (H.e1 - H.e0) * k; n = H.n0 + (H.n1 - H.n0) * k; th = H.h0 + (H.h1 - H.h0) * k; if (k >= 1) { HOP = null; hopL = true; ghost.clear() } };
+    air = true; yS = y0; v = ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; return !!best };
+  const hopTick = dt => { v = ex = ey = wy = 0; const H = HOP; H.t += dt; const k = Math.min(1, H.t / H.T); e = H.e0 + (H.e1 - H.e0) * k; n = H.n0 + (H.n1 - H.n0) * k; th = H.h0 + (H.h1 - H.h0) * k; if (k >= 1) { const c = Math.cos(Math.atan2(H.n1 - H.n0, H.e1 - H.e0) - th); if (Math.abs(c) > .5) v = c * Math.min(2, Math.hypot(H.e1 - H.e0, H.n1 - H.n0) / H.T); HOP = null; hopL = true; ghost.clear() } };   // v621: po doskoku sa ešte kúsok kotúľa v smere skoku
   const baseQ = new THREE.Quaternion(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
   // v405: seek "keep" = vozík, ktorý hráč zaparkoval (v hre jamky / pred odchodom z prehľadu) – ostane presne tam, posunie sa len z budovy či vody
@@ -399,9 +406,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
     if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
       if (!bad) { if (now - goodT > 300) { goodT = now; good = [e, n, th, yS] } stuckT = 0 }
-      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && (good || true)) { if (!pushOut()) { if (!hop(true) && good) [e, n, th, yS] = good } v = 0; stuckT = 0 } } }
+      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && (good || true)) { if (!hop(true)) { air = false; HOP = null; vY = 0; if (!pushOut() && good) [e, n, th, yS] = good; v = 0 } stuckT = 0 } } }
     // v472: zakliesnený medzi prekážkami (plyn drží, vozík stojí, vpred aj vzad narazí) → vysunie sa na najbližšie voľné miesto
-    if (!air && thr && Math.abs(v) < .3 && now - lastHit < 250 && hitAt(e + Math.cos(th) * .3, n + Math.sin(th) * .3, th) && hitAt(e - Math.cos(th) * .3, n - Math.sin(th) * .3, th)) { if (!wedgeT) wedgeT = now; else if (now - wedgeT > 1500) { wedgeT = 0; pushOut(.6) } } else if (!thr || Math.abs(v) > .6) wedgeT = 0;
+    if (!air && thr && Math.abs(v) < .3 && now - lastHit < 250 && hitAt(e + Math.cos(th) * .3, n + Math.sin(th) * .3, th) && hitAt(e - Math.cos(th) * .3, n - Math.sin(th) * .3, th)) { if (!wedgeT) wedgeT = now; else if (now - wedgeT > 1500) { wedgeT = 0; if (!hop(true)) { air = false; HOP = null; vY = 0; pushOut(.6) } } } else if (!thr || Math.abs(v) > .6) wedgeT = 0;
     // výška a natočenie zo 4 kolies
     const c2 = Math.cos(th), s2 = Math.sin(th), wh = (a2, b2) => { const pe = e + c2 * a2 - s2 * b2, pn = n + s2 * a2 + c2 * b2; return hG(pe, pn) + onPath(pe, pn) };
     const hFL = wh(.75, .55), hFR = wh(.75, -.55), hRL = wh(-.75, .55), hRR = wh(-.75, -.55), yT = (hFL + hFR + hRL + hRR) / 4;
