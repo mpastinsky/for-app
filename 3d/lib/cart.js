@@ -132,18 +132,19 @@ export function startCart(o) {
   // v547 (Martin 23.12.: „ak držím šípku dopredu uskočí rovno, ak dozadu tak dozadu“): držaný plyn / spiatočka = skutočný skok v smere vozíka (rýchlosť ostáva, bežná fyzika letu
   // a nárazov), bez držania = odskok na voľné miesto. JMP.slow = skok z miesta: počká na výšku nad nízkou prekážkou, vysoká ho len nepustí ďalej (bez poškodenia)
   let JMP = null, HOP = null, hopL = false, hopT = -1e9, lastThr = 1;
-  const hop = () => { const now = performance.now(); if (stopped || drownT || flipT || dead || HOP || air || yS == null || now - hopT < 350) return false;
+  // v610 (Martin 28.12.: „ten skok daj skôr dopredu“): bez držania skočí dopredu (alebo šikmo dopredu, ak je pred ním prekážka); dozadu len keď vpredu niet miesta. auto = samovyslobodenie, to ide preč od prekážky
+  const hop = auto => { const now = performance.now(); if (stopped || drownT || flipT || dead || HOP || air || yS == null || now - hopT < 350) return false;
     const held = [...ptr.values()], f = key.f || held.includes("f"), b = key.b || held.includes("b"), dir = f && !b ? 1 : b && !f ? -1 : 0;
     if (dir) { hopT = now; const v1 = Math.max(3.6, v * dir); JMP = { slow: v * dir < 5 }; v = dir * v1; hopL = JMP.slow; yS = Math.max(yS, hG(e, n) + onPath(e, n)); vY = tunLow ? 1.7 : 4.4; air = true; ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast(dir > 0 ? "⤴ Skok dopredu" : "⤵ Skok dozadu"); return true }
     // čistý test miesta: bez výnimiek pre objekty, v ktorých vozík práve väzí, a bez prechodu na celé ihrisko pri okraji
     const gh = [...ghost], cp0 = curPose, eo = edgeOK; ghost.clear(); curPose = null; edgeOK = false;
     const here = W(e, n, yS), near = CO.filter(C => C.m.userData.dyn || C.wb.distanceToPoint(here) < 14), free = (a, b, t) => !hitAt(a, b, t, near), gy = (a, b) => hG(a, b) + onPath(a, b);
-    const y0 = Math.max(yS, gy(e, n)), back = th + (lastThr > 0 ? Math.PI : 0), L = []; let best = null;
+    const y0 = Math.max(yS, gy(e, n)), pref = auto && lastThr > 0 ? th + Math.PI : th, PW = auto ? .8 : 1.3, L = []; let best = null;
     try {
       for (const rs of [[1.8, 2.6, 3.4, 4.4], [5.5, 7, 9, 11]]) { L.length = 0;
-        for (const r of rs) for (let k = 0; k < 16; k++) { const a = back + k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, y1 = gy(pe, pn), dy = y1 - y0; if (dy > 1.2 || dy < -2.5 || inZ(WZ, pe, pn)) continue;
+        for (const r of rs) for (let k = 0; k < 16; k++) { const a = pref + k / 16 * 6.283, pe = e + Math.cos(a) * r, pn = n + Math.sin(a) * r, y1 = gy(pe, pn), dy = y1 - y0; if (dy > 1.2 || dy < -2.5 || inZ(WZ, pe, pn)) continue;
           for (const dt2 of [0, .5, -.5, 1.57]) { const t = th + dt2, c = Math.cos(t), s = Math.sin(t), sl = Math.max(Math.abs(gy(pe - s * .55, pn + c * .55) - gy(pe + s * .55, pn - c * .55)) / 1.1, Math.abs(gy(pe + c * .75, pn + s * .75) - gy(pe - c * .75, pn - s * .75)) / 1.5); if (sl > .45) continue;
-            L.push([Math.abs(r - 2.6) + (1 - Math.cos(a - back)) * .8 + Math.abs(dt2) + Math.abs(dy) + sl * 2 + (inZ(SZ, pe, pn) ? .8 : 0), pe, pn, t, y1]) } }
+            L.push([Math.abs(r - 2.6) + (1 - Math.cos(a - pref)) * PW + Math.abs(dt2) + Math.abs(dy) + sl * 2 + (inZ(SZ, pe, pn) ? .8 : 0), pe, pn, t, y1]) } }
         L.sort((a, b) => a[0] - b[0]);
         for (const c of L) { if (best && c[0] >= best[0]) break; const [q, pe, pn, t] = c, ct = Math.cos(t), sn = Math.sin(t);
           if (!free(pe, pn, t) || !free(pe + ct * .9, pn + sn * .9, t) && !free(pe - ct * .9, pn - sn * .9, t)) continue;   // po dopade sa musí dať pohnúť
@@ -153,7 +154,7 @@ export function startCart(o) {
     } finally { for (const C of gh) ghost.add(C); curPose = cp0; edgeOK = eo }
     hopT = now; const [, e1, n1, t1, y1] = best || [0, e, n, th, gy(e, n)], G = 9.81, up = tunLow ? .15 : .8;   // v podchode nízko pod stropom
     vY = Math.sqrt(2 * G * (Math.max(0, y1 - y0) + up)); HOP = { t: 0, T: vY / G + Math.sqrt(2 * (y0 + vY * vY / 2 / G - y1) / G), e0: e, n0: n, h0: th, e1, n1, h1: t1 };
-    air = true; yS = y0; v = ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast("↷ Vozík odskočil"); return !!best };
+    air = true; yS = y0; v = ex = ey = wy = vYg = 0; tip = airP = 0; stuckT = wedgeT = 0; toast(best && Math.cos(Math.atan2(n1 - n, e1 - e) - th) > .5 ? "⤴ Skok dopredu" : "↷ Vozík odskočil"); return !!best };
   const hopTick = dt => { v = ex = ey = wy = 0; const H = HOP; H.t += dt; const k = Math.min(1, H.t / H.T); e = H.e0 + (H.e1 - H.e0) * k; n = H.n0 + (H.n1 - H.n0) * k; th = H.h0 + (H.h1 - H.h0) * k; if (k >= 1) { HOP = null; hopL = true; ghost.clear() } };
   const baseQ = new THREE.Quaternion(), BM = o.bumps || [];   // v319: kolíky na odpaliskách – koleso cez ne nadskočí
   // v316: štart pri greene (po dohraní jamky) – prvé voľné miesto smerom k ďalšiemu odpalisku (nie voda, strom, budova, bunker)
@@ -231,7 +232,7 @@ export function startCart(o) {
 @media (pointer:fine){#cartui .st{width:104px;height:104px}#cartui .st i{width:46px;height:46px;margin:-23px 0 0 -23px}#cartui .pd button{width:64px}#cartui .gas{height:92px}#cartui .brk{height:66px}#cartui .home.hop{right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 116px);width:52px;height:52px}}`;
   document.head.appendChild(css); document.body.classList.add("cartmode");
   const ui = document.createElement("div"); ui.id = "cartui";
-  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C): za vozíkom · z diaľky · od volantu">🎥</button><button class="home hop" title="Skok (H): drž plyn = dopredu, spiatočku = dozadu, nič = odskok na voľné miesto" aria-label="Skok vozíka"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M20 16C18 5 9 3 5.5 13M2.5 9.5l3 4 4-2.8M3 20h18"/></svg></button>${o.menu ? '<button class="home menu" title="Prehľad celého ihriska">🗺️</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
+  ui.innerHTML = `<button class="ret">${o.exitLabel || "↩ Vrátiť vozík"}</button><button class="act" hidden></button><button class="cam" title="Pohľad (C): za vozíkom · z diaľky · od volantu">🎥</button><button class="home hop" title="Skok (H): dopredu; so spiatočkou dozadu" aria-label="Skok vozíka"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-linecap="round" style="display:block;margin:auto"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M6.9 13.3v-.4q0-.5.5-.5h1.7q.5 0 .5.5v.4h4.8v-.4q0-.5.5-.5h1.7q.5 0 .5.5v.4h1.6V22.3H5.3V13.3zM7 16.9v1.2h2.7v-1.2zM15.1 16.1v.8h-.8v1.2h.8v.8h1.2v-.8h.8v-1.2h-.8v-.8z"/><path stroke-width="2.5" d="M1.9 4.2 3.7 7.2M6.3 2.4 6.6 6.2M22.1 4.2 20.3 7.2M17.7 2.4 17.4 6.2"/><path stroke-width="1.3" d="M3.7 7.2 6.1 11.2M6.6 6.2 7.7 10.9M4.6 8.4 6.8 7.8M20.3 7.2 17.9 11.2M17.4 6.2 16.3 10.9M19.4 8.4 17.2 7.8"/></svg></button>${o.menu ? '<button class="home menu" title="Prehľad celého ihriska">🗺️</button>' : ""}<div class="hud"></div><div class="tst" style="opacity:0"></div><div class="lean"></div>
 <div class="st" aria-label="Volant"><i>◀▶</i></div>
 <div class="pd"><button class="brk" data-k="b">BRZDA<br>▼ cúvať</button><button class="gas" data-k="f">PLYN<br>▲</button></div>
 ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W+S šmyk na mieste · medzerník brzda · C pohľad · H skok · ťahom myšou sa rozhliadneš</div>' : ""}`;
@@ -398,7 +399,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
     if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
       if (!bad) { if (now - goodT > 300) { goodT = now; good = [e, n, th, yS] } stuckT = 0 }
-      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && (good || true)) { if (!pushOut()) { if (!hop() && good) [e, n, th, yS] = good } v = 0; stuckT = 0 } } }
+      else if (thr && Math.abs(v) < .3) { if (!stuckT) stuckT = now; else if (now - stuckT > 1200 && (good || true)) { if (!pushOut()) { if (!hop(true) && good) [e, n, th, yS] = good } v = 0; stuckT = 0 } } }
     // v472: zakliesnený medzi prekážkami (plyn drží, vozík stojí, vpred aj vzad narazí) → vysunie sa na najbližšie voľné miesto
     if (!air && thr && Math.abs(v) < .3 && now - lastHit < 250 && hitAt(e + Math.cos(th) * .3, n + Math.sin(th) * .3, th) && hitAt(e - Math.cos(th) * .3, n - Math.sin(th) * .3, th)) { if (!wedgeT) wedgeT = now; else if (now - wedgeT > 1500) { wedgeT = 0; pushOut(.6) } } else if (!thr || Math.abs(v) > .6) wedgeT = 0;
     // výška a natočenie zo 4 kolies
