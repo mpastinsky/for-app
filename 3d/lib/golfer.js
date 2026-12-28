@@ -15,7 +15,7 @@ export function loadGolfer(THREE) {
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2); return g };
     const tex = (r, type) => new Promise((ok, no) => { const u = URL.createObjectURL(new Blob([arr(Uint8Array, r)], { type })), t = new THREE.TextureLoader().load(u, t => { URL.revokeObjectURL(u); ok(t) }, undefined, no);
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4 });
-    const [map, amap] = await Promise.all([tex(H.tex, "image/jpeg"), tex(H.atex, "image/png")]);
+    const [map, amap, hmap] = await Promise.all([tex(H.tex, "image/jpeg"), tex(H.atex, "image/png"), tex(H.htex, "image/jpeg")]);
     const body = geo(H.body), lo = new THREE.BufferGeometry(); for (const k in body.attributes) lo.setAttribute(k, body.attributes[k]);   // zjednodušená verzia: tie isté vrcholy, menej trojuholníkov
     lo.setIndex(new THREE.BufferAttribute(arr(Uint16Array, H.body.lo), 1)); lo.boundingSphere = body.boundingSphere;
     const clips = {}; for (const k in H.clips) { const c = H.clips[k]; clips[k] = { dur: c.dur, fps: c.fps, n: c.n, st: c.st, mv: c.mv, sq: arr(Int16Array, c.sq), mq: arr(Int16Array, c.mq), rt: arr(Float32Array, c.rt), ct: c.ct && arr(Float32Array, c.ct) } }
@@ -23,8 +23,9 @@ export function loadGolfer(THREE) {
     // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
     const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck)/.test(b[0]) ? 1 : 0), out = [];
       const isH = v => { let s = 0; for (let j = 0; j < 4; j++) s += hd[J[v * 4 + j]] * w[v * 4 + j]; return s > 60 }; for (let i = 0; i < I.length; i += 3) if (!isH(I[i]) && !isH(I[i + 1]) && !isH(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); nohead.setIndex(out); nohead.boundingSphere = body.boundingSphere }
-    return { bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), clubs, clips, ball: H.ball,
-      mat: new THREE.MeshStandardMaterial({ map, roughness: .78, side: THREE.DoubleSide }), amat: new THREE.MeshStandardMaterial({ map: amap, roughness: .9, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+    return { bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), hand: geo(H.hand), clubs, clips, ball: H.ball,
+      mat: new THREE.MeshStandardMaterial({ map, roughness: .78, side: THREE.DoubleSide }), hmat: new THREE.MeshStandardMaterial({ map: hmap, roughness: .5 }),   // v600 (Martin 28.12.): detailná rukavica a hodinky bez značky na ľavej ruke, vlastná textúra 1024×592
+      amat: new THREE.MeshStandardMaterial({ map: amap, roughness: .9, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
       cmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15 }) } })().catch(e => { LOAD = null; throw e }));
 }
 
@@ -36,7 +37,7 @@ export function makeGolfer(THREE, G, o = {}) {
   for (const [name, p, h] of G.bones) { const b = new THREE.Bone(); b.name = name; const q = p >= 0 ? G.bones[p][2] : [0, 0, 0]; b.position.set(h[0] - q[0], h[1] - q[1], h[2] - q[2]); if (p >= 0) bones[p].add(b); else rig.add(b); bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2])) }
   const sk = new THREE.Skeleton(bones, inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
   const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = "detached"; s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
-  const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat); body.receiveShadow = true; body.castShadow = !!o.cast;
+  const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat); body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
   const club = {}; if (!o.noClub) for (const k in G.clubs) { const m = club[k] = new THREE.Mesh(G.clubs[k], G.cmat); m.visible = false; m.userData.noSig = 1; m.frustumCulled = false; obj.add(m) }
   let cur = null, bl = 0, blT = 0; const Qa = new Float32Array((N + 1) * 4), Qf = new Float32Array((N + 1) * 4), Ta = new Float32Array(6), Tf = new Float32Array(6);
   // póza klipu v čase t (medzi snímkami slerp); po blend() sa z predošlej pózy plynulo prejde do novej
@@ -57,12 +58,12 @@ export function makeGolfer(THREE, G, o = {}) {
   const g0 = body.geometry, headless = on => { const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } };
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-    const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.clubs.driver, m); sh = [a, b];
+    const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.clubs.driver, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h];
     for (const s of sh) { s.matrixAutoUpdate = false; s.frustumCulled = false; s.renderOrder = 30; s.visible = false; s.userData.noSig = 1; o.scene.add(s) } }
   // sun = smer k slnku, n = normála zeme, p = bod roviny (svet)
-  const shadow = (on, sun, n, p) => { if (!sh) return; const k = on && obj.visible; sh[0].visible = !!k; const c = Object.keys(club).find(q => club[q].visible); sh[1].visible = !!(k && c); if (!k) return;
+  const shadow = (on, sun, n, p) => { if (!sh) return; const k = on && obj.visible; sh[0].visible = sh[2].visible = !!k; const c = Object.keys(club).find(q => club[q].visible); sh[1].visible = !!(k && c); if (!k) return;
     const i = 1 / Math.max(.12, n.dot(sun)), d = n.dot(p); P.set(1 - sun.x * n.x * i, -sun.x * n.y * i, -sun.x * n.z * i, sun.x * d * i, -sun.y * n.x * i, 1 - sun.y * n.y * i, -sun.y * n.z * i, sun.y * d * i, -sun.z * n.x * i, -sun.z * n.y * i, 1 - sun.z * n.z * i, sun.z * d * i, 0, 0, 0, 1);
-    obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true;
+    obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true; sh[2].matrix.copy(sh[0].matrix); sh[2].matrixWorldNeedsUpdate = true;
     if (c) { sh[1].geometry = G.clubs[c]; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
   return { obj, bones, sk, headless, pose, blend, setClub, shadow, body, club };
 }
