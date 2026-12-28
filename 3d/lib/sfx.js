@@ -171,6 +171,10 @@
     tone(t, "sine", 230, 150, .1, a * .7); nz(t, .05, "bandpass", 850, 3, a * .6); tone(t, "triangle", 520, 480, .04, a * .2) }
   function leaves(n = 8) { if (!ok() || !gate("leaves", 150)) return; const t = now(), a = cl(n / 26, .08, .45);
     nz(t, .3, "highpass", 2600, .6, a * .5, .02); nz(t + .05, .25, "bandpass", 4500, 1, a * .35, .03, 3000) }
+  // v626 (Martin 28.12.: „nech je tam zvuk ako keď listie šuchoce“): vozík sa trie o tuju – prekrývajúce sa mäkké šuchnutia + drobné ťuknutia vetvičiek, hustota a sila podľa rýchlosti
+  function rustle(v = 3, q = .5) { v = Math.abs(fin(v, 3)); if (!ok() || !gate("rustle", cl(170 - v * 9, 70, 170))) return; const t = now(), a = cl(.07 + v * .018, .07, .26) * (.6 + .4 * cl(q, 0, 1)) * (.7 + Math.random() * .6), d = .14 + Math.random() * .16;
+    nz(t, d, "bandpass", 2600 + Math.random() * 2200, .7, a, .03 + Math.random() * .03, 1800 + Math.random() * 1600); nz(t + Math.random() * .04, d * .7, "highpass", 5200, .5, a * .4, .02);
+    for (let i = 0; i < 2; i++) if (Math.random() < .5) nz(t + Math.random() * .12, .012, "bandpass", 1800 + Math.random() * 1800, 2.5, a * .8, .001) }
   function stone(v = 8) { if (!ok() || !gate("stone", 70)) return; const t = now(), a = cl(v / 20, .15, .9);
     if (HARD.buf) { sample(HARD, a, 1.05 + Math.random() * .2, 0); return }
     nz(t, .025, "bandpass", 3400, 2.5, a); tone(t, "triangle", 1600, 1350, .035, a * .25) }
@@ -401,5 +405,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, stone, knock, chair, chairBreak, rail, water, snap, cart, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, rustle, stone, knock, chair, chairBreak, rail, water, snap, cart, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();

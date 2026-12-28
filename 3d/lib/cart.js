@@ -44,19 +44,33 @@ export function startCart(o) {
   // ---------- prekážky ----------
   // stromy do mriežky 10 m: [e, n, polomer kolízie] – kmeň listnáča/borovice ~0,35–0,6 m, ker a tuja skoro celou korunou
   const TG = new Map(), TC = 10, tk = (i, j) => i * 100003 + j;
-  // v385 (Martin): malými kríkmi vozík vždy prejde – len pribrzdí (odpor prútov) a lístie odletí; stromy a tuje ostávajú prekážkou
-  const SOFT_H = 4.5, SG = new Map(), soft = (kd, h) => (kd === "k" || kd === "m") && (h || 0) <= SOFT_H;
-  const softAdd = (e, n, r, h) => { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = SG.get(key); if (!L) SG.set(key, L = []); L.push([e, n, Math.max(.4, r), h || 1.5]) };
-  for (const [e, n, rad, , kd, h, r] of o.trunks || []) { if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
+  // v385 (Martin): malými kríkmi vozík vždy prejde – len pribrzdí (odpor prútov) a lístie odletí; stromy ostávajú prekážkou
+  // v626 (Martin 28.12.): aj malé tuje (do SOFT_H, napr. plot pri odpalisku 3) – nahnú sa, lístie šuchoce, vozík prejde; vysoké tuje pri hlavnej ceste (8 m) ostávajú pevné
+  const SOFT_H = 4.5, SG = new Map(), soft = (kd, h) => (kd === "k" || kd === "m" || kd === "t") && (h || 0) <= SOFT_H;
+  const softAdd = (e, n, r, h, src) => { const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = SG.get(key); if (!L) SG.set(key, L = []); L.push([e, n, Math.max(.4, r), h || 1.5, src]) };
+  for (const t of o.trunks || []) { const [e, n, rad, , kd, h, r] = t; if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h, t); continue }
     const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, Math.max(.25, rad)]) }   // v310: hra jamky – kmene s polomerom
-  for (const t of o.trees || []) { const [e, n, r, h, kd] = t; if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h); continue }
+  for (const t of o.trees || []) { const [e, n, r, h, kd] = t; if (soft(kd, h)) { softAdd(e, n, (r || 1) * .8, h, t); continue }
     const rad = kd === "k" || kd === "t" || kd === "w" || kd === "m" ? Math.max(.5, (r || 1.5) * .7) : kd === "p" ? .9 : Math.min(.6, .3 + (h || 8) * .015);
     const key = tk(Math.floor(e / TC), Math.floor(n / TC)); let L = TG.get(key); if (!L) TG.set(key, L = []); L.push([e, n, rad]) }
-  // krík pod vozíkom (stred alebo predok/zadok): najväčší prekryv → [e, n, r, h, hĺbka 0–1]
-  const softAt = (e, n, th) => { const c = Math.cos(th), s = Math.sin(th); let best = null;
+  // krík pod vozíkom (stred alebo predok/zadok): najväčší prekryv → [e, n, r, h, hĺbka 0–1, tuja?]; hit(rastlina, hĺbka) sa zavolá pre každú, ktorej sa vozík dotýka
+  const softAt = (e, n, th, hit) => { const c = Math.cos(th), s = Math.sin(th); let best = null;
     for (const k of [HL * .8, 0, -HL * .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
-      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = SG.get(tk(a, b)); if (L) for (const B of L) { const d = Math.hypot(B[0] - x, B[1] - y), q = 1 - d / (B[2] + HW); if (q > 0 && (!best || q > best[4])) best = [B[0], B[1], B[2], B[3], Math.min(1, q)] } } }
+      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = SG.get(tk(a, b)); if (L) for (const B of L) { const d = Math.hypot(B[0] - x, B[1] - y), q = 1 - d / (B[2] + HW); if (q <= 0) continue; if (hit) hit(B, q); if (!best || q > best[4]) best = [B[0], B[1], B[2], B[3], Math.min(1, q), !!(B[4] && B[4].bend)] } } }
     return best };
+  // v626: nakláňanie tují – stránka dá rastline (o.trees / o.trunks) funkciu bend(x, y) = náklon v radiánoch na východ/sever (kreslenie), tu je pružina:
+  // vozík ju tlačí v smere jazdy a do strany, po prejdení sa vráti s doznievajúcim kývaním. Stav je na rastline (s.*), aby sa viac vozíkov (TV) nehádalo.
+  const LEAN_MAX = .4, LNS = new Set();
+  const leanHit = (B, q, now) => { const t = B[4]; if (!t || !t.bend) return; const s = t.lean || (t.lean = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, hitT: 0, stepT: now });
+    if (!LNS.has(t)) { LNS.add(t); if (now - s.stepT > 100) s.stepT = now }
+    const dx = B[0] - e, dy = B[1] - n, d = Math.hypot(dx, dy) || 1, f = Math.max(-1, Math.min(1, v / 2)), x = Math.cos(th) * f + dx / d * .5, y = Math.sin(th) * f + dy / d * .5, l = Math.hypot(x, y) || 1, A = LEAN_MAX * Math.min(1, q * 1.8);
+    s.tx = x / l * A; s.ty = y / l * A; s.hitT = now };
+  const leanStep = now => { for (const t of LNS) { const s = t.lean; let dt = Math.min(.05, (now - s.stepT) / 1000); if (dt <= 0) continue; s.stepT = now;
+      const on = now - s.hitT < 80, K = on ? 90 : 55, D = on ? 15 : 3.2, tx = on ? s.tx : 0, ty = on ? s.ty : 0;
+      for (; dt > 0; dt -= .0125) { const h = Math.min(dt, .0125); s.vx += ((tx - s.x) * K - s.vx * D) * h; s.vy += ((ty - s.y) * K - s.vy * D) * h; s.x += s.vx * h; s.y += s.vy * h }
+      if (!on && Math.hypot(s.x, s.y) < .004 && Math.hypot(s.vx, s.vy) < .03) { s.x = s.y = s.vx = s.vy = 0; LNS.delete(t) }
+      t.bend(s.x, s.y) } };
+  const leanOff = () => { for (const t of LNS) { t.lean = null; t.bend(0, 0) } LNS.clear() };
   // chodníky a cesty (výška pásu nad terénom) – úseky do mriežky 8 m
   const PG = new Map(), PC = 8;
   for (const P of o.paths || []) { const hw = (P.w || 2.4) / 2 + .1, lift = P.lift || .15;
@@ -330,6 +344,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (stopped) return;
     eyeCam(camMode === 2 && !flipT && !drownT);
     const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now;
+    if (LNS.size) leanStep(now);
     if (!o.split || o.split === 1) window.__cartPos = [e, n, v, th];   // v345: poloha vozíka pre zvieratá (bažant sa vyplaší)
     if (flipT) { flipTick(now, dt); return }
     if (TUN.length) { let low = false; for (const T of TUN) { const [a, b] = tunLoc(T, e, n); if (Math.abs(b) < T.ts + 1 && Math.abs(a) < T.Lt / 2 + T.ramp) { low = yS == null ? tunStart(T, a, b) : tunLow ? yS < T.road - .6 : yS < T.road - 1.2; break } } tunLow = low }
@@ -362,9 +377,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     else a += -Math.sign(v) * 1.6;   // motorová brzda
     if (wz) a -= v * .9;   // voda brzdí
     if (sz) a -= v * .7;   // piesok brzdí
-    const bz = air ? null : softAt(e, n, th);   // v385: krík – odpor prútov úmerný veľkosti kríka a hĺbke v ňom (~rýchlosť²), nikdy nezastaví úplne pri plyne
-    if (bz) { const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
-      if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast("🌿 Cez krík") } } }
+    const bz = air ? null : softAt(e, n, th, (B, q) => leanHit(B, q, now));   // v385: krík – odpor prútov úmerný veľkosti kríka a hĺbke v ňom (~rýchlosť²), nikdy nezastaví úplne pri plyne
+    if (bz) { if (bz[5] && Math.abs(v) > .3 && window.SFX) SFX.rustle(v, bz[4]);   /* v626: šuchot, kým sa vozík trie o tuje */
+      const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
+      if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast(bz[5] ? "🌿 Cez tuje" : "🌿 Cez krík") } } }
     else inBush = null;
     const pv = o.pave ? o.pave(e, n) : null; /* v518: dlažba / betón pod vozíkom (areal.js paveLookup) */ if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead, air ? "air" : wz ? "water" : sz ? "sand" : pv ? pv : lift ? "hard" : inZ(GZ, e, n) ? "green" : inZ(TZ, e, n) ? "tee" : "grass", grade);   /* v424: zvuk podľa povrchu */ const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
     if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
@@ -505,7 +521,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   }
   function stop(drowned) {
     if (window.SFX) SFX.cartOff(SID);
-    if (stopped) return; stopped = true;
+    if (stopped) return; stopped = true; leanOff();
     window.__cartPos = null;
     if (drowned && (drowned.again || drowned.ret && o.newOnReturn)) { GLS.length = 0; if (o.glassSave !== false) saveGlass(GLS) }   // v408: nový vozík = celé sklo
     scene.remove(car); car.visible = false; if (DRV) { DRV.dispose(); DRV = null }   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
