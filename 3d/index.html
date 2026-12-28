@@ -2475,7 +2475,7 @@ function startPlay(){
   function puttLine(p){const{P,res}=putSim(S.aim,p);{const e=P[P.length-1];S.pD=Math.hypot(e[0]-S.x,e[1]-S.y)}
     // ťah po čiare s rovnakým krokom; prvých 12 cm (pod loptičkou) vynecháme, pri jamke končí na okraji
     const C=[[P[0][0],P[0][1],0]];for(let i=1;i<P.length;i++){const l=C[C.length-1],d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(d>1e-6)C.push([P[i][0],P[i][1],l[2]+d])}
-    const tot=C[C.length-1][2],s0=.12,s1=res==="in"?Math.max(s0+.1,tot-CUP):tot;
+    S.pP=C;const tot=C[C.length-1][2],s0=.12,s1=res==="in"?Math.max(s0+.1,tot-CUP):tot;
     const at=s=>{let i=1;while(i<C.length-1&&C[i][2]<s)i++;const a=C[i-1],b=C[i],f=b[2]>a[2]?Math.min(1,Math.max(0,(s-a[2])/(b[2]-a[2]))):0,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[a[0]+dx*f,a[1]+dy*f,dx/l,dy/l]};
     const W=.065,E=.012,Fv=[],Ev=[],Cv=[],put=(V,x,y)=>V.push(x,gS(x,y)+.007,-y),q=(V,A,B,Cc,D)=>{put(V,...A);put(V,...B);put(V,...Cc);put(V,...A);put(V,...Cc);put(V,...D)};
     const SS=[];for(let s=s0;s<s1;s+=.06)SS.push(s);SS.push(s1);let prev=null;for(const s of SS){const[x,y,tx,ty]=at(s),nx=ty,ny=-tx,w=W*Math.min(1,.45+(s-s0)*2.2),pt=[x,y,nx,ny,w];
@@ -2541,7 +2541,7 @@ function startPlay(){
    #p-hit{position:fixed;left:50%;top:70%;width:84px;height:84px;margin:-42px 0 0 -42px;padding:0;border:0;border-radius:50%;background:none;color:#fff;font:700 .8rem var(--font);touch-action:none;user-select:none;-webkit-user-select:none;z-index:5;transition:opacity .2s}
    /* v304 (Martin 9.12.): krúžky mali okraj navyše k šírke (content-box) → stred posunutý o hrúbku okraja doprava/dole (2 px pri loptičke, 3–10 px cieľový krúžok pri ťahu – ťahalo to doprava); teraz border-box */
    
-   #p-hit #p-ht{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px;font-size:.78rem;pointer-events:none}
+   #p-hit #p-ht{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px;font-size:.78rem;pointer-events:auto;touch-action:none}   /* v623: potiahnuť sa dá aj za nápis */
    body.swing #p-hit{opacity:0}body.swing #p-row,body.swing #p-msg{visibility:hidden}
    #p-rg{position:absolute;box-sizing:border-box;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;border:3px solid rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.12);animation:rgIn .2s ease-out}@keyframes rgIn{from{opacity:0;transform:scale(.7)}}
    #p-rg .brk{position:absolute;box-sizing:border-box;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:4px solid rgba(255,255,255,.5);border-top-color:transparent;border-bottom-color:transparent;transition:border-color .12s}
@@ -3715,7 +3715,10 @@ function startPlay(){
     if(g.ln&&Math.abs(dy*g.ln[0]-dx*g.ln[1])>Math.abs(dx*g.ln[0]+dy*g.ln[1])*.7){fpL={id:g.id,x:e.clientX,y:e.clientY};S.faim=S.faim??S.aim;return}
     if(dy>Math.abs(dx)*.7){placeH();swDown(0,g.x,g.y);if(SW){SW.pid=g.id;SW.f=[e.clientX,e.clientY]}}else{drag=e.clientX;dragT=true}},true);
   for(const ev of["pointerup","pointercancel"])addEventListener(ev,e=>{if(fpG&&e.pointerId===fpG.id)fpG=null},true);
-  H.addEventListener("pointerdown",e=>{e.preventDefault();if(SW||S.mode!=="aim")return;if(fpOn()){fpDown(e);try{H.setPointerCapture(e.pointerId)}catch(_){}return}swDown(0,e.clientX,e.clientY);if(SW){SW.pid=e.pointerId;try{H.setPointerCapture(e.pointerId)}catch(_){}}});
+  H.addEventListener("pointerdown",e=>{e.preventDefault();if(SW||S.mode!=="aim")return;if(fpOn()){fpDown(e);try{H.setPointerCapture(e.pointerId)}catch(_){}return}
+    // v623: po oddialení je čiara patu krátka a leží pod dotykovou plochou loptičky – prst na čiare mieri, na loptičke a pod ňou je úder
+    if(S.orb&&!CLUBS[S.club].a){const q=H.getBoundingClientRect();if(Math.hypot(e.clientX-q.left-q.width/2,e.clientY-q.top-q.height/2)>20){const L=nearPutt(e.clientX,e.clientY,22);if(L){L.fix=true;lineDrag=L;tap=null;drag=null;orbSync();try{H.setPointerCapture(e.pointerId)}catch(_){}return}}}
+    swDown(0,e.clientX,e.clientY);if(SW){SW.pid=e.pointerId;try{H.setPointerCapture(e.pointerId)}catch(_){}}});
   addEventListener("pointermove",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid)SW.f=[e.clientX,e.clientY]},true);
   addEventListener("pointerup",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid)swUp(e.timeStamp)},true);
   addEventListener("pointercancel",e=>{if(SW&&!SW.key&&e.pointerId===SW.pid){S.aim=SW.aim0;swEnd();drawAim()}},true);
@@ -3786,15 +3789,22 @@ function startPlay(){
         if(d<bd){bd=d;best={r:p0[2]+(r-p0[2])*q,h:p0[3]+(h-p0[3])*q,ox:x-cx,oy:y-cy}}}
       p0=p&&[p[0],p[1],r,h]}
     return best}
+  // v623 (Martin 28.12.: „ak putujem a dvoma prstami oddialim, neviem hýbať kurzorom mierenia“): pri voľnej kamere sa dá chytiť aj čiara patu, vedľa nej sa ďalej otáča pohľad.
+  // off = o koľko je chytené miesto oblúka mimo priameho smeru; pri loptičke sa ráta s bodom aspoň 1,5 m ďaleko, aby bolo mierenie jemné
+  function nearPutt(cx,cy,tol){const C=S.pP;if(CLUBS[S.club].a||!puttM.visible||!C)return null;camera.updateMatrixWorld();let best=null,bd=tol,p0=null;const n=Math.max(1,Math.ceil(C.length/80));
+    for(let i=n;i<C.length+n;i+=n){const q=C[Math.min(i,C.length-1)],r=Math.hypot(q[0]-S.x,q[1]-S.y),off=Math.atan2(q[0]-S.x,q[1]-S.y)-S.aim,p=lnScr(r,gS(q[0],q[1]),S.aim+off);
+      if(p&&p0){const vx=p[0]-p0[0],vy=p[1]-p0[1],k=Math.max(0,Math.min(1,((cx-p0[0])*vx+(cy-p0[1])*vy)/(vx*vx+vy*vy||1))),d=Math.hypot(cx-p0[0]-vx*k,cy-p0[1]-vy*k);if(d<bd){bd=d;best={r,off}}}
+      p0=p}
+    if(!best)return null;best.r=Math.max(1.5,best.r);const a=S.aim+best.off;best.h=gS(S.x+Math.sin(a)*best.r,S.y+Math.cos(a)*best.r);const p=lnScr(best.r,best.h,a);if(!p)return null;best.ox=p[0]-cx;best.oy=p[1]-cy;return best}
   function lineAim(cx,cy){const L=lineDrag;if(!L)return;const X=cx+L.ox,Y=cy+L.oy;let a=S.aim;camera.updateMatrixWorld();
-    for(let i=0;i<6;i++){const p=lnScr(L.r,L.h,a),q=lnScr(L.r,L.h,a+.002);if(!p||!q)return;const jx=(q[0]-p[0])/.002,jy=(q[1]-p[1])/.002,d=((X-p[0])*jx+(Y-p[1])*jy)/(jx*jx+jy*jy+400);a+=Math.max(-.2,Math.min(.2,d));if(Math.abs(d)<1e-4)break}
+    for(let i=0;i<6;i++){const o=a+(L.off||0),p=lnScr(L.r,L.h,o),q=lnScr(L.r,L.h,o+.002);if(!p||!q)return;const jx=(q[0]-p[0])/.002,jy=(q[1]-p[1])/.002,d=((X-p[0])*jx+(Y-p[1])*jy)/(jx*jx+jy*jy+400);a+=Math.max(-.2,Math.min(.2,d));if(Math.abs(d)<1e-4)break}
     if(Math.abs(a-S.aim)>1e-5){S.aim=a;drawAim()}}
   addEventListener("pointermove",e=>{if(!lineDrag||!lineDrag.fix||pz||S.mode!=="aim"||SW)return;const f=!lnP;lnP=[e.clientX,e.clientY];if(f)requestAnimationFrame(()=>{const q=lnP;lnP=null;if(q&&S.mode==="aim"&&!SW)lineAim(q[0],q[1])})},true);
   for(const ev of["pointerup","pointercancel"])addEventListener(ev,()=>{if(lineDrag){lineDrag=null;tap=null;drag=null}},true);
   addEventListener("pointermove",e=>{if(!ringDrag||pz||S.mode!=="aim"||SW)return;const h=tgtHit(e.clientX+rOff[0],e.clientY+rOff[1]);if(h)setTargetRAF(h.point.x,-h.point.z)},true);
   addEventListener("pointerup",()=>{if(ringDrag){ringDrag=false;tap=null;drag=null;dragT=false}},true);
   renderer.domElement.addEventListener("pointerdown",e=>{if(pz)return;const full=!!CLUBS[S.club].a,grab=full&&S.mode==="aim"&&!SW&&nearRing(e.clientX,e.clientY);
-    lineDrag=full&&!grab&&S.mode==="aim"&&!SW?nearLine(e.clientX,e.clientY,e.pointerType==="mouse"?12:24):null;
+    lineDrag=full&&!grab&&S.mode==="aim"&&!SW?nearLine(e.clientX,e.clientY,e.pointerType==="mouse"?12:24):!full&&S.orb&&S.mode==="aim"&&!SW?nearPutt(e.clientX,e.clientY,e.pointerType==="mouse"?14:30):null;
     if(lineDrag){lineDrag.fix=!!S.orb||S.zoom>.5||S.view===3;controls.enabled=false;camAnchor()}
     if(full&&!grab&&!lineDrag&&e.pointerType==="mouse"&&S.mode==="aim"&&!SW&&!S.orb)orbOn();   // v279 (Martin): na PC ťahanie myšou hneď otáča kameru (predtým až po kolieske)
        // v248 (Martin 25.11.: kurzor sa posúval aj pri ťuknutí/ťahaní vedľa neho → pokazený zoom): zameriavač sa hýbe IBA keď ho chytíš za krúžok
