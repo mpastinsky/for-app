@@ -75,24 +75,25 @@ export function makeGolfer(THREE, G, o = {}) {
   return { unshadow, who: G.who, tail, obj, bones, sk, headless, pose, blend, setClub, shadow, body, club };
 }
 
-// cop: 4 body na vetre (Verlet vo svete, dĺžky pevné), odtláča ich hlava, krk a chrbát; kosti sa natočia podľa nich. Reaguje na švih aj na jazdu vozíka.
+// cop (v607, Martin 28.12.: „vrkoč stále príliš plachtí, nechaj ho zvesený“): visí popri krku a chrbte. Body idú pevne s hlavou a len pomaly, bez zotrvačnosti,
+// klesajú nadol (smer k zátylku + tiaž); hlava, krk a chrbát ich odtláčajú. Žiadne kmitanie ani poletovanie.
 function tailSwing(THREE, G, obj, bones) {
-  const N = G.tail.length, B = G.tail.map(i => bones[i]), R = G.tail.map(i => new THREE.Vector3().fromArray(G.bones[i][2])); R.push(new THREE.Vector3().fromArray(G.tailc.end));
+  const N = G.tail.length, B = G.tail.map(i => bones[i]), v3 = () => new THREE.Vector3(), R = G.tail.map(i => v3().fromArray(G.bones[i][2])); R.push(v3().fromArray(G.tailc.end));
   const D = [], L = []; for (let i = 0; i < N; i++) { const d = R[i + 1].clone().sub(R[i]); L.push(d.length() * G.scale); D.push(d.normalize()) }
-  const P = R.map(() => new THREE.Vector3()), O = R.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qi = new THREE.Quaternion(), qh = new THREE.Quaternion(), base = new THREE.Vector3(), s3 = new THREE.Vector3(), down = new THREE.Vector3(), bp = new THREE.Vector3();
-  const C = G.tailc.balls.map(([i, x, y, z, r]) => ({ b: bones[i], o: new THREE.Vector3(x, y, z), r: r * G.scale, w: new THREE.Vector3() })), par = B[0].parent; let t0 = 0, on = false;
+  const P = R.map(v3), Q = R.map(v3), a = v3(), b = v3(), down = v3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qi = new THREE.Quaternion(), M = new THREE.Matrix4(), Mi = new THREE.Matrix4();
+  const C = G.tailc.balls.map(([i, x, y, z, r]) => ({ b: bones[i], o: new THREE.Vector3(x, y, z), r: r * G.scale, w: v3() })), par = B[0].parent; let t0 = 0, on = false;
   return () => {
-    obj.updateWorldMatrix(true, false); base.setFromMatrixPosition(B[0].matrixWorld).applyMatrix4(obj.matrixWorld); const now = performance.now(), T = Math.min(.1, (now - t0) / 1000); t0 = now;
-    if (!on || base.distanceToSquared(P[0]) > 4 || T > .09) { on = true; P[0].copy(base); bp.copy(base); for (let i = 1; i <= N; i++) P[i].copy(P[i - 1]).add(a.set(.012, -L[i - 1], 0)); for (let i = 0; i <= N; i++) O[i].copy(P[i]) }
+    obj.updateWorldMatrix(true, false); M.multiplyMatrices(obj.matrixWorld, par.matrixWorld); const now = performance.now(), T = Math.min(.1, (now - t0) / 1000); t0 = now;
+    P[0].setFromMatrixPosition(B[0].matrixWorld).applyMatrix4(obj.matrixWorld); qp.setFromRotationMatrix(par.matrixWorld); obj.getWorldQuaternion(qi);
+    down.set(-.15, -1, -.06).applyQuaternion(qp).applyQuaternion(qi).multiplyScalar(.3); down.y -= 1;   // pri predklone sklzne vedľa krku na pravú stranu, vzpriamene visí po chrbte
+    down.normalize();
+    for (let i = 1; i <= N; i++) if (on) P[i].copy(Q[i]).applyMatrix4(M); else P[i].copy(P[i - 1]).addScaledVector(down, L[i - 1]);
     for (const c of C) c.w.copy(c.o).applyMatrix4(c.b.matrixWorld).applyMatrix4(obj.matrixWorld);
-    s3.subVectors(base, bp).multiplyScalar(.8); bp.copy(base); for (let i = 0; i <= N; i++) { P[i].add(s3); O[i].add(s3) }   // v606 (Martin: „vrkoč sa hýbe príliš veľa“): väčšinu pohybu hlavy ide s ňou, zotrvačnosť len z pätiny, viac tlmenia
-    const n = T > .09 ? 12 : Math.max(1, Math.round(T / .008)), h = T > .09 ? .016 : T / n, k = Math.exp(-9 * h); a.copy(P[0]);
-    obj.getWorldQuaternion(qh); down.set(0, -.92, -.4).applyQuaternion(qp.setFromRotationMatrix(par.matrixWorld)).applyQuaternion(qh);   // vlasy ťahá aj smer od temena dozadu (nepadajú cez šilt do tváre)
-    for (let j = 1; j <= n; j++) { P[0].copy(a).lerp(base, j / n);
-      for (let i = 1; i <= N; i++) { b.copy(P[i]); P[i].add(s3.subVectors(P[i], O[i]).multiplyScalar(k)); P[i].y -= 6 * h * h; P[i].addScaledVector(down, 14 * h * h); O[i].copy(b) }
-      for (let m = 0; m < 3; m++) { for (let i = 1; i <= N; i++) { b.subVectors(P[i], P[i - 1]); b.multiplyScalar(L[i - 1] / (b.length() || 1)); P[i].addVectors(P[i - 1], b) }
+    const n = on ? Math.max(1, Math.round(T / .008)) : 60, h = on ? T / n : .016; on = true;
+    for (let j = 0; j < n; j++) { for (let i = 1; i <= N; i++) P[i].addScaledVector(down, .45 * h);
+      for (let m = 0; m < 3; m++) { for (let i = 1; i <= N; i++) { b.subVectors(P[i], P[i - 1]); P[i].copy(P[i - 1]).addScaledVector(b, L[i - 1] / (b.length() || 1)) }
         for (const c of C) for (let i = 1; i <= N; i++) { b.subVectors(P[i], c.w); const d = b.length(); if (d < c.r) P[i].addScaledVector(b, (c.r - d) / (d || 1)) } } }
-    obj.getWorldQuaternion(qi).invert(); qp.setFromRotationMatrix(par.matrixWorld);
+    Mi.copy(M).invert(); for (let i = 0; i <= N; i++) Q[i].copy(P[i]).applyMatrix4(Mi); qi.invert();
     for (let i = 0; i < N; i++) { a.copy(D[i]).applyQuaternion(qp); b.subVectors(P[i + 1], P[i]).normalize().applyQuaternion(qi); qw.setFromUnitVectors(a, b).multiply(qp); B[i].quaternion.copy(q.copy(qp).invert()).multiply(qw); qp.copy(qw) }
     B[0].updateMatrixWorld(true) };
 }
