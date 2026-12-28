@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v623: golfista aj golfistka stoja na svahu nohami na zemi, topánky sa neponoria ani v bunkri
 // v622: jedna mapka vľavo (ťuknutím sa zväčší, ukazuje aj vozík); pat: čiara sa dá ťahať z prvej osoby, potiahnutie dole funguje kdekoľvek, vzdialenosť len raz (3d/index.html)
 // v621: vozík pri skoku plynule nadskočí a ide ďalej, bez hlásenia; ten istý skok ho vyslobodí, keď sa zasekne (3d/lib/cart.js)
 // v620: Báč – lavičky pri jamkách 8, 13 a 17 a stolíky pri 13 a 17 podľa leteckej snímky
@@ -287,7 +288,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v622";
+const CACHE = "for-v623";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

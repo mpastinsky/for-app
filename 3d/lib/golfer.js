@@ -128,12 +128,31 @@ export function makePlayer(THREE, G, o) {
     if (cb) { const a = q.w * q.t; if (a < Math.PI / 2) t = Math.min(IMP(), headT(-q.A * Math.cos(a), t)); else { t = IMP(); q.t = 0 } return }
     const gone = (st.x - q.x) * Math.sin(st.aim) + (st.y - q.y) * Math.cos(st.aim), a = Math.min(Math.PI / 2, q.t * q.h / q.F);   // skutočná dráha loptičky: hlava ju nikdy nedobehne (do kopca, rough)
     t = headT(Math.min(q.F * Math.sin(a), Math.max(0, gone * .8)), t) }
+  const gf = o.gv || o.g;   // zem pod nohami tak, ako je nakreslená
+  const LIFT = .2, GN = new THREE.Vector3(0, 1, 0), GP = new THREE.Vector3(); let FX = 0, FZ = 0;
   function place(x, y, a) { const K = [x, y, a, clip].map(v => typeof v === "number" ? v.toFixed(4) : v).join(); if (K === key) return; key = K;
     const b = BL[clip].map(v => v * G.scale), dx = Math.sin(a), dy = Math.cos(a), rx = dy, ry = -dx, h = (f, r) => o.g(x + dx * f + rx * r, y + dy * f + ry * r), h0 = h(0, 0);   // f = k cieľu, r = vpravo od smeru (golfista stojí vľavo)
-    const sf = Math.max(-.16, Math.min(.16, (h(-b[0] + .5, -b[2]) - h(-b[0] - .5, -b[2])) / 1)), sr = Math.max(-.16, Math.min(.16, (h0 - h(0, -b[2] - .1)) / (b[2] + .1)));   // sklon zeme pod nohami a k loptičke (najviac ~9°)
+    const tf = (h(-b[0] + .5, -b[2]) - h(-b[0] - .5, -b[2])) / 1, tr = (h0 - h(0, -b[2] - .1)) / (b[2] + .1);   // sklon zeme pozdĺž úderu a od nôh k loptičke
+    // v623 (Martin 28.12.: „nech sa nestáva, že je zaborená do zeme“): na svahu sa nakloní celá postava; keď je loptička nižšie než nohy, časť rozdielu pokrčí kolená (stand)
+    const sf = Math.max(-.4, Math.min(.4, tf)), sr = tr < 0 ? Math.max(-.45, Math.min(Math.max(tr, -.12), tr + .14)) : Math.min(.45, tr);
     X.set(dx, sf, -dy).normalize(); V.set(rx, sr, -ry); Y.crossVectors(V, X).normalize(); Z.crossVectors(X, Y); M.makeBasis(X, Y, Z); P.obj.quaternion.setFromRotationMatrix(M);
     O.set(x, h0, -y); P.obj.position.copy(O).addScaledVector(X, -b[0]).addScaledVector(Z, -b[2]);
-    const f = [[.12, .2], [.12, -.2]].map(([z, s]) => { V.set(s, 0, z).applyQuaternion(P.obj.quaternion).add(P.obj.position); return o.g(V.x, -V.z) - V.y }), res = (f[0] + f[1]) / 2; P.obj.position.y += Math.max(-.1, Math.min(.1, res)) * .7 }
+    FX = -sf * .35 / G.scale; FZ = -sr * .8 / G.scale;   // nohy pod ťažisko: naklonená postava by inak vyzerala, že padá
+    const f = [[.12 + FZ * G.scale, .2 + FX * G.scale], [.12 + FZ * G.scale, -.2 + FX * G.scale]].map(([z, s]) => { V.set(s, 0, z).applyQuaternion(P.obj.quaternion).add(P.obj.position); return gf(V.x, -V.z) - V.y }), hi = Math.max(f[0], f[1]), lo = Math.min(f[0], f[1]);
+    P.obj.position.y += hi > LIFT ? hi - LIFT : lo < 0 ? Math.max(-.2, Math.max(lo, hi - LIFT)) : 0;   // čo nohy nevyrovnajú, posunie celú postavu
+    { const q = P.obj.position; GN.set(-(o.g(q.x + .4, -q.z) - o.g(q.x - .4, -q.z)) / .8, 1, (o.g(q.x, -q.z + .4) - o.g(q.x, -q.z - .4)) / .8).normalize(); GP.set(q.x, gf(q.x, -q.z), q.z) } }
+  // chodidlá presne na zemi: každá noha sa zdvihne o rozdiel medzi terénom a rovinou postavy (dve kosti: stehno + predkolenie), chodidlo sa prikloní k svahu
+  const LEG = ["L", "R"].map(s => ["upperleg01.", "lowerleg01.", "foot."].map(n => P.bones.find(b => b.name === n + s))), v = () => new THREE.Vector3(), Hp = v(), Kn = v(), An = v(), A2 = v(), U = v(), D1 = v(), D2 = v(), Bn = v(), K2 = v(), q1 = new THREE.Quaternion(), qW = new THREE.Quaternion(), qF = new THREE.Quaternion(), qI = new THREE.Quaternion(), qP = new THREE.Quaternion();
+  const turn = (b, w) => { b.parent.getWorldQuaternion(qP); b.quaternion.copy(qP.invert()).multiply(w); b.updateMatrixWorld(true) };
+  function stand() { P.obj.updateMatrixWorld(); qI.copy(P.obj.quaternion).invert(); const sc = P.obj.scale.x;
+    for (const [a, b, c] of LEG) { Hp.setFromMatrixPosition(a.matrixWorld); Kn.setFromMatrixPosition(b.matrixWorld); An.setFromMatrixPosition(c.matrixWorld);
+      A2.set(An.x + FX, 0, An.z + FZ + .06).applyMatrix4(P.obj.matrixWorld); const up = Math.max(-.03, Math.min(LIFT + .04, gf(A2.x, -A2.z) - A2.y)); if (Math.abs(up) + Math.abs(FX) + Math.abs(FZ) < .006) continue;
+      const l1 = Hp.distanceTo(Kn), l2 = Kn.distanceTo(An); U.set(0, up / sc, 0).applyQuaternion(qI); A2.copy(An).add(U); A2.x += FX; A2.z += FZ; D1.subVectors(A2, Hp); let L = D1.length(); D1.divideScalar(L); if (L > (l1 + l2) * .998) { L = (l1 + l2) * .998; A2.copy(Hp).addScaledVector(D1, L) }
+      Bn.subVectors(Kn, Hp); Bn.z += .02; Bn.addScaledVector(D1, -Bn.dot(D1)).normalize(); const ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), x = Math.max(-1, Math.min(1, ca)); K2.copy(Hp).addScaledVector(D1, l1 * x).addScaledVector(Bn, l1 * Math.sqrt(1 - x * x));
+      c.getWorldQuaternion(qF); b.getWorldQuaternion(qW); const w2 = qW.clone();
+      a.getWorldQuaternion(qW); q1.setFromUnitVectors(D1.subVectors(Kn, Hp).normalize(), D2.subVectors(K2, Hp).normalize()); turn(a, qW.premultiply(q1));
+      q1.setFromUnitVectors(D1.subVectors(An, Kn).normalize(), D2.subVectors(A2, K2).normalize()); turn(b, w2.premultiply(q1));
+      D1.set(0, 1, 0); D2.copy(GN).applyQuaternion(qI); q1.setFromUnitVectors(D1, D2); turn(c, qF.premultiply(q1)) } }
   return {
     who: G.who, P, eye: () => EYE, dispose() { P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
     hide() { P.obj.visible = false; P.shadow(false); key = "" },
@@ -150,9 +169,10 @@ export function makePlayer(THREE, G, o) {
         if (k >= kT - .02) { if (pt && !PX) { const u = T0() + k * (TOP - T0()); P.pose(clip, u, 1); headTab(); P.pose(clip, u) } P.blend(.07); ph = "down"; t = lerp(BL.rel[clip][0], BL.rel[clip][1], T0() + k * (TOP - T0()));
           if (pt) { const h = pt.v / 1.5, A = Math.max(.01, -headX(t)); Object.assign(pt, { t: 0, x: st.x, y: st.y, h, A, w: h / A, F: Math.min(PX.x[PX.e], A * 1.1, .4 * pt.v * pt.v / 1.12) }) } } else t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
       else if (ph === "down") { if (pt) putt(dt, st); else t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
+      stand();
       // kamera príliš blízko postavy (let cez ňu, detail jamky) → skryť
       const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .3; P.headless(fp); P.obj.visible = fp || !near && !st.fp;   // z prvej osoby: vidno len ruky, telo a palicu
-      P.shadow(st.sun !== false, o.sun, V.set(0, 1, 0).applyQuaternion(P.obj.quaternion), O.copy(q).addScaledVector(V, .025)) } };
+      P.shadow(st.sun !== false, o.sun, V.copy(GN), O.copy(GP).addScaledVector(V, .025)) } };
 }
 
 // výber postavy (jeden hráč): dve karty s obrázkom; uloží sa v zariadení. Na TV rozhoduje profil v mobile.
