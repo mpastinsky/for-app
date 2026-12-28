@@ -204,7 +204,7 @@ export function buildGuardrail(THREE, R, pos, ground, o = {}) {
     const xm = (x0 + x1) / 2, ym = hs(xm) - h0, t = 1.15, lo = tun.some(T => x1 > T.s - 4 && x0 < T.s + 4) ? -.1 : -1.1, b = new THREE.Mesh(new THREE.BoxGeometry(dl + .1, t - lo, .2), hid); b.position.set(xm, ym + (t + lo) / 2, -.04 * zs); Object.assign(b.userData, { noBall: true, pad: .1 });
     b.userData.brk = { n: "zvodidlo", o: S, b: [x0, x1, ym, ym + t + .2, -.3, .3], k: "metal", v: [1e9, 1e9], snd: "rail", slow: .4, dmg: 1, list: () => [m], sel: () => true }; S.add(b) }
   G.userData.occl = 1; return G }
-// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník, "sign" dopravná značka zozadu.
+// v539 (Martin 23.12., Street View): zariadenie zákruty – R.t: "mirror" dopravné zrkadlo, "chev" smerová tabuľa (l:1 = šípky doľava), "cabinet" sivá skrinka, "garage" garáž, "stub" odlomený kmeň, "signpost" drevený smerovník, "holesign" cedula jamky, "sign" dopravná značka zozadu.
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
 // v550 (Martin 23.12., fotka z cesty): „billboard“ pri jamke 4 – R.img = skutočná reklama (bez nej biela ošúchaná plocha ako na fotke)
 export function buildRoadside(THREE, R, pos, ground, o = {}) {
@@ -232,6 +232,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     add(rd ? new THREE.CylinderGeometry(.3, .3, .02, 40).rotateX(Math.PI / 2) : new THREE.BoxGeometry(.5, .7, .02), { color: 0x858b8f, emissive: 0x43484b }, 0, y, .06, nc);
     add(rd ? new THREE.CircleGeometry(.285, 40) : new THREE.PlaneGeometry(.47, .67), { color: 0xe8e9e6 }, 0, y, .0715, nc);
     for (const k of [-.17, .17]) add(new THREE.BoxGeometry(rd ? .42 : .44, .035, .03), grey, 0, y + k, .035, nc) }
+  else if (R.t === "holesign") holesign(THREE, R, add, tex);
   else if (R.t === "billboard") { billboard(THREE, R, G, add, tex); return G }
   else if (R.t === "cabinet") { add(new THREE.BoxGeometry(.6, .95, .32), { color: 0xa7adb0 }, 0, .42, 0, { pad: .17 }); add(new THREE.BoxGeometry(.66, .05, .38), { color: 0x8f9598 }, 0, .92, 0, nc) }
   // v550 (Martin 23.12., fotky): murovaná garáž pri konci múra. R.p = stred prahu, R.d = kam sú otočené vráta, w × l × h; steny sú pevné
@@ -257,7 +258,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     bk.wrapS = bk.wrapT = THREE.RepeatWrapping; bk.repeat.set(2, 2); add(g, { map: bk }, 0, 0, 0) }
   // v540: vozík to zlomí (lib/breakall.js) – rozmer zo všetkých dielov
   { const B = new THREE.Box3(), q = new THREE.Box3(); for (const m of G.children) { m.updateMatrix(); m.geometry.computeBoundingBox(); B.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)) }
-    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], sign: ["dopravnú značku", [1.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"] }[R.t];
+    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], sign: ["dopravnú značku", [1.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"], holesign: ["ceduľu jamky", [2, 9], "wood"] }[R.t];
     if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: K[2] || "metal", snd: { mirror: "pole", sign: "pole" }[R.t], v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
   return G }
 // v555 (Martin 23.12., fotky): drevený smerovník na križovatke chodníkov. R.arms: [text, uhol, horný index] – uhol v stupňoch, 0 = doprava pri pohľade na čelo, 90 = k pozorovateľovi, 180 = doľava.
@@ -288,6 +289,26 @@ function signpost(THREE, R, add, tex) {
       if (back) { const I = g.index; for (let k = 0; k < I.count; k += 3) { const q = I.getX(k); I.setX(k, I.getX(k + 1)); I.setX(k + 1, q) } g.computeVertexNormals() }
       FG.push(at(g.translate(0, 0, (back ? -1 : 1) * (t / 2 + .0015)))) } });
   if (arms.length) { add(mergeGeo(THREE, WG), { color: 0x6b6250 }, 0, 0, 0, nc); add(mergeGeo(THREE, FG), { map: lab, emissive: 0x4a4a4a, emissiveMap: lab }, 0, 0, 0, nc) } }
+// v617 (Martin 28.12., fotky jamky 10): cedula jamky pri odpalisku – dva zvetrané stĺpiky a medzi nimi tabuľa s plánom jamky, R.h = číslo jamky.
+// Rozmery z pomerov na fotke (výška 2 m je odhad). Čelá = 3d/signs/hNN.jpg (oficiálne plány jamiek, reklama je neutrálna plocha);
+// z diaľky stačí spoločná zmenšenina lo.jpg, ostrý obrázok sa načíta až pri kamere bližšie ako 14 m a za 30 m sa uvoľní (pamäť iPhonu).
+const HSG = {};
+function holesign(THREE, R, add, tex) {
+  const H = 2, pw = .12, pd = .09, bw = .4, bh = .82, y0 = H - .08 - bh / 2, X = (bw + pw) / 2, nc = { noColl: true }, dir = new URL("../signs/", import.meta.url).href;
+  const wood = HSG.w || (HSG.w = tex(128, 1024, c => { let sd = 6173; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); c.fillStyle = "#a89a8b"; c.fillRect(0, 0, 128, 1024);
+    for (let i = 0; i < 260; i++) { c.fillStyle = r() < .5 ? "rgba(88,76,66,.10)" : "rgba(214,204,190,.12)"; c.fillRect(r() * 128, r() * 1024, 1 + r() * 2, 60 + r() * 300) }
+    for (let i = 0; i < 620; i++) { const y = 1024 * Math.pow(r(), .7); c.fillStyle = "rgba(48,42,38," + (.15 + r() * .4) + ")"; c.beginPath(); c.arc(r() * 128, y, .6 + r() * 2.2, 0, 7); c.fill() }   // tmavé machové bodky, dolu hustejšie
+    const g = c.createLinearGradient(0, 860, 0, 1024); g.addColorStop(0, "rgba(120,112,52,0)"); g.addColorStop(1, "rgba(112,104,48,.45)"); c.fillStyle = g; c.fillRect(0, 860, 128, 164) }));
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(pw, H + .35, pd), { map: wood }, s * X, H / 2 - .175, 0, { pad: .24 });
+  add(new THREE.BoxGeometry(bw, bh, .024), { color: 0xc4c9c7 }, 0, y0, .012, { pad: .1 });
+  const i = R.h - 1, lo = HSG.lo || (HSG.lo = new THREE.TextureLoader().load(dir + "lo.jpg", t => { for (const k of HSG.k || []) { k.image = t.image; k.needsUpdate = true } })), k = lo.clone();
+  k.colorSpace = THREE.SRGBColorSpace; k.anisotropy = 4; k.repeat.set(166 / 1024, 340 / 1024); k.offset.set(((i % 6) * 170 + 2) / 1024, 1 - ((i / 6 | 0) * 341 + 340) / 1024); (HSG.k || (HSG.k = [])).push(k); if (lo.image) k.needsUpdate = true;
+  const f = add(new THREE.PlaneGeometry(bw - .006, bh - .006), { map: k, emissive: 0x6a6a6a, emissiveMap: k }, 0, y0, .0255, { noColl: true, noBall: true }), p = new THREE.Vector3(), q = new THREE.Vector3(); f.castShadow = false;
+  let hi = null, on = 0, t0 = 0; const set = t => { f.material.map = f.material.emissiveMap = t };
+  f.onBeforeRender = (_, __, cam) => { if (cam.isOrthographicCamera) return; const d = p.setFromMatrixPosition(f.matrixWorld).distanceTo(q.setFromMatrixPosition(cam.matrixWorld)), n = performance.now();
+    if (d < 14 && !hi && n > t0) { t0 = n + 8000; hi = new THREE.TextureLoader().load(dir + "h" + String(R.h).padStart(2, "0") + ".jpg", t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; on = 1 }, undefined, () => { hi = null }) }
+    else if (hi && on === 1) { set(hi); on = 2 }
+    else if (hi && on === 2 && d > 30) { set(k); hi.dispose(); hi = null; on = 0 } } }
 const mergeGeo = (THREE, L) => { const P = [], N = [], U = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array) }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); return g };
 // v550: billboard s dvomi golfovými palicami. Počiatok = stred čela na zemi, x pozdĺž panela, +z k ceste. Rozmery: dĺžka z leteckej snímky (13,5 m), zvyšok z pomerov na fotke.
