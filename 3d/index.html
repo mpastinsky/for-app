@@ -2726,7 +2726,7 @@ function startPlay(){
       const mk=(k,r)=>{let cam=SP2.cams[k];if(!cam){cam=new THREE.PerspectiveCamera(camera.fov,innerWidth/2/innerHeight,.3,camera.far);SP2.cams[k]=cam}cam.position.copy(camera.position);cam.quaternion.copy(camera.quaternion);
         SP2.pl[k]={slot:r.slot,n:r.n,c:r.c};SP2.res[k]={slot:r.slot,cart:r.cart,c0:r.c0};
         const toBall=(x,y)=>Math.hypot(x-r.ball[0],y-r.ball[1]);
-        SP2.d[k]=M.startCart({THREE,scene,camera:cam,renderer,W,hG:cG,tunnels:CTUN,pave:paveK,trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
+        SP2.d[k]=M.startCart({slot:r.slot,THREE,scene,camera:cam,renderer,W,hG:cG,tunnels:CTUN,pave:paveK,trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
           tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,q)=>[px+4.5*Math.cos(q*Math.PI/6),py+4.5*Math.sin(q*Math.PI/6)]))],
           bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:r.cart[0],n:r.cart[1],th:r.cart[2]},glass:r.gl||[],glassSave:false,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť",bumps:TEEMK,
           floors:COFL,colliders:[...COBC,...FNG,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],onBump:cartBump,onTick:P=>pinCart(P,t=>{const d=SP2.d[k];if(d&&d.toast)d.toast(t)}),
@@ -2783,7 +2783,7 @@ function startPlay(){
   let goH=null;
   function startRide(){S.mode="ride";RIDE1=true;goH=null;const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
-      const D=M.startCart({THREE,scene,camera,renderer,W,hG:cG,tunnels:CTUN,pave:paveK,trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
+      const D=M.startCart({slot:window.__mp&&window.__mp.on?window.__mp.idx:0,THREE,scene,camera,renderer,W,hG:cG,tunnels:CTUN,pave:paveK,trunks:TRUNKS,water:waterL,greens:DATA.greens.filter(Boolean).map(g=>g.map(loc)),sand:DATA.bunkers.map(B=>B.map(loc)),
         tees:[...TEEBOX_L,...Object.values(DATA.pads).flat().map(loc).map(([px,py])=>Array.from({length:12},(_,k)=>[px+4.5*Math.cos(k*Math.PI/6),py+4.5*Math.sin(k*Math.PI/6)]))],
         bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},glass:GL,glassSave:!GLMP,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť a hrať",onTick:cartPush,bumps:TEEMK,floors:COFL,colliders:[...COBC,...FNG,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS,...CARTX.filter(m=>m.visible)],onBump:cartBump,
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
@@ -3060,9 +3060,16 @@ function startPlay(){
   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista pri loptičke (lib/golfer.js). Ťahanie loptičky = nápriah, pustenie = švih;
   // loptička vyletí až v okamihu, keď ju palica trafí (S.mode "swing" medzi pustením a zásahom, ~0,3 s). ?nogolf=1 = bez postavy.
   let GLF=null,swCam=null;
-  if(!Q.has("nogolf"))import("./lib/golfer.js").then(async m=>{const G=await m.loadGolfer(THREE);GLF=m.makePlayer(THREE,G,{scene,camera,g:gS,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()});if(Q.has("dbg"))window.__glf=GLF}).catch(e=>console.warn(e));
+  // v603 (Martin 28.12.: „hráč si má vybrať … len aby sa načítala správna postava“): golfista alebo golfistka podľa hráča na rade; vymení sa len pri mierení, nikdy počas letu.
+  let GLM=null,glW="",glAsk=0;const GLP={},glMP=()=>!!(window.__mp&&window.__mp.on);
+  if(!Q.has("nogolf"))import("./lib/golfer.js").then(m=>{GLM=m;const T=document.getElementById("tees");if(T&&!TVM){const a=document.createElement("a");a.id="p-who";a.href="#";a.title="Zmeniť postavu";const up=()=>a.textContent=m.golferOf()==="f"?"👩":"👨";up();a.onclick=e=>{e.preventDefault();m.chooseGolfer(up)};T.appendChild(a);glAsk=up}}).catch(e=>console.warn(e));
+  function glfLoad(w){return GLM.loadGolfer(THREE,w).then(G=>GLP[w]||(GLP[w]=GLM.makePlayer(THREE,G,{scene,camera,g:gS,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})))}
+  function glfPick(){if(!GLM)return;const mp=glMP(),w=GLM.golferOf(mp?window.__mp.idx:0);if(typeof glAsk==="function"&&S.mode==="aim"&&!SW&&window.__3dok&&document.body.classList.contains("playing")){const up=glAsk;glAsk=0;GLM.askGolfer(up)}
+    if(GLF&&GLF.who===w||GLF&&(GLF.busy||SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait"))return;
+    if(GLF){GLF.hide();GLF=null}if(GLP[w]){GLF=GLP[w];if(Q.has("dbg"))window.__glf=GLF;if(!mp)for(const k in GLP)if(k!==w){GLP[k].dispose();delete GLP[k]}return}
+    if(glW!==w){glW=w;glfLoad(w).catch(e=>{console.warn(e);setTimeout(()=>glW="",3000)}).then(()=>{if(glW===w)glW=""})}}
   const glfSt={};
-  function glfTick(dt){if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand;glfSt.x=S.x;glfSt.y=S.y;glfSt.aim=S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":"svih";glfSt.club=put?"putter":snd?"wedge":S.club<3?"driver":"iron";glfSt.pull=SW&&S.mode==="aim"?SW.p:null;glfSt.fp=fpOn()?2:0;{const G=S.gz>0&&!SW&&S.mode==="aim"?1:0;S.gz=Math.max(0,(S.gz||0)-dt);S.gl=(S.gl||0)+(G-(S.gl||0))*(1-Math.exp(-dt*(SW?9:4)))};GLF.tick(dt,glfSt)}
+  function glfTick(dt){glfPick();if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand;glfSt.x=S.x;glfSt.y=S.y;glfSt.aim=S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":"svih";glfSt.club=put?"putter":snd?"wedge":S.club<3?"driver":"iron";glfSt.pull=SW&&S.mode==="aim"?SW.p:null;glfSt.fp=fpOn()?2:0;{const G=S.gz>0&&!SW&&S.mode==="aim"?1:0;S.gz=Math.max(0,(S.gz||0)-dt);S.gl=(S.gl||0)+(G-(S.gl||0))*(1-Math.exp(-dt*(SW?9:4)))};GLF.tick(dt,glfSt)}
   // v597: rozohraný úder sa priebežne ukladá (for.live) – po neželanom obnovení stránky jamka pokračuje tam, kde bola, a práve odpálený úder sa zopakuje sám
   const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!(window.__mp&&window.__mp.on);let lvK="",lvT0=0,lvShot=0,lvN=0;
   const lvSave=shot=>{const st={};for(const k of HIPK)st[k]=Array.isArray(S[k])?S[k].slice():S[k];try{sessionStorage.setItem("for.live",JSON.stringify({c:CRS,h:hNum,t:Date.now(),s:st,cart:CARTPOSE?CARTPOSE.slice():null,shot}))}catch(_){}};

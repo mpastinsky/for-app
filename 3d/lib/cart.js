@@ -6,7 +6,7 @@
 // Kamera ide za vozíkom; ťahom po obrazovke sa dá rozhliadnuť (po pustení sa vráti za vozík). Nič sa neukladá.
 import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 import { brkOf } from "./breakall.js";
-import { loadGolfer, seatDriver } from "./golfer.js";
+import { loadGolfer, seatDriver, golferOf } from "./golfer.js";
 
 export function startCart(o) {
   const SID = "c" + (o.split || 0) + "_" + Math.random().toString(36).slice(2, 6);   // v420: zvuk motora (každý vozík vlastný)
@@ -114,7 +114,7 @@ export function startCart(o) {
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
-  let DRV = null; loadGolfer(THREE).then(G => { if (car.parent) DRV = seatDriver(THREE, G, car) }).catch(e => console.warn(e));   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista za volantom, ruky idú s volantom
+  let DRV = null, drvW = ""; const seat = () => { const w = golferOf(o.slot); if (w === drvW) return; drvW = w; loadGolfer(THREE, w).then(G => { if (!car.parent || drvW !== w) return; if (DRV) { car.remove(DRV.obj); DRV.dispose() } DRV = seatDriver(THREE, G, car) }).catch(e => console.warn(e)) }; seat();   // v603: vodič = postava hráča (o.slot), pri zmene výberu alebo profilu sa vymení   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista za volantom, ruky idú s volantom
   const GLS = o.glass || loadGlass(); glassCracks(THREE, car, GLS);   // v408: prasknuté čelné sklo (od loptičky) ostáva, kým nedostaneš nový vozík
   let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
@@ -473,7 +473,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
     if (car.userData.wheel) car.userData.wheel.rotation.z = st / .46 * .803;   /* v596 (Martin 26.12.: „volant by mal držať“): volant sa točí presne o toľko ako ruky (46°), takže ho stále zvierajú */     // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
-    if (DRV) { DRV.steer(st / .46); DRV.headless(camMode === 2) }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
+    seat(); if (DRV) { DRV.steer(st / .46); DRV.headless(camMode === 2) }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
       camYaw = Math.max(-HEAD, Math.min(HEAD, Math.atan2(Math.sin(camYaw), Math.cos(camYaw))));
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw), d0 = camera.aspect < 1 ? .32 : .25, dn = Math.tan(d0 + (.14 - d0) * Math.abs(camYaw) / HEAD);   // dopredu pohľad nižšie (ruky na volante), do strany skôr na ihrisko
