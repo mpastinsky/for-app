@@ -50,8 +50,8 @@ HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="2d"&&!this.__tr&&!t
    a ukáže sa až keď má vykreslený prvý záber; stará sa potom zahodí. Odkazy mimo 3D (späť do appky) idú normálne. */
 (function(){const EMB=window.parent!==window;window.__EMB=EMB;let frames=[];
  const abs=u=>new URL(u,location.href).href,in3d=u=>false;   // 3D obrazovky sa otvárajú normálnym načítaním stránky (rámce s dvoma scénami naraz sekali – Martin, v140)
- const snap=u=>{try{if(window.__snap&&/\/3d\//.test(new URL(u,location.href).pathname)){const d=window.__snap();if(d)sessionStorage.setItem("for.snap",d)}}catch(e){}};
- window.forNav=function(url){if(!in3d(url)){snap(url);(EMB?top:window).location.href=abs(url);return}
+ const snap=u=>{try{if(window.__snap&&/\/3d\//.test(new URL(u,location.href).pathname)){const d=window.__snap();if(d){sessionStorage.setItem("for.snap",d);window.__snapSet=1}}}catch(e){}};
+ window.forNav=function(url){if(!in3d(url)){snap(url);try{if(window.__freeze&&!EMB)window.__freeze()}catch(e){}(EMB?top:window).location.href=abs(url);return}
    if(window.__freeze)window.__freeze();if(EMB){parent.postMessage({forGo:abs(url)},"*");return}openFrame(abs(url))};
  function openFrame(u){const f=document.createElement("iframe");f.src=u;f.setAttribute("allow","geolocation; accelerometer; gyroscope");
    f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:0;z-index:1000;transition:opacity .3s;background:#5e8443";f.__url=u;document.body.appendChild(f);frames.push(f);f.__to=setTimeout(()=>{if(f.style.opacity!=="1")location.href=u},15000)}
@@ -63,6 +63,20 @@ HTMLCanvasElement.prototype.getContext=function(t,o){if(t==="2d"&&!this.__tr&&!t
    const h=a.getAttribute("href");if(!h||h[0]==="#"||/^(javascript|mailto|tel|sms|whatsapp):/i.test(h))return;e.preventDefault();forNav(h)});
 })();</script>
 <script>/* plynulý prechod: posledný záber predchádzajúcej obrazovky ostane viditeľný, kým sa nová scéna nevykreslí */
+/* v627 (Martin 28.12.: „po dokončení akadémie a zvolení jazdy vozíkom sa to načíta, preblikne biela a načíta sa znova“): rovnaká ochrana ako v hre jamky (index.html v597).
+   for.boot = prehľad práve beží; ak po načítaní ostal, iPhone stránku zhodil. for.ovl = kde stojí vozík → jazda pokračuje tam, nie od začiatku. for.lsnap = posledný záber namiesto bielej. */
+(()=>{const G=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){return null}},J=k=>{try{return JSON.parse(G(k)||"null")}catch(e){return null}};
+ const B=J("for.boot"),same=B&&B.u===location.href,now=Date.now(),gu=G("for.gpurl"),lost=!!gu||same&&!B.hid,L=J("for.ovl"),tv=/[?&]tv=/.test(location.search);
+ const why=gu||(same?(B.hid?"iPhone zavrel stránku na pozadí":"stránka spadla")+" ("+B.m+", "+Math.round((B.t1-B.t0)/1000)+" s)":"");window.__why=why;
+ if(lost)G("for.lite",String(now));if(why)try{localStorage.setItem("for.glog",new Date().toLocaleString("sk")+" · prehľad: "+why)}catch(e){}
+ window.__LITE=now-(+G("for.lite")||0)<18e5;for(const k of ["for.gpurl","for.lastm","for.ovl","for.live"])G(k,null);
+ if(why&&!G("for.snap")&&G("for.lsnap"))G("for.snap",G("for.lsnap"));G("for.lsnap",null);
+ if(why&&!tv&&L&&now-L.t<18e5){const U=new URL(location.href);for(const k of ["end","et","s","p","from","club"])U.searchParams.delete(k);U.searchParams.set("cart","1");if(L.cp==="club")for(const k of ["cp","ck"])U.searchParams.delete(k);else{U.searchParams.set("cp",L.cp);U.searchParams.set("ck","1")}try{history.replaceState(history.state,"",U)}catch(e){}}
+ const BT={t0:now,m:"načítavanie",hid:document.hidden?1:0};let gone=0;const bs=()=>{BT.u=location.href;BT.t1=Date.now();G("for.boot",JSON.stringify(BT))};bs();
+ window.__bootTick=(m,cp)=>{if(gone)return;BT.m=m;bs();G("for.ovl",cp?JSON.stringify({t:Date.now(),cp}):null)};
+ window.__gpuLost=w=>{G("for.gpurl",w);window.__snapSet=1;const d=G("for.lsnap");if(d)G("for.snap",d);window.__keepOvl=1};
+ document.addEventListener("visibilitychange",()=>{if(gone)return;BT.hid=document.hidden?1:0;bs()});
+ addEventListener("pagehide",()=>{gone=1;G("for.boot",null);if(!window.__keepOvl)G("for.ovl",null);if(!window.__snapSet)G("for.snap",null)})})();
 try{const s=sessionStorage.getItem("for.snap");if(s){sessionStorage.removeItem("for.snap");const i=document.createElement("img");i.id="snapimg";i.decoding="sync";i.src=s;
  i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:50;pointer-events:none;transition:opacity .35s";document.body.appendChild(i);
  /* záber prekrýva aj lišty a tlačidlá (kým sa nenačítajú, menili sa – preblikávalo); kým sa čaká, beží „Načítavam…“ */
@@ -244,7 +258,7 @@ function paintMap(g,ea,eb,na,nb,fine,seed){const CW=g.canvas.width,CH=g.canvas.h
 paintMap(g,e0,e1,n0,n1,false);
 // --- scéna
 const TVO=Q.has("tv"),TVQ=Q.get("q");   // v379: TV/projektor – jazda vozíkom po ihrisku ovládaná mobilom (airconsole/tvbridge.js); pri nižšej kvalite TV menšie rozlíšenie a bez MSAA
-const renderer=new THREE.WebGLRenderer({antialias:!(TVO&&TVQ)});renderer.setPixelRatio(TVO&&TVQ?Math.min(1,(TVQ==="4"?360:TVQ==="3"?540:900)/innerHeight):Math.min(devicePixelRatio,/iPhone|iPad|Android/i.test(navigator.userAgent)?1.5:2));/* v325: telefón max 1,5× (menej GPU pamäte → menej strát kontextu pri jazde vozíkom) */renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:!(TVO&&TVQ)});renderer.setPixelRatio(TVO&&TVQ?Math.min(1,(TVQ==="4"?360:TVQ==="3"?540:900)/innerHeight):Math.min(devicePixelRatio,/iPhone|iPad|Android/i.test(navigator.userAgent)?(window.__LITE?1.2:1.5):2));/* v325: telefón max 1,5× (menej GPU pamäte → menej strát kontextu pri jazde vozíkom) */renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4dbee);scene.fog=new THREE.Fog(0xc4dbee,2500,5000);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,5,8000);
@@ -265,7 +279,7 @@ const GEO=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);
 // preto zblízka rozmazané. Dlaždice 24×24 buniek terénu (~96 m) sa kreslia postupne (max 1 za snímok) v 8 px/m (telefón) / 10 px/m (počítač),
 // len tie v zábere a dosť blízko, aby bolo rozdiel vidno; najbližšie prvé. Počet je obmedzený (telefón 16, počítač 30) kvôli pamäti GPU (iPhone, v264).
 const PMOB=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
-const DTL=(()=>{const TC=24,SPX=10;let MAXT=30;const MAXT0=30;const NOOP0=0,   /* v361: telefón rovnako ako počítač (predtým 8 px/m, 16 dlaždíc) */NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
+const DTL=(()=>{const TC=24,SPX=10;const MAXT0=window.__LITE?14:30;let MAXT=MAXT0;const NOOP0=0,   /* v361: telefón rovnako ako počítač (predtým 8 px/m, 16 dlaždíc) */NTI=Math.ceil((NX-1)/TC),NTJ=Math.ceil((NY-1)/TC),tiles=new Map(),pos=GEO.attributes.position.array,nor=GEO.attributes.normal.array;
  const box=[],fr=new THREE.Frustum(),pm=new THREE.Matrix4(),B=new THREE.Box3(),cp=new THREE.Vector3();
  for(let tj=0;tj<NTJ;tj++)for(let ti=0;ti<NTI;ti++){const i0=ti*TC,i1=Math.min(NX-1,i0+TC),j0=tj*TC,j1=Math.min(NY-1,j0+TC);let lo=1e9,hi=-1e9;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const y=pos[(j*NX+i)*3+1];if(y<lo)lo=y;if(y>hi)hi=y}
@@ -335,26 +349,32 @@ const BKR=(()=>{const seen=new Set(),L=[];
    const gw=sw+2,gh=sh+2,GB=new Float32Array(gw*gh);for(let j=0;j<gh;j++){const y=nb-(j-.5)/4;for(let i=0;i<gw;i++)GB[j*gw+i]=bump(ea+(i-.5)/4,y)}
    for(let j=0;j<sh;j++){for(let i=0;i<sw;i++){const o=(j+1)*gw+i+1,dx=(GB[o+1]-GB[o-1])/(2*ee)*2,dy=(GB[o-gw]-GB[o+gw])/(2*ee)*2,nn=Math.hypot(dx,dy,1);
      const v=Math.max(0,(-dx*L0[0]-dy*L0[1]+L0[2])/nn)/L0[2],k=(j*sw+i)*4,val=Math.max(0,Math.min(255,128+(v-1)*240));im.data[k]=im.data[k+1]=im.data[k+2]=val;im.data[k+3]=255}}
-   hx.putImageData(im,0,0);g.save();g.globalCompositeOperation="soft-light";g.globalAlpha=.6;g.drawImage(hc,0,0,cv.width,cv.height);g.restore()}
+   hx.putImageData(im,0,0);g.save();g.globalCompositeOperation="soft-light";g.globalAlpha=.6;g.drawImage(hc,0,0,cv.width,cv.height);g.restore();hc.width=hc.height=0}
   // okraj záplaty do stratena (2 m)
   {const fw=Math.round(2*SPX),mk=document.createElement("canvas");mk.width=cv.width;mk.height=cv.height;const m2=mk.getContext("2d");m2.fillStyle="#000";m2.fillRect(0,0,mk.width,mk.height);m2.globalCompositeOperation="destination-out";
    for(let k=0;k<fw;k++){const al=1-k/fw;m2.globalAlpha=al*al;m2.strokeStyle="#000";m2.lineWidth=2;m2.strokeRect(k,k,mk.width-2*k,mk.height-2*k)}
-   g.globalCompositeOperation="destination-in";g.drawImage(mk,0,0);g.globalCompositeOperation="source-over"}
+   g.globalCompositeOperation="destination-in";g.drawImage(mk,0,0);g.globalCompositeOperation="source-over";mk.width=mk.height=0}
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  tex.onUpdate=()=>{cv.width=cv.height=1};   // v627: po nahratí do grafiky plátno uvoľniť (ako dlaždice zeme); po strate grafiky sa záplaty nakreslia znova – reset
   const m=new THREE.Mesh(geo,GD.grassDetail(new THREE.MeshLambertMaterial({map:tex,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),.12));m.renderOrder=1;scene.add(m);meshes.push(m);return m}
  // stavia sa po pár bunkroch za snímok (najbližšie ku kamere prvé), aby sa prehľad otvoril hneď; do jazdy vozíkom (ready) sú hotové všetky
  BK.forEach(B=>q.push(B));let sorted=false;const MS=[];
  const bd=(A,x,y)=>Math.hypot(Math.max(A.bb[0]-x,0,x-A.bb[1]),Math.max(A.bb[2]-y,0,y-A.bb[3]));let srt=0;
  // v482: poradie sa každú pol sekundu preráta podľa polohy kamery (vozík ide ďalej) – najbližšie bunkre prvé; za snímok najviac ~6 ms, aspoň 1 bunker
  const tick=()=>{if(!q.length)return;const now=performance.now();if(!sorted||now-srt>500){const c=camera.position;q.sort((A,B)=>bd(A,c.x,-c.z)-bd(B,c.x,-c.z));sorted=true;srt=now}
+  if(window.__driving&&!TVO&&bd(q[0],camera.position.x,-camera.position.z)>300)return;   // v627: pri jazde sa vzdialené bunkre stavajú, až keď sa k nim vozík blíži (menej pamäte)
   const t0=performance.now();do make(q.shift());while(q.length&&performance.now()-t0<6);MS.push(Math.round(performance.now()-t0))};
  // v482 (Martin 21.12.: „seká hneď po požičaní vozíka“): pri požičaní sa predtým postavili naraz VŠETKY bunkre (~2 s zamrznutia na slabšom stroji);
  // teraz len tie do r m od štartu, ostatné postupne v tick() (výška pre vozík ide z bump(), nie zo záplat, takže jazda je rovnaká)
  const ready=(e,n,r)=>{if(e==null){while(q.length)make(q.shift());return}for(let i=q.length-1;i>=0;i--)if(bd(q[i],e,n)<r)make(q.splice(i,1)[0]);sorted=false};
- return{bump,tick,ready,info:()=>({n:BK.length,built:meshes.length,ms:MS.slice(-6)})}})();
-{let lostT=0;renderer.domElement.addEventListener("webglcontextlost",()=>{lostT=Date.now();setTimeout(()=>{if(lostT&&!window.__stopped){let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(e){}
-   if(Date.now()-t>60000){try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(e){}location.reload()}}},5000)});   // neobnovil sa do 5 s → jedno znovunačítanie (najviac raz za minútu)
- renderer.domElement.addEventListener("webglcontextrestored",()=>{lostT=0;DTL.reset()})}
+ const reset=()=>{for(const m of meshes){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose()}meshes.length=0;q.length=0;BK.forEach(B=>q.push(B));sorted=false};
+ return{bump,tick,ready,reset,info:()=>({n:BK.length,built:meshes.length,ms:MS.slice(-6)})}})();
+// v627: strata grafickej pamäte – na obrazovke ostane posledný záber, three.js scénu nahrá späť a jazda pokračuje; až keď sa grafika do 8 s nevráti, jedno znovunačítanie (najviac raz za minútu)
+{let lostT=0,ci=null;renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();if(window.__stopped||lostT)return;const c0=lostT=Date.now();
+   try{const d=sessionStorage.getItem("for.lsnap");if(d&&!document.getElementById("snapimg")){ci=new Image();ci.src=d;ci.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:1;pointer-events:none";document.body.appendChild(ci)}}catch(_){}
+   setTimeout(()=>{if(lostT!==c0||window.__stopped)return;let t=0;try{t=+sessionStorage.getItem("for.gpur")||0}catch(_){}
+    if(Date.now()-t>60000){try{sessionStorage.setItem("for.gpur",String(Date.now()))}catch(_){}window.__gpuLost("došla grafická pamäť");location.reload()}},8000)});
+ renderer.domElement.addEventListener("webglcontextrestored",()=>{lostT=0;DTL.reset();BKR.reset();const i=ci;ci=null;if(i)requestAnimationFrame(()=>requestAnimationFrame(()=>i.remove()))})}
 // stromy: jednoduché koruny (inštancie), výška podľa dát
 // stromy akadémie: jednotlivé stromy, rad a lesy (riedka výplň polygónov, aby to nezaťažilo iPhone)
 const AKTR=[];if(AKD){const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
@@ -810,20 +830,28 @@ const v=new THREE.Vector3();
     {enableHighAccuracy:true,maximumAge:10000,timeout:15000})};
  window.__pins18=pins;window.__pinsUpd=()=>{for(const p of pins){v.copy(p.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;p.el.style.display=vis?"grid":"none";if(vis){p.el.style.left=(v.x+1)/2*innerWidth+"px";p.el.style.top=(1-v.y)/2*innerHeight+"px"}}}}
 let snapDone=false;
+// v627 (Martin: „ak nie je načítaná jamka, tak počkajme“): pri príchode na jazdu ostáva záber, kým vozík naozaj nestojí pripravený (najviac 15 s)
+let rideWait=Q.has("cart")&&!TVO&&document.getElementById("snapimg")?performance.now()+15000:0,rideN=0;
+// stav prehľadu každé 2 s (poloha vozíka) a raz záber – keby iPhone stránku zhodil, pokračuje sa odtiaľ
+let ovShot=0,rst=null;if(!TVO)setInterval(()=>{if(window.__stopped||window.__navLock||!snapDone)return;const P=window.__driving&&window.__cartPos,ph=P?"jazda vozíkom":Q.has("end")?"koniec kola":"prehľad";
+ if(!P)rst=null;else if(!rst)rst=[P[0],P[1]];const mv=P&&(Q.has("cp")||Q.has("from")||Math.hypot(P[0]-rst[0],P[1]-rst[1])>12);   // ešte pod prístreškom → po páde nový vozík pri klubovni
+ window.__bootTick(ph,P?mv?P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[3].toFixed(3):"club":null);
+ if(ovShot!==ph&&!renderer.getContext().isContextLost()){ovShot=ph;try{const d=window.__snap();if(d)sessionStorage.setItem("for.lsnap",d)}catch(e){}}},2000);
+if(window.__why&&!TVO){const d=document.createElement("div");d.textContent="Obnovené: "+window.__why;d.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 118px);transform:translateX(-50%);z-index:60;max-width:80vw;background:rgba(0,0,0,.6);color:#fff;font:600 .78rem system-ui,sans-serif;padding:6px 12px;border-radius:12px;text-align:center;pointer-events:none";document.body.appendChild(d);setTimeout(()=>d.remove(),12000)}
 window.__hostStop=()=>{if(window.__stopped)return;window.__stopped=true;try{renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();window.__cvFree&&window.__cvFree()}catch(e){}};
 // pred prechodom na inú 3D obrazovku: posledný záber ostane ako obrázok a 3D scéna sa hneď uvoľní (na mobile naraz len jedna 3D scéna v pamäti – inak sa iPhone zasekol)
 // posledný záber (malý JPEG) pre jamku, ktorá sa otvára po prelete – bez neho bola pri načítaní na chvíľu len zelená plocha
 window.__snap=()=>{if(window.__stopped)return null;renderer.render(scene,camera);const D=renderer.domElement,k=Math.min(1,700/Math.max(D.width,D.height)),cv=document.createElement("canvas");cv.width=D.width*k|0;cv.height=D.height*k|0;cv.getContext("2d").drawImage(D,0,0,cv.width,cv.height);return cv.toDataURL("image/jpeg",.75)};
-window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(scene,camera);u=renderer.domElement.toDataURL("image/jpeg",.85)}catch(e){}
+window.__freeze=()=>{if(window.__stopped)return;let u=null;try{renderer.render(scene,camera);const D=renderer.domElement,k=Math.min(1,900/Math.max(D.width,D.height)),cv=document.createElement("canvas");cv.width=D.width*k|0;cv.height=D.height*k|0;cv.getContext("2d").drawImage(D,0,0,cv.width,cv.height);u=cv.toDataURL("image/jpeg",.8)}catch(e){}
  document.body.style.pointerEvents="none";if(!u){window.__hostStop();return}const i=new Image();i.src=u;i.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2;pointer-events:none";
- const done=()=>{document.body.appendChild(i);requestAnimationFrame(()=>window.__hostStop())};(i.decode?i.decode().then(done,done):done())};
+ const done=()=>{document.body.appendChild(i);if(!document.getElementById("ldpill")){const w=document.createElement("div");w.id="ldpill";w.innerHTML='<i></i>Zametám bunkre…';document.body.appendChild(w)}requestAnimationFrame(()=>window.__hostStop())};(i.decode?i.decode().then(done,done):done())};
 
 // v345 (Martin): bažant v kríkoch vpravo od greenu A1 – vyplaší ho aj vozík (lib/pheasant.js, rovnaký ako v hre)
 let PHO=null,phT=0;if(AKD&&AKD.pheasant){PHO=makePheasant({THREE,scene,W,hL:hMesh,camera,zone:AKD.pheasant.zone.map(akp),out:akp(AKD.pheasant.out),test:Q.has("bazant")});if(Q.has("dbg"))window.__PH=PHO}
 // v541 (Martin 23.12.): skutočné odrazy v oknách klubovne (lib/glassrefl.js); pri snímke okolia sa stromy vyberú pre jej kameru, potom späť pre pohľady hráčov
 const GLR=installGlass(THREE,renderer,scene,{low:PMOB||TVO,pool:TVO?4:0,ready:()=>TRD.settled(),cull:(c,main)=>{const S=window.__split;TRD.tick(c?[c]:S&&S.on?S.cams.filter((x,k)=>S.d[k]):[main])}});
 if(Q.has("dbg")){Object.assign(window,{__sc:scene,__cam:camera,__r:renderer,__ovH:hMesh,__ovPre:(e,n)=>{DTL.prefetch(e,n,20);BKR.ready(e,n,120)}});window.__glr=GLR;window.__T=THREE;window.__trdTick=TRD.tick;window.__trdReady=TRD.ready}
-const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick){window.__cartTick();if(window.__parkTick)window.__parkTick()}if(window.__barTick)window.__barTick([camera.position]);for(let i=0;i<GATES.length;i++)GATES[i].tick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB||BRK){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);if(BRK)BRK.tick(dt);if(RAK)RAK.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}if(window.__flagTick)window.__flagTick(performance.now()/1000);DTL.tick();TRD.tick();BKR.tick();if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(!snapDone){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
+const GRD=1.8;function frame(){if(window.__stopped)return;if(window.__navLock){requestAnimationFrame(frame);return}if(controls.enabled){controls.update();const g=hAt(camera.position.x,-camera.position.z)+GRD;if(camera.position.y<g)camera.position.y=g}if(window.__cartTick){window.__cartTick();if(window.__parkTick)window.__parkTick()}if(window.__barTick)window.__barTick([camera.position]);for(let i=0;i<GATES.length;i++)GATES[i].tick();if(PHO){const t=performance.now();PHO.tick(phT?Math.min(.05,(t-phT)/1000):0,t,null,null,window.__cartPos);phT=t}if(SPILL||SIGNB||CHB||BRK){const t=performance.now(),dt=spT?Math.min(.05,(t-spT)/1000):0;if(SPILL)SPILL.tick(dt);if(SIGNB)SIGNB.tick(dt);if(CHB)CHB.tick(dt);if(BRK)BRK.tick(dt);if(RAK)RAK.tick(dt);spT=t}if(STK){const t=performance.now();STK.tick(stT?Math.min(.05,(t-stT)/1000):0);stT=t}if(window.__flagTick)window.__flagTick(performance.now()/1000);DTL.tick();TRD.tick();BKR.tick();if(!(window.__splitR&&window.__splitR()))renderer.render(scene,camera);if(!snapDone&&(!rideWait||performance.now()>rideWait||window.__driving&&window.__cartTick&&++rideN>2)){snapDone=true;requestAnimationFrame(()=>{if(window.__EMB)parent.postMessage({forReady:1},"*");const i=document.getElementById("snapimg");if(i){const w=i.__pill;i.style.opacity="0";if(w)w.style.opacity="0";setTimeout(()=>{i.remove();if(w)w.remove()},400)}})}
   if(window.__pinsUpd)window.__pinsUpd();
   for(const l of labels){v.copy(l.v).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;l.el.style.display=vis?"block":"none";if(vis){l.el.style.left=(v.x+1)/2*innerWidth+"px";l.el.style.top=(1-v.y)/2*innerHeight+"px"}}
   requestAnimationFrame(frame)}
