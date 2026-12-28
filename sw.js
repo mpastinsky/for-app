@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v618: cedule jamiek v Báči stoja tesne vedľa žltého odpaliska čelom k hráčom; pri jamke 10 kôš, stĺpik, lavička a stolík na rozšírenom chodníku (Martinove fotky)
 // v617: Báč – pri každej jamke cedula s plánom jamky, parom, HCP a dĺžkami (3d/signs/, lib/fence.js holesign)
 // v616: Hrubá Borša – dĺžky jamiek podľa oficiálnej skórkarty (6691 m z čiernych)
 // v615: Hrubá Borša na iPhone – „Maximum call stack size exceeded“: Math.min(...HS) mal priveľa bodov terénu naraz, teraz cyklus
@@ -282,7 +283,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v617";
+const CACHE = "for-v618";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

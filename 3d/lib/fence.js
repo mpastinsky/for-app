@@ -208,7 +208,7 @@ export function buildGuardrail(THREE, R, pos, ground, o = {}) {
 // R.p [e,n] miesto, R.d [e,n] smer, kam je čelo otočené (apex.json roadside[])
 // v550 (Martin 23.12., fotka z cesty): „billboard“ pri jamke 4 – R.img = skutočná reklama (bez nej biela ošúchaná plocha ako na fotke)
 export function buildRoadside(THREE, R, pos, ground, o = {}) {
-  const G = new THREE.Group(), fog = o.fog !== false, h = ground(...R.p), O = pos(R.p[0], R.p[1], h), T = pos(R.p[0] + R.d[0], R.p[1] + R.d[1], h).sub(O).normalize(), Y = new THREE.Vector3(0, 1, 0);
+  const G = new THREE.Group(), fog = o.fog !== false, h = ground(...R.p) + (R.y || 0), O = pos(R.p[0], R.p[1], h), T = pos(R.p[0] + R.d[0], R.p[1] + R.d[1], h).sub(O).normalize(), Y = new THREE.Vector3(0, 1, 0);
   G.name = "roadside"; G.position.copy(O); G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, T), Y, T));
   const add = (geo, mat, x, y, z, ud) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial(Object.assign({ fog }, mat))); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; Object.assign(m.userData, ud || {}); G.add(m); return m };
   const nc = { noColl: true, noBall: true }, tex = (w, hh, f) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = hh; f(cv.getContext("2d")); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
@@ -233,6 +233,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     add(rd ? new THREE.CircleGeometry(.285, 40) : new THREE.PlaneGeometry(.47, .67), { color: 0xe8e9e6 }, 0, y, .0715, nc);
     for (const k of [-.17, .17]) add(new THREE.BoxGeometry(rd ? .42 : .44, .035, .03), grey, 0, y + k, .035, nc) }
   else if (R.t === "holesign") holesign(THREE, R, add, tex);
+  else if (FURN[R.t]) FURN[R.t](THREE, add);
   else if (R.t === "billboard") { billboard(THREE, R, G, add, tex); return G }
   else if (R.t === "cabinet") { add(new THREE.BoxGeometry(.6, .95, .32), { color: 0xa7adb0 }, 0, .42, 0, { pad: .17 }); add(new THREE.BoxGeometry(.66, .05, .38), { color: 0x8f9598 }, 0, .92, 0, nc) }
   // v550 (Martin 23.12., fotky): murovaná garáž pri konci múra. R.p = stred prahu, R.d = kam sú otočené vráta, w × l × h; steny sú pevné
@@ -258,7 +259,7 @@ export function buildRoadside(THREE, R, pos, ground, o = {}) {
     bk.wrapS = bk.wrapT = THREE.RepeatWrapping; bk.repeat.set(2, 2); add(g, { map: bk }, 0, 0, 0) }
   // v540: vozík to zlomí (lib/breakall.js) – rozmer zo všetkých dielov
   { const B = new THREE.Box3(), q = new THREE.Box3(); for (const m of G.children) { m.updateMatrix(); m.geometry.computeBoundingBox(); B.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)) }
-    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], sign: ["dopravnú značku", [1.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"], holesign: ["ceduľu jamky", [2, 9], "wood"] }[R.t];
+    const K = { mirror: ["dopravné zrkadlo", [2, 1e9]], chev: ["smerovú tabuľu", [1.5, 9]], cabinet: ["skrinku", [2.5, 1e9]], sign: ["dopravnú značku", [1.5, 1e9]], signpost: ["smerovník", [1.5, 9], "wood"], holesign: ["ceduľu jamky", [2, 9], "wood"], bin: ["kôš", [1.2, 7], "wood"], pole: ["stĺpik", [1.5, 9]], bench: ["lavičku", [1.8, 6], "wood"], table: ["stolík", [1.5, 7]] }[R.t];
     if (K) { const S = { n: K[0], o: G, b: [B.min.x, B.max.x, B.min.y, B.max.y, B.min.z, B.max.z], k: K[2] || "metal", snd: { mirror: "pole", sign: "pole" }[R.t], v: K[1], list: () => [G] }; for (const m of G.children) if (!m.userData.noColl) m.userData.brk = S } }
   return G }
 // v555 (Martin 23.12., fotky): drevený smerovník na križovatke chodníkov. R.arms: [text, uhol, horný index] – uhol v stupňoch, 0 = doprava pri pohľade na čelo, 90 = k pozorovateľovi, 180 = doľava.
@@ -309,6 +310,23 @@ function holesign(THREE, R, add, tex) {
     if (d < 14 && !hi && n > t0) { t0 = n + 8000; hi = new THREE.TextureLoader().load(dir + "h" + String(R.h).padStart(2, "0") + ".jpg", t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; on = 1 }, undefined, () => { hi = null }) }
     else if (hi && on === 1) { set(hi); on = 2 }
     else if (hi && on === 2 && d > 30) { set(k); hi.dispose(); hi = null; on = 0 } } }
+// v618 (Martin 28.12., fotky pri jamke 10): kôš a stĺpik vedľa cedule, lavička a okrúhly stolík na rozšírenom chodníku.
+// Rozmery z pomerov na fotkách (cedula 2 m, sedák 45 cm). Čelo je +z, zem y = 0; každý kus sú najviac 3 siete.
+const FURN = {
+  pole(THREE, add) { add(new THREE.CylinderGeometry(.036, .036, 1.24, 14), { color: 0x4c5052 }, 0, .42, 0, { pad: .2 }); add(new THREE.CircleGeometry(.028, 14).rotateX(-Math.PI / 2), { color: 0x17191a }, 0, 1.0415, 0, { noColl: true, noBall: true }) },
+  bin(THREE, add) { const S = [], M = [], n = 26;
+    for (let i = 0; i < n; i++) S.push(new THREE.BoxGeometry(.033, .68, .014).translate(0, .37, .19).rotateY(i / n * 2 * Math.PI));
+    M.push(new THREE.CylinderGeometry(.176, .176, .66, 20).translate(0, .36, 0), new THREE.CylinderGeometry(.202, .202, .035, 28, 1, true).translate(0, .72, 0), new THREE.RingGeometry(.15, .202, 28).rotateX(-Math.PI / 2).translate(0, .737, 0), new THREE.CylinderGeometry(.208, .208, .014, 32).translate(0, .9, 0));
+    for (const s of [-1, 1]) M.push(new THREE.BoxGeometry(.014, .2, .04).translate(s * .185, .8, 0));
+    add(mergeGeo(THREE, S), { color: 0xa8937d }, 0, 0, 0, { pad: .1 }); add(mergeGeo(THREE, M), { color: 0x5d6467 }, 0, 0, 0, { noColl: true }); add(new THREE.CircleGeometry(.15, 24).rotateX(-Math.PI / 2), { color: 0x1a1c1d }, 0, .7, 0, { noColl: true, noBall: true }) },
+  bench(THREE, add) { const W = [], M = [], L = 1.6, bar = (y0, z0, y1, z1, x, w = .05, d = .055) => { const l = Math.hypot(y1 - y0, z1 - z0) + .02; return new THREE.BoxGeometry(w, l, d).rotateX(Math.atan2(z1 - z0, y1 - y0)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2) };
+    for (const [y, z] of [[.448, .16], [.443, .02], [.435, -.12]]) W.push(new THREE.BoxGeometry(L - .1, .032, .126).translate(0, y, z));
+    for (const [y, z] of [[.61, -.218], [.765, -.268]]) W.push(new THREE.BoxGeometry(L, .112, .03).rotateX(-.31).translate(0, y, z));
+    for (const s of [-1, 1]) { const x = s * (L / 2 - .025); M.push(bar(-.12, .27, .41, .235, x), bar(.41, .24, .448, .15, x), bar(.446, .16, .425, -.19, x), bar(-.12, -.33, .43, -.185, x), bar(.42, -.185, .82, -.312, x, .045, .04)) }
+    add(mergeGeo(THREE, W), { color: 0xb09c8a }, 0, 0, 0, { pad: .1 }); add(mergeGeo(THREE, M), { color: 0x35434c }, 0, 0, 0, { pad: .1 }) },
+  table(THREE, add) { const M = [new THREE.BoxGeometry(.1, .66, .1).translate(0, .38, 0)];
+    for (let i = 0; i < 6; i++) M.push(new THREE.BoxGeometry(.42 - i * .052, .02, .42 - i * .052).translate(0, .012 + i * .016, 0));
+    add(mergeGeo(THREE, M), { color: 0x343d42 }, 0, 0, 0, { pad: .1 }); add(new THREE.CylinderGeometry(.35, .345, .032, 40), { color: 0x4a3d38 }, 0, .725, 0, { pad: .05 }); add(new THREE.CircleGeometry(.335, 40).rotateX(-Math.PI / 2), { color: 0x9a9da3 }, 0, .7418, 0, { noColl: true, noBall: true }) } };
 const mergeGeo = (THREE, L) => { const P = [], N = [], U = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array) }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); return g };
 // v550: billboard s dvomi golfovými palicami. Počiatok = stred čela na zemi, x pozdĺž panela, +z k ceste. Rozmery: dĺžka z leteckej snímky (13,5 m), zvyšok z pomerov na fotke.
