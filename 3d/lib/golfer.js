@@ -2,10 +2,14 @@
 // Model 3d/models/golfer.bin je vlastný (telo MakeHuman CC0, oblečenie s nápisom APEX), pohyby podľa Martinových videí. Celá postava = 1 sieť s 1 textúrou
 // (+ obočie/logo), kosti sa počítajú tu – bez GLTFLoadera. Súradnice modelu: y hore, golfista stojí čelom k +z, cieľ je +x, zem y = 0.
 // Klipy: svih, bunker, pat (začiatok = postoj pri loptičke), vozik (t 0 = volant naplno doprava, 1 = rovno, 2 = naplno doľava).
-let LOAD = null;
-export function loadGolfer(THREE) {
-  return LOAD || (LOAD = (async () => {
-    const r = await fetch(new URL("../models/golfer.bin", import.meta.url)); if (!r.ok) throw new Error("golfer.bin " + r.status);
+// v603 (Martin 28.12.: „vytvoríme ženu golfistku“, „hráč si má vybrať … len aby sa načítala správna postava“): models/golferka.bin = golfistka podľa Martinovho videa,
+// rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
+const LOAD = {}, KEY = "for.golfer";
+// pohlavie postavy hráča: hra viacerých na TV = profil z mobilu (slot), inak voľba uložená v zariadení
+export function golferOf(slot) { const M = window.__mp, g = M && M.gen ? M.gen(slot == null ? 0 : slot) : ""; if (g) return g; try { return localStorage.getItem(KEY) === "f" ? "f" : "m" } catch (e) { return "m" } }
+export function loadGolfer(THREE, who = "m") {
+  return LOAD[who] || (LOAD[who] = (async () => {
+    const r = await fetch(new URL(who === "f" ? "../models/golferka.bin" : "../models/golfer.bin", import.meta.url)); if (!r.ok) throw new Error("golfer " + who + " " + r.status);
     const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
     const arr = (T, r) => new T(buf, B + r[0], r[1]);
     const geo = m => { const q = arr(Uint16Array, m.p), P = new Float32Array(q.length), g = new THREE.BufferGeometry(); for (let i = 0; i < q.length; i++) P[i] = q[i] * m.scale[i % 3] + m.min[i % 3];
@@ -21,12 +25,12 @@ export function loadGolfer(THREE) {
     const clips = {}; for (const k in H.clips) { const c = H.clips[k]; clips[k] = { dur: c.dur, fps: c.fps, n: c.n, st: c.st, mv: c.mv, sq: arr(Int16Array, c.sq), mq: arr(Int16Array, c.mq), rt: arr(Float32Array, c.rt), ct: c.ct && arr(Float32Array, c.ct) } }
     const clubs = {}; for (const k in H.clubs) clubs[k] = geo(H.clubs[k]);
     // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
-    const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck)/.test(b[0]) ? 1 : 0), out = [];
+    const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck|tail)/.test(b[0]) ? 1 : 0), out = [];
       const isH = v => { let s = 0; for (let j = 0; j < 4; j++) s += hd[J[v * 4 + j]] * w[v * 4 + j]; return s > 60 }; for (let i = 0; i < I.length; i += 3) if (!isH(I[i]) && !isH(I[i + 1]) && !isH(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); nohead.setIndex(out); nohead.boundingSphere = body.boundingSphere }
-    return { bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), hand: geo(H.hand), clubs, clips, ball: H.ball,
+    return { who, scale: H.scale || 1, tail: H.tail || null, tailc: H.tailc, free() { for (const t of [map, amap, hmap]) t.dispose(); for (const g of [body, lo, nohead]) g.dispose() }, bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), hand: geo(H.hand), clubs, clips, ball: H.ball,
       mat: new THREE.MeshStandardMaterial({ map, roughness: .78, side: THREE.DoubleSide }), hmat: new THREE.MeshStandardMaterial({ map: hmap, roughness: .5 }),   // v600 (Martin 28.12.): detailná rukavica a hodinky bez značky na ľavej ruke, vlastná textúra 1024×592
       amat: new THREE.MeshStandardMaterial({ map: amap, roughness: .9, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-      cmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15 }) } })().catch(e => { LOAD = null; throw e }));
+      cmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15 }) } })().catch(e => { delete LOAD[who]; throw e }));
 }
 
 // jedna postava; o.lo = menej trojuholníkov (vozík, TV)
@@ -38,6 +42,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const sk = new THREE.Skeleton(bones, inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
   const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = "detached"; s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
   const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat); body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
+  obj.scale.setScalar(G.scale); const tail = G.tail && tailSwing(THREE, G, obj, bones);
   const club = {}; if (!o.noClub) for (const k in G.clubs) { const m = club[k] = new THREE.Mesh(G.clubs[k], G.cmat); m.visible = false; m.userData.noSig = 1; m.frustumCulled = false; obj.add(m) }
   let cur = null, bl = 0, blT = 0; const Qa = new Float32Array((N + 1) * 4), Qf = new Float32Array((N + 1) * 4), Ta = new Float32Array(6), Tf = new Float32Array(6);
   // póza klipu v čase t (medzi snímkami slerp); po blend() sa z predošlej pózy plynulo prejde do novej
@@ -48,7 +53,7 @@ export function makeGolfer(THREE, G, o = {}) {
     if (bl < blT) { bl += dt; const w = 1 - Math.min(1, bl / blT), v = w * w * (3 - 2 * w);
       for (let k = 0; k <= N; k++) { const d = k * 4; let s = 0, l = 0; for (let j = 0; j < 4; j++) s += Qa[d + j] * Qf[d + j]; s = s < 0 ? -1 : 1; for (let j = 0; j < 4; j++) { const q = Qa[d + j] * (1 - v) + Qf[d + j] * v * s; Qa[d + j] = q; l += q * q } l = 1 / Math.sqrt(l || 1); for (let j = 0; j < 4; j++) Qa[d + j] *= l }
       for (let j = 0; j < 6; j++) Ta[j] = Ta[j] * (1 - v) + Tf[j] * v }
-    for (let k = 0; k < N; k++) bones[k].quaternion.fromArray(Qa, k * 4); bones[0].position.set(Ta[0], Ta[1], Ta[2]); rig.updateMatrixWorld(true);
+    for (let k = 0; k < N; k++) bones[k].quaternion.fromArray(Qa, k * 4); bones[0].position.set(Ta[0], Ta[1], Ta[2]); rig.updateMatrixWorld(true); if (tail) tail();
     if (c.ct) for (const k in club) if (club[k].visible) { club[k].position.set(Ta[3], Ta[4], Ta[5]); club[k].quaternion.fromArray(Qa, N * 4) }
     cur = name }
   const blend = s => { if (!cur) return; Qf.set(Qa); Tf.set(Ta); bl = 0; blT = s };
@@ -65,14 +70,36 @@ export function makeGolfer(THREE, G, o = {}) {
     const i = 1 / Math.max(.12, n.dot(sun)), d = n.dot(p); P.set(1 - sun.x * n.x * i, -sun.x * n.y * i, -sun.x * n.z * i, sun.x * d * i, -sun.y * n.x * i, 1 - sun.y * n.y * i, -sun.y * n.z * i, sun.y * d * i, -sun.z * n.x * i, -sun.z * n.y * i, 1 - sun.z * n.z * i, sun.z * d * i, 0, 0, 0, 1);
     obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true; sh[2].matrix.copy(sh[0].matrix); sh[2].matrixWorldNeedsUpdate = true;
     if (c) { sh[1].geometry = G.clubs[c]; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
-  return { obj, bones, sk, headless, pose, blend, setClub, shadow, body, club };
+  const unshadow = () => { if (sh) for (const s of sh) o.scene.remove(s); sh = null };
+  return { unshadow, who: G.who, tail, obj, bones, sk, headless, pose, blend, setClub, shadow, body, club };
+}
+
+// cop: 4 body na vetre (Verlet vo svete, dĺžky pevné), odtláča ich hlava, krk a chrbát; kosti sa natočia podľa nich. Reaguje na švih aj na jazdu vozíka.
+function tailSwing(THREE, G, obj, bones) {
+  const N = G.tail.length, B = G.tail.map(i => bones[i]), R = G.tail.map(i => new THREE.Vector3().fromArray(G.bones[i][2])); R.push(new THREE.Vector3().fromArray(G.tailc.end));
+  const D = [], L = []; for (let i = 0; i < N; i++) { const d = R[i + 1].clone().sub(R[i]); L.push(d.length() * G.scale); D.push(d.normalize()) }
+  const P = R.map(() => new THREE.Vector3()), O = R.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qi = new THREE.Quaternion(), qh = new THREE.Quaternion(), base = new THREE.Vector3(), s3 = new THREE.Vector3(), down = new THREE.Vector3();
+  const C = G.tailc.balls.map(([i, x, y, z, r]) => ({ b: bones[i], o: new THREE.Vector3(x, y, z), r: r * G.scale, w: new THREE.Vector3() })), par = B[0].parent; let t0 = 0, on = false;
+  return () => {
+    obj.updateWorldMatrix(true, false); base.setFromMatrixPosition(B[0].matrixWorld).applyMatrix4(obj.matrixWorld); const now = performance.now(), T = Math.min(.1, (now - t0) / 1000); t0 = now;
+    if (!on || base.distanceToSquared(P[0]) > 4 || T > .09) { on = true; P[0].copy(base); for (let i = 1; i <= N; i++) P[i].copy(P[i - 1]).add(a.set(.012, -L[i - 1], 0)); for (let i = 0; i <= N; i++) O[i].copy(P[i]) }
+    for (const c of C) c.w.copy(c.o).applyMatrix4(c.b.matrixWorld).applyMatrix4(obj.matrixWorld);
+    const n = T > .09 ? 12 : Math.max(1, Math.round(T / .008)), h = T > .09 ? .016 : T / n, k = Math.exp(-3.2 * h); a.copy(P[0]);
+    obj.getWorldQuaternion(qh); down.set(0, -.92, -.4).applyQuaternion(qp.setFromRotationMatrix(par.matrixWorld)).applyQuaternion(qh);   // vlasy ťahá aj smer od temena dozadu (nepadajú cez šilt do tváre)
+    for (let j = 1; j <= n; j++) { P[0].copy(a).lerp(base, j / n);
+      for (let i = 1; i <= N; i++) { b.copy(P[i]); P[i].add(s3.subVectors(P[i], O[i]).multiplyScalar(k)); P[i].y -= 4.5 * h * h; P[i].addScaledVector(down, 7.5 * h * h); O[i].copy(b) }
+      for (let m = 0; m < 3; m++) { for (let i = 1; i <= N; i++) { b.subVectors(P[i], P[i - 1]); b.multiplyScalar(L[i - 1] / (b.length() || 1)); P[i].addVectors(P[i - 1], b) }
+        for (const c of C) for (let i = 1; i <= N; i++) { b.subVectors(P[i], c.w); const d = b.length(); if (d < c.r) P[i].addScaledVector(b, (c.r - d) / (d || 1)) } } }
+    obj.getWorldQuaternion(qi).invert(); qp.setFromRotationMatrix(par.matrixWorld);
+    for (let i = 0; i < N; i++) { a.copy(D[i]).applyQuaternion(qp); b.subVectors(P[i + 1], P[i]).normalize().applyQuaternion(qi); qw.setFromUnitVectors(a, b).multiply(qp); B[i].quaternion.copy(q.copy(qp).invert()).multiply(qw); qp.copy(qw) }
+    B[0].updateMatrixWorld(true) };
 }
 
 // vodič vozíka: car = cartModel (dopredu −x, volant pri z = −.27); vráti steer(st) – natočenie volantu podľa jazdy
 export function seatDriver(THREE, G, car) {
   const g = makeGolfer(THREE, G, { lo: true, noClub: true, cast: true }); g.obj.position.set(0, 0, -.27); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
   g.pose("vozik", 1);
-  return { obj: g.obj, headless: g.headless, dispose() { g.sk.dispose() }, steer(v) { s = Math.max(-1, Math.min(1, v)); if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } } };
+  return { who: G.who, obj: g.obj, headless: g.headless, dispose() { g.sk.dispose() }, steer(v) { s = Math.max(-1, Math.min(1, v)); if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
 }
 
 // hráč pri loptičke. o: { scene, camera, sun (smer k slnku), g(x,y) výška zeme, lo }
@@ -85,13 +112,13 @@ export function makePlayer(THREE, G, o) {
   const T0 = () => BL.rel[clip][0][0], IMP = () => BL[clip + "T"];
   const frac = p => Math.min(1, Math.pow(Math.max(0, p), clip === "pat" ? .6 : .8));
   function place(x, y, a) { const K = [x, y, a, clip].map(v => typeof v === "number" ? v.toFixed(4) : v).join(); if (K === key) return; key = K;
-    const b = BL[clip], dx = Math.sin(a), dy = Math.cos(a), rx = dy, ry = -dx, h = (f, r) => o.g(x + dx * f + rx * r, y + dy * f + ry * r), h0 = h(0, 0);   // f = k cieľu, r = vpravo od smeru (golfista stojí vľavo)
+    const b = BL[clip].map(v => v * G.scale), dx = Math.sin(a), dy = Math.cos(a), rx = dy, ry = -dx, h = (f, r) => o.g(x + dx * f + rx * r, y + dy * f + ry * r), h0 = h(0, 0);   // f = k cieľu, r = vpravo od smeru (golfista stojí vľavo)
     const sf = Math.max(-.16, Math.min(.16, (h(-b[0] + .5, -b[2]) - h(-b[0] - .5, -b[2])) / 1)), sr = Math.max(-.16, Math.min(.16, (h0 - h(0, -b[2] - .1)) / (b[2] + .1)));   // sklon zeme pod nohami a k loptičke (najviac ~9°)
     X.set(dx, sf, -dy).normalize(); V.set(rx, sr, -ry); Y.crossVectors(V, X).normalize(); Z.crossVectors(X, Y); M.makeBasis(X, Y, Z); P.obj.quaternion.setFromRotationMatrix(M);
     O.set(x, h0, -y); P.obj.position.copy(O).addScaledVector(X, -b[0]).addScaledVector(Z, -b[2]);
     const f = [[.12, .2], [.12, -.2]].map(([z, s]) => { V.set(s, 0, z).applyQuaternion(P.obj.quaternion).add(P.obj.position); return o.g(V.x, -V.z) - V.y }), res = (f[0] + f[1]) / 2; P.obj.position.y += Math.max(-.1, Math.min(.1, res)) * .7 }
   return {
-    P, eye: () => EYE, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, vis: P.obj.visible, pos: P.obj.position.toArray() }),
+    who: G.who, P, eye: () => EYE, dispose() { P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, vis: P.obj.visible, pos: P.obj.position.toArray() }),
     hide() { P.obj.visible = false; P.shadow(false); key = "" },
     hit(p, f) { kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
     tick(dt, st) {
@@ -109,3 +136,14 @@ export function makePlayer(THREE, G, o) {
       const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .3; P.headless(fp); P.obj.visible = fp || !near && !st.fp;   // z prvej osoby: vidno len ruky, telo a palicu
       P.shadow(st.sun !== false, o.sun, V.set(0, 1, 0).applyQuaternion(P.obj.quaternion), O.copy(q).addScaledVector(V, .025)) } };
 }
+
+// výber postavy (jeden hráč): dve karty s obrázkom; uloží sa v zariadení. Na TV rozhoduje profil v mobile.
+export function chooseGolfer(done) {
+  if (document.getElementById("who-ov")) return; const o = document.createElement("div"), cur = golferOf(); o.id = "who-ov";
+  o.style.cssText = "position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(8,26,18,.72);font-family:inherit;color:#fff;padding:16px;touch-action:manipulation";
+  o.innerHTML = `<b style="font-size:1.35rem">Za koho hráš?</b><div style="display:flex;gap:14px">${[["m", "Golfista"], ["f", "Golfistka"]].map(([k, n]) => `<button data-w="${k}" style="all:unset;box-sizing:border-box;cursor:pointer;width:min(40vw,190px);border-radius:18px;overflow:hidden;background:#fff;color:#14211a;text-align:center;font-weight:700;border:4px solid ${cur === k ? "#35c46a" : "#fff"}"><img alt="" src="${new URL("../models/" + (k === "f" ? "golferka" : "golfer") + ".jpg", import.meta.url)}" style="display:block;width:100%;aspect-ratio:3/5;max-height:56vh;object-fit:cover;background:#dfe9e2"><span style="display:block;padding:10px 4px">${n}</span></button>`).join("")}</div>`;
+  for (const ev of ["pointerdown", "touchstart", "mousedown", "wheel", "click"]) o.addEventListener(ev, e => e.stopPropagation());
+  o.querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem(KEY, b.dataset.w) } catch (e) {} o.remove(); if (done) done(b.dataset.w) }); document.body.appendChild(o);
+}
+// opýta sa len raz (kým si hráč nevybral)
+export function askGolfer(done) { const Q = new URLSearchParams(location.search); if (Q.has("tv") || Q.has("dbg") && !Q.has("who")) return; try { if (localStorage.getItem(KEY)) return } catch (e) { return } chooseGolfer(done) }
