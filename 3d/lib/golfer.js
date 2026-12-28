@@ -4,6 +4,7 @@
 // Klipy: svih, bunker, pat (začiatok = postoj pri loptičke), vozik (t 0 = volant naplno doprava, 1 = rovno, 2 = naplno doľava).
 // v603 (Martin 28.12.: „vytvoríme ženu golfistku“, „hráč si má vybrať … len aby sa načítala správna postava“): models/golferka.bin = golfistka podľa Martinovho videa,
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
+import { WHEEL_Z } from "./steerwheel.js";
 const LOAD = {}, KEY = "for.golfer";
 // pohlavie postavy hráča: hra viacerých na TV = profil z mobilu (slot), inak voľba uložená v zariadení
 export function golferOf(slot) { const M = window.__mp, g = M && M.gen ? M.gen(slot == null ? 0 : slot) : ""; if (g) return g; try { return localStorage.getItem(KEY) === "f" ? "f" : "m" } catch (e) { return "m" } }
@@ -78,16 +79,17 @@ export function makeGolfer(THREE, G, o = {}) {
 function tailSwing(THREE, G, obj, bones) {
   const N = G.tail.length, B = G.tail.map(i => bones[i]), R = G.tail.map(i => new THREE.Vector3().fromArray(G.bones[i][2])); R.push(new THREE.Vector3().fromArray(G.tailc.end));
   const D = [], L = []; for (let i = 0; i < N; i++) { const d = R[i + 1].clone().sub(R[i]); L.push(d.length() * G.scale); D.push(d.normalize()) }
-  const P = R.map(() => new THREE.Vector3()), O = R.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qi = new THREE.Quaternion(), qh = new THREE.Quaternion(), base = new THREE.Vector3(), s3 = new THREE.Vector3(), down = new THREE.Vector3();
+  const P = R.map(() => new THREE.Vector3()), O = R.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qi = new THREE.Quaternion(), qh = new THREE.Quaternion(), base = new THREE.Vector3(), s3 = new THREE.Vector3(), down = new THREE.Vector3(), bp = new THREE.Vector3();
   const C = G.tailc.balls.map(([i, x, y, z, r]) => ({ b: bones[i], o: new THREE.Vector3(x, y, z), r: r * G.scale, w: new THREE.Vector3() })), par = B[0].parent; let t0 = 0, on = false;
   return () => {
     obj.updateWorldMatrix(true, false); base.setFromMatrixPosition(B[0].matrixWorld).applyMatrix4(obj.matrixWorld); const now = performance.now(), T = Math.min(.1, (now - t0) / 1000); t0 = now;
-    if (!on || base.distanceToSquared(P[0]) > 4 || T > .09) { on = true; P[0].copy(base); for (let i = 1; i <= N; i++) P[i].copy(P[i - 1]).add(a.set(.012, -L[i - 1], 0)); for (let i = 0; i <= N; i++) O[i].copy(P[i]) }
+    if (!on || base.distanceToSquared(P[0]) > 4 || T > .09) { on = true; P[0].copy(base); bp.copy(base); for (let i = 1; i <= N; i++) P[i].copy(P[i - 1]).add(a.set(.012, -L[i - 1], 0)); for (let i = 0; i <= N; i++) O[i].copy(P[i]) }
     for (const c of C) c.w.copy(c.o).applyMatrix4(c.b.matrixWorld).applyMatrix4(obj.matrixWorld);
-    const n = T > .09 ? 12 : Math.max(1, Math.round(T / .008)), h = T > .09 ? .016 : T / n, k = Math.exp(-3.2 * h); a.copy(P[0]);
+    s3.subVectors(base, bp).multiplyScalar(.8); bp.copy(base); for (let i = 0; i <= N; i++) { P[i].add(s3); O[i].add(s3) }   // v606 (Martin: „vrkoč sa hýbe príliš veľa“): väčšinu pohybu hlavy ide s ňou, zotrvačnosť len z pätiny, viac tlmenia
+    const n = T > .09 ? 12 : Math.max(1, Math.round(T / .008)), h = T > .09 ? .016 : T / n, k = Math.exp(-9 * h); a.copy(P[0]);
     obj.getWorldQuaternion(qh); down.set(0, -.92, -.4).applyQuaternion(qp.setFromRotationMatrix(par.matrixWorld)).applyQuaternion(qh);   // vlasy ťahá aj smer od temena dozadu (nepadajú cez šilt do tváre)
     for (let j = 1; j <= n; j++) { P[0].copy(a).lerp(base, j / n);
-      for (let i = 1; i <= N; i++) { b.copy(P[i]); P[i].add(s3.subVectors(P[i], O[i]).multiplyScalar(k)); P[i].y -= 4.5 * h * h; P[i].addScaledVector(down, 7.5 * h * h); O[i].copy(b) }
+      for (let i = 1; i <= N; i++) { b.copy(P[i]); P[i].add(s3.subVectors(P[i], O[i]).multiplyScalar(k)); P[i].y -= 6 * h * h; P[i].addScaledVector(down, 14 * h * h); O[i].copy(b) }
       for (let m = 0; m < 3; m++) { for (let i = 1; i <= N; i++) { b.subVectors(P[i], P[i - 1]); b.multiplyScalar(L[i - 1] / (b.length() || 1)); P[i].addVectors(P[i - 1], b) }
         for (const c of C) for (let i = 1; i <= N; i++) { b.subVectors(P[i], c.w); const d = b.length(); if (d < c.r) P[i].addScaledVector(b, (c.r - d) / (d || 1)) } } }
     obj.getWorldQuaternion(qi).invert(); qp.setFromRotationMatrix(par.matrixWorld);
@@ -95,9 +97,9 @@ function tailSwing(THREE, G, obj, bones) {
     B[0].updateMatrixWorld(true) };
 }
 
-// vodič vozíka: car = cartModel (dopredu −x, volant pri z = −.27); vráti steer(st) – natočenie volantu podľa jazdy
+// vodič vozíka: car = cartModel (dopredu −x, volant pri z = WHEEL_Z); vráti steer(st) – natočenie volantu podľa jazdy
 export function seatDriver(THREE, G, car) {
-  const g = makeGolfer(THREE, G, { lo: true, noClub: true, cast: true }); g.obj.position.set(0, 0, -.27); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
+  const g = makeGolfer(THREE, G, { lo: true, noClub: true, cast: true }); g.obj.position.set(0, 0, WHEEL_Z); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
   g.pose("vozik", 1);
   return { who: G.who, obj: g.obj, headless: g.headless, dispose() { g.sk.dispose() }, steer(v) { s = Math.max(-1, Math.min(1, v)); if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
 }

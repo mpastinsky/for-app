@@ -1,6 +1,8 @@
 // v605 (Martin 28.12.2026: „prerob aj volant, posielam návrh“): športový volant podľa jeho obrázka, bez značky – kožený veniec dole splošený, karbónové výplne
 // s výrezmi na prsty, brúsené kovové ramená, karbónový kruh so 6 skrutkami a čierny stred s vlajočkou; za ním kryt stĺpika s páčkami (netočí sa).
 // Rovina XY, +z = k vodičovi. Veniec má v mieste rúk polomer .17 a hrúbku .017 ako predtým – ruky postáv (klip „vozik“ v golfer.bin) ho zvierajú presne; meniť len spolu.
+// v606 (Martin 28.12.: „podľa ihriska by mal byť naľavo“): WHEEL_Z = strana vodiča v cartModel (+ = vľavo v smere jazdy, dopredu je −x); platí pre volant, pedále, vodiča aj kameru
+export const WHEEL_Z = .27;
 export const WHEEL_R = .17, WHEEL_T = .017;
 let C = null;
 
