@@ -114,6 +114,20 @@ export function makePlayer(THREE, G, o) {
   const lerp = (A, B, x) => { let i = 0; while (i < A.length - 2 && x > A[i + 1]) i++; return B[i] + (B[i + 1] - B[i]) * Math.max(0, Math.min(1, (x - A[i]) / (A[i + 1] - A[i]))) };
   const T0 = () => BL.rel[clip][0][0], IMP = () => BL[clip + "T"];
   const frac = p => Math.min(1, Math.pow(Math.max(0, p), clip === "pat" ? .6 : .8));
+  // v612 (Martin 28.12.: „pri pomalšom patovaní putter predbehne loptičku, to nie je možné“): klip patu mal vždy rovnakú rýchlosť. Teraz hlava puttera kmitá ako kyvadlo:
+  // v náraze má rýchlosť loptičky / 1,5 (loptička po náraze vždy odíde rýchlejšie) a dotiahnutie je krátke pri slabom pate. PX = poloha hlavy v smere cieľa (m, 0 = náraz) v čase klipu.
+  let PX = null, pt = null;
+  function headTab() { const c = P.club.putter, A = c.geometry.attributes.position, v = new THREE.Vector3(), x = [], T1 = IMP(), at = t => { P.pose("pat", t); c.updateMatrix(); return c.matrix }, L = new THREE.Vector3(); let m = at(T1), lo = 9, n = 0;
+    for (let i = 0; i < A.count; i++) lo = Math.min(lo, v.fromBufferAttribute(A, i).applyMatrix4(m).y);
+    for (let i = 0; i < A.count; i++) if (v.fromBufferAttribute(A, i).applyMatrix4(m).y < lo + .03) { L.add(v.fromBufferAttribute(A, i)); n++ } L.divideScalar(n);
+    const at0 = v.copy(L).applyMatrix4(m).x, d = .01, N = Math.floor((G.clips.pat.dur - .02) / d); for (let i = 0; i <= N; i++) x.push((v.copy(L).applyMatrix4(at(i * d)).x - at0) * G.scale);
+    let i1 = Math.round(T1 / d), e = i1; while (e < N && x[e + 1] > x[e]) e++; PX = { x, d, i1, e } }
+  const headX = t => { const q = Math.max(0, Math.min(PX.x.length - 1.001, t / PX.d)), i = q | 0; return PX.x[i] + (PX.x[i + 1] - PX.x[i]) * (q - i) };
+  const headT = (x, t) => { while (t / PX.d < PX.e && headX(t) < x) t += .001; return t };   // čas klipu (nikdy dozadu), keď je hlava na x
+  function putt(dt, st) { const q = pt; q.t += dt;
+    if (cb) { const a = q.w * q.t; if (a < Math.PI / 2) t = Math.min(IMP(), headT(-q.A * Math.cos(a), t)); else { t = IMP(); q.t = 0 } return }
+    const gone = (st.x - q.x) * Math.sin(st.aim) + (st.y - q.y) * Math.cos(st.aim), a = Math.min(Math.PI / 2, q.t * q.h / q.F);   // skutočná dráha loptičky: hlava ju nikdy nedobehne (do kopca, rough)
+    t = headT(Math.min(q.F * Math.sin(a), Math.max(0, gone * .8)), t) }
   function place(x, y, a) { const K = [x, y, a, clip].map(v => typeof v === "number" ? v.toFixed(4) : v).join(); if (K === key) return; key = K;
     const b = BL[clip].map(v => v * G.scale), dx = Math.sin(a), dy = Math.cos(a), rx = dy, ry = -dx, h = (f, r) => o.g(x + dx * f + rx * r, y + dy * f + ry * r), h0 = h(0, 0);   // f = k cieľu, r = vpravo od smeru (golfista stojí vľavo)
     const sf = Math.max(-.16, Math.min(.16, (h(-b[0] + .5, -b[2]) - h(-b[0] - .5, -b[2])) / 1)), sr = Math.max(-.16, Math.min(.16, (h0 - h(0, -b[2] - .1)) / (b[2] + .1)));   // sklon zeme pod nohami a k loptičke (najviac ~9°)
@@ -121,9 +135,9 @@ export function makePlayer(THREE, G, o) {
     O.set(x, h0, -y); P.obj.position.copy(O).addScaledVector(X, -b[0]).addScaledVector(Z, -b[2]);
     const f = [[.12, .2], [.12, -.2]].map(([z, s]) => { V.set(s, 0, z).applyQuaternion(P.obj.quaternion).add(P.obj.position); return o.g(V.x, -V.z) - V.y }), res = (f[0] + f[1]) / 2; P.obj.position.y += Math.max(-.1, Math.min(.1, res)) * .7 }
   return {
-    who: G.who, P, eye: () => EYE, dispose() { P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, vis: P.obj.visible, pos: P.obj.position.toArray() }),
+    who: G.who, P, eye: () => EYE, dispose() { P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
     hide() { P.obj.visible = false; P.shadow(false); key = "" },
-    hit(p, f) { kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
+    hit(p, f, vb) { pt = vb ? { v: vb } : null; kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
     tick(dt, st) {
       if (st.mode === "ride") { this.hide(); return }
       if (st.mode === "aim" || st.mode === "swing" && ph === "addr") {
@@ -133,8 +147,9 @@ export function makePlayer(THREE, G, o) {
       if (ph === "addr") { k += (kT - k) * (1 - Math.exp(-dt * (st.pull == null ? 5 : 11))); t = T0() + k * (TOP - T0()); P.pose(clip, t, dt);
         if (k < .03) { P.obj.updateMatrixWorld(); EYE.set(0, .07, .1).applyMatrix4(HB.matrixWorld).applyMatrix4(P.obj.matrixWorld) } }
       else if (ph === "back") { wait += dt; k = Math.min(kT, Math.max(k, k + dt * (clip === "pat" ? 2 : 2.6))); if (k > kT) k = kT;   // rýchle potiahnutie / TV: nápriah sa ešte dokončí
-        if (k >= kT - .02) { P.blend(.07); ph = "down"; t = lerp(BL.rel[clip][0], BL.rel[clip][1], T0() + k * (TOP - T0())) } else t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
-      else if (ph === "down") { t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
+        if (k >= kT - .02) { if (pt && !PX) { const u = T0() + k * (TOP - T0()); P.pose(clip, u, 1); headTab(); P.pose(clip, u) } P.blend(.07); ph = "down"; t = lerp(BL.rel[clip][0], BL.rel[clip][1], T0() + k * (TOP - T0()));
+          if (pt) { const h = pt.v / 1.5, A = Math.max(.01, -headX(t)); Object.assign(pt, { t: 0, x: st.x, y: st.y, h, A, w: h / A, F: Math.min(PX.x[PX.e], A * 1.1, .4 * pt.v * pt.v / 1.12) }) } } else t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
+      else if (ph === "down") { if (pt) putt(dt, st); else t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
       // kamera príliš blízko postavy (let cez ňu, detail jamky) → skryť
       const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .3; P.headless(fp); P.obj.visible = fp || !near && !st.fp;   // z prvej osoby: vidno len ruky, telo a palicu
       P.shadow(st.sun !== false, o.sun, V.set(0, 1, 0).applyQuaternion(P.obj.quaternion), O.copy(q).addScaledVector(V, .025)) } };
