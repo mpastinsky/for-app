@@ -6,8 +6,19 @@ import { glassMat, liveReflect } from "./glassrefl.js";
 import { golfBags } from "./golfbag.js";
 import { steeringWheel, wheelSimple, WHEEL_Z } from "./steerwheel.js";
 import { buildWell, WELL } from "./well.js";
+import { buildHouses } from "./houses.js";
+// klubovňa z obrysu (C.p, C.h) + radom zaparkované vozíky (C.carts = [[e,n],…]); rovnaký tvar výsledku ako buildClubhouse
+function buildBlocks(THREE, C, pos, ground) {
+  const G = buildHouses(THREE, [{ p: C.p, h: C.h || 5, c: C.c || "#c9c8c4", club: 1 }], pos, ground), hits = [], carts = [];
+  G.traverse(m => { if (m.isMesh) hits.push(m) });
+  const v = C.v, u = [v[1], -v[0]], center = [C.o[0] + u[0] * C.wing / 2 + v[0] * C.L / 2, C.o[1] + u[1] * C.wing / 2 + v[1] * C.L / 2];
+  (C.carts || []).forEach(([e, n], i) => { const h = ground(e, n), a = pos(e, n, h), b = pos(e - u[0], n - u[1], h), c = cartModel(THREE, { num: i + 1 });
+    c.position.copy(a); c.position.y += .06; c.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); G.add(c); carts.push(c) });
+  return { group: G, hits, carts, chairs: [], openings: [], center, top: pos(center[0], center[1], ground(...center) + (C.h || 5)).y, bar: null };
+}
 export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   if (!C) return null;
+  if (C.kind === "blocks") return buildBlocks(THREE, C, pos, ground);   // Hrubá Borša: jednoduchá moderná budova z obrysu (lib/houses.js)
   const G = new THREE.Group(), hits = [];
   // v540: rozbíjanie vozíkom (lib/breakall.js) – opn = okno/dvere/lampa v stene (x pozdĺž steny, +z von), brk = predmet na kolíznom kvádri
   const openings = [], opn = (par, x, y, z, ry, o) => { const f = new THREE.Object3D(); f.position.set(x, y, z); f.rotation.y = ry; par.add(f); openings.push(Object.assign({ f }, o)); return f };

@@ -14,7 +14,7 @@ const terH = TER => (e, n) => { let c = (e - TER.e0) / TER.step, r = (n - TER.n0
   const c0 = c | 0, r0 = r | 0, fc = c - c0, fr = r - r0, i = r0 * TER.w + c0, H = TER.H; return TER.base + (H[i] * (1 - fc) * (1 - fr) + H[i + 1] * fc * (1 - fr) + H[i + TER.w] * (1 - fc) * fr + H[i + TER.w + 1] * fc * fr) / 100 };
 export async function loadAreal(CRS, DATA) {
   const j = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [AP, AK, TER] = await Promise.all([CRS === "apex" ? DATA : j("apex.json"), CRS === "apex" ? j("akademia.json") : DATA, j("areal-ter.json")]);
+  const [AP, AK, TER] = await Promise.all(DATA.course === "borsa" ? [DATA, null, j("borsa-areal-ter.json")] : [CRS === "apex" ? DATA : j("apex.json"), CRS === "apex" ? j("akademia.json") : DATA, j("areal-ter.json")]);
   if (!AP || !TER) return null;
   TER.H = terDec(TER);
   const AKO = akoOf(AP), off = CRS === "apex" ? [0, 0] : AKO;   // ENU tohto ihriska = ENU 18-ky − off
@@ -565,6 +565,7 @@ export function rangeSignSpots(R) {
 }
 // pos(e,n,h) -> Vector3, ground(e,n) -> výška; čelom k odpaliskovej línii
 export function buildRangeSigns(THREE, R, pos, ground, filter) {
+  if (R.noSigns) return new THREE.Group();   // vzdialenosti tabúľ nepoznáme
   const G = new THREE.Group(), r = .5, y0 = .42, T = .03;   // polomer, spodok kruhu nad zemou, hrúbka
   const post = new THREE.MeshLambertMaterial({ color: 0xc9c8c0 }), edge = new THREE.MeshLambertMaterial({ color: 0xc9b81c }), pg = new THREE.CylinderGeometry(.034, .034, y0 + r + .1, 8);
   const dg = new THREE.CylinderGeometry(r, r, T, 36).rotateX(Math.PI / 2), P = dg.attributes.position, N = dg.attributes.normal, UV = dg.attributes.uv;
@@ -727,6 +728,9 @@ export async function buildAreal(THREE, o) {
   for (const R of AP.guardrails || []) if (R.p.some(p => near(p[0], p[1]))) { const { buildGuardrail } = await import("./fence.js"), g = buildGuardrail(THREE, R, V, hA, { off: .08, tunnels: (AP.objects || []).filter(O => O.t === "tunnel"), fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v570: zvodidlá nad podjazdom
   for (const D of AP.gates || []) if (near(...D.a)) { const { buildGate } = await import("./fence.js"), g = buildGate(THREE, D, V, hMesh, { fog: o.groundFog !== false }); G.add(g); FN.push(g) }   // v525: brána pri ceste   // v524: plot s panelmi
   for (const r of ar.roads || []) if (r.t === "main") G.add(buildRoad(THREE, r, V, hA, { off: .08, fog: o.groundFog !== false, clip: (e, n) => near(e, n, -8), tunnels: (AP.objects || []).filter(O => O.t === "tunnel") }));
+  // --- domy v okolí (AP.houses, zatiaľ len Hrubá Borša): v okne jamky samostatná skupina kvôli odrazu loptičky, zvyšok bez kolízií
+  if (AP.houses) { const { buildHouses } = await import("./houses.js"), inn = h => { const [x, y] = L(...h.p[0]); return inWin(x, y, -15) };
+    G.add(buildHouses(THREE, AP.houses.filter(h => near(...h.p[0]) && !inn(h)), V, hA)); const g = buildHouses(THREE, AP.houses.filter(inn), V, hA); G.add(g); if (g.children.length) FN.push(g) }
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
   let CLB = null, CH = null, CLC = null;
   if (!o.club && AP.clubhouse && near(AP.clubhouse.o[0], AP.clubhouse.o[1])) { const { buildClubhouse } = await import("./clubhouse.js");

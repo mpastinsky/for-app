@@ -5,7 +5,8 @@
 // o = { crs: "apex"|"akademia" (súradnice, ktoré dáva get), get: () => ({ f:[e,n], m:[{e,n,c,t:"cart"|"ball"|"pin",th}] }) | null, size, top, right }
 const j = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
 export async function courseMap(o) {
-  const [D, K] = await Promise.all([j("apex.json"), j("akademia.json")]);
+  const own = o.crs === "borsa";   // Hrubá Borša: vlastné dáta, bez akadémie
+  const [D, K] = await Promise.all([j(own ? "borsa.json" : "apex.json"), own ? { gc: [], greens: [], bunkers: [], trees: [] } : j("akademia.json")]);
   if (!D || !K) return null;
   const MLON = 111320 * Math.cos(D.origin[0] * Math.PI / 180), AK = [(17.368905 - D.origin[1]) * MLON, (48.0007065 - D.origin[0]) * 111200], ak = p => [p[0] + AK[0], p[1] + AK[1]];
   const off = o.crs === "akademia" ? AK : [0, 0];
@@ -33,7 +34,9 @@ export async function courseMap(o) {
   for (const b of K.bunkers) poly(b.map(ak), "#f3e6bd");
   dots([...K.trees, ...(K.row || []).map(p => [p[0], p[1], 2.5])].map(t => { const [x, y] = ak(t); return [x, y, t[2]] }), "#3e6b2e");
   const C = D.clubhouse;
-  if (C) { const v = C.v, u = [v[1], -v[0]], at = (a, b) => [C.o[0] + u[0] * a + v[0] * b, C.o[1] + u[1] * a + v[1] * b], rect = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
+  for (const h of D.houses || []) poly(h.p, "#b9b2a6");
+  if (C && C.kind === "blocks") poly(C.p, "#d9692f", "#8a3d16");
+  else if (C) { const v = C.v, u = [v[1], -v[0]], at = (a, b) => [C.o[0] + u[0] * a + v[0] * b, C.o[1] + u[1] * a + v[1] * b], rect = (a0, a1, b0, b1) => [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
     for (const r of [rect(0, C.wM, 0, C.L), rect(C.wM, C.wing, C.L - C.wN, C.L), rect(C.wM, C.wing, 0, C.wS)]) poly(r, "#d9692f", "#8a3d16");
     for (const S of C.sheds || []) { const cs = Math.cos(S.a), sn = Math.sin(S.a), c = (x, y) => [S.c[0] + x * cs - y * sn, S.c[1] + x * sn + y * cs]; poly([c(-S.L / 2, -S.W / 2), c(S.L / 2, -S.W / 2), c(S.L / 2, S.W / 2), c(-S.L / 2, S.W / 2)], "#7a5a45") } }
   // čísla jamiek (pri greene)
