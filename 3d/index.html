@@ -3098,7 +3098,7 @@ function startPlay(){
     if(S.over||S.mode==="in"){if(lvK!=="-"){lvK="-";try{for(const k of["for.live","for.lsnap"])sessionStorage.removeItem(k)}catch(_){}}return}
     if(SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait")return;const k=S.strokes+"|"+S.x+"|"+S.y;if(k!==lvK){lvK=k;lvT0=now;lvShot=0;lvSave(null)}
     else if(S.mode==="aim"&&!lvShot&&now-lvT0>1500&&!TFLY&&!document.getElementById("snapimg")){lvShot=1;try{const d=window.__snap();if(d){sessionStorage.setItem("for.lsnap",d);if(!window.__snapSet)sessionStorage.removeItem("for.snap")}}catch(_){}}}
-  function shoot(p,u=0){if(S.mode!=="aim")return;if(!LVOFF()){const o={p,u,n:lvN};for(const k of LVK)o[k]=S[k];lvSave(o);lvN=0}if(!GLF||GLF.busy)return shot(p,u);S.mode="swing";$("p-hit").disabled=true;GLF.hit(glfPw(p),()=>{if(S.mode!=="swing")return;S.mode="aim";shot(p,u)})}
+  function shoot(p,u=0){if(S.mode!=="aim")return;if(!LVOFF()){const o={p,u,n:lvN};for(const k of LVK)o[k]=S[k];lvSave(o);lvN=0}if(!GLF||GLF.busy)return shot(p,u);S.mode="swing";$("p-hit").disabled=true;GLF.hit(glfPw(p),()=>{if(S.mode!=="swing")return;S.mode="aim";shot(p,u)},CLUBS[S.club].a?0:p*(S.pV||PVMAX))}
   function shot(p,u=0){if(S.mode!=="aim")return;if(S.mk){S.mk=0;mkSync()}S.rideDone=0;{const w=$("p-wch");if(w)w.style.display="none"}const cl=CLUBS[S.club];if(window.SFX)try{SFX.hit(cl.k,p,Math.abs(u)<zoneOf(p)[0],S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"")}catch(_){}REC.G.shot({h:hNum,n:S.strokes+1,club:cl.n,pow:Math.round(p*100),lie:S.tee?"odpalisko":S.lie.n,from:[S.x,S.y]});S.prev=[S.x,S.y];S.lastPutt=!cl.a;S.strokes++;S.hop=0;S.bh=S.bv=0;S.pinPass=0;S.lm=markAt(S.x,S.y);S.sink=0;S.plugF=S.sinkF||0;S.sinkF=0;const trk=S.trk;S.trk=0;if(BTR&&S.lie===SURF.sand&&!S.tee)BTR.add(S.x,S.y,S.aim,btWho());if(SB)SB.cr.visible=false;if(SB)SB.gr.visible=false;if(S.lie===SURF.sand&&cl.a)sandBurst(S.x,S.y,9,Math.sin(S.aim),Math.cos(S.aim),1);S.tee=false;
     let a=S.aim,dist;S.side=0;
     if(cl.a){const acc=S.lie===SURF.rough?1.2:S.lie===SURF.sand?2.6:.6,bk=S.lie===SURF.sand;
@@ -3611,7 +3611,8 @@ function startPlay(){
   function ballSz(){ball.scale.setScalar(BALL_REAL*Math.min(2.2,Math.max(1,camera.position.distanceTo(ball.position)/5)))}
   // v416 (Martin 14.12.): označenie loptičky markerom na greene – loptička zmizne, na jej mieste plochý disk vo farbe loptičky; pri ďalšom pate (chytení loptičky) alebo „Vrátiť loptičku“ sa objaví na rovnakom mieste
   const BMKR=new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0125,.003,28),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.25}));BMKR.visible=false;BMKR.renderOrder=7;scene.add(BMKR);
-  function canMark(){return S.mode==="aim"&&!S.tee&&!SW&&S.lie===SURF.green}
+  // v612 (Martin 28.12.): marker len pri hre viacerých hráčov, sám nemá zmysel
+  function canMark(){return !!(window.__mp&&window.__mp.on)&&S.mode==="aim"&&!S.tee&&!SW&&S.lie===SURF.green}
   function mark(on){if(on==null)on=!S.mk;if(on&&!canMark())return false;S.mk=on?1:0;mkSync();try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}msg(on?"🪙 Loptička označená – pri ďalšom pate sa vráti":"");if(!on)setTimeout(()=>{if(!S.mk&&$("p-msg").textContent.startsWith("🪙"))msg("")},1500);return true}
   function mkSync(){const on=!!S.mk&&S.mode==="aim";const b=$("p-mk");if(b){const c=on||canMark();b.hidden=!c;b.textContent=on?"⚪":"🪙";b.title=on?"Vrátiť loptičku":"Označiť loptičku"}
     ball.visible=!on;BMKR.visible=on;if(on){BMKR.material.color.copy(ball.material.color);const g=gS(S.x,S.y);BMKR.position.set(S.x,g+.0025,-S.y);BMKR.scale.setScalar(Math.min(2.2,Math.max(1,camera.position.distanceTo(BMKR.position)/5)))}}
