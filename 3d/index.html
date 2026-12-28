@@ -136,6 +136,11 @@ try{const s=sessionStorage.getItem("for.snap");if(s){const i=document.createElem
 <script>if(/[?&]play=1/.test(location.search))document.documentElement.classList.add("pl")</script>
 <div id="bar"><button id="v-tee" class="on">Z odpaliska</button><button id="v-fly">Let ku greenu</button><button id="v-top">Zhora</button><button id="v-all">Všetky jamky</button><button id="v-play">⛳ Vyskúšať jamku</button></div>
 <script src="lib/sfx.js"></script>
+<script>/* v614: dáta ihriska – pri výpadku alebo zaseknutí (20 s) sa skúsia znova; medzi pokusmi sa overí nová verzia appky */
+window.forJson=async(u,n=3)=>{let er;for(let i=0;i<n;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);
+ try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();clearTimeout(t);return j}
+ catch(e){clearTimeout(t);er=e;if(i<n-1){try{const g=await navigator.serviceWorker.getRegistration();if(g)g.update().catch(()=>{})}catch(_){}await new Promise(f=>setTimeout(f,2000+3000*i))}}}
+ throw new Error("nenačítaný súbor "+u+" ("+(er&&er.name==="AbortError"?"bez odpovede 20 s":er&&er.message||er)+")")};</script>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "./lib/OrbitControls.js";
@@ -157,7 +162,7 @@ const CID=Q.get("c")==="borsa"?"borsa":Q.get("c")==="apex"?"apex":"akademia",CRS
 const HQ=CRS!=="apex",OTHL=[];   // vylepšená grafika (zatiaľ akadémia)
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
-const DATA=await (await fetch(CID+".json")).json();window.__st="dáta ihriska načítané, staviam scénu";
+const DATA=await forJson(CID+".json");window.__st="dáta ihriska načítané, staviam scénu";
 // okolie areálu (Martin 24.11.): dáta druhého ihriska + nízky terén celého areálu; akadémii pridáme plochy 18-ky, ktoré zasahujú do jej okna
 // 18-ka: stromy podľa druhov (apex.json trees[k][5]; borovica, tuja, agát, javor, dub, lipa, ker) – lib/species.js, akadémia ho nepoužíva
 const SPC=!HQ&&DATA.trees.some(t=>t[5])?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null;
@@ -193,7 +198,7 @@ const NXT=(()=>{if(CRS!=="apex"||!DATA.objects)return null;const nx=READY[READY.
   // smer hry z odpaliska ďalšej jamky (ohyb alebo green – rovnako ako jej kamera na odpalisku)
   const B=DATA.bend&&DATA.bend[nx],GN=DATA.gc[nx-1]||tp,useB=B&&Math.hypot(B[0]-tp[0],B[1]-tp[1])>45,A=useB?B:GN,al=Math.hypot(A[0]-tp[0],A[1]-tp[1])||1;
   return{nx,tp,tun,ad:[(A[0]-tp[0])/al,(A[1]-tp[1])/al]}})();
-const ldTile=async k=>{const R=await (await fetch(DATA.tiles[k])).json();R.H=terH(R);return R};
+const ldTile=async k=>{const R=await forJson(DATA.tiles[k]);R.H=terH(R);return R};
 const TR=DATA.terrain||await ldTile(DATA.holeTile[hNum]),Hcm=TR.H||terH(TR);
 const TR2=NXT&&DATA.tiles&&DATA.holeTile[NXT.nx]!==DATA.holeTile[hNum]?await ldTile(DATA.holeTile[NXT.nx]):null;
 const tIn=(R,e,n)=>e>=R.e0+1&&n>=R.n0+1&&e<=R.e0+(R.w-2)*R.step&&n<=R.n0+(R.h-2)*R.step;
