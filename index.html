@@ -194,7 +194,7 @@ td .mini{min-height:34px;min-width:34px;padding:0 6px;border-radius:8px}
   <p class="club">Kde dnes hráš? · <span id="st-date"></span></p>
   <input id="st-search" type="search" placeholder="Hľadať ihrisko alebo obec" autocomplete="off">
   <div id="st-list"></div>
-  <p class="foot">Zatiaľ funguje iba Apex Golf. Ďalšie ihriská postupne pribudnú.</p>
+  <p class="foot">Zatiaľ funguje Apex Golf a prvý nástrel Hrubej Borše. Ďalšie ihriská postupne pribudnú.</p>
  </div>
  <div id="st-l" hidden>
   <button class="back" id="st-lback">‹ Ihriská</button>
@@ -957,6 +957,7 @@ document.querySelector("nav").onclick=e=>{const b=e.target.closest("button[data-
 // Zoznam na overenie (zdroje: Slovakia.travel, hrajgolf.sk, slovenskycestovatel.sk). Funkčný je zatiaľ len Apex.
 const COURSES=[
   {id:"apex",n:"Apex Golf Club",p:"Báč",h:"18 jamiek",active:true},
+  {id:"borsa",active:true,n:"Green Resort Hrubá Borša",p:"Hrubá Borša",h:"18 jamiek · prvý nástrel"},
   {n:"Black River Golf Resort",p:"Bernolákovo",h:"18 jamiek"},
   {n:"Black Stork Golf Resort",p:"Veľká Lomnica",h:"18 jamiek"},
   {n:"Eurovalley Golf Park",p:"Malacky",h:"18 jamiek"},
@@ -968,7 +969,6 @@ const COURSES=[
   {n:"Golf Park Rajec",p:"Rajec",h:"ihrisko"},
   {n:"Golf Resort Tri Duby",p:"Badín",h:"18 jamiek"},
   {n:"Gray Bear Golf Resort",p:"Tále",h:"18 + 9 jamiek"},
-  {n:"Green Resort Hrubá Borša",p:"Hrubá Borša",h:"18 + 9 jamiek"},
   {n:"Penati Golf Resort",p:"Šajdíkove Humence",h:"2 × 18 jamiek"},
   {n:"Sedin Golf Resort",p:"Kráľová pri Senci",h:"18 jamiek"}];
 const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -980,7 +980,7 @@ function renderCourses(){
 $("st-search").oninput=renderCourses;
 const stStep=id=>{["st-1","st-l","st-2"].forEach(x=>$(x).hidden=x!==id);$("start").scrollTop=0;if(id==="st-l")renderAreal()};
 // klik na Apex Golf Club -> rovno 3D prehľad celého areálu (18-ka + akadémia + clubhouse), Martin 24.11.
-$("st-list").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b)return;try{localStorage.setItem("for.layout","full")}catch(_){}location.href="3d/ihrisko.html?t="+apexTee()};
+$("st-list").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b)return;try{localStorage.setItem("for.layout","full")}catch(_){}location.href="3d/ihrisko.html?"+(b.dataset.c==="borsa"?"c=borsa&":"")+"t="+apexTee()};
 /* ---------- mapa celého areálu Apex Báč (Martin 24.11.): 18-ka, akadémia, clubhouse, cesty – z dát 3D (3d/apex.json, 3d/akademia.json) ---------- */
 let arealDone=false;
 async function renderAreal(){if(arealDone)return;arealDone=true;const svg=$("ar-svg");

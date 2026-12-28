@@ -152,11 +152,12 @@ const Q=new URLSearchParams(location.search);
 const TVM=Q.has("tv"),TVL=TVM&&Q.has("q");
 if(TVM&&window.top===window){const s=document.createElement("script");s.src="../airconsole/tvbridge.js";document.head.appendChild(s)}   // v375: TV ovládanie mobilom priamo v hre (bez iframe – v ňom hra na projektore sekala)   // v373: TV/projektor (airconsole/screen.html): vozík neodíde z okna jamky; TVL (kvalita Nízka/Stredná) = bez MSAA, ľahší živý plot, ľahšie stromy už od 25 m
 // ihrisko: ?c=apex = 18-jamkové Apex Báč (apex.json), inak akadémia
-const CRS=Q.get("c")==="apex"?"apex":"akademia",CQ=CRS==="apex"?"c=apex&":"";
+// CID = ktoré ihrisko (súbor dát, ukladanie, odkazy); CRS = typ: "apex" = 18-jamkové (aj ?c=borsa = Hrubá Borša, borsa.json), "akademia" = 3 jamky
+const CID=Q.get("c")==="borsa"?"borsa":Q.get("c")==="apex"?"apex":"akademia",CRS=CID==="akademia"?"akademia":"apex",CQ=CRS==="apex"?"c="+CID+"&":"",OVU="ihrisko.html?"+(CID==="borsa"?"c=borsa&":"");
 const HQ=CRS!=="apex",OTHL=[];   // vylepšená grafika (zatiaľ akadémia)
 const b64u8=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};   // v267: ~15× rýchlejšie ako Uint8Array.from(atob(s),fn)
 const terH=t=>{if(t.cm)return new Int16Array(b64u8(t.cm).buffer);const s=t.cp,w=t.w,H=new Int16Array(w*t.h),n=s.length;let k=0;for(let i=0;i<n;){let c=s.charCodeAt(i++),x;if(c===33){const j=s.indexOf("~",i);x=+s.slice(i,j);i=j+1}else x=(c>92?c-1:c)-79;const p=k%w;H[k]=(p&&k>=w?H[k-1]+H[k-w]-H[k-w-1]:p?H[k-1]:k>=w?H[k-w]:0)+x;k++}return H};   // v300: výšky terénu – nový kompaktný zápis "cp" (rozdiely voči susedom, ~3× menej dát), starý "cm" (base64) stále funguje
-const DATA=await (await fetch(CRS+".json")).json();window.__st="dáta ihriska načítané, staviam scénu";
+const DATA=await (await fetch(CID+".json")).json();window.__st="dáta ihriska načítané, staviam scénu";
 // okolie areálu (Martin 24.11.): dáta druhého ihriska + nízky terén celého areálu; akadémii pridáme plochy 18-ky, ktoré zasahujú do jej okna
 // 18-ka: stromy podľa druhov (apex.json trees[k][5]; borovica, tuja, agát, javor, dub, lipa, ker) – lib/species.js, akadémia ho nepoužíva
 const SPC=!HQ&&DATA.trees.some(t=>t[5])?await import("./lib/species.js").catch(e=>{console.warn(e);return null}):null;
@@ -172,7 +173,7 @@ const TEE_N=DATA.teeNames||["biele","žlté","červené"],TEE_C=DATA.teeColors||
 const tIdx=Math.min(TEE_N.length-1,Math.max(0,parseInt(Q.get("t"))||0));
 const PAR=PARS[hNum-1]||3;
 // názov klubu na loptičke a vlajke (každé ihrisko svoj)
-const CLUBN={apex:"APEX"}[CRS]||"APEX";
+const CLUBN={apex:"APEX",borsa:"BORŠA"}[CID]||"APEX";
 const STYLE=(CRS==="apex"?{}:{1:{},2:{},3:{sunWest:true}}[hNum])||{};
 // navigácia jamiek a odpalísk podľa dát ihriska
 if(CRS==="apex"){document.getElementById("holes").innerHTML=READY.map(h=>`<a data-h="${h}">${h}</a>`).join("");
@@ -246,7 +247,7 @@ const raw=(x,y)=>hENU(...enu(x,y))-H0;
 const GP=(()=>{const e=5,h0=raw(gcx,gcy);let sx=(raw(gcx+e,gcy)-raw(gcx-e,gcy))/(2*e),sy=(raw(gcx,gcy+e)-raw(gcx,gcy-e))/(2*e)+.011;const m=Math.hypot(sx,sy),mx=.015;if(m>mx){sx*=mx/m;sy*=mx/m}return{h0,sx,sy}})();
 // v278 (Martin 30.11., miestne pravidlo 2.5.1 Apex): dropovacie zóny ako ďalšia možnosť úľavy (1 trestná rana) pri vode na jamkách 5, 8, 14, 15.
 // Poloha ODHADNUTÁ z diagramov jamiek (apex-bac-ihrisko/jamka-05/08/14/15.jpg): g = metre od greenu po línii jamky, t = podiel prvého úseku od odpaliska, o = bočný posun (+ vpravo).
-const DZD=CRS==="apex"?{5:{p:[-447,-181]},8:{g:24,o:4},14:{t:.55},15:{p:[-272,386]}}[hNum]:null;
+const DZD=CID==="apex"?{5:{p:[-447,-181]},8:{g:24,o:4},14:{t:.55},15:{p:[-272,386]}}[hNum]:null;
 const DZ=(()=>{if(DZD&&DZD.p)return loc(DZD.p);   // v280/v281: 5 a 15 = presná poloha podľa Martinových snímok (mapy.com 1.12.): 15 malý pokosený kruh hneď pri vode vľavo (~155 m od greenu); 5 pás medzi vodou a chodníkom vľavo od chodníka (~64 m)
   const LN=DZD&&DATA.line&&DATA.line[hNum];if(!LN)return null;const P=LN.map(loc);let x,y,ux,uy;
   if(DZD.t!=null){const[a,b]=P;ux=b[0]-a[0];uy=b[1]-a[1];x=a[0]+ux*DZD.t;y=a[1]+uy*DZD.t}
@@ -290,16 +291,16 @@ document.getElementById("h-s").textContent=TEE_N[tIdx]+" · "+(f+cP-c)+" / "+cP+
 document.querySelectorAll("#holes a").forEach(a=>{a.href="?"+CQ+"h="+a.dataset.h+"&t="+tIdx;a.classList.toggle("on",+a.dataset.h===hNum)});
 {const hs=document.getElementById("holes"),on=hs.querySelector("a.on");if(on&&hs.classList.contains("scroll"))hs.scrollLeft=on.offsetLeft-hs.offsetLeft-hs.clientWidth/2+on.offsetWidth/2}
 document.querySelectorAll("#tees a").forEach(a=>{a.href="?"+CQ+"h="+hNum+"&t="+a.dataset.t;a.classList.toggle("on",+a.dataset.t===tIdx)});
-document.getElementById("note").textContent="Terén © ÚGKK SR, DMR 5.0 (CC BY 4.0)"+(()=>{try{const g=localStorage.getItem("for.glog");return g?" · obnovené: "+g:""}catch(e){return""}})();
+document.getElementById("note").textContent=(DATA.credit||"Terén © ÚGKK SR, DMR 5.0 (CC BY 4.0)")+(()=>{try{const g=localStorage.getItem("for.glog");return g?" · obnovené: "+g:""}catch(e){return""}})();
 
 // --- scéna
 const scene=new THREE.Scene();
 const SKYL=await import("./lib/sky.js"),sky=STYLE.sunWest?0xd9e3ea:SKYL.SKY.low,skyTop=STYLE.sunWest?0x6f9bd0:SKYL.SKY.top;
 scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(HQ?0xa6b9a6:sky,Math.max(350,c+120),Math.max(900,c+550));
 // obloha a svetlo: lib/sky.js (spoločné s prehľadom/jazdou po areáli, aby sa pri prechode vozíkom farby nezmenili)
-SKYL.makeSky(THREE,scene,{seed:SKYL.skySeed(CRS,hNum),sky,skyTop,cov0:STYLE.sunWest?.64:.62,hq:HQ});
+SKYL.makeSky(THREE,scene,{seed:SKYL.skySeed(CID,hNum),sky,skyTop,cov0:STYLE.sunWest?.64:.62,hq:HQ});
 // v578: prehľad pokračuje s tými istými oblakmi v tom istom smere
-try{sessionStorage.setItem("for.sky",SKYL.skySeed(CRS,hNum)+","+Math.atan2(rt[1],rt[0]).toFixed(4))}catch(_){}
+try{sessionStorage.setItem("for.sky",SKYL.skySeed(CID,hNum)+","+Math.atan2(rt[1],rt[0]).toFixed(4))}catch(_){}
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,1500);
 window.__st="vytváram WebGL kresliacu plochu";const renderer=new THREE.WebGLRenderer({antialias:!TVL,stencil:true});window.__st="WebGL OK ("+(renderer.capabilities.isWebGL2?"WebGL2":"WebGL1")+"), staviam scénu";
 renderer.setPixelRatio(Math.min(devicePixelRatio,window.__LITE?1:matchMedia("(pointer:coarse)").matches?1.5:2));renderer.setSize(innerWidth,innerHeight);
@@ -1568,7 +1569,7 @@ const PINB=pin.position.clone(),FLAGB=flag.position.clone(),PINW={x:0,y:0,vx:0,v
 flag.castShadow=false;pin.castShadow=false;
 // v330 (Martin): vozík vie zapichnutú tyčku zlomiť – praskne kúsok nad greenom, pahýľ ostane v jamke, horná časť s vlajkou spadne v smere jazdy na green
 let PINBRK=null,STK=null,STKM=null,stT=0;   // v352: STK = zlomiteľné tyčky ostatných jamiek v okne jamky (lib/stickbreak.js); STKM = modul (pamäť zlomených v relácii)
-const PINID=(CRS==="apex"?"18:":"A:")+hNum;
+const PINID=(CID==="borsa"?"B:":CRS==="apex"?"18:":"A:")+hNum;
 import("./lib/stickbreak.js").then(M=>{STKM=M;const v=M.brkLoad()[PINID];if(v&&!PINBRK&&!v[2]){pinBreak(v[0],v[1],9,1);const B=PINBRK;B.a=B.aE;B.done=1;B.pv.quaternion.setFromAxisAngle(B.ax3,B.a)}}).catch(e=>console.warn(e));
 function pinBreak(dx,dy,sp,quiet){if(PINBRK)return;if(!quiet&&window.SFX)SFX.snap();if(STKM&&!quiet)STKM.brkSave(PINID,[dx,dy,0]);const L=Math.hypot(dx,dy)||1,yb0=PINB.y-1.088,yB=yb0+.36,yT=PINB.y-.019+1.069,Lt=yT-yB,mat=pin.material,r=pin.geometry.parameters.radiusTop;
   // v339 (Martin): pahýľ zvislo v strede jamky až na dno, lom zubatý a šikmý (vyzerá zlomene)
@@ -1774,7 +1775,7 @@ function REC0(){const LSK="for.round",LSA="for.rounds",NEWAFTER=8*3600e3;
   const r6=v=>Math.round(v*1e6)/1e6,r1=v=>Math.round(v*10)/10;
   const llOf=(x,y)=>{const[a,b]=toLL(...enu(x,y));return[r6(a),r6(b)]};
   const dLL=(a,b)=>{const[e1,n1]=toEN(...a),[e2,n2]=toEN(...b);return Math.hypot(e1-e2,n1-n2)};
-  const fresh=()=>({v:1,id:Date.now(),course:CRS==="apex"?"Apex Golf Báč (18)":"Apex Akadémia (3)",tee:TEE_N[tIdx],start:new Date().toISOString(),upd:Date.now(),shots:[],holes:{},trk:[]});
+  const fresh=()=>({v:1,id:Date.now(),course:CID==="borsa"?"Hrubá Borša (18)":CRS==="apex"?"Apex Golf Báč (18)":"Apex Akadémia (3)",tee:TEE_N[tIdx],start:new Date().toISOString(),upd:Date.now(),shots:[],holes:{},trk:[]});
   const okR=r=>r&&typeof r==="object"&&Array.isArray(r.shots)&&Array.isArray(r.trk)&&r.holes&&typeof r.holes==="object";
   let R=ld(LSK);if(!okR(R)||Date.now()-(R.upd||0)>NEWAFTER){if(okR(R)&&(R.shots.length||R.trk.length))archive(R);R=fresh();sv(LSK,R)}
   function archive(r){let A=ld(LSA);if(!Array.isArray(A))A=[];if(!A.some(a=>a.id===r.id))A.unshift(r);while(A.length>10)A.pop();if(!sv(LSA,A)){A.length=Math.min(A.length,3);sv(LSA,A)}}
@@ -1834,7 +1835,7 @@ function REC0(){const LSK="for.round",LSA="for.rounds",NEWAFTER=8*3600e3;
     const hs=Object.keys(r.holes);if(hs.length){L.push("");L.push("Skóre v hre;Par;Údery");let t=0,p=0;hs.sort((a,b)=>a-b).forEach(h=>{const pr=PARS[h-1]||3;t+=r.holes[h];p+=pr;L.push(`Jamka ${h};${pr};${r.holes[h]}`)});L.push(`Spolu;${p};${t}`)}
     L.push("");L.push(`GPS bodov trasy;${r.trk.length}`);return"﻿"+L.join("\r\n")+"\r\n"}
   async function exportR(r){r=r||R;if(r===R)save();const d=new Date(r.start),st=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"_"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
-    const base="kolo-"+(CRS==="apex"?"apex":"akademia")+"-"+st;const js=Object.assign({},r,{app:"golf app 3D",format:"trk = [lat, lon, výška m, čas ms, presnosť m]"});
+    const base="kolo-"+CID+"-"+st;const js=Object.assign({},r,{app:"golf app 3D",format:"trk = [lat, lon, výška m, čas ms, presnosť m]"});
     const F=[new File([gpx(r)],base+".gpx",{type:"application/gpx+xml"}),new File([csv(r)],base+".csv",{type:"text/csv"}),new File([JSON.stringify(js,null,1)],base+".json",{type:"application/json"})];
     try{if(navigator.canShare&&navigator.canShare({files:F})){await navigator.share({files:F,title:"Záznam kola "+lt(r.start)});return}}catch(e){if(e&&e.name==="AbortError")return}
     F.forEach((f,i)=>setTimeout(()=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)},i*600))}
@@ -2054,7 +2055,7 @@ function saveRep(k,note){if(note&&badWord(note)){toast("🚫 Bez vulgarizmov, pr
   reports.push(r);saveR();drawPins();closeSheet();if(navigator.vibrate)navigator.vibrate(40);
   if(ri.hot){shareRep([r]);toast(ri.i+" "+ri.t+": uložené. Pošli to hneď ďalej.")}
   else toast(REP_MOVING[k]?ri.i+" "+(k==="pass"?ri.t:MV_T[k])+" pri jamke "+rh+(rh!==hNum?(paceHole(1)===rh?" (pred nami)":" (za nami)"):"")+" · platí "+(REP_TTL[k]||15)+" min":ri.i+" "+ri.t+": ďakujeme, je to v mape.")}
-async function shareRep(list){const txt="Fairway Live · hlásenie z ihriska Apex Báč\n\n"+list.map(r=>{const ri=repInfo(r.k);return `${ri.i} ${ri.t}${r.note?" („"+r.note+"“)":""} – jamka ${r.hole}\nhttps://maps.google.com/?q=${r.lat},${r.lon}`}).join("\n\n");
+async function shareRep(list){const txt="Fairway Live · hlásenie z ihriska "+(CID==="borsa"?"Hrubá Borša":"Apex Báč")+"\n\n"+list.map(r=>{const ri=repInfo(r.k);return `${ri.i} ${ri.t}${r.note?" („"+r.note+"“)":""} – jamka ${r.hole}\nhttps://maps.google.com/?q=${r.lat},${r.lon}`}).join("\n\n");
   try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name==="AbortError")return}try{await navigator.clipboard.writeText(txt);toast("Text je skopírovaný, vlož ho do správy.")}catch(e){}}
 $3("r3grid").onclick=e=>{if(e.target.closest("button[data-back]")){level=null;renderSheet();return}if(e.target.closest("button[data-mic]")){if(rec)stopVoice();else startVoice();renderSheet();return}
   const tx=e.target.closest("button[data-k='text'],button[data-k='other']");if(tx){askText(tx.dataset.k);return}
@@ -2187,7 +2188,7 @@ btns.tee.onclick=()=>{fly=null;go(views.tee);setOn("tee")};
 btns.top.onclick=()=>{fly=null;go(views.top);setOn("top")};
 // prehľad celej akadémie zhora: všetky jamky, ťuknutím na číslo jamky sa prejde na ňu
 // 18-ka: „Všetky jamky“ otvorí prehľad celého ihriska (samostatný ľahší model)
-if(CRS==="apex"){const b=document.getElementById("v-all");if(Q.has("play"))b.style.display="none";else b.onclick=()=>{snapGo("ihrisko.html?t="+tIdx)}}
+if(CRS==="apex"){const b=document.getElementById("v-all");if(Q.has("play"))b.style.display="none";else b.onclick=()=>{snapGo(OVU+"t="+tIdx)}}
 if(CRS!=="apex"){btns.all=document.getElementById("v-all");
   const P=[...Object.values(DATA.pads).flat(),...DATA.gc].map(loc);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of P){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   const cx=(x0+x1)/2,cy=(y0+y1)/2,tv=Math.tan(55*Math.PI/360),asp=innerWidth/innerHeight,
@@ -2229,15 +2230,15 @@ btns.fly.onclick=()=>{fly={t0:performance.now()};setOn("fly")};
 const curve=new THREE.CatmullRomCurve3(BL?[views.tee.pos.clone(),W(BL[0]*.5,BL[1]*.5,hL(BL[0]*.5,BL[1]*.5)+22),W(BL[0],BL[1],hL(...BL)+18),W(BL[0]*.4,BL[1]*.4+(c-BL[1]*.4)*.6,hL(0,c*.7)+14),W(0,c-38,hG+9)]:[views.tee.pos.clone(),W(0,c*.3,hL(0,c*.3)+22),W(0,c*.65,hL(0,c*.65)+16),W(0,c-38,hG+9)]);
 renderer.domElement.addEventListener("pointerdown",()=>{if(fly){fly=null;setOn("")}});
 // ================= HRA: 3-jamková akadémia (skúšobná verzia) =================
-let PLAY=Q.get("play")==="1"||!!(window.__live&&window.__live.c===CRS&&window.__live.h===hNum),ONE=Q.get("one")==="1";
+let PLAY=Q.get("play")==="1"||!!(window.__live&&window.__live.c===CID&&window.__live.h===hNum),ONE=Q.get("one")==="1";
 // „Späť na prehľad“ po jamke: 18-ka → prehľad celého areálu; akadémia otvorená zo štítka A1–A3 v prehľade 18-ky (ov=odpalisko 18-ky) → späť tam
-const OVV=Q.get("ov"),OVQ=OVV!=null&&/^\d$/.test(OVV)?"&ov="+OVV:"",OVH=CRS==="apex"?"ihrisko.html?t="+tIdx:OVQ?"ihrisko.html?t="+OVV:"?h="+READY[0]+"&t="+tIdx+"&v=all";
+const OVV=Q.get("ov"),OVQ=OVV!=null&&/^\d$/.test(OVV)?"&ov="+OVV:"",OVH=CRS==="apex"?OVU+"t="+tIdx:OVQ?OVU+"t="+OVV:"?h="+READY[0]+"&t="+tIdx+"&v=all";
 // Ukončiť hru (Martin 26.11.): späť do 3D prehľadu celého areálu (18 jamiek + akadémia), nie na náhľad jamky
 const QUITH=CRS==="apex"?OVH:"ihrisko.html"+(OVQ?"?t="+OVV:"");
 let SC=(Q.get("sc")||"").split("-").filter(x=>x!=="").map(Number).slice(0,hNum-1);
 // údery kola: držia sa aj v prehliadači (pre ihrisko), aby scorekarta ukázala všetky odohrané jamky – aj po návrate do prehľadu,
 // výbere jamky alebo „Vyskúšať jamku“ (predtým len z adresy, ktorá sa pri týchto prechodoch stratila → videlo sa len posledné skóre)
-const RSK="for.round."+CRS;
+const RSK="for.round."+CID;
 const rsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(RSK)||"null");if(o&&o.s&&Date.now()-o.t<10*3600e3)return o.s}catch(e){}return{}};
 const rsSave=s=>{try{localStorage.setItem(RSK,JSON.stringify({t:Date.now(),s}))}catch(e){}};
 let game=null;
@@ -2652,20 +2653,20 @@ function startPlay(){
   const HIPK=["x","y","z","strokes","tee","sinkF","lastPutt","club","prev"];
   function hipSave(cp){if(TVM||(window.__mp&&window.__mp.on)||S.over||S.mode==="in")return null;const s={};for(const k of HIPK)s[k]=Array.isArray(S[k])?S[k].slice():S[k];
     const B=toOV(S.x,S.y,0),P=cp?toOV(cp[0],cp[1],cp[2]):null;
-    const H={c:CRS,h:hNum,lbl:holeLbl(hNum),t:Date.now(),s,cart:cp?cp.slice():null,ball:B?[B[0],B[1]]:null,cp:P?[+P[0].toFixed(1),+P[1].toFixed(1),+P[2].toFixed(3)]:null,
+    const H={c:CID,h:hNum,lbl:holeLbl(hNum),t:Date.now(),s,cart:cp?cp.slice():null,ball:B?[B[0],B[1]]:null,cp:P?[+P[0].toFixed(1),+P[1].toFixed(1),+P[2].toFixed(3)]:null,
       u:`./?${CQ}h=${hNum}&t=${tIdx}&play=1${ONE?"&one=1":""}${SC.length?"&sc="+SC.join("-"):""}${OVQ}&cart=1&hip=1`};
     try{sessionStorage.setItem("for.hip",JSON.stringify(H));sessionStorage.setItem("for.cart","1")}catch(_){}return H}
   const cartMenu=({e,n,th})=>{hipSave([e,n,th]);CARTPOSE=[e,n,th];const P=toOV(e,n,th);
-    const u2="ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&hip=1"+(P?"&park="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):"");
+    const u2=OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&hip=1"+(P?"&park="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):"");
     window.__navLock=true;location.href=u2};
   const cartEdge=({e,n,th})=>{hipSave([e,n,th]);const off=AR&&AR.A?AR.A.off:(CRS==="apex"?[0,0]:null);
-    let u2="ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1";
+    let u2=OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1";
     if(off){const E=T[0]+e*rt[0]+n*u[0]+off[0],N=T[1]+e*rt[1]+n*u[1]+off[1],c=Math.cos(th),s2=Math.sin(th),de=c*rt[0]+s2*u[0],dn=c*rt[1]+s2*u[1];
       u2+="&cp="+E.toFixed(1)+","+N.toFixed(1)+","+Math.atan2(dn,de).toFixed(3)}
     else u2+="&from="+(CRS==="apex"?"":"A")+hNum;
     try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;location.href=u2};
   // v390 (Martin 13.12.): minimapa celého areálu vpravo hore – na TV vždy, inak počas jazdy vozíkom; vozík, loptičky hráčov, jamka
-  import("./lib/coursemap.js").then(M=>M.courseMap({crs:CRS,tv:TVM,get:()=>{if(!TVM&&S.mode!=="ride")return null;
+  import("./lib/coursemap.js").then(M=>M.courseMap({crs:CID,tv:TVM,get:()=>{if(!TVM&&S.mode!=="ride")return null;
     const L=(x,y)=>[T[0]+x*rt[0]+y*u[0],T[1]+x*rt[1]+y*u[1]],H=th=>{const c=Math.cos(th),s2=Math.sin(th);return Math.atan2(c*rt[1]+s2*u[1],c*rt[0]+s2*u[0])},m=[];
     {const q=L(PIN[0],PIN[1]);m.push({e:q[0],n:q[1],t:"pin"})}
     // v471 (Martin 19.12.: „v minimapke len 1 hráč, nie oboch – človek sa stratí“): pri hre viacerých na TV loptička + vozík KAŽDÉHO hráča (farba + písmeno), mapa obsiahne všetkých
@@ -3093,7 +3094,7 @@ function startPlay(){
   function glfTick(dt){glfPick();if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand,chp=isChip();glfSt.x=S.x;glfSt.y=S.y;glfSt.aim=S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":chp?"chip":"svih";glfSt.club=put?"putter":snd||chp?"wedge":S.club<3?"driver":"iron";glfSt.pull=SW&&S.mode==="aim"?glfPw(SW.p):null;glfSt.fp=fpOn()?2:0;{const G=S.gz>0&&!SW&&S.mode==="aim"?1:0;S.gz=Math.max(0,(S.gz||0)-dt);S.gl=(S.gl||0)+(G-(S.gl||0))*(1-Math.exp(-dt*(SW?9:4)))};GLF.tick(dt,glfSt)}
   // v597: rozohraný úder sa priebežne ukladá (for.live) – po neželanom obnovení stránky jamka pokračuje tam, kde bola, a práve odpálený úder sa zopakuje sám
   const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!(window.__mp&&window.__mp.on);let lvK="",lvT0=0,lvShot=0,lvN=0;
-  const lvSave=shot=>{const st={};for(const k of HIPK)st[k]=Array.isArray(S[k])?S[k].slice():S[k];try{sessionStorage.setItem("for.live",JSON.stringify({c:CRS,h:hNum,t:Date.now(),s:st,cart:CARTPOSE?CARTPOSE.slice():null,shot}))}catch(_){}};
+  const lvSave=shot=>{const st={};for(const k of HIPK)st[k]=Array.isArray(S[k])?S[k].slice():S[k];try{sessionStorage.setItem("for.live",JSON.stringify({c:CID,h:hNum,t:Date.now(),s:st,cart:CARTPOSE?CARTPOSE.slice():null,shot}))}catch(_){}};
   function liveTick(now){if(LVOFF())return;window.__bootM&&window.__bootM(S.mode==="aim"?SW?"ťahanie loptičky":"mierenie":{swing:"švih",fly:"let loptičky",roll:"kotúľanie",ride:"jazda",in:"v jamke"}[S.mode]||S.mode);
     if(S.over||S.mode==="in"){if(lvK!=="-"){lvK="-";try{for(const k of["for.live","for.lsnap"])sessionStorage.removeItem(k)}catch(_){}}return}
     if(SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait")return;const k=S.strokes+"|"+S.x+"|"+S.y;if(k!==lvK){lvK=k;lvT0=now;lvShot=0;lvSave(null)}
@@ -3188,7 +3189,7 @@ function startPlay(){
         `<tr class="st"><td>Údery</td>${cell(h=>sym(sc(h),par(h)),tail(played.length?sumC(played,sc):"–",tot))}</tr>`+
         `<tr><td>+/−</td>${cell(h=>sc(h)==null?"":fd(sc(h)-par(h)),tail(played.length?fd(sumC(played,sc)-sumC(played,par)):"",pl.length?fd(dd):""))}</tr></table>`});
     const o=document.createElement("div");o.id="sc-ov";
-    o.innerHTML=`<div class="sc"><h2>Scorekarta</h2><div class="sub">${CRS==="apex"?"Apex Báč":"Akadémia Apex"} · odpalisko ${TEE_N[tIdx]}${LEN?" ("+LEN.reduce((a,b)=>a+b,0)+" m)":""} · ${new Date().toLocaleDateString("sk-SK")}${pl.length<READY.length?" · "+pl.length+"/"+READY.length+" jamiek":""}</div>
+    o.innerHTML=`<div class="sc"><h2>Scorekarta</h2><div class="sub">${CID==="borsa"?"Hrubá Borša":CRS==="apex"?"Apex Báč":"Akadémia Apex"} · odpalisko ${TEE_N[tIdx]}${LEN?" ("+LEN.reduce((a,b)=>a+b,0)+" m)":""} · ${new Date().toLocaleDateString("sk-SK")}${pl.length<READY.length?" · "+pl.length+"/"+READY.length+" jamiek":""}</div>
       ${html}<div class="tot"><div><b>${tot}</b><small>úderov</small></div><div><b>${fd(dd)}</b><small>${dd===0?"na par":dd>0?"nad par":"pod par"}</small></div><div><b>${pl.length}</b><small>jamiek</small></div></div>
       <div class="leg"><span class="s e">2</span>eagle<span class="s b">3</span>birdie<span class="s o">5</span>bogey<span class="s d">6</span>double+</div>
       <div class="btns">${pl.length?'<a href="#" data-scclr class="alt">Nová karta</a>':""}<a href="#" data-scx>Zavrieť</a></div></div>`;
@@ -3197,7 +3198,7 @@ function startPlay(){
   document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-scard]");if(t){e.preventDefault();scoreCard(SCA)}});
   // v316 (Martin 9.12.): po dohraní jamky jazda vozíkom od tohto greenu po areáli – hráč si sám vyberie, ku ktorej jamke ide (pri odpalisku „⛳ Vyskúšať jamku N“)
   // v405 (Martin 14.12.): vozík pokračuje presne tam, kde ho hráč nechal (poloha aj smer), bez presunu ku greenu; bez vozíka (utopený…) štart pri greene
-  const CARTH=()=>{const P=CARTPOSE&&toOV(CARTPOSE[0],CARTPOSE[1],CARTPOSE[2]);return "ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1"+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3)+"&ck=1":"&from="+(CRS==="apex"?"":"A")+hNum)};
+  const CARTH=()=>{const P=CARTPOSE&&toOV(CARTPOSE[0],CARTPOSE[1],CARTPOSE[2]);return OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1"+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3)+"&ck=1":"&from="+(CRS==="apex"?"":"A")+hNum)};
   function showRes(n){RS[hNum]=n;rsSave(RS);try{sessionStorage.removeItem("for.hip")}catch(_){}try{const nx=READY[READY.indexOf(hNum)+1];if(nx&&tunFor(nx)){tPre(nx);setTimeout(warmAll,900)}else if(NXT&&NXT.nx===nx)setTimeout(warmAll,900)}catch(e){}   // v251: terén ďalšej jamky pre prelet podchodom vopred
     SCA=READY.map(h=>RS[h]??null);
     if(ONE){const d=n-PAR,nxt=READY[READY.indexOf(hNum)+1];
@@ -3207,7 +3208,7 @@ function startPlay(){
     const all=SCA,tot=all.reduce((a,b)=>a+(b||0),0),par=all.reduce((a,x,i)=>x==null?a:a+(PARS[READY[i]-1]||3),0),dd=tot-par;
     const last=hNum===LASTH;
     // v265 (Martin 26.11.): po dohraní poslednej jamky kola prelet na clubhouse s poďakovaním za hru (prehľad ihriska, ?end=)
-    if(last){const eu="ihrisko.html?t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&end="+(CRS==="apex"?"apex":"ak")+"&et="+tIdx+"&s="+all.map(x=>x==null?"x":x).join("-")+"&p="+READY.map(h=>PARS[h-1]||3).join("-");
+    if(last){const eu=OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&end="+(CRS==="apex"?"apex":"ak")+"&et="+tIdx+"&s="+all.map(x=>x==null?"x":x).join("-")+"&p="+READY.map(h=>PARS[h-1]||3).join("-");
       msg("Koniec kola · "+tot+" úderov");setTimeout(()=>snapGo(eu),1400);return}
     const nx=`?${CQ}h=${READY[READY.indexOf(hNum)+1]}&t=${tIdx}&play=1&sc=${READY.slice(0,READY.indexOf(hNum)+1).map(h=>RS[h]||0).join("-")}`;
     $("p-res").innerHTML=`<h2>${last?"Koniec kola":"Jamka "+hNum+" dohraná"}</h2><div>${last?"Spolu "+tot+" úderov · "+(dd===0?"na par":dd>0?"+"+dd+" nad par":dd+" pod par"):"Zatiaľ "+tot+" · "+(dd===0?"na par":dd>0?"+"+dd:dd)}</div>
@@ -3799,11 +3800,11 @@ function startPlay(){
       {const pull=!CLUBS[S.club].a&&toPin()<25;pin.visible=!pull&&!PINBRK;flag.visible=!pull||!!PINBRK}}catch(e){gameErr(e)}}};
   document.getElementById("h-t").innerHTML=`<span class="hn">${hNum}</span><span class="hp">PAR ${PAR}${(()=>{const v=READY.filter(h=>h!==hNum&&RS[h]).map(h=>RS[h]);return v.length?" · zatiaľ "+v.reduce((a,b)=>a+b,0):""})()}</span>`;
   // v414: návrat do rozohranej jamky (?hip=1 z prehľadu) – loptička, údery a vozík ako pred odchodom; &ride=1 = hneď ďalej v jazde
-  const RSM=window.__live&&window.__live.c===CRS&&window.__live.h===hNum&&window.__live.s?window.__live:null;window.__live=null;
+  const RSM=window.__live&&window.__live.c===CID&&window.__live.h===hNum&&window.__live.s?window.__live:null;window.__live=null;
   {let H=null;try{H=JSON.parse(sessionStorage.getItem("for.hip")||"null")}catch(_){}
    if(RSM){for(const k of HIPK)if(RSM.s[k]!=null)S[k]=RSM.s[k];S.rideDone=1;if(S.strokes)document.body.classList.add("started");if(CARTON&&RSM.cart&&!S.tee){CART0=RSM.cart.slice();CARTPOSE=RSM.cart.slice();CPIN=null;cartPark()}
      const o=RSM.shot;if(o&&!o.n){const t0=Date.now(),iv=setInterval(()=>{if(S.mode!=="aim"||Date.now()-t0>15000){clearInterval(iv);return}if(!window.__3dok||SW||document.hidden||Date.now()-t0<1800||(!GLF&&!Q.has("nogolf")&&Date.now()-t0<6000))return;clearInterval(iv);for(const k of LVK)if(o[k]!==undefined)S[k]=o[k];lvN=1;shoot(o.p,o.u)},100)}}
-   else if(Q.has("hip")&&H&&H.c===CRS&&H.h===hNum&&H.s&&Date.now()-H.t<6*3600e3){const tx=S.x,ty=S.y;for(const k of HIPK)if(H.s[k]!==undefined&&H.s[k]!==null||k==="prev")S[k]=H.s[k];
+   else if(Q.has("hip")&&H&&H.c===CID&&H.h===hNum&&H.s&&Date.now()-H.t<6*3600e3){const tx=S.x,ty=S.y;for(const k of HIPK)if(H.s[k]!==undefined&&H.s[k]!==null||k==="prev")S[k]=H.s[k];
      S.vx=S.vy=S.vz=0;S.sink=0;S.rideDone=1;
      if(CARTON){CART0=[tx-3.5,ty-3,Math.PI/2];CARTPOSE=CPIN||(H.cart&&H.cart.slice())||null;CPIN=null;if(CARTPOSE)cartPark()}
      if(Q.has("ride"))setTimeout(()=>{if(S.mode==="aim"&&CARTPOSE&&window.__cartRideNow)window.__cartRideNow()},300)}
