@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v620: Báč – lavičky pri jamkách 8, 13 a 17 a stolíky pri 13 a 17 podľa leteckej snímky
 // v619: cedule jamiek v Báči na skutočných miestach podľa leteckých snímok (15 z 18), pri jamke 10 aj kôš a stĺpik
 // v618: cedule jamiek v Báči stoja tesne vedľa žltého odpaliska čelom k hráčom; pri jamke 10 kôš, stĺpik, lavička a stolík na rozšírenom chodníku (Martinove fotky)
 // v617: Báč – pri každej jamke cedula s plánom jamky, parom, HCP a dĺžkami (3d/signs/, lib/fence.js holesign)
@@ -284,7 +285,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v619";
+const CACHE = "for-v620";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
