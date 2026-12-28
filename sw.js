@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v615: Hrubá Borša na iPhone – „Maximum call stack size exceeded“: Math.min(...HS) mal priveľa bodov terénu naraz, teraz cyklus
 // v614: Hrubá Borša sa na iPhone zasekla na „Zametám bunkre…“ – cache už neblokuje načítanie, dáta sa skúšajú znova, chyba sa ukáže na obrazovke
 // v613: nové ihrisko Hrubá Borša (18 jamiek, prvý nástrel) – 3d/?c=borsa, 3d/ihrisko.html?c=borsa, dáta borsa*.json, domy lib/houses.js
 // v612: putter pri pomalom pate nepredbehne loptičku (rýchlosť aj dotiahnutie podľa sily), marker len pri hre viacerých
@@ -279,7 +280,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v614";
+const CACHE = "for-v615";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

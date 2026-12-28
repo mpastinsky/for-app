@@ -260,7 +260,7 @@ const GEO=new THREE.PlaneGeometry(e1-e0,n1-n0,NX-1,NY-1);
  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const ground=new THREE.Mesh(geo,GD.grassDetail(new THREE.MeshLambertMaterial({map:tex}),.2));scene.add(ground);
  // okolie (polia) – plochý okraj, aby ihrisko neviselo vo vzduchu
- const out=new THREE.Mesh(new THREE.CircleGeometry(4000,96),new THREE.MeshLambertMaterial({color:0x86a352}));out.rotation.x=-Math.PI/2;out.position.set((e0+e1)/2,Math.min(...HS)-1,-(n0+n1)/2);scene.add(out)}
+ const out=new THREE.Mesh(new THREE.CircleGeometry(4000,96),new THREE.MeshLambertMaterial({color:0x86a352}));out.rotation.x=-Math.PI/2;out.position.set((e0+e1)/2,HS.reduce((a,b)=>Math.min(a,b),1e9)-1,-(n0+n1)/2);scene.add(out)}
 // v292 (Martin 7.12.: „aj pri náhľade nech je všetko ostré“): ostré dlaždice podkladu zblízka. Celé ihrisko je jedna textúra ~1,5 px/m,
 // preto zblízka rozmazané. Dlaždice 24×24 buniek terénu (~96 m) sa kreslia postupne (max 1 za snímok) v 8 px/m (telefón) / 10 px/m (počítač),
 // len tie v zábere a dosť blízko, aby bolo rozdiel vidno; najbližšie prvé. Počet je obmedzený (telefón 16, počítač 30) kvôli pamäti GPU (iPhone, v264).
