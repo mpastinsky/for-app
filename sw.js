@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v614: Hrubá Borša sa na iPhone zasekla na „Zametám bunkre…“ – cache už neblokuje načítanie, dáta sa skúšajú znova, chyba sa ukáže na obrazovke
 // v613: nové ihrisko Hrubá Borša (18 jamiek, prvý nástrel) – 3d/?c=borsa, 3d/ihrisko.html?c=borsa, dáta borsa*.json, domy lib/houses.js
 // v612: putter pri pomalom pate nepredbehne loptičku (rýchlosť aj dotiahnutie podľa sily), marker len pri hre viacerých
 // v611: po vystúpení z vozíka ukazuje šípka jamku so vzdialenosťou (mimo záberu na okraji obrazovky)
@@ -278,7 +279,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v613";
+const CACHE = "for-v614";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
@@ -288,17 +289,21 @@ const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json", "3d/borsa.json", "3d/borsa-ter.json", "3d/borsa-areal-ter.json", "3d/models/golfer.bin", "3d/models/golfer.jpg", "3d/models/golferka.jpg"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };
 // stiahnuť / overiť zo siete do cache c; old = doterajšia kópia – ak sa súbor nezmenil (rovnaký ETag), použije sa tá (bez prepisovania)
-const fresh = (c, u, old) => fetch(new Request(u, { cache: "no-cache" })).then(r => {
-  const et = r.headers.get("etag"), same = old && et && et === old.headers.get("etag");
-  if (r.ok && r.type === "basic" && !r.redirected) return (same ? c.match(key(u)).then(h => h ? null : c.put(key(u), old)) : c.put(key(u), r.clone())).then(() => r);
-  return r; });
+// v614: zápis do cache nesmie zablokovať ani zhodiť načítanie (plné úložisko iPhonu: Apex išiel z cache, nová Hrubá Borša sa nenačítala nikdy).
+// keep(p) = zápis dobehne na pozadí a súbor sa vráti hneď; bez keep sa na zápis čaká (inštalácia), najviac 10 s
+const fresh = (c, u, old, keep) => fetch(new Request(u, { cache: "no-cache" })).then(r => {
+  if (!c || !r.ok || r.type !== "basic" || r.redirected) return r;
+  const et = r.headers.get("etag"), same = old && et && et === old.headers.get("etag"), copy = same ? null : r.clone();
+  const put = (async () => { if (!same) return c.put(key(u), copy); if (!await c.match(key(u))) return c.put(key(u), old); })().catch(() => {});
+  if (keep) { keep(put); return r; }
+  return Promise.race([put, new Promise(f => setTimeout(f, 10000))]).then(() => r); });
 const chk = new Map();   // kedy sa súbor naposledy overoval (pri každom otvorení jamky stačí raz za 2 min)
 const oldCopy = async u => { for (const k of await caches.keys()) if (k !== CACHE) { const r = await (await caches.open(k)).match(key(u)); if (r) return r; } return null; };
 self.addEventListener("install", e => {
   // inštalácia beží, kým appku ešte obsluhuje stará verzia – nič nečaká. Appka sa stiahne nanovo,
   // dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené)
   e.waitUntil(caches.open(CACHE).then(c => Promise.all([...CORE.map(u => fresh(c, u)),
-    ...DATA.map(async u => { const o = await oldCopy(u); try { await fresh(c, u, o); } catch (er) { if (o) await c.put(key(u), o); } })]))
+    ...DATA.map(async u => { const o = await oldCopy(u); try { await fresh(c, u, o); } catch (er) { if (o) await c.put(key(u), o).catch(() => {}); } })]))
     .then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
@@ -320,11 +325,12 @@ self.addEventListener("fetch", e => {
   }
   // vlastné súbory: hneď z cache, zároveň na pozadí overiť novú verziu (stale-while-revalidate); prvýkrát zo siete
   const nav = r => r && r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r;
-  e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(key(req.url));
+  const keep = p => { try { e.waitUntil(p); } catch (_) {} };
+  e.respondWith(caches.open(CACHE).catch(() => null).then(async c => {
+    const hit = c && await c.match(key(req.url)).catch(() => null);
     if (hit) { const k = key(req.url), t = Date.now();
       if (!(t - (chk.get(k) || 0) < 120000)) { chk.set(k, t); e.waitUntil(fresh(c, req.url, hit).catch(() => {})); }
       return nav(hit); }
-    return fresh(c, req.url).then(nav).catch(() => caches.match(key(req.url)).then(r => nav(r) || Response.error()));
+    return fresh(c, req.url, null, keep).then(nav).catch(() => caches.match(key(req.url)).then(r => nav(r) || Response.error()));
   }));
 });
