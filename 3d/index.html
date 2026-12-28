@@ -3118,7 +3118,10 @@ function startPlay(){
   // v603 (Martin 28.12.: „hráč si má vybrať … len aby sa načítala správna postava“): golfista alebo golfistka podľa hráča na rade; vymení sa len pri mierení, nikdy počas letu.
   let GLM=null,glW="",glAsk=0;const GLP={},glMP=()=>!!(window.__mp&&window.__mp.on);
   if(!Q.has("nogolf"))import("./lib/golfer.js").then(m=>{GLM=m;const T=document.getElementById("tees");if(T&&!TVM){const a=document.createElement("a");a.id="p-who";a.href="#";a.title="Zmeniť postavu";const up=()=>a.textContent=m.golferOf()==="f"?"👩":"👨";up();a.onclick=e=>{e.preventDefault();m.chooseGolfer(up)};T.appendChild(a);glAsk=up}}).catch(e=>console.warn(e));
-  function glfLoad(w){return GLM.loadGolfer(THREE,w).then(G=>GLP[w]||(GLP[w]=GLM.makePlayer(THREE,G,{scene,camera,g:gS,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})))}
+  // v623: zem pod nohami postavy = najvyššia plocha, ktorá sa tam naozaj kreslí. Hrubá sieť terénu (trojuholníky 2 m) v bunkroch miestami prečnieva nad piesok (gS) a zakryla by topánky
+  const gV=(x,y)=>{const q=gS(x,y);if(q-hL(x,y)>.05)return q;const i=Math.floor((x-X0)/SEG),j=Math.floor((y-Y0)/SEG),u=(x-X0)/SEG-i,v=(y-Y0)/SEG-j,H=(a,b)=>hL(X0+a*SEG,Y0+b*SEG),A=H(i,j),B=H(i+1,j),C=H(i,j+1),D=H(i+1,j+1);
+    return Math.max(q,(u+v<1?A+(B-A)*u+(C-A)*v:D+(C-D)*(1-u)+(B-D)*(1-v))+.02)+.015};
+  function glfLoad(w){return GLM.loadGolfer(THREE,w).then(G=>GLP[w]||(GLP[w]=GLM.makePlayer(THREE,G,{scene,camera,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})))}
   function glfPick(){if(!GLM)return;const mp=glMP(),w=GLM.golferOf(mp?window.__mp.idx:0);if(typeof glAsk==="function"&&S.mode==="aim"&&!SW&&window.__3dok&&document.body.classList.contains("playing")){const up=glAsk;glAsk=0;GLM.askGolfer(up)}
     if(GLF&&GLF.who===w||GLF&&(GLF.busy||SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait"))return;
     if(GLF){GLF.hide();GLF=null}if(GLP[w]){GLF=GLP[w];if(Q.has("dbg"))window.__glf=GLF;if(!mp)for(const k in GLP)if(k!==w){GLP[k].dispose();delete GLP[k]}return}
