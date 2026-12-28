@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v626: vozík prejde cez malé tuje – nahnú sa a lístie šuchoce (3d/lib/cart.js, 3d/lib/sfx.js, 3d/index.html, 3d/ihrisko.html)
 // v625: pat potiahnutím loptičky dole aj v oddialenom pohľade zhora, pohľad pritom ostane (3d/index.html)
 // v624: čiara patu sa dá chytiť aj po oddialení dvoma prstami (3d/index.html)
 // v623: golfista aj golfistka stoja na svahu nohami na zemi, topánky sa neponoria ani v bunkri
@@ -290,7 +291,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v625";
+const CACHE = "for-v626";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
