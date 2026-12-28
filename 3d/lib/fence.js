@@ -5,13 +5,16 @@
 import { convexMat } from "./glassrefl.js";
 import { ropeMat, ROPE_R } from "./rope.js";
 const ADS = [{ bg: "#f1f2ee", fg: "#1f4f86", t: "MIESTO PRE VAŠU REKLAMU" }, { bg: "#1d3557", fg: "#ffffff", t: "MIESTO PRE VAŠU REKLAMU" }, { bg: "#dfe9ee", fg: "#2f5d50", t: "" }, { bg: "#23262b", fg: "#e9e9e6", t: "MIESTO PRE VAŠU REKLAMU" }];
-function adTex(THREE, A, ratio) {
+// v627: každý plagát aj stena sa kreslí len raz a zdieľa ho celý plot (predtým plátno na každý úsek = ~100 MB navyše v prehľade ihriska, iPhonu dochádzala pamäť)
+const TXC = new Map(), once = (k, f) => { if (!TXC.has(k)) TXC.set(k, f()); return TXC.get(k) };
+const adTex = (THREE, A, ratio) => once([A.img, A.bg, A.fg, A.t, Math.round(1024 / ratio)].join("|"), () => adTex0(THREE, A, ratio)), wallTex = THREE => once("wall", () => wallTex0(THREE));
+function adTex0(THREE, A, ratio) {
   if (A.img) { const t = new THREE.TextureLoader().load(A.img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
   const W = 1024, H = Math.round(W / ratio), cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   g.fillStyle = A.bg; g.fillRect(0, 0, W, H); g.fillStyle = A.fg; g.globalAlpha = .1; g.beginPath(); g.moveTo(W * .62, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * .4, H); g.fill(); g.globalAlpha = 1;
   if (A.t) { g.textAlign = "center"; g.textBaseline = "middle"; let s = 74; do g.font = `700 ${s -= 2}px Arial, sans-serif`; while (g.measureText(A.t).width > W * .86); g.fillText(A.t, W / 2, H / 2) }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
-function wallTex(THREE) {
+function wallTex0(THREE) {
   const cv = document.createElement("canvas"); cv.width = cv.height = 256; const g = cv.getContext("2d"); let sd = 977; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   g.fillStyle = "#b3aea3"; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 1500; i++) { g.fillStyle = r() < .5 ? "rgba(70,66,58,.12)" : "rgba(255,255,255,.12)"; g.fillRect(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 4) }

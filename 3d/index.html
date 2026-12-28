@@ -2667,13 +2667,13 @@ function startPlay(){
     try{sessionStorage.setItem("for.hip",JSON.stringify(H));sessionStorage.setItem("for.cart","1")}catch(_){}return H}
   const cartMenu=({e,n,th})=>{hipSave([e,n,th]);CARTPOSE=[e,n,th];const P=toOV(e,n,th);
     const u2=OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&hip=1"+(P?"&park="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):"");
-    window.__navLock=true;location.href=u2};
+    window.__navLock=true;forNav(u2)};
   const cartEdge=({e,n,th})=>{hipSave([e,n,th]);const off=AR&&AR.A?AR.A.off:(CRS==="apex"?[0,0]:null);
     let u2=OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1";
     if(off){const E=T[0]+e*rt[0]+n*u[0]+off[0],N=T[1]+e*rt[1]+n*u[1]+off[1],c=Math.cos(th),s2=Math.sin(th),de=c*rt[0]+s2*u[0],dn=c*rt[1]+s2*u[1];
       u2+="&cp="+E.toFixed(1)+","+N.toFixed(1)+","+Math.atan2(dn,de).toFixed(3)}
     else u2+="&from="+(CRS==="apex"?"":"A")+hNum;
-    try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;location.href=u2};
+    try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;forNav(u2)};
   // v390 (Martin 13.12.): minimapa celého areálu vpravo hore – vozíky, loptičky hráčov, jamka
   // v622 (Martin 28.12.): už len na TV; na mobile a počítači ostáva jedna mapka vľavo (#p-map), ktorá sa dá zväčšiť
   if(TVM)import("./lib/coursemap.js").then(M=>M.courseMap({crs:CID,tv:TVM,get:()=>{
