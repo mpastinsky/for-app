@@ -41,7 +41,9 @@ export async function courseMap(o) {
   D.gc.forEach((p, i) => num(p, String(i + 1))); K.gc.forEach((p, i) => num(ak(p), "A" + (i + 1)));
 
   // ---------- zobrazenie ----------
-  const tv = !!o.tv, SZ = o.size || (tv ? 250 : 150), VW = o.view || 520, K0 = SZ / VW;   // okno ~520 m, K0 = px na meter
+  // v609 (Martin 28.12.): počas jazdy malá mapka, ťuknutím sa zväčší a ďalším ťuknutím zmenší (na TV ostáva jedna veľkosť)
+  const tv = !!o.tv, SM = o.size || (tv ? 250 : 84), big = () => Math.round(Math.min(420, innerWidth * .8, innerHeight * .62)), VS = o.view || (tv ? 520 : 360), VB = 760;
+  let SZ = SM, VW = VS, open = false; const K0 = tv ? SZ / VW : 420 / VB;   // VW = šírka okna v m, K0 = px podkladu na meter
   const cv = document.createElement("div"); cv.id = "cmap";
   cv.style.cssText = `position:fixed;box-sizing:content-box;overflow:hidden;background:#c9d7a6;left:auto;bottom:auto;margin:0;right:${o.right ?? 12}px;top:calc(env(safe-area-inset-top,0px) + ${o.top ?? 12}px);width:${SZ}px;height:${SZ}px;border-radius:${tv ? 18 : 14}px;box-shadow:0 3px 12px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.85);pointer-events:none;z-index:${tv ? 5000 : 31};display:none`;
   const W0 = Math.round(WM * K0), H0 = Math.round(HM * K0), bg = new Image(); bg.alt = "";
@@ -50,14 +52,15 @@ export async function courseMap(o) {
   const mk = document.createElementNS("http://www.w3.org/2000/svg", "svg"); mk.setAttribute("viewBox", `0 0 ${SZ} ${SZ}`); mk.style.cssText = `position:absolute;left:0;top:0;width:${SZ}px;height:${SZ}px`;
   cv.append(bg, mk); document.body.appendChild(cv);
   // na úzkom mobile je panel s rýchlosťou hore vedľa mapky a dlhší text sa zalomí, nezájde pod ňu
-  const st = document.createElement("style"); st.textContent = `body.cartmode #cartui .cam{top:calc(env(safe-area-inset-top,0px) + ${SZ + 24}px)!important}body.cartmode #cartui .home{top:calc(env(safe-area-inset-top,0px) + ${SZ + 78}px)!important}body.cartmode #cartui .home.menu{right:66px}
-body.cartmode #cartui .hud,body.cartmode #cartui .tst,body.cartmode #cartui .lean{left:12px!important;transform:none!important;box-sizing:border-box;max-width:calc(100% - ${SZ + 40}px);overflow:hidden;text-overflow:ellipsis}
+  const st = document.createElement("style"); st.textContent = `body.cartmode #cartui .cam{top:calc(env(safe-area-inset-top,0px) + ${SM + 24}px)!important}body.cartmode #cartui .home.menu{top:calc(env(safe-area-inset-top,0px) + ${SM + 78}px)!important}@media(max-height:520px){body.cartmode #cartui .cam,body.cartmode #cartui .home.menu{top:calc(env(safe-area-inset-top,0px) + 12px)!important;right:${SM + 28}px}body.cartmode #cartui .home.menu{top:calc(env(safe-area-inset-top,0px) + 66px)!important}}
+body.cartmode #cartui .hud,body.cartmode #cartui .tst,body.cartmode #cartui .lean{left:12px!important;transform:none!important;box-sizing:border-box;max-width:calc(100% - ${SM + 40}px);overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){body.cartmode #cartui .hud{top:calc(env(safe-area-inset-top,0px) + 12px);white-space:normal;line-height:1.3}body.cartmode #cartui .tst{top:calc(env(safe-area-inset-top,0px) + 78px);white-space:normal}body.cartmode #cartui .lean{top:calc(env(safe-area-inset-top,0px) + 120px)}}`; if (!tv) document.head.appendChild(st);
   let fx = null, fy = null, vw = VW, last = "";
+  const setOpen = v => { open = v; SZ = v ? big() : SM; vw = VW = v ? VB : VS; cv.style.width = cv.style.height = mk.style.width = mk.style.height = SZ + "px"; mk.setAttribute("viewBox", `0 0 ${SZ} ${SZ}`); cv.style.zIndex = v ? 60 : 31; cv.style.right = (v && innerHeight < 520 ? 100 : o.right ?? 12) + "px";   /* mobil naležato: veľká mapka nezakryje skok a plyn */ draw() };
   const f1 = v => +v.toFixed(1), esc = t => String(t).replace(/[&<>"]/g, ch => "&#" + ch.charCodeAt(0) + ";");
   const draw = () => {
     let s = null; try { s = o.get() } catch (e) {}
-    if (!s || !s.f) { cv.style.display = "none"; return }
+    if (!s || !s.f) { cv.style.display = "none"; if (open) { open = false; setOpen(false) } return }
     cv.style.display = "";
     const tx = s.f[0] + off[0], ty = s.f[1] + off[1];
     if (fx == null || Math.hypot(tx - fx, ty - fy) > 300) { fx = tx; fy = ty } else { fx += (tx - fx) * .35; fy += (ty - fy) * .35 }
@@ -81,5 +84,9 @@ body.cartmode #cartui .hud,body.cartmode #cartui .tst,body.cartmode #cartui .lea
     if (h !== last) { mk.innerHTML = h; last = h }
   };
   const iv = setInterval(draw, 150); draw();
+  if (!tv) { cv.style.pointerEvents = "auto"; cv.style.touchAction = "none"; cv.style.cursor = "pointer"; cv.setAttribute("role", "button"); cv.setAttribute("aria-label", "Mapka ihriska – zväčšiť alebo zmenšiť");
+    // pointerdown: druhý prst na iPhone nedostane click, kým prvý drží plyn
+    cv.addEventListener("pointerdown", ev => { ev.preventDefault(); ev.stopPropagation(); setOpen(!open) });
+    for (const t of ["touchstart", "mousedown", "click"]) cv.addEventListener(t, ev => ev.stopPropagation()) }
   return { el: cv, draw, stop() { clearInterval(iv); cv.remove(); st.remove() } };
 }
