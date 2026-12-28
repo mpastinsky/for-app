@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v611: po vystúpení z vozíka ukazuje šípka jamku so vzdialenosťou (mimo záberu na okraji obrazovky)
 // v610: vozík: skok ide dopredu, nová ikonka batérie so štartovacími káblami
 // v609: vozík: malá mapka vpravo hore sa ťuknutím zväčší, tlačidlo skoku hneď nad plynom
 // v608: chip: krátky úder do 40 m s 9ž, P a S (nie z bunkra), golfista aj golfistka
@@ -275,7 +276,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v610";
+const CACHE = "for-v611";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

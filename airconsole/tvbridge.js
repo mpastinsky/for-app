@@ -658,14 +658,14 @@ function holeMk() {
     HM.r.onBeforeRender = (r, s, c) => { HM.r.material.opacity = HM.ro * fade(c) };
     HM.a.onBeforeRender = (r, s, c) => { HM.a.material.opacity = fade(c) };
   }
-  if (!HM.a) return;
+  window.__holeMk = false; if (!HM.a) return;
   const vis = need && S.mode !== "in" && !document.body.classList.contains("done");
   HM.a.visible = HM.r.visible = vis; if (!vis) return;
   const px = g.PIN[0], py = g.PIN[1], z = g.gS(px, py), t = performance.now() / 1000;
   HM.r.position.set(px, z + .05, -py); HM.ro = .65 + .3 * Math.sin(t * 4);
   const cams = [g.camera, ...((window.__split && window.__split.on && window.__split.cams) || [])].filter(Boolean), pv = HM.r.position;
   const far = Math.max(...cams.map(c => c.position.distanceTo(pv)));
-  HM.a.visible = HM.r.visible = far > 15; HM.a.position.set(px, z + 2.4 + .25 * Math.sin(t * 3), -py);
+  HM.a.visible = HM.r.visible = window.__holeMk = far > 15; HM.a.position.set(px, z + 2.4 + .25 * Math.sin(t * 3), -py);
 }
 function ghosts() {
   const g = G(); if (!g) return; const T = g.THREE; balls();
