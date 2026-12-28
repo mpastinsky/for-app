@@ -6,6 +6,7 @@
 // Kamera ide za vozíkom; ťahom po obrazovke sa dá rozhliadnuť (po pustení sa vráti za vozík). Nič sa neukladá.
 import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 import { brkOf } from "./breakall.js";
+import { WHEEL_Z } from "./steerwheel.js";
 import { loadGolfer, seatDriver, golferOf } from "./golfer.js";
 
 export function startCart(o) {
@@ -477,7 +478,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
       camYaw = Math.max(-HEAD, Math.min(HEAD, Math.atan2(Math.sin(camYaw), Math.cos(camYaw))));
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw), d0 = camera.aspect < 1 ? .32 : .25, dn = Math.tan(d0 + (.14 - d0) * Math.abs(camYaw) / HEAD);   // dopredu pohľad nižšie (ruky na volante), do strany skôr na ihrisko
-      ct.set(EYE_X, EYE_Y, -.27).applyMatrix4(car.matrixWorld); lookT.set(EYE_X - 10 * ca, EYE_Y - 10 * dn, -.27 + 10 * sa).applyMatrix4(car.matrixWorld);
+      ct.set(EYE_X, EYE_Y, WHEEL_Z).applyMatrix4(car.matrixWorld); lookT.set(EYE_X - 10 * ca, EYE_Y - 10 * dn, WHEEL_Z + 10 * sa).applyMatrix4(car.matrixWorld);
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
     if (inPark && (Math.abs(v) > .4 || Math.hypot(e - o.start.e, n - o.start.n) > .6)) { inPark = false; tStart = now - 600 }   /* v488 (Martin): kamera spredu, kým sa vozík nezačne hýbať */   // v486: vyšiel z prístrešku → kamera plynulo za vozík

@@ -4,7 +4,7 @@
 import { behTex, BEH_U, BEH_V, travTex, TRAV_M } from "./areal.js";
 import { glassMat, liveReflect } from "./glassrefl.js";
 import { golfBags } from "./golfbag.js";
-import { steeringWheel, wheelSimple } from "./steerwheel.js";
+import { steeringWheel, wheelSimple, WHEEL_Z } from "./steerwheel.js";
 import { buildWell, WELL } from "./well.js";
 export function buildClubhouse(THREE, C, pos, ground, opt = {}) {
   if (!C) return null;
@@ -809,7 +809,7 @@ export function cartModel(THREE, o = {}) {
     const at = (m, a, b, d, u, v) => put(new THREE.BoxGeometry(a, b, d), m, x + u * c - v * sn, y + u * sn + v * c, z, 0, 0, t);   // u = od plochy k vodičovi, v = po ploche hore
     at(K.steel, .012, h, w, 0, 0); at(K.blk, .012, h - .024, w - .024, .008, 0); for (let i = 0; i < 4; i++) at(K.steel, .006, .007, w - .045, .014, (i - 1.5) * (h - .03) / 4);
     rod(K.grey, [x - .012, y, z], [-.7, .76, z], .012) };
-  pedal(-.12, .14, .11, .54); pedal(-.265, .08, .17, .53);
+  pedal(WHEEL_Z - .02, .14, .11, .54); pedal(WHEEL_Z - .155, .08, .17, .53);   // v606: vodič vľavo – brzda pri ňom, plyn vpravo bližšie k stredu (podbeh kolesa)
   // zadná biela karoséria pod sedadlom s oblúkom kolesa (začína až pod prednou hranou sedadla)
   { const s = new THREE.Shape(); s.moveTo(.07, .36); s.lineTo(.07, .8); s.lineTo(1.18, .8); s.quadraticCurveTo(1.24, .8, 1.24, .7); s.lineTo(1.24, .36); s.lineTo(WR + R + .08, .36);
     s.absarc(WR, .27, R + .08, .2, Math.PI - .2, false); s.lineTo(.07, .36); side(s, K.cream, BW) }
@@ -838,8 +838,8 @@ export function cartModel(THREE, o = {}) {
   for (const z of [-.5, .5]) { rod(K.silver, [-.58, .9, z], [-.82, 1.94, z], .024); rod(K.blk, [.78, 1.2, z], [.76, 1.72, z], .05); rod(K.blk, [.76, 1.72, z], [.66, 1.94, z], .05) }
   rod(K.silver, [-.66, 1.25, -.5], [-.66, 1.25, .5], .018);
   // volant
-  rod(K.dark, [-.5, .85, -.27], o.steer ? [-.415, 1.19, -.27] : [-.36, 1.22, -.27], .02);
-  if (!o.steer) { put(wheelSimple(THREE), K.dark, -.36, 1.24, -.27, 0, Math.PI / 2, 0); put(new THREE.BoxGeometry(.31, .03, .012), K.steel, -.36, 1.24, -.27, 0, Math.PI / 2, 0); put(new THREE.CylinderGeometry(.045, .045, .03, 10), K.dark, -.355, 1.24, -.27, 0, 0, Math.PI / 2) }
+  rod(K.dark, [-.5, .85, WHEEL_Z], o.steer ? [-.415, 1.19, WHEEL_Z] : [-.36, 1.22, WHEEL_Z], .02);
+  if (!o.steer) { put(wheelSimple(THREE), K.dark, -.36, 1.24, WHEEL_Z, 0, Math.PI / 2, 0); put(new THREE.BoxGeometry(.31, .03, .012), K.steel, -.36, 1.24, WHEEL_Z, 0, Math.PI / 2, 0); put(new THREE.CylinderGeometry(.045, .045, .03, 10), K.dark, -.355, 1.24, WHEEL_Z, 0, 0, Math.PI / 2) }
   // zadný nosič bagov (čierny)
   box(K.blk, 1.2, 1.3, .3, .5, 1.12);
   if (o.rental) { const b = golfBags(THREE); c.add(...b.meshes); c.userData.bags = b.motion }   // v572: nosič s dvoma bagmi a palicami podľa Martinovej predlohy (golfbag.js)
@@ -866,7 +866,7 @@ export function cartModel(THREE, o = {}) {
     for (const m of mergeParts(THREE, sub)) sp.add(m) }
   c.userData.front = pivots; c.userData.spins = spins; c.userData.R = R;
   // v362: volant vozíka, ktorý sa dá riadiť, je samostatný a otáča sa (vidno ho z pohľadu od volantu); os stĺpika = lokálna os Z prstenca
-  if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, -.27); hub.rotation.set(0, Math.PI / 2, 0); c.add(hub);   // v596: ramená volantu pri jazde rovno vodorovne, tenší veniec, aby ho ruky mohli zovrieť
+  if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, WHEEL_Z); hub.rotation.set(0, Math.PI / 2, 0); c.add(hub);   // v596: ramená volantu pri jazde rovno vodorovne, tenší veniec, aby ho ruky mohli zovrieť
    
     const { turn: sw, fixed } = steeringWheel(THREE); hub.add(sw, fixed);   // v605: volant podľa Martinovho obrázka (steerwheel.js)
     c.userData.wheel = sw }
