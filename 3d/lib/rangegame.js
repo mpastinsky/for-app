@@ -22,8 +22,38 @@ export function makeRange(o) {
   const save = () => { try { localStorage.setItem(K, JSON.stringify(D)) } catch (e) { } };
   const top = () => { let b = null; for (const c of clubs) { const d = D[c.k]; if (d && (!b || d.b > b.b)) b = { ...d, c } } return b };
   let last = null, n = 0;   // údery tejto návštevy
-  // odohrané loptičky ostávajú ležať na lúke (posledných 60)
-  const MAX = 60, im = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf7f7f3, roughness: .5 }), MAX), m4 = new THREE.Matrix4(); im.count = 0; im.frustumCulled = false; scene.add(im);
+  // v631 (Martin 29.12.: „loptičky po odpálení tam nechávaj a nech interagujú spolu; ak to nespomalí hru, nechaj ich tam úplne“): odohrané loptičky
+  // ostávajú ležať aj po návrate na range (uložené v zariadení, najviac MAX, potom miznú najstaršie). Všetky = jedno vykreslenie (InstancedMesh);
+  // fyzika sa počíta len pre loptičky v pohybe, zrážky sa hľadajú v mriežke 1 m → pri ležiacich loptičkách nestojí nič.
+  const MAX = 600, BR = .05, im = new THREE.InstancedMesh(new THREE.SphereGeometry(BR, 8, 6), new THREE.MeshStandardMaterial({ color: 0xf7f7f3, roughness: .5 }), MAX), m4 = new THREE.Matrix4(); im.count = 0; im.frustumCulled = false; scene.add(im);
+  const KB = "for.rangeb." + o.balls; let B = null, dirty = false; const GR = new Map(), AW = new Set(), ck = (x, y) => Math.floor(x) * 4096 + Math.floor(y);
+  const put = b => { const k = ck(b.x, b.y); if (b.k === k) return; out(b); b.k = k; const L = GR.get(k); L ? L.push(b) : GR.set(k, [b]) }, out = b => { const L = GR.get(b.k); if (L) { L.splice(L.indexOf(b), 1); if (!L.length) GR.delete(b.k) } b.k = null };
+  const show = b => { m4.makeTranslation(b.x, b.z, -b.y); im.setMatrixAt(b.i, m4); im.instanceMatrix.needsUpdate = true };
+  const mk = (x, y) => { const b = { x, y, z: g(x, y) + BR, vx: 0, vy: 0, vz: 0, i: B.length, k: null }; if (B.length >= MAX) { const a = B[nx % MAX]; out(a); AW.delete(a); b.i = a.i } B[b.i] = b; nx++; put(b); show(b); im.count = B.length; return b };
+  let nx = 0; const load = () => { if (B) return; B = []; try { const a = JSON.parse(localStorage.getItem(KB) || "[]"); for (let i = 0; i + 1 < a.length; i += 2) mk(a[i] / 100, a[i + 1] / 100) } catch (e) { } };
+  const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };
+  const wipe = () => { B = []; nx = 0; GR.clear(); AW.clear(); im.count = 0; keep() };
+  // zrážka dvoch rovnako ťažkých guľôčok: a letí z (ox,oy,oz) do a.x,a.y,a.z (stredy), b leží alebo sa kotúľa; e = pružnosť
+  const E = .78, DD = 4 * BR * BR;
+  function pair(a, b, ox, oy, oz) { const dx = a.x - ox, dy = a.y - oy, dz = a.z - oz, L2 = dx * dx + dy * dy + dz * dz, px = b.x - ox, py = b.y - oy, pz = b.z - oz;
+    const p2 = px * px + py * py + pz * pz; let t = L2 > 0 ? (px * dx + py * dy + pz * dz) / L2 : 0; t = Math.max(0, Math.min(1, t)); const mx = px - dx * t, my = py - dy * t, mz = pz - dz * t, d2 = mx * mx + my * my + mz * mz; if (d2 >= DD) return false;
+    if (p2 > DD && L2 > 0) t = Math.max(0, t - Math.sqrt((DD - d2) / L2)); else t = 0;   // miesto prvého dotyku
+    let nxx = px - dx * t, ny = py - dy * t, nz = pz - dz * t, l = Math.hypot(nxx, ny, nz); if (l < 1e-6) { nxx = 1; ny = nz = 0; l = 1 } nxx /= l; ny /= l; nz /= l;
+    const vn = (a.vx - b.vx) * nxx + (a.vy - b.vy) * ny + ((a.vz || 0) - b.vz) * nz; if (vn <= .02) return false; const j = (1 + E) / 2 * vn;
+    a.x = ox + dx * t; a.y = oy + dy * t; a.z = oz + dz * t; a.vx -= j * nxx; a.vy -= j * ny; a.vz = (a.vz || 0) - j * nz; b.vx += j * nxx; b.vy += j * ny; b.vz += j * nz; if (b.vz < 0) b.vz *= -.3;   // smerom do zeme sa ležiaca loptička odrazí
+    if (!AW.has(b)) { b.s = 0; AW.add(b) } if (vn > .4 && o.sound) o.sound(vn); return true }
+  const near = (x0, y0, x1, y1, f) => { const a0 = Math.floor(Math.min(x0, x1) - .11), a1 = Math.floor(Math.max(x0, x1) + .11), b0 = Math.floor(Math.min(y0, y1) - .11), b1 = Math.floor(Math.max(y0, y1) + .11);
+    for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const L = GR.get(i * 4096 + j); if (L) for (const b of L.slice()) if (f(b)) return true } return false };
+  // odpálená loptička S (stred S.z = zem + o.R): len tesne nad zemou
+  const T = {}; function hit(S, ox, oy, oz) { if (!B || !B.length || S.mode === "fly" && S.z - o.R - g(S.x, S.y) > .6) return; const q = o.R - BR;
+    T.x = S.x; T.y = S.y; T.z = S.z - q; T.vx = S.vx; T.vy = S.vy; T.vz = S.mode === "fly" ? S.vz : 0;
+    if (near(ox, oy, S.x, S.y, b => pair(T, b, ox, oy, oz - q))) { S.x = T.x; S.y = T.y; S.vx = T.vx; S.vy = T.vy; if (S.mode === "fly") { S.z = T.z + q; S.vz = T.vz } } }
+  function tick(dt) { load(); if (!AW.size) { if (dirty) keep(); return } dirty = true; const N = 3, h = Math.min(dt, .05) / N;
+    for (const b of [...AW]) { b.s += dt; for (let i = 0; i < N; i++) { const ox = b.x, oy = b.y, oz = b.z; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; let gz = g(b.x, b.y) + BR;
+        if (b.z > gz + .004) b.vz -= 9.81 * h; else { b.z = gz; const gx = (g(b.x + .3, b.y) - g(b.x - .3, b.y)) / .6, gy = (g(b.x, b.y + .3) - g(b.x, b.y - .3)) / .6, vs = gx * b.vx + gy * b.vy, rv = b.vz - vs;   // rv = zvislá rýchlosť voči svahu
+          if (rv < -.7) b.vz = vs - rv * .32; else if (rv < .35) { const sp = Math.hypot(b.vx, b.vy), F = 2.3, sl = 6.97 * Math.hypot(gx, gy);   // na zemi: valivý odpor trávy + sklon
+            if (sp < F * h + .03 && sl < F || b.s > 20) { b.vx = b.vy = b.vz = 0; AW.delete(b); break } b.vx -= (6.97 * gx + (sp ? F * b.vx / sp : 0)) * h; b.vy -= (6.97 * gy + (sp ? F * b.vy / sp : 0)) * h; b.vz = gx * b.vx + gy * b.vy } }
+        near(ox, oy, b.x, b.y, c => c !== b && pair(b, c, ox, oy, oz)) } put(b); show(b) } }
   // značka najdlhšieho úderu vybranej palice: tyčka so štítkom
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 80; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
   const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, fog: false, sizeAttenuation: false })); lab.center.set(1.05, 0); lab.scale.set(.115, .036, 1); lab.renderOrder = 20;
@@ -36,7 +66,7 @@ export function makeRange(o) {
   function add(k, d, c, x, y) {
     const t0 = top(), e = D[k] || (D[k] = { b: 0, c: 0, n: 0, s: 0 }), rec = d > e.b, first = !e.n; n++; e.n++; e.s += d;
     if (rec) { e.b = +d.toFixed(1); e.p = [+x.toFixed(2), +y.toFixed(2)] } if (c > e.c) e.c = +c.toFixed(1);
-    last = { k, d, c, n: clubs.find(q => q.k === k).n }; save(); m4.makeTranslation(x, g(x, y) + .05, -y); im.setMatrixAt((n - 1) % MAX, m4); im.count = Math.min(MAX, n); im.instanceMatrix.needsUpdate = true;
+    last = { k, d, c, n: clubs.find(q => q.k === k).n }; save(); load(); mk(x, y); dirty = true;
     return { rec: rec && !first, all: !!t0 && d > t0.b } }
   const head = k => { const e = D[k], t = top(); return `<span>${e ? "★ <b>" + f0(e.b) + " m</b>" : "Zatiaľ bez úderu"}</span>` + (last ? `<span>posledný ${f0(last.d)} m${last.k !== k ? " (" + last.n + ")" : ""}</span>` : "") + (t && t.c.k !== k ? `<span>najdlhší ${f0(t.b)} m (${t.c.n})</span>` : "") };
   let ov = null; const close = () => { if (ov) { ov.remove(); ov = null } };
@@ -48,9 +78,9 @@ export function makeRange(o) {
 #rng-ov .b{display:flex;gap:8px;margin-top:12px}#rng-ov button{flex:1;min-height:46px;border:0;border-radius:12px;font:700 .92rem var(--font);background:#e2e7e0;color:#14211a}#rng-ov button.g{background:#0f6b4a;color:#fff}</style>
 <div class="c"><h2>Driving range</h2><p>${t ? `Najdlhší úder <b>${f0(t.b)} m</b> · ${t.c.n}<br>${N} ${uder(N)} spolu` : "Zatiaľ žiadny úder"}</p>
 <table><tr><th>Palica</th><th>Najdlhší</th><th>Dolet</th><th>Priemer</th><th>Údery</th></tr>${clubs.map(c => { const d = D[c.k]; return `<tr${t && t.c.k === c.k ? ' class="t"' : ""}><td>${c.n}</td>` + (d ? `<td>${f0(d.b)} m</td><td>${f0(d.c)} m</td><td>${f0(d.s / d.n)} m</td><td>${d.n}</td>` : "<td>–</td><td>–</td><td>–</td><td>–</td>") + "</tr>" }).join("")}</table>
-<div class="b"><button data-a="0">Vynulovať</button><button data-a="q">Ukončiť</button><button class="g" data-a="x">Pokračovať</button></div></div>`;
-    let sure = 0; ov.addEventListener("click", e => { e.stopPropagation(); if (e.target === ov) return close(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") close(); else if (b.dataset.a === "q") o.quit();
-      else if (!sure) { sure = 1; b.textContent = "Naozaj?" } else { D = {}; last = null; n = 0; im.count = 0; save(); mark.visible = false; o.onReset(); table() } });
+<div class="b"><button data-a="0">Vynulovať údery</button><button data-a="l">Pozbierať loptičky${B && B.length ? " (" + B.length + ")" : ""}</button></div><div class="b" style="margin-top:8px"><button data-a="q">Ukončiť</button><button class="g" data-a="x">Pokračovať</button></div></div>`;
+    let sure = 0; ov.addEventListener("click", e => { e.stopPropagation(); if (e.target === ov) return close(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") close(); else if (b.dataset.a === "q") o.quit(); else if (b.dataset.a === "l") { wipe(); b.textContent = "Pozbierané ✓" }
+      else if (!sure) { sure = 1; b.textContent = "Naozaj?" } else { D = {}; last = null; n = 0; save(); mark.visible = false; o.onReset(); table() } });
     document.body.appendChild(ov) }
-  return { add, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
+  return { add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
 }
