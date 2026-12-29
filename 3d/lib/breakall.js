@@ -12,6 +12,11 @@ import { makeRopes, ROPE_TEAR } from "./rope.js";
 const V0 = { glass: 1.5, wood: 2.2 };
 // predmet rozbiteľný pri rýchlosti v (volá lib/cart.js – taký sa nezošmykne popri prekážke)
 export const brkOf = (m, v) => { const b = m.userData.brk; return b && !b.off && v >= b.v[0] ? b : null };
+// v641: výška pásu chodníka / cesty nad terénom – trosky ležia na asfalte, nie v jednej rovine s ním (blikali, keď sa vozík hýbal)
+export function liftGrid(paths) { const G = new Map(), C = 8, key = (i, j) => i * 100003 + j;
+  for (const P of paths) { const hw = P.w / 2 + .1; for (let i = 1; i < P.p.length; i++) { const a = P.p[i - 1], b = P.p[i], s = [a[0], a[1], b[0] - a[0], b[1] - a[1], hw, P.lift];
+    for (let x = Math.floor((Math.min(a[0], b[0]) - hw) / C); x <= Math.floor((Math.max(a[0], b[0]) + hw) / C); x++) for (let y = Math.floor((Math.min(a[1], b[1]) - hw) / C); y <= Math.floor((Math.max(a[1], b[1]) + hw) / C); y++) { const k = key(x, y), L = G.get(k); if (L) L.push(s); else G.set(k, [s]) } } }
+  return (e, n) => { const L = G.get(key(Math.floor(e / C), Math.floor(n / C))); let r = 0; if (L) for (const [ax, ay, vx, vy, hw, l] of L) { if (l <= r) continue; const t = Math.max(0, Math.min(1, ((e - ax) * vx + (n - ay) * vy) / (vx * vx + vy * vy || 1))); if (Math.hypot(e - ax - vx * t, n - ay - vy * t) < hw) r = l } return r } }
 export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solids = () => [], onChange }) {
   // v638 (Martin 29.12.: „teraz loptička zastavuje hneď neprejde ani cm“): kusy zlúčené cez mergeStatic sú odpojené od scény a ich matrixWorld je už konečná – prepočet bez rodiča
   // by ich posunul na 0,0 (pred podložku na range). Prepočítať sa smie len to, čo v scéne naozaj je.
@@ -90,7 +95,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
       emit(k === "glass" ? "shard" : "chunk", p, d.clone().multiplyScalar(vs * (.3 + Math.random() * .8)).add(v1.set(rnd(vs * .9), .5 + Math.random() * (1 + vs * .25), rnd(vs * .9))), k === "wood" ? [a * 2.2, a * .35, a * .5] : k === "glass" ? [a, a, a] : [a, a * .75, a * .9], C[Math.random() * C.length | 0], off) } }
   // ---------- pohyb dielov ----------
   const C8 = [...Array(8)].map(() => new THREE.Vector3());
-  function low(g, h) { g.updateMatrixWorld(true); let mn = 1e9, i = 0; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const c = C8[i++].set(x * h[0], y * h[1], z * h[2]).applyMatrix4(g.matrixWorld); mn = Math.min(mn, c.y - ground(c.x, c.z)) } return mn }
+  function low(g, h, top) { g.updateMatrixWorld(true); let mn = 1e9, i = 0; for (const x of [-1, 1]) for (const y of top ? [1] : [-1, 1]) for (const z of [-1, 1]) { const c = C8[i++].set(x * h[0], y * h[1], z * h[2]).applyMatrix4(g.matrixWorld); mn = Math.min(mn, c.y - ground(c.x, c.z)) } return mn }
   let SOL = null; const inSolid = p => { if (!SOL) { SOL = []; for (const r of solids()) { r.updateMatrixWorld(true); r.traverse(m => { if (!m.isMesh || m.isInstancedMesh || m.userData.noColl || m.userData.brk || !m.geometry) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; if (g.type === "LatheGeometry" || b.max.x - b.min.x < 2.5 || b.max.z - b.min.z < 2.5 || b.max.y - b.min.y < 2) return; SOL.push({ b, w: b.clone().applyMatrix4(m.matrixWorld), i: m.matrixWorld.clone().invert() }) }) } }
     for (const S of SOL) if (S.w.containsPoint(p) && S.b.containsPoint(v2.copy(p).applyMatrix4(S.i))) return true; return false };
   function fly(P, d, vs, up, off) { const flat = Math.min(...P.h) * 6 < Math.max(...P.h);
@@ -105,16 +110,19 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     for (let i = A.length - 1; i >= 0; i--) { const a = A[i]; a.t += dt;
       if (a.piv) { const n = 3, h = dt / n; let done = false;
         for (let k = 0; k < n && !done; k++) { const pr = a.phi; a.om += 9.81 * a.r * Math.sin(Math.max(.05, a.phi)) / (a.r * a.r + a.k2) * h; a.phi = Math.min(a.lay || 1.75, a.phi + a.om * h); if (a.phi < 0) { a.phi = 0; a.om = Math.abs(a.om) * .3 }
-          a.piv.quaternion.setFromAxisAngle(a.ax, a.phi); if (a.phi > .5 && (a.phi >= (a.lay || 1.75) || !a.lay && low(a.g, a.h) - a.off < -.01)) { a.phi = pr; a.b++; if (a.om > .9 && a.b < 3) a.om *= -.22; else done = true } }
+          a.piv.quaternion.setFromAxisAngle(a.ax, a.phi); if (a.phi > .5 && (a.phi >= (a.lay || 1.75) || !a.lay && low(a.g, a.h, 1) - a.off < -.01)) { a.phi = pr; a.b++; if (a.om > .9 && a.b < 3) a.om *= -.22; else done = true } }
         a.piv.position.addScaledVector(a.d, Math.max(0, a.sl * (1 - a.t * 1.5)) * dt); a.piv.position.y = ground(a.piv.position.x, a.piv.position.z) + a.y; a.piv.quaternion.setFromAxisAngle(a.ax, a.phi);
         if (done || a.t > 8) { scene.attach(a.g); scene.remove(a.piv); if (!a.lay) a.g.position.y -= Math.min(.4, Math.max(-.4, low(a.g, a.h) - a.off)); A.splice(i, 1); REST.push(a.g) } continue }
       const n = 2, h = dt / n, m = a.g; let rest = false;
-      for (let k = 0; k < n; k++) { a.v.y -= 9.81 * h; v1.copy(m.position); m.position.addScaledVector(a.v, h); if (inSolid(m.position)) { m.position.copy(v1); a.v.x *= -.35; a.v.z *= -.35 }
+      for (let k = 0; k < n; k++) { a.v.y -= 9.81 * h; v1.copy(m.position); m.position.addScaledVector(a.v, h); if (!a.in && inSolid(m.position)) { const y = m.position.y;
+          // v641 (Martin 29.12.: „niektoré rozbité veci vozíkom tancujú“): diel, ktorý vznikol vnútri obrysu stavby (stôl pod prístreškom), ním smie prejsť – predtým sa v ňom na mieste triasol 6 s;
+          // diel, ktorý na stavbu dopadne zhora, na nej zastane, diel idúci zboku sa odrazí a padá ďalej
+          if (inSolid(v1)) a.in = 1; else if (m.position.set(v1.x, y, v1.z), inSolid(m.position)) { m.position.y = v1.y; if (a.v.y < 0) { a.v.y *= -.28; a.top = 1 } a.v.x *= .62; a.v.z *= .62; a.w.multiplyScalar(.5); a.n++ } else { a.v.x *= -.35; a.v.z *= -.35 } }
         const wl = a.w.length(); if (wl > 1e-4) m.quaternion.premultiply(q1.setFromAxisAngle(v2.copy(a.w).divideScalar(wl), wl * h));
         const lo = low(m, a.h) - a.off; if (lo < 0) { m.position.y -= lo; if (a.v.y < 0) a.v.y *= -.28; a.v.x *= .62; a.v.z *= .62; a.w.multiplyScalar(.5); a.n++ } }
       if (a.n && a.v.length() < .4 && a.w.length() < 1.6 || a.t > 6) rest = true;
       if (rest) { let best = null, bd = -1; const hs = Math.max(...a.h), few = a.h.filter(q => q < hs * .5).length; for (const [x, y, z, q] of [[1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 1, 2]]) { if (few && a.h[q] >= hs * .99) continue; v1.set(x, y, z).applyQuaternion(m.quaternion); if (Math.abs(v1.y) > bd) { bd = Math.abs(v1.y); best = v1.clone() } }   // dosadne naplocho, dlhý diel leží
-        q1.setFromUnitVectors(best.y > 0 ? best : best.negate(), Y); m.quaternion.premultiply(q1); m.position.y -= low(m, a.h) - a.off - .004; m.updateMatrixWorld(true); A.splice(i, 1); REST.push(m) } }
+        q1.setFromUnitVectors(best.y > 0 ? best : best.negate(), Y); m.quaternion.premultiply(q1); { const y = low(m, a.h) - a.off - .004; if (!a.top || y < .3) m.position.y -= y } m.updateMatrixWorld(true); A.splice(i, 1); REST.push(m) } }
     if (onChange && (shT += dt) > .12) { shT = 0; onChange() } if (!A.length && !ROP.active() && onChange) onChange() }
   // ležiace trosky sa zlúčia podľa materiálu (málo kresliacich volaní aj po rozbití celej terasy)
   const BK = new Map(); function bake() { const by = new Map();
