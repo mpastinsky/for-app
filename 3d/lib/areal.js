@@ -732,7 +732,7 @@ export async function buildAreal(THREE, o) {
   if (AP.houses) { const { buildHouses } = await import("./houses.js"), inn = h => { const [x, y] = L(...h.p[0]); return inWin(x, y, -15) };
     G.add(buildHouses(THREE, AP.houses.filter(h => near(...h.p[0]) && !inn(h)), V, hA)); const g = buildHouses(THREE, AP.houses.filter(inn), V, hA); G.add(g); if (g.children.length) FN.push(g) }
   // --- clubhouse (ak ho nekreslí jamka): zjednodušený na pár zlúčených objektov
-  let CLB = null, CH = null, CLC = null;
+  let CLB = null, CH = null, CLC = null, PC = null;
   if (!o.club && AP.clubhouse && near(AP.clubhouse.o[0], AP.clubhouse.o[1])) { const { buildClubhouse } = await import("./clubhouse.js");
     CLB = buildClubhouse(THREE, AP.clubhouse, V, hA);
     // v358: stoličky na terase ostanú samostatné (zlomiteľné, lib/chairbreak.js) – presunú sa do vlastnej skupiny v G, nezlúčia sa
@@ -741,8 +741,9 @@ export async function buildAreal(THREE, o) {
     // ako neviditeľné prekážky; bar a slnečníky (brk.list / hide) ostanú samostatné, lebo sa vyrezávajú z vlastnej skupiny
     if (CLB) { const [cx, cy] = L(...AP.clubhouse.o);
       if (cx < X0 - 80 || cx > X1 + 80 || cy < Y0 - 80 || cy > Y1 + 80) G.add(mergeStatic(THREE, CLB.group));
-      else { const keep = new Set(), hid = new THREE.MeshBasicMaterial({ visible: false }); CLB.group.traverse(o => { const b = o.userData.brk; if (!b) return; for (const q of b.list ? b.list() : []) q.traverse(m => { if (m.isMesh) keep.add(m) }); for (const m of b.hide || []) keep.add(m) });
+      else { CLB.group.updateMatrixWorld(true); PC = new THREE.Group(); for (const c of CLB.carts || []) PC.attach(c); G.add(PC);   // v640: zaparkované vozíky sa nezlučujú – dajú sa odtlačiť (index.html parkCarts)
+        const keep = new Set(), hid = new THREE.MeshBasicMaterial({ visible: false }); CLB.group.traverse(o => { const b = o.userData.brk; if (!b) return; for (const q of b.list ? b.list() : []) q.traverse(m => { if (m.isMesh) keep.add(m) }); for (const m of b.hide || []) keep.add(m) });
         const mg = mergeStatic(THREE, CLB.group, keep); CLB.group.traverse(o => { if (o.isMesh && !keep.has(o)) o.material = hid }); G.add(mg); G.add(CLB.group); CLC = { group: CLB.group, draw: mg, openings: CLB.openings || [] } } } }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, club: CLC, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
+  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix, src: g })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, club: CLC, carts: PC ? PC.children.slice() : null, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
 }
