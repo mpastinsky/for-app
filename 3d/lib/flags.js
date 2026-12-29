@@ -1,3 +1,4 @@
+import { CLUBN } from "./brand.js";
 // v414 (Martin 14.12.: „pri jazde vozíkom sa vlajky nezobrazujú tie pekné kvalitné, aké by boli pri hraní jamky“):
 // rovnaká vlajka a tyčka ako na hranej jamke (3d/index.html) pre všetky ostatné greeny – prehľad ihrisko.html aj ostatné jamky v okne hry.
 // 18-ka: červená zástava s veľkým číslom jamky a názvom klubu, čierno-biela pruhovaná tyčka; akadémia: Golden Golf Tour (tmavomodrá,
@@ -38,7 +39,7 @@ export function apexFlagCanvas(num, club) {   // ako hraná jamka 18-ky: červen
   return cv;
 }
 // materiál zástavy: každá strana vlastná potlač (zozadu zrkadlovo, aby sa čítala správne)
-export function flagMaterial(THREE, { ak, num, club = "APEX" }) {
+export function flagMaterial(THREE, { ak, num, club = CLUBN }) {
   const k = ak ? "ak" : "18:" + num + ":" + club; if (texCache[k]) return texCache[k];
   const tf = ak ? (texCache.akF || (texCache.akF = mkTex(THREE, ggFlagCanvas(0)))) : mkTex(THREE, apexFlagCanvas(num, club)), tb = ak ? (texCache.akB || (texCache.akB = mkTex(THREE, ggFlagCanvas(1)))) : tf;
   const m = new THREE.MeshStandardMaterial({ map: tf, side: THREE.DoubleSide, roughness: .7 });

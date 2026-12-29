@@ -1,3 +1,4 @@
+import { CLUBN } from "./brand.js";
 // v572 (Martin 25.12., obrázok predlohy): dva cartbagy s palicami vzadu na vozíku – modrý vľavo, sivý vpravo; vrecká so zipsami, pruhy, gumička s týčkami,
 // čierny golier, návleky na drevách, železá so skutočným tvarom hlavy, návleky na putteroch (okrúhly a kvetovaný), uterák a rukavica.
 // Všetko je zlúčené do 2 sietí (látka + kov) s jednou spoločnou textúrou, takže vozík má menej kresliacich volaní ako predtým.
@@ -33,7 +34,7 @@ function paint() {
     body(B); stripes(B); seam(B); zip(-.115, .13, .555, .03);
     body(C); stripes(C); seam(C); body(D); stripes(D); seam(D); zip(-.11, .11, .19, .04);
     body(A); seam(A); zip(-.115, .115, .765, .035);
-    c.fillStyle = S.txt; c.font = `700 ${L(.026) | 0}px Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; if ("letterSpacing" in c) c.letterSpacing = "4px"; c.fillText("APEX", X(0), Y(.72));
+    c.fillStyle = S.txt; c.font = `700 ${L(.026) | 0}px Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; if ("letterSpacing" in c) c.letterSpacing = "4px"; c.fillText(CLUBN, X(0), Y(.72));
     c.fillStyle = "#17181a"; c.fillRect(X(-.14), Y(.7), L(.28), .042 / UY * TW);   // gumička
     c.strokeStyle = "#3b3e42"; c.lineWidth = 3; for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(X(k * .0145), Y(.7)); c.lineTo(X(k * .0145), Y(.658)); c.stroke() }
     if (S.tees) for (let k = -2; k <= 2; k++) { const x = X(k * .0145), y0 = Y(.708), y1 = Y(.638); c.fillStyle = "#f4f4f0"; c.beginPath(); c.moveTo(x - 7, y0); c.lineTo(x + 7, y0); c.lineTo(x + 2.5, y0 + 13); c.lineTo(x + 1, y1); c.lineTo(x - 1, y1); c.lineTo(x - 2.5, y0 + 13); c.fill();
@@ -46,7 +47,7 @@ function paint() {
   c.restore();
   c.fillStyle = "#8d9296"; c.fillRect(x0, 224, w, 224); c.strokeStyle = "#c4c8cb"; c.lineWidth = 5; c.lineCap = "round"; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = x0 + 14 + i * 28, y = 238 + j * 28, s = (i + j) % 2 ? 1 : -1; c.beginPath(); c.moveTo(x - 7, y - 7 * s); c.lineTo(x + 7, y + 7 * s); c.stroke() }
   c.fillStyle = "#8f9a78"; c.fillRect(x0, 448, w, 224); c.fillStyle = "#7c8767"; for (let i = 0; i < 28; i++) for (let j = 0; j < 28; j++) if ((i + j) % 2) c.fillRect(x0 + i * 8, 448 + j * 8, 6, 6); c.strokeStyle = "#e2703a"; c.lineWidth = 22; c.strokeRect(x0, 448, w, 224);
-  c.fillStyle = "#1b1c1f"; c.fillRect(x0, 672, w, 128); c.fillStyle = "#f2f2ee"; c.font = "italic 700 50px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; if ("letterSpacing" in c) c.letterSpacing = "0px"; c.fillText("Apex", x0 + w / 2, 736);
+  c.fillStyle = "#1b1c1f"; c.fillRect(x0, 672, w, 128); c.fillStyle = "#f2f2ee"; c.font = "italic 700 50px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; if ("letterSpacing" in c) c.letterSpacing = "0px"; c.fillText(CLUBN[0] + CLUBN.slice(1).toLowerCase(), x0 + w / 2, 736, w * .92);
   return cv;
 }
 const X0 = 2 * BPX / TW, XW = 1 - X0;

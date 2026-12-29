@@ -5,6 +5,7 @@
 // v603 (Martin 28.12.: „vytvoríme ženu golfistku“, „hráč si má vybrať … len aby sa načítala správna postava“): models/golferka.bin = golfistka podľa Martinovho videa,
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
 import { WHEEL_Z } from "./steerwheel.js";
+import { rebrand } from "./brand.js";
 import { CLUB, soleOf, clubGeo } from "./clubs.js";
 const LOAD = {}, KEY = "for.golfer";
 // pohlavie postavy hráča: hra viacerých na TV = profil z mobilu (slot), inak voľba uložená v zariadení
@@ -19,9 +20,9 @@ export function loadGolfer(THREE, who = "m") {
       if (m.uv) { g.setAttribute("uv", new THREE.BufferAttribute(arr(Uint16Array, m.uv), 2, true)); g.setAttribute("skinIndex", new THREE.BufferAttribute(arr(Uint8Array, m.j), 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(arr(Uint8Array, m.w), 4, true)) }
       if (m.c) g.setAttribute("color", new THREE.BufferAttribute(arr(Uint8Array, m.c), 3, true));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2); return g };
-    const tex = (r, type) => new Promise((ok, no) => { const u = URL.createObjectURL(new Blob([arr(Uint8Array, r)], { type })), t = new THREE.TextureLoader().load(u, t => { URL.revokeObjectURL(u); ok(t) }, undefined, no);
-      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4 });
-    const [map, amap, hmap] = await Promise.all([tex(H.tex, "image/jpeg"), tex(H.atex, "image/png"), tex(H.htex, "image/jpeg")]);
+    const tex = async (r, type, br) => { let b = new Blob([arr(Uint8Array, r)], { type }); if (br) b = await rebrand(b, ...br).catch(() => b); return new Promise((ok, no) => { const u = URL.createObjectURL(b), t = new THREE.TextureLoader().load(u, t => { URL.revokeObjectURL(u); ok(t) }, undefined, no);
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4 }) };
+    const [map, amap, hmap] = await Promise.all([tex(H.tex, "image/jpeg", who === "f" ? [[741, 656, 55, 20], [1024, 1536], "#4c72bd"] : [[726, 610, 85, 34], [1024, 1024], "#0f1931"]), tex(H.atex, "image/png", [[28, 271, 200, 53], [512, 512], "#eef0f2", 1]), tex(H.htex, "image/jpeg")]);
     const body = geo(H.body), lo = new THREE.BufferGeometry(); for (const k in body.attributes) lo.setAttribute(k, body.attributes[k]);   // zjednodušená verzia: tie isté vrcholy, menej trojuholníkov
     lo.setIndex(new THREE.BufferAttribute(arr(Uint16Array, H.body.lo), 1)); lo.boundingSphere = body.boundingSphere;
     const clips = {}; for (const k in H.clips) { const c = H.clips[k]; clips[k] = { dur: c.dur, fps: c.fps, n: c.n, st: c.st, mv: c.mv, sq: arr(Int16Array, c.sq), mq: arr(Int16Array, c.mq), rt: arr(Float32Array, c.rt), ct: c.ct && arr(Float32Array, c.ct) } }
