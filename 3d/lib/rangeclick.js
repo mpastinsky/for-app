@@ -8,7 +8,7 @@ export function lineDist(L, x, y) {
   return b;
 }
 export function rangeUrl(cid, t, back) {
-  try { sessionStorage.removeItem("for.rangek"); back ? sessionStorage.setItem(KEY, back) : sessionStorage.removeItem(KEY) } catch (_) { }
+  try { sessionStorage.removeItem("for.rangek"); if (back) { sessionStorage.setItem(KEY, back); sessionStorage.removeItem("for.rngcart") } else sessionStorage.removeItem(KEY) } catch (_) { }
   // nový príchod na range = plný košík (lib/rangebasket.js)
   return "./?c=" + cid + "&range=1&t=" + t;
 }

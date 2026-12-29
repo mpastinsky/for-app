@@ -5,12 +5,17 @@ import { makeBasket } from "./rangebasket.js";
 
 // podložka, z ktorej sa hrá, a cieľ (stred okna hry): m = [e, n] loptičky, g = bod v smere úderu
 const MAT_OFF = 1.28;   // stred podložky pred osou koberca (rangeset.js MAT.off)
+// v635 (Martin 29.12.: „umiestni golfistu na tú podložku a loptičku ku kraju“): hráč stojí na podložke, loptička je EDGE metrov od jej stredu na opačnom kraji.
+// ballAt(smer) = poloha loptičky v hre (0,0 = pri smere rovno na lúku); keď sa hráč otáča, loptička sa posunie po podložke, aby na nej ostal stáť aj on.
+export const EDGE = .56, ballAt = a => [EDGE * (Math.cos(a) - 1), -EDGE * Math.sin(a)];
 export function rangeSpot(R) {
-  const { at, L } = teeLine(R), k = R.play ?? Math.floor(R.mats * .4), q = at((k + .5) * L / R.mats, MAT_OFF), m = [q.e, q.n];
+  const { at, L } = teeLine(R), k = R.play ?? Math.floor(R.mats * .4), q = at((k + .5) * L / R.mats, MAT_OFF); q.e += q.nn[1] * EDGE; q.n -= q.nn[0] * EDGE; const m = [q.e, q.n];
   // smer: terč na lúke 170–240 m ďaleko, ak je do 10° od kolmice na líniu; inak kolmo na líniu
   let g = [q.e + q.nn[0] * 200, q.n + q.nn[1] * 200], bd = 10;
   for (const t of R.targets || []) { const x = t[0] - q.e, y = t[1] - q.n, d = Math.hypot(x, y); if (d < 170 || d > 240) continue; const a = Math.acos((x * q.nn[0] + y * q.nn[1]) / d) * 180 / Math.PI; if (a < bd) { bd = a; g = [t[0], t[1]] } }
-  return { m, g };
+  // v635 (Martin 29.12.: „ak vozík nemám a až na odpalisku naň kliknem, daj ho na pravú časť – za prvú podložku“): miesto za krajnou pravou podložkou, pozdĺž línie
+  const e0 = at(.5 * L / R.mats, -(R.teeW / 2 + 1.5)), e1 = at(L - .5 * L / R.mats, -(R.teeW / 2 + 1.5)), rt = p => (p.e - q.e) * q.nn[1] - (p.n - q.n) * q.nn[0], c = rt(e0) > rt(e1) ? e0 : e1, o = c === e0 ? e1 : e0, h = Math.sign((o.e - c.e) * c.nn[1] - (o.n - c.n) * c.nn[0]) || 1;
+  return { m, g, cart: [c.e, c.n, Math.atan2(-c.nn[0] * h, c.nn[1] * h)] };   // [e, n, smer] v ENU, čelom pozdĺž podložiek
 }
 
 const f0 = d => String(Math.round(d));
