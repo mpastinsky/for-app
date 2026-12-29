@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v640: vozík na driving range a v hre jamky sa správa rovnako ako vozík z klubovne (chodníky, greeny, stromy, brány, odtláčanie zaparkovaných vozíkov); odstavený vozík ostáva presne tam, kde ho necháš
 // v639: vozík na driving range má tlačidlo „Trénovať“ namiesto „Vystúpiť a hrať“
 // v638: oprava – loptička na driving range sa zastavila hneď pred podložkou (vybavenie klubovne malo zlú polohu)
 // v637: loptička prevráti alebo rozbije aj ľahké vybavenie – stolíky, koše, stojany s košíkmi, stĺpiky, cedule, lampy; od ťažkého sa odrazí ; vozík z driving range už neprejde do budovy klubovne (3d/lib/breakall.js, 3d/index.html)
@@ -304,7 +305,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v639";
+const CACHE = "for-v640";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
