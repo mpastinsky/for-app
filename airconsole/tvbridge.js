@@ -63,7 +63,8 @@ function rangeGo(q = qi) {
   location.href = "./?c=apex&range=1&t=0&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
 }
 // hráči pre range (aj krátko odpojení, nech im pri uzamknutí mobilu postava hneď nezmizne)
-window.__tvRange = RNGP ? { list() { balls(); return LOBBY ? [] : PL.map((c, i) => { const p = prof(i), B = BALLS[BI[i]]; return { cid: c, n: pname(i), c: B.ui, b: B.b, lt: B.lt ? 1 : 0, g: p && p.g === "f" ? "f" : "m", on: online(i) } }).filter(q => q.on || Date.now() - (SEEN[q.cid] || 0) < 60000) },
+const lookKey = i => { const w = j => { const p = prof(j); return p && p.g === "f" ? "f" : "m" }; let n = 0; for (let j = 0; j < i; j++) if (w(j) === w(i)) n++; n %= 4; return n ? w(i) + n : w(i) };   // v662: rovnaká podoba na range ako na ihrisku (lookOf v 3d/lib/golfer.js)
+window.__tvRange = RNGP ? { list() { balls(); return LOBBY ? [] : PL.map((c, i) => { const p = prof(i), B = BALLS[BI[i]]; return { cid: c, n: pname(i), c: B.ui, b: B.b, lt: B.lt ? 1 : 0, g: p && p.g === "f" ? "f" : "m", w: lookKey(i), on: online(i) } }).filter(q => q.on || Date.now() - (SEEN[q.cid] || 0) < 60000) },
   vib(c, p) { for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; if (PL[slotOf(id)] === c) NET.send(id, { t: "vib", p }) } } } : null;
 function rangeCtl(m, who) {   // true = vybavené
   const R = window.__rng, c = PL[who]; if (m.t === "quality") { rangeGo(Number.isInteger(m.q) && QUAL[m.q] ? m.q : qi); return true }
