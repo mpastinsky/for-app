@@ -76,7 +76,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 <div id="me" hidden></div><div id="turn" hidden></div>
 <!-- čakanie / let loptičky -->
 <div id="pen" hidden style="position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#b3261e;color:#fff;font:700 19px system-ui,sans-serif;padding:14px 16px;border-radius:14px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4)"></div>
-<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button class="big" id="drv" hidden style="background:#1f6b3a">🚗 Jazdiť vozíkom</button><button class="rkb big" hidden>🧹 Pohrabať bunker</button><button id="mark" hidden style="background:rgba(255,255,255,.12);color:#e9e2cf;font:600 .85rem system-ui;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);margin-top:18px;align-self:center">🪙 Označiť loptičku</button><button class="big adm" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><p class="admn"></p><div class="sb"></div><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
+<div id="wv" class="v on"><div class="ctr"><h2 id="wt">Pripájam…</h2><p id="ws"></p><button class="big" id="take" hidden style="background:#2f9a55">🏌️ Hrám ja</button><button class="big" id="drv" hidden style="background:#1f6b3a">🚗 Jazdiť vozíkom</button><button class="rkb big" hidden>🧹 Pohrabať bunker</button><button id="mark" hidden style="background:rgba(255,255,255,.12);color:#e9e2cf;font:600 .85rem system-ui;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);margin-top:18px;align-self:center">🪙 Označiť loptičku</button><button class="big adm" id="lgo" hidden style="background:#2f9a55">▶ Štart hry</button><button class="big adm rgb" id="lrg" hidden>🏌️ Driving range</button><p class="admn"></p><div class="sb"></div><form id="kf" hidden><input id="ki" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button>Pripojiť</button></form></div><button class="mn" id="wm" hidden>☰ Menu</button></div>
 
 <!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile; v467: odpalisko sa dá zmeniť ručne (PT, profil .t) -->
 <div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
@@ -91,7 +91,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 <!-- menu: kedykoľvek ďalšia jamka / znova / iné ihrisko -->
 <div id="mv" class="v"><button id="mx" style="align-self:flex-end;flex:0;padding:8px 16px">✕</button><div class="ctr"><h2>Menu</h2><p id="ms"></p><div class="sb"></div><p class="admn"></p></div>
   <button class="big" id="mback">▶ Pokračovať v hre</button><button class="big ph1 adm" data-h="1">Ďalšia jamka ›</button><button class="big rst ph1 adm">↺ Hrať jamku odznova</button>
-  <div class="row adm"><button data-h="-1" class="ph1">‹ Predošlá</button></div><div class="row adm"><button class="ovb">🗺 Prehľad ihriska</button><button class="rnb" id="mrnb">🚗 Požičať vozík</button></div><button class="qq adm">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div><button class="adm scb">📋 Zobraziť scorekartu na TV</button><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" class="adm" hidden></button><button id="madm" class="adm" hidden>👑 Odovzdať správcu hry ďalšiemu</button></div>
+  <div class="row adm"><button data-h="-1" class="ph1">‹ Predošlá</button></div><div class="row adm"><button class="ovb">🗺 Prehľad ihriska</button><button class="rnb" id="mrnb">🚗 Požičať vozík</button></div><button class="adm rgb" id="mrg">🏌️ Driving range</button><button class="big adm ctb" hidden></button><button class="big adm" id="mcrs" hidden>⛳ Ísť na ihrisko</button><button class="qq adm">⚙ Kvalita</button><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div><button class="adm scb">📋 Zobraziť scorekartu na TV</button><button id="mprof">👤 Meno a pohlavie</button><button id="mfree" class="adm" hidden></button><button id="madm" class="adm" hidden>👑 Odovzdať správcu hry ďalšiemu</button></div>
 
 <!-- mierenie a úder -->
 <div id="av" class="v">
@@ -105,12 +105,12 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
   </div>
   <div class="row"><button id="tl">◀</button><button id="tf" style="flex:.7">▲ ďalej</button><button id="tn" style="flex:.7">▼ bližšie</button><button id="tr">▶</button></div>
   <button class="rkb" hidden>🧹 Pohrabať bunker</button>
-  <div class="row"><button id="zm">🔍</button><button id="mkb" hidden style="flex:1;font-size:.8rem;opacity:.8">🪙 Marker</button><button class="mn">☰</button></div>
+  <div class="row"><button id="zm">🔍</button><button class="adm ctb" hidden style="flex:3;font-size:17px"></button><button id="mkb" hidden style="flex:1;font-size:.8rem;opacity:.8">🪙 Marker</button><button class="mn">☰</button></div>
 </div>
 
 <!-- v386: prehľad ihriska na TV (bez vozíka) -->
 <div id="ovv" class="v"><div class="ctr" style="flex:0"><h2>🗺 Prehľad ihriska</h2><p class="adm">Vyber jamku alebo si požičaj vozík</p><p class="admn"></p></div>
-  <button class="big rnb" id="ornb">🚗 Požičať vozík</button>
+  <button class="big rnb" id="ornb">🚗 Požičať vozík</button><button class="big adm rgb">🏌️ Driving range</button>
   <div class="adm" style="flex:1;overflow:auto"><p style="margin:6px 0">Akadémia</p><div class="hg" data-c="akademia" data-n="3"></div><p style="margin:10px 0 6px">Apex Golf Báč</p><div class="hg" data-c="apex" data-n="18"></div></div>
   <div class="row"><button class="qq adm">⚙ Kvalita</button><button class="mn" style="flex:0 0 64px">☰</button></div><div class="row qsel" hidden><button data-q="0">Nízka</button><button data-q="1">Stredná</button><button data-q="2">Vysoká</button></div></div>
 
@@ -184,29 +184,30 @@ function ballUI(){const m=st,me=m.me,tk=new Set((m.pl||[]).map((p,i)=>i!==me&&p.
 let PENK=0,PENT=0;
 // v473: tabuľka skóre (od TV: m.sb) – údery na jamke, súčet za hru voči paru, 🏆 vedie, ▶ na rade
 const esc=t=>String(t==null?"":t).replace(/[<&]/g,c=>c==="<"?"&lt;":"&amp;"),tpar=d=>d==null?"":d===0?"E":(d>0?"+":"−")+Math.abs(d);
-function sbH(m){const B=m.sb;if(!B||B.length<2&&!B.some(r=>r.ho))return"";const cu=m.cur;
+function sbH(m){if(m.rg){const v=!!m.ct;return"<table><tr><th></th><th>Hráč</th><th>Najdlhší</th><th>"+(v?"Loptičky":"Posledný")+"</th></tr>"+(m.rb||[]).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${r.b?i+1:""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}</td><td><b>${r.b?r.b+" m":"–"}</b></td><td>${v?r.s:r.l==null?"–":r.l+" m"}</td></tr>`).join("")+"</table>"}   // v647: driving range
+  const B=m.sb;if(!B||B.length<2&&!B.some(r=>r.ho))return"";const cu=m.cur;
   return"<table><tr><th></th><th>Hráč</th><th>Jamka</th><th>Spolu</th></tr>"+B.map(r=>{const c=r.i===cu&&!r.d;return`<tr class="${c?"cur":""}${r.on?"":" off"}${r.i===m.me?" me":""}"><td>${c?"▶":""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}${r.ld===1?" 🏆":r.ld===2?" 🤝":""}${r.i===m.adm&&B.length>1?" 👑":""}${r.on?"":" 📵"}</td><td>${r.h==null?"–":(r.d?"✓ ":"")+r.h}</td><td>${r.ho?r.t+(r.dp!=null?" <small>("+tpar(r.dp)+")</small>":""):"–"}</td></tr>`}).join("")+"</table>"+(B.some(r=>r.ld)?"<p style=\"font-size:13px;opacity:.7;margin:4px 0 0\">🏆 vedie · E = par · (+/−) voči paru</p>":"")}
 function render(pm){const m=st;
   {const ad=!(m.adm>=0)||m.adm===m.me;document.body.classList.toggle("nadm",!ad);const an="👑 Hru ovláda správca: "+(m.an||"–");for(const e of document.querySelectorAll(".admn"))e.textContent=an;
    $("madm").hidden=!(m.pl&&m.pl.filter(p=>p.on).length>1);$("ornb").classList.toggle("adm",!m.sj);
    const h=sbH(m);for(const e of document.querySelectorAll(".sb"))if(e.innerHTML!==h)e.innerHTML=h}   // v473: len správca vidí ovládanie hry
-  {const T=$("turn"),pl=m.pl||[],c=pl[m.cur],on=pl.length>1&&c&&!c.d&&m.mode&&!/^(lobby|done|load|ov)$/.test(m.mode)&&!(m.mode==="ride"&&m.ov);T.hidden=!on;document.body.classList.toggle("tb",!!on);
+  {const T=$("turn"),pl=m.pl||[],c=pl[m.cur],on=!m.rg&&pl.length>1&&c&&!c.d&&m.mode&&!/^(lobby|done|load|ov)$/.test(m.mode)&&!(m.mode==="ride"&&m.ov);T.hidden=!on;document.body.classList.toggle("tb",!!on);
    if(on){const mine=m.cur===m.me;T.className=mine?"mine":"";T.style.background=mine?"":c.c;T.style.color=mine?"":c.lt?"#1d2a44":"#fff";T.textContent=mine?"🏌️ SI NA RADE":"Na rade: "+(c.e||"")+" "+(c.n||"Hráč "+(m.cur+1))}}   // v473: vždy jasne, kto je na rade
   $("wm").hidden=!m.mode||m.mode==="lobby";if(m.mode)$("kf").hidden=true;   /* v534: od v473 bol tento riadok omylom súčasťou komentára – pri čakaní chýbalo ☰ Menu; v lobby menu nemá čo ponúknuť */
   // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);const nm=!!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n),hl=!!(m.hole&&m.mode&&m.mode!=="lobby"&&m.mode!=="ov"&&!(m.mode==="ride"&&m.ov));$("me").hidden=!(nm||hl);document.body.classList.toggle("nm",!$("me").hidden);
-  if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
+  if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(!m.rg&&m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
   if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid&&m.mode==="lobby"))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();teeUI();return}   // najprv meno a pohlavie
-  $("mfree").hidden=!mp;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
+  $("mfree").hidden=!mp||!!m.rg;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
   $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
   {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
   for(const b of document.querySelectorAll(".qq"))b.textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");for(const b of document.querySelectorAll(".qsel button"))b.classList.toggle("on",b.textContent===m.ql);   // v451 (Martin): len „Kvalita“, po kliknutí Nízka / Stredná / Vysoká
   // v451 (Martin 17.12.): kým sa nedohrala žiadna jamka, v menu nie je ďalšia/predošlá/odznova; „Pokračovať“ len počas hry; „Požičať vozík“ len keď vozík nemáme (prehľad ihriska)
-  {const inG=!!m.mode&&!/^(lobby|ov|load)$/.test(m.mode)||m.mode==="ride";for(const b of document.querySelectorAll("#mv .ph1"))b.hidden=!(m.ph>0);$("mback").hidden=!(inG&&m.ph>0);$("mrnb").hidden=m.mode!=="ov"}
-  $("lgo").hidden=m.mode!=="lobby";for(const b of document.querySelectorAll(".scb")){b.hidden=m.mode==="lobby";b.textContent=m.sc?"✕ Skryť scorekartu na TV":"📋 Zobraziť scorekartu na TV"}   // v475: správca – scorekarta skupiny na TV
+  {const inG=!!m.mode&&!/^(lobby|ov|load)$/.test(m.mode)||m.mode==="ride";for(const b of document.querySelectorAll("#mv .ph1"))b.hidden=!(m.ph>0);$("mback").hidden=!(inG&&(m.ph>0||m.rg));$("mrg").hidden=!!m.rg||m.mode==="load";$("mcrs").hidden=!m.rg;for(const b of document.querySelectorAll("#mv .ovb"))b.hidden=!!m.rg;$("zm").hidden=!!m.rg;for(const b of document.querySelectorAll(".ctb")){b.hidden=!m.rg||m.mode==="load";b.textContent=m.ct&&!m.ct.w?"✕ Ukončiť súťaž":"🏆 Súťaž: 5 loptičiek"}$("mrnb").hidden=m.mode!=="ov"}
+  $("lgo").hidden=$("lrg").hidden=m.mode!=="lobby";for(const b of document.querySelectorAll(".scb")){b.hidden=m.mode==="lobby"||!!m.rg;b.textContent=m.sc?"✕ Skryť scorekartu na TV":"📋 Zobraziť scorekartu na TV"}   // v475: správca – scorekarta skupiny na TV
   {const P=mp&&m.pl[m.me];$("drv").hidden=!(P&&P.cr&&m.mode!=="done"&&m.mode!=="load")}   // v453 (Martin 17.12.: „ak hráč odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“)
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
@@ -214,7 +215,11 @@ function render(pm){const m=st;
   for(const b of document.querySelectorAll(".rkb"))b.hidden=!m.rk||m.mode==="done"||m.mode==="load";
   {const my=rkMine(m),op=m.opts&&m.opts.length&&(!mp||m.cur===m.me);if(RK.on&&!RK.end&&(m.rk!==RK.id||op||menu||m.mode==="done"||m.mode==="load"||my&&!RK.my)){RK.on=0;pm=""}RK.my=my;   // prišiel som na rad → hrabanie sa zavrie (dá sa dokončiť tlačidlom), nech ostatní nečakajú
    if(RK.on){show("kv");return}}
-  if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
+  if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(!m.rg&&m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
+  if(m.rg&&m.mode!=="load"){   // v647: driving range – vlastná loptička, nečaká sa na nikoho
+    if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
+      $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?"🏆 Súťaž · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
+    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":"";return}
   if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
@@ -338,7 +343,7 @@ for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;for(const 
 for(const b of document.querySelectorAll("#pv [data-g]"))b.onclick=()=>{if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g:b.dataset.g,t:PT,b:PB,gid:st&&st.gid||""};PED=0;try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
 for(const g of document.querySelectorAll(".hg"))for(let i=1;i<=+g.dataset.n;i++){const b=document.createElement("button");b.textContent=(g.dataset.c==="apex"?"":"A")+i;b.onclick=()=>{menu=0;NET.send({t:"play",c:g.dataset.c,h:i})};g.appendChild(b)}
 for(const b of document.querySelectorAll(".ovb"))b.onclick=()=>{menu=0;NET.send({t:"ov"})};for(const b of document.querySelectorAll(".rnb"))b.onclick=()=>{menu=0;NET.send({t:"rent"})};
-$("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});$("drv").onclick=()=>{NET.send({t:"drive"});vib(20)};
+$("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});for(const b of document.querySelectorAll(".rgb"))b.onclick=()=>{menu=0;NET.send({t:"range"})};for(const b of document.querySelectorAll(".ctb"))b.onclick=()=>{menu=0;NET.send({t:"contest",v:st.ct&&!st.ct.w?0:1});vib(20);render()};$("mcrs").onclick=()=>{menu=0;NET.send({t:"rent"})};$("drv").onclick=()=>{NET.send({t:"drive"});vib(20)};
 for(const b of document.querySelectorAll(".scb"))b.onclick=()=>{NET.send({t:"sc",v:st.sc?0:1});vib(20)};
 $("madm").onclick=()=>{menu=0;NET.send({t:"adm"});render()};$("mprof").onclick=()=>{menu=0;PED=1;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
