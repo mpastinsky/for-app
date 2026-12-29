@@ -13,7 +13,7 @@ import { CLUB, soleOf, clubGeo } from "./clubs.js";
 const LOAD = {}, KEY = "for.golfer";
 // pohlavie postavy hráča: hra viacerých na TV = profil z mobilu (slot), inak voľba uložená v zariadení
 export function golferOf(slot) { const M = window.__mp, g = M && M.gen ? M.gen(slot == null ? 0 : slot) : ""; if (g) return g; try { return localStorage.getItem(KEY) === "f" ? "f" : "m" } catch (e) { return "m" } }
-// v661: podoba hráča = pohlavie + koľký je v poradí medzi hráčmi toho istého pohlavia ("m", "m1", "f2" …), aby sa hráči v spoločnej hre odlišovali (lib/looks.js)
+// v662: podoba hráča = pohlavie + koľký je v poradí medzi hráčmi toho istého pohlavia ("m", "m1", "f2" …), aby sa hráči v spoločnej hre odlišovali (lib/looks.js)
 export function lookOf(slot) { const w = golferOf(slot); let n = 0; for (let i = 0; i < (slot || 0); i++) if (golferOf(i) === w) n++; n %= LOOKN; return n ? w + n : w }
 export function loadGolfer(THREE, who = "m") {
   if (who.length > 1) return LOAD[who] || (LOAD[who] = loadGolfer(THREE, who[0]).then(G => dress(THREE, G, who)).catch(e => { delete LOAD[who]; throw e }));

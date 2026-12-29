@@ -1,4 +1,4 @@
-// v661 (Martin 29.12.: „ak sú viacerí hráči pripojení, zabezpeč, aby sa odlišovali … iné farby oblečenia … môžeš upraviť aj tvár, jednej dať náušnicu a podobne“):
+// v662 (Martin 29.12.: „ak sú viacerí hráči pripojení, zabezpeč, aby sa odlišovali … iné farby oblečenia … môžeš upraviť aj tvár, jednej dať náušnicu a podobne“):
 // podoby postáv. Kľúč = pohlavie + číslo ("m", "m1" … "f3"); číslo = koľký hráč toho istého pohlavia. 0 = pôvodná postava (hra jedného hráča), nič sa neprerába.
 // Všetky podoby zdieľajú model z golfer.bin / golferka.bin, vlastná je len textúra, jemne iný tvar tváre a doplnky (okuliare, náušnice). NOVÁ PODOBA: pridaj riadok.
 // Farby: shirt tričko, trim lem trička, leg nohavice/sukňa, cap šiltovka, txt nápis na nej, shoe bočný diel topánok, hair vlasy, skin násobok farby pleti, iris oči, lip pery (žena), beard [farba, sila, 1 = celá brada / 0 = len fúzy a bradka]
