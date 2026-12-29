@@ -3106,7 +3106,7 @@ function startPlay(){
   const RGG=RNG?RGM.makeRange({THREE,scene,ball,key:CID+"."+tIdx+(womF?".f":""),balls:CID,R,sound:v=>{if(window.SFX&&SFX.stone)SFX.stone(v)},clubs:CLUBS.filter(c=>c.a),g:(x,y)=>gS(x,y),quit:()=>rngOut(),onReset:()=>info()}):null;
   function rngEnd(t){S.mode="wait";S.wPend=0;S.wDrop=null;if(t)msg(t);
     setTimeout(()=>{S.x=S.y=0;S.z=gS(0,0)+R;S.vx=S.vy=S.vz=0;S.sink=S.sinkF=0;S.trk=0;S.tee=true;S.strokes=0;S.prev=[0,0];S.carry=0;SHOTS.length=0;trailG.setDrawRange(0,0);document.body.classList.remove("started");msg("");const kk=S.knk;S.knk=0;const nk=kk?RGG.fix():RGG.basket.next();prepare();camUpd(0,true);if(nk){msg(kk?"Košík s novými 36 loptičkami 🧺":"Košík je prázdny – sype sa ďalších 36 🧺");setTimeout(()=>{if(/^Košík/.test($("p-msg").textContent))msg("")},2500)}},S.knk?3600:t?1500:1700)}   // v631: späť na podložku strihom, bez preletu cez lúku
-  function rngStop(){if(S.knk){S.mode="wait";info();rngEnd("Trafil si košík! 🧺💥");return}const d=Math.hypot(S.x-S.prev[0],S.y-S.prev[1]),k=CLUBS[S.club],q=RGG.add(k.k,d,S.carry||d,S.x,S.y);S.mode="wait";RGG.showMark(k.k);info();
+  function rngStop(){if(S.knk){RGG.leave(S.x,S.y);S.mode="wait";info();rngEnd("Trafil si košík! 🧺💥");return}const d=Math.hypot(S.x-S.prev[0],S.y-S.prev[1]),k=CLUBS[S.club],q=RGG.add(k.k,d,S.carry||d,S.x,S.y);S.mode="wait";RGG.showMark(k.k);info();
     msg(q.all?"Najdlhší úder! 🏆 "+fm(d)+" m":q.rec?"Rekord: "+k.n+" "+fm(d)+" m ⭐":fm(d)+" m · dolet "+fm(S.carry||d)+" m");rngEnd()}
   function info(){const d=toPin();const wr=((WIND.a-S.aim)*180/Math.PI).toFixed(0);
     $("h-s").innerHTML=`<span class="hd">🚩 <b>${fm(d)} m</b></span><span>úder ${S.strokes+1} · ${S.tee?"odpalisko":S.lie.n}${S.trk?" · v stope":S.sinkF>.35?" · zaborená":""}</span>`;
@@ -3908,7 +3908,7 @@ function startPlay(){
       if(S.mode==="ride"){camera.up.copy(UPY);if(++mapF%(TVM?60:8)===0)drawMap();   /* v588: mapka sa počas jazdy obnovuje; v622: plynulejšie kvôli vozíku */
       glfTick(dt);fxTick(dt);if(window.__cartTick)window.__cartTick();if(RNG){RGG.tick(dt);RGG.basket.tick(dt,true)}if(S.cbm){for(let k=0;k<4;k++)cbStep(dt/4)}ballSz();place();bmkUpd();mkSync();ballArrow();pinArrowOff();return}   // v310: jazda vozíkom k loptičke; v313: loptička odrazená vozíkom sa kotúľa
       hudTick();fxTick(dt);orbSync();if(PEG)PEG.tick(dt);
-      if(RNG&&S.mode==="aim"&&S.tee&&!SW){const[x,y]=RGM.ballAt(S.faim??S.aim);if(Math.hypot(x-S.x,y-S.y)>.002){S.x=x;S.y=y;S.z=gS(x,y)+R;S.prev=[x,y];drawAim()}}   // v635: hráč ostáva pri otáčaní na podložke
+      if(RNG&&S.mode==="aim"&&S.tee&&!SW){const[x,y]=RGM.ballAt(S.faim??S.aim);if(Math.hypot(x-S.x,y-S.y)>.002){S.x=x;S.y=y;S.z=gS(x,y)+R;S.prev=[x,y];drawAim()}RGG.room(S.x,S.y)}   // v635: hráč ostáva pri otáčaní na podložke
       if(RNG){RGG.tick(dt);RGG.basket.tick(dt,!!SW||S.mode!=="aim")}
       if(turn&&S.mode==="aim"){S.turnT=(S.turnT||0)+dt;S.aim+=turn*dt*Math.min(1.2,.2+S.turnT*.8)*aimK();S.gz=1.1;drawAim()}else S.turnT=0;   // ◀ ▶: podržaním sa otáčanie zrýchľuje
       if(S.pDirty&&S.mode==="aim"&&(!SW||SW.ph===2)&&(++pLast%2===0||!turn)){S.pDirty=0;if(!CLUBS[S.club].a)S.pRes=puttLine(SW?SW.p:putNeed())}

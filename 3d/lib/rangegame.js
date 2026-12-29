@@ -35,14 +35,16 @@ export function makeRange(o) {
   const MAX = 600, BR = .05, im = new THREE.InstancedMesh(new THREE.SphereGeometry(BR, 8, 6), new THREE.MeshStandardMaterial({ color: 0xf7f7f3, roughness: .5 }), MAX), m4 = new THREE.Matrix4(); im.count = 0; im.frustumCulled = false; scene.add(im);
   const KB = "for.rangeb." + o.balls; let B = null, dirty = false; const GR = new Map(), AW = new Set(), ck = (x, y) => Math.floor(x) * 4096 + Math.floor(y);
   const put = b => { const k = ck(b.x, b.y); if (b.k === k) return; out(b); b.k = k; const L = GR.get(k); L ? L.push(b) : GR.set(k, [b]) }, out = b => { const L = GR.get(b.k); if (L) { L.splice(L.indexOf(b), 1); if (!L.length) GR.delete(b.k) } b.k = null };
-  const show = b => { m4.makeTranslation(b.x, b.z, -b.y); im.setMatrixAt(b.i, m4); im.instanceMatrix.needsUpdate = true };
-  const mk = (x, y) => { const b = { x, y, z: g(x, y) + BR, vx: 0, vy: 0, vz: 0, i: B.length, k: null }; if (B.length >= MAX) { const a = B[nx % MAX]; out(a); AW.delete(a); b.i = a.i } B[b.i] = b; nx++; put(b); show(b); im.count = B.length; return b };
+  // v636: vysypané loptičky ostávajú ležať pri podložke → zblízka majú skutočnú veľkosť, ďalej na lúke sú väčšie, aby ich bolo vidno
+  const rad = (x, y) => .024 + (BR - .024) * Math.min(1, Math.max(0, Math.hypot(x, y) - 4) / 40);
+  const show = b => { const s = b.r / BR; m4.makeScale(s, s, s).setPosition(b.x, b.z, -b.y); im.setMatrixAt(b.i, m4); im.instanceMatrix.needsUpdate = true };
+  const mk = (x, y) => { const b = { x, y, z: g(x, y) + rad(x, y), vx: 0, vy: 0, vz: 0, i: B.length, k: null }; if (B.length >= MAX) { const a = B[nx % MAX]; out(a); AW.delete(a); b.i = a.i } B[b.i] = b; b.r = rad(x, y); nx++; put(b); show(b); im.count = B.length; return b };
   let nx = 0; const load = () => { if (B) return; B = []; try { const a = JSON.parse(localStorage.getItem(KB) || "[]"); for (let i = 0; i + 1 < a.length; i += 2) mk(a[i] / 100, a[i + 1] / 100) } catch (e) { } };
-  const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; if (!b.sp) a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };
-  const wipe = () => { B = []; nx = 0; GR.clear(); AW.clear(); im.count = 0; keep() };
+  const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };
+  const wipe = () => { B = []; nx = 0; GR.clear(); AW.clear(); im.count = 0; keep(); BK.clear() };
   // zrážka dvoch rovnako ťažkých guľôčok: a letí z (ox,oy,oz) do a.x,a.y,a.z (stredy), b leží alebo sa kotúľa; e = pružnosť
-  const E = .78, DD = 4 * BR * BR;
-  function pair(a, b, ox, oy, oz) { const dx = a.x - ox, dy = a.y - oy, dz = a.z - oz, L2 = dx * dx + dy * dy + dz * dz, px = b.x - ox, py = b.y - oy, pz = b.z - oz;
+  const E = .78;
+  function pair(a, b, ox, oy, oz) { const DD = (a.r + b.r) ** 2, dx = a.x - ox, dy = a.y - oy, dz = a.z - oz, L2 = dx * dx + dy * dy + dz * dz, px = b.x - ox, py = b.y - oy, pz = b.z - oz;
     const p2 = px * px + py * py + pz * pz; let t = L2 > 0 ? (px * dx + py * dy + pz * dz) / L2 : 0; t = Math.max(0, Math.min(1, t)); const mx = px - dx * t, my = py - dy * t, mz = pz - dz * t, d2 = mx * mx + my * my + mz * mz; if (d2 >= DD) return false;
     if (p2 > DD && L2 > 0) t = Math.max(0, t - Math.sqrt((DD - d2) / L2)); else t = 0;   // miesto prvého dotyku
     let nxx = px - dx * t, ny = py - dy * t, nz = pz - dz * t, l = Math.hypot(nxx, ny, nz); if (l < 1e-6) { nxx = 1; ny = nz = 0; l = 1 } nxx /= l; ny /= l; nz /= l;
@@ -52,11 +54,14 @@ export function makeRange(o) {
   const near = (x0, y0, x1, y1, f) => { const a0 = Math.floor(Math.min(x0, x1) - .11), a1 = Math.floor(Math.max(x0, x1) + .11), b0 = Math.floor(Math.min(y0, y1) - .11), b1 = Math.floor(Math.max(y0, y1) + .11);
     for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const L = GR.get(i * 4096 + j); if (L) for (const b of L.slice()) if (f(b)) return true } return false };
   // odpálená loptička S (stred S.z = zem + o.R): len tesne nad zemou
-  const T = {}; function hit(S, ox, oy, oz) { if (BK.hit(S, ox, oy, o.R)) { S.knk = 1; spill(); if (o.crash) o.crash() } if (!B || !B.length || S.mode === "fly" && S.z - o.R - g(S.x, S.y) > .6) return; const q = o.R - BR;
+  const T = {}; function hit(S, ox, oy, oz) { if (BK.hit(S, ox, oy, o.R)) { S.knk = 1; spill(); if (o.crash) o.crash() } if (!B || !B.length || S.mode === "fly" && S.z - o.R - g(S.x, S.y) > .6) return; T.r = rad(S.x, S.y); const q = o.R - T.r;
     T.x = S.x; T.y = S.y; T.z = S.z - q; T.vx = S.vx; T.vy = S.vy; T.vz = S.mode === "fly" ? S.vz : 0;
     if (near(ox, oy, S.x, S.y, b => pair(T, b, ox, oy, oz - q))) { S.x = T.x; S.y = T.y; S.vx = T.vx; S.vy = T.vy; if (S.mode === "fly") { S.z = T.z + q; S.vz = T.vz } } }
-  function tick(dt) { load(); if (!AW.size) { if (dirty) keep(); return } dirty = true; const N = 3, h = Math.min(dt, .05) / N;
-    for (const b of [...AW]) { b.s += dt; for (let i = 0; i < N; i++) { const ox = b.x, oy = b.y, oz = b.z; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; let gz = g(b.x, b.y) + BR;
+  // loptička ležiaca presne tam, kde hráč odpaľuje, sa odkotúľa nabok; kotúľajúci sa košík pred sebou tlačí loptičky
+  const wake = (b, vx, vy) => { b.vx = vx; b.vy = vy; b.s = 0; AW.add(b) };
+  function room(x, y) { near(x, y, x, y, b => { let dx = b.x - x, dy = b.y - y, l = Math.hypot(dx, dy); if (l > .1 || AW.has(b)) return false; if (l < .001) { dx = 1; dy = 0; l = 1 } wake(b, dx / l * .75, dy / l * .75); return false }) }
+  function tick(dt) { load(); BK.moving(D => near(D.x - .1, D.y - .1, D.x + .1, D.y + .1, b => { const dx = b.x - D.x, dy = b.y - D.y, l = Math.hypot(dx, dy) || 1, r = BK.RL + b.r; if (l >= r) return false; b.x = D.x + dx / l * r; b.y = D.y + dy / l * r; const vn = D.v * (D.dx * dx + D.dy * dy) / l; if (vn > 0) wake(b, dx / l * vn * 1.3, dy / l * vn * 1.3); put(b); return false })); if (!AW.size) { if (dirty) keep(); return } dirty = true; const N = 3, h = Math.min(dt, .05) / N;
+    for (const b of [...AW]) { b.s += dt; for (let i = 0; i < N; i++) { const ox = b.x, oy = b.y, oz = b.z; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; b.r = rad(b.x, b.y); BK.bump(b, .35); let gz = g(b.x, b.y) + b.r;
         if (b.z > gz + .004) b.vz -= 9.81 * h; else { b.z = gz; const gx = (g(b.x + .3, b.y) - g(b.x - .3, b.y)) / .6, gy = (g(b.x, b.y + .3) - g(b.x, b.y - .3)) / .6, vs = gx * b.vx + gy * b.vy, rv = b.vz - vs;   // rv = zvislá rýchlosť voči svahu
           if (rv < -.7) b.vz = vs - rv * .32; else if (rv < .35) { const sp = Math.hypot(b.vx, b.vy), F = 2.3, sl = 6.97 * Math.hypot(gx, gy);   // na zemi: valivý odpor trávy + sklon
             if (sp < F * h + .03 && sl < F || b.s > 20) { b.vx = b.vy = b.vz = 0; AW.delete(b); break } b.vx -= (6.97 * gx + (sp ? F * b.vx / sp : 0)) * h; b.vy -= (6.97 * gy + (sp ? F * b.vy / sp : 0)) * h; b.vz = gx * b.vx + gy * b.vy } }
@@ -67,9 +72,9 @@ export function makeRange(o) {
       const w = P.w || 0, vx = P.v * c - w * ry, vy = P.v * s + w * rx, f = da < dq, sg = Math.sign(f ? a : q) || 1, nx = f ? c * sg : -s * sg, ny = f ? s * sg : c * sg, m = f ? da : dq; b.x += nx * m; b.y += ny * m;
       const vn = (vx - b.vx) * nx + (vy - b.vy) * ny; if (vn > 0) { b.vx += 1.5 * vn * nx; b.vy += 1.5 * vn * ny; if (vn > 3) b.vz = Math.min(3, vn * .15) } b.s = 0; AW.add(b); put(b); return false }) }
   // prevrátený košík: loptičky sa rozkotúľajú po zemi
-  function spill() { load(); for (const p of BK.dump()) { const b = mk(p[0], p[1]); b.z = Math.max(b.z, p[2]); b.vx = p[3]; b.vy = p[4]; b.vz = p[5]; b.s = 0; b.sp = 1; AW.add(b) } dirty = true }
-  // nový košík: vysypané loptičky sa pozbierajú (odohrané na lúke ostávajú)
-  function fix() { if (!BK.fix()) return false; for (let i = B.length - 1; i >= 0; i--) { const b = B[i]; if (!b.sp) continue; out(b); AW.delete(b); const q = B.pop(); if (q !== b) { B[i] = q; q.i = i; show(q) } } nx = B.length; im.count = B.length; dirty = true; return true }
+  function spill() { load(); for (const p of BK.dump()) { const b = mk(p[0], p[1]); b.z = Math.max(b.z, p[2]); b.vx = p[3]; b.vy = p[4]; b.vz = p[5]; b.s = 0; AW.add(b) } dirty = true }
+  // v636: nový košík; prevrátený aj vysypané loptičky ostávajú ležať
+  const fix = () => { const r = BK.fix(); if (r) { const [x, y] = BK.at; near(x - .12, y - .12, x + .12, y + .12, b => { const dx = b.x - x, dy = b.y - y, l = Math.hypot(dx, dy) || 1; if (l < .13) wake(b, dx / l * .5, dy / l * .5); return false }) } return r };
   // značka najdlhšieho úderu vybranej palice: tyčka so štítkom
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 80; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
   const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, fog: false, sizeAttenuation: false })); lab.center.set(1.05, 0); lab.scale.set(.115, .036, 1); lab.renderOrder = 20;
@@ -98,5 +103,5 @@ export function makeRange(o) {
     let sure = 0; ov.addEventListener("click", e => { e.stopPropagation(); if (e.target === ov) return close(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") close(); else if (b.dataset.a === "q") o.quit(); else if (b.dataset.a === "l") { wipe(); b.textContent = "Pozbierané ✓" }
       else if (!sure) { sure = 1; b.textContent = "Naozaj?" } else { D = {}; last = null; n = 0; save(); mark.visible = false; o.onReset(); table() } });
     document.body.appendChild(ov) }
-  return { basket: BK, cart, spill, fix, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
+  return { basket: BK, room, leave(x, y) { load(); mk(x, y); dirty = true }, cart, spill, fix, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
 }
