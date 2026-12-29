@@ -831,16 +831,17 @@ function mpHud() {
   balls(); curBan();
   // v383: zobrazujú sa len pripojení hráči (odpojený do minúty vypadne, kým sa nevráti, nie je ani na rade)
   const ON = PL.map((_, i) => i).filter(online);
-  if (RNGP || !ON.length || (ON.length < 2 && !(prof(ON[0]) && prof(ON[0]).n))) { MH.hidden = true; return }
+  // v659 (Martin 29.12.: „neviem, prečo sa hore zobrazila Jamka A1, ak sme ešte nič nehrali“): tabuľka jamky len pri hre na jamke – nie v lobby, v prehľade ihriska ani počas načítania
+  // (v prehľade ukazovala jamku z adresy stránky a len hráčov, ktorých mobil sa po načítaní už stihol ozvať)
+  if (RNGP || OVP || LOBBY || !G() || !ON.length || (ON.length < 2 && !(prof(ON[0]) && prof(ON[0]).n))) { MH.hidden = true; return }
   const g = G(); MH.hidden = false; const one = PL.length < 2, cu = turnI(), A = admI(), esc = t => String(t).replace(/</g, "&lt;");
   // v473: tabuľka skóre – poradie podľa súčtu (voči paru), 👑 = správca, 🏆 = vedie, zvýraznený riadok = hráč na rade; odpojení ostávajú (sivo)
-  const B = LOBBY || !g ? null : board();
+  const B = board();
   // v479 (Martin 21.12.: „skóre daj takýmto štýlom“ – PGA TOUR tabuľka): názov ihriska, pás „Jamka N · Par P“, poradie (pri zhode len prvý),
   // MENO veľkými, biely box so skóre voči paru, vpravo údery na jamke; hráč na rade = zlaté meno + zlatý box
   const tt = `<div class="tt">${esc(COURSES[crs].n)}</div><div class="st">Jamka ${(crs === "akademia" ? "A" : "") + hole}${g && g.PAR ? " · Par " + g.PAR : ""}</div>`;
   let H;   // v482: HTML sa skladá do reťazca a do stránky ide len pri zmene (predtým 2× innerHTML každú sekundu = prekreslenie tabuľky nad 3D → zásek)
-  if (!B) H = tt + ON.map(i => `<div class="on"><i style="background:${PCOL[i]}"></i>${esc(pname(i)).toUpperCase()}${i === A && !one ? " 👑" : ""}</div>`).join("");
-  else { const mh = Math.max(0, ...B.map(r => r.ho)), key = r => r.dp != null ? r.dp : r.t; let lk = null, pos = 0;
+  { const mh = Math.max(0, ...B.map(r => r.ho)), key = r => r.dp != null ? r.dp : r.t; let lk = null, pos = 0;
     H = tt + `<table>` + B.map((r, k) => { const me = !one && r.i === cu && !r.d;
       let ps = ""; if (mh > 0 && r.ho === mh && B.length > 1) { const kk = key(r); if (kk !== lk) { pos = k + 1; ps = pos; lk = kk } }   // pri zhode číslo len pri prvom
       const sc = !r.ho ? "E" : r.dp != null ? tpar(r.dp) : r.t;
