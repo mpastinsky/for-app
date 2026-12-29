@@ -112,6 +112,7 @@ window.forJson=async(u,n=3)=>{let er;for(let i=0;i<n;i++){const ac=new AbortCont
 // Prehľad celej 18-ky zhora: jeden zjednodušený model celého ihriska (terén 4 m, mapa fairwayov/greenov/bunkrov/vody, stromy).
 // Súradnice ENU (východ, sever) z apex.json – rovnaké ako pri jednotlivých jamkách, aby sa dal neskôr pripojiť celý areál.
 import * as THREE from "three";
+import{CLUBN}from"./lib/brand.js";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
 import {installGlass} from "./lib/glassrefl.js";
@@ -460,7 +461,7 @@ const FLG=[];
 {const F=READY.map(h=>[...DATA.gc[h-1],0,String(h)]);if(AKD)AKD.gc.forEach((p,i)=>F.push([...akp(p),1,String(i+1)]));
  import("./lib/flags.js").then(FM=>{const g=(e,n)=>Math.max(hAt(e,n),hMesh(e,n));
   const cupM=new THREE.MeshBasicMaterial({color:0x1d1a14,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12}),cupG=new THREE.CircleGeometry(.054,24).rotateX(-Math.PI/2);
-  F.forEach(([e,n,ak,num])=>{const z=g(e,n),R=FM.makeFlag(THREE,{x:e,z:-n,base:z,inCup:0,ak:!!ak,num,club:"APEX"});R.flag.position.y=R.top-.25;scene.add(R.pin,R.flag);
+  F.forEach(([e,n,ak,num])=>{const z=g(e,n),R=FM.makeFlag(THREE,{x:e,z:-n,base:z,inCup:0,ak:!!ak,num,club:CLUBN});R.flag.position.y=R.top-.25;scene.add(R.pin,R.flag);
    const cup=new THREE.Mesh(cupG,cupM);cup.position.set(e,z+.012,-n);cup.renderOrder=2;scene.add(cup);R.id=(ak?"A:":"18:")+num;R.e=e;R.n=n;R.g=z;FLG.push(R)});
   window.__flagTick=t=>{for(const R of FLG){R.wave(t,camera);R.vis(camera)}};
   // v352 (Martin): vozík vie zlomiť každú vlajkovú tyčku (lib/stickbreak.js) – pahýľ ostane, vrch so zástavou spadne a leží (pamätá sa v relácii)

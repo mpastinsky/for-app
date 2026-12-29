@@ -1,3 +1,4 @@
+import { CLUBN, strokes } from "./brand.js";
 // Palice, ktoré drží golfista (Martin 29.12.: „driver by mal byť najdlhší s najväčšou hlavou a následne sa palice skracujú, hlavy želiez sú rovnaké“).
 // L = dĺžka od konca gripu po hlavu (m), kľúče = CLUBS[].k v 3d/index.html. Všetky železá majú tú istú hlavu, líši sa len sklon úderovej plochy (loft).
 // Súradnice palice: počiatok = koniec gripu, −y k hlave; B = smery hlavy v sústave palice pri postoji (x úder, y hore, z špička), aby podošva ležala rovno na zemi.
@@ -44,7 +45,7 @@ function crease(THREE, g) { const h = g.toNonIndexed(), p = h.attributes.positio
   const N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const f = F[i / 3 | 0]; a.set(0, 0, 0); for (const q of M.get(K(i))) if (q.u.dot(f.u) > .85) a.add(q); a.normalize().toArray(N, i * 3) }
   g.setAttribute("position", p); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setIndex([...Array(n).keys()]) }
 
-// putter podľa Martinovej fotky (29.12.): frézovaná čepeľ s dutinou vzadu, tri červené terčíky, 4 skrutky, čierna mieriaca ryska a zalomený krk; bez značky, na krku je APEX
+// putter podľa Martinovej fotky (29.12.): frézovaná čepeľ s dutinou vzadu, tri červené terčíky, 4 skrutky, čierna mieriaca ryska a zalomený krk; bez značky, na krku je názov strediska
 function putter(THREE, { L, B, at, push, lathe, grid, V }) {
   const H = (x, y, z) => at(x, y - .024, z), ub = [B[0].y, B[1].y, B[2].y], ax = h => [ub[0] / ub[1] * h, ub[2] / ub[1] * h], zp = ax(.043)[1], Z0 = zp - .028, Z1 = Z0 + .118, ZC = (Z0 + Z1) / 2, XF = .004;   // H: x úder, y od podošvy, z k špičke; zp = krk
   const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
@@ -75,7 +76,6 @@ function putter(THREE, { L, B, at, push, lathe, grid, V }) {
   push(grid([post(.018, X1 - .0062, X1 + .0050, .0085), post(.0255, X1 - .0060, X1 + .0048, .0070), post(.0285, X1 - .0055, X1 + .0045, .0056), pt, ...[.3, .65, 1].map(k => pt.map((p, i) => p.clone().lerp(c1[i], k))), cir(-L + .0525, .0078), cir(-L + .0528, .0070)], NP), "mill", 1);
   push(lathe([[-L + .0520, .0072], [-L + .0532, .0074], [-L + .0690, .0074], [-L + .0705, .0069], [-L + .0705, .0044]], 24), "mill", 1);
   { const xb = X1 - .0055, y0 = .0305, y1 = .0545, R = .0037, n = 24, ov = (x, r) => Array.from({ length: n }, (_, j) => { const a = j / n * 6.2832, c = Math.cos(a), s = Math.sin(a); return H(x, (c > 0 ? y1 - R : y0 + R) + c * r, zp + s * r) }); push(grid([ov(xb + .0004, R), ov(xb - .0003, R), ov(xb - .0003, .0001)], n), "mill2", 1);
-    // APEX zdola nahor, čítané zozadu: u = pozdĺž krku, v = výška písma (k päte)
-    const T = { A: [[0, 0, .5, 1], [.5, 1, 1, 0], [.2, .36, .8, .36]], P: [[0, 0, 0, 1], [0, 1, .9, 1], [.9, 1, .9, .48], [.9, .48, 0, .48]], E: [[0, 0, 0, 1], [0, 1, .95, 1], [0, .5, .8, .5], [0, 0, .95, 0]], X: [[0, 0, 1, 1], [0, 1, 1, 0]] };
-    [..."APEX"].forEach((ch, i) => { for (const [a, b, c, d] of T[ch]) { const y = .0323 + i * .0053, U = .0040, h = .0040, p = [y + a * U, zp - (b - .5) * h], q = [y + c * U, zp - (d - .5) * h], l = Math.hypot(q[0] - p[0], q[1] - p[1]) + .0006; bx([xb - .0004, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [.0006, l, .0006], "black", Math.atan2(q[1] - p[1], q[0] - p[0])) } }) }
+    // názov strediska zdola nahor, čítané zozadu: u = pozdĺž krku, v = výška písma (k päte)
+    const st = Math.min(.0053, .0212 / CLUBN.length); [...CLUBN].forEach((ch, i) => { for (const [a, b, c, d] of strokes(ch)) { const y = .0425 + (i - CLUBN.length / 2) * st + st * .12, U = st * .76, h = .0040, p = [y + a * U, zp - (b - .5) * h], q = [y + c * U, zp - (d - .5) * h], l = Math.hypot(q[0] - p[0], q[1] - p[1]) + .0006; bx([xb - .0004, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [.0006, l, .0006], "black", Math.atan2(q[1] - p[1], q[0] - p[0])) } }) }
 }
