@@ -3020,7 +3020,7 @@ function startPlay(){
   let CABT=0;
   function cartHit(ox,oy,oz){if(S.z-gS(S.x,S.y)-R>2.2)return;   // zaparkovaný vozík: odraz loptičky po údere (v393: aj vozíky ostatných hráčov)
     const L=[];if(CARTP&&CARTP.visible&&CARTPOSE)L.push([CARTPOSE,CARTP,GL,!GLMP]);for(const m of CARTX)if(m.visible&&m.userData.pose)L.push([m.userData.pose,m,m.userData.pose.gl,false]);
-    // v651 (Martin 29.12.: „ak sa postavím vozíkom pred loptičku hráča, vozík ju môže zablokovať“): aj vozíky, ktoré práve niekto šoféruje (delená TV); odraz sa počíta voči pohybu vozíka
+    // v653 (Martin 29.12.: „ak sa postavím vozíkom pred loptičku hráča, vozík ju môže zablokovať“): aj vozíky, ktoré práve niekto šoféruje (delená TV); odraz sa počíta voči pohybu vozíka
     {const SP=window.__split;if(SP&&SP.on&&SP.d)for(const d of SP.d)if(d){const z=d.state();if(!z.out)L.push([[z.e,z.n,z.th],null,null,false,z,d])}}
     for(const[P,M,GLL,sv,DZ0,DD]of L){let c=Math.cos(P[2]),s=Math.sin(P[2]);const g0=DZ0&&DZ0.y!=null?DZ0.y:gS(P[0],P[1]),P0=DD&&DD.bp0||P;if(DD)DD.bp0=P;if(Math.hypot(S.x-P[0],S.y-P[1])>2.5&&Math.hypot(ox-P[0],oy-P[1])>2.5&&Math.hypot(S.x-ox,S.y-oy)<3)continue;
       const lc=(x,y,z,Q=P)=>{const c=Math.cos(Q[2]),s=Math.sin(Q[2]),dx=x-Q[0],dy=y-Q[1];return[dx*c+dy*s,-dx*s+dy*c,z-g0]},o=lc(ox,oy,oz,P0),n=lc(S.x,S.y,S.z);
@@ -3088,7 +3088,7 @@ function startPlay(){
     addEventListener("resize",()=>{mapDirty=1})}
   let mapBg=null,mapBk="";
   function drawMap(){const MM=mapMP();
-    // v651 (Martin 29.12.: „ak už hráme putting a všetky loptičky sú na greene prípadne už v jamke, mapku skryme“): len pri hre viacerých; počas letu sa nemení
+    // v653 (Martin 29.12.: „ak už hráme putting a všetky loptičky sú na greene prípadne už v jamke, mapku skryme“): len pri hre viacerých; počas letu sa nemení
     {const h=!!MM&&(S.mode==="fly"?mc.style.visibility==="hidden":MM.every(p=>!p.ball||sdist(p.ball[0],p.ball[1],green)<.5));const v=h?"hidden":"";if(mc.style.visibility!==v)mc.style.visibility=v;if(h)return}
     const rid=S.mode==="ride"||!!(MM&&MM.some(p=>p.rid)),onG=!mapBig&&!rid&&sdist(S.x,S.y,green)<4&&S.mode!=="fly"&&!(MM&&MM.some(p=>p.ball&&sdist(p.ball[0],p.ball[1],green)>=4)),C=MM?null:mapCart(),low=innerHeight<=520,SPM3=document.body.classList.contains("split3");   // v647: pri viacerých hráčoch detail greenu, až keď sú na ňom všetky loptičky
     let B=onG?{x0:GB.x0-4,x1:GB.x1+4,y0:GB.y0-4,y1:GB.y1+4}:holeB;
@@ -3195,7 +3195,7 @@ function startPlay(){
     if(cl.a){arcM.geometry.dispose();const{tg,cu}=arcTube(pts);arcM.geometry=tg;DASH.repeat.x=Math.max(4,Math.round(cu.getLength()/3.5));arcW()}
     aimG.setDrawRange(0,n);aimG.attributes.position.needsUpdate=true;aimL.computeLineDistances();aimL.visible=false;if(cl.a)puttM.visible=false;else{S.pDirty=1;putPrep();if(S.pFar&&S.pFarK!==pvKey){S.pFarK=pvKey;msg("Patovačkou to k jamke nedotlačíš – tráva loptičku zabrzdí");setTimeout(()=>{if($("p-msg").textContent.startsWith("Patovačkou"))msg("")},2600)}}   // čiara patu sa prepočíta v slučke (najviac raz za 2 snímky)
     const ex=S.x+dx*L,ey=S.y+dy*L;TG.x=ex;TG.y=ey;TG.L=L;ring.visible=!!cl.a;ring.position.set(ex,gS(ex,ey)+.07,-ey)}
-  // v651 (Martin 29.12.: „ak už loptička 1 hráča letí, umožni už pripravovať svoj úder druhému hráčovi“): príprava úderu hráča, ktorý ešte nie je na rade.
+  // v653 (Martin 29.12.: „ak už loptička 1 hráča letí, umožni už pripravovať svoj úder druhému hráčovi“): príprava úderu hráča, ktorý ešte nie je na rade.
   // asPl na chvíľu prepne S na jeho loptičku (synchrónne, let cudzej loptičky to neovplyvní); p = {aim,club,tl,man} drží tvbridge.js pre každého hráča zvlášť.
   // Hráč vidí svoje okno delenej TV: kamera za jeho loptičkou, čiara a kruh dopadu (vlastná vrstva → ostatné okná ich nekreslia).
   const PVK=["x","y","z","tee","lie","strokes","trk","sinkF","aim","club","tl","man","low","mode","view","zoom","ca","sandCam","cd","yaw"],PVW={};

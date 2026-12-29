@@ -330,7 +330,7 @@ function onCtl(m, who) {
   if ((MP.on || (PL.length > 1 && g)) && /^(turn|club|zoom|shot|opt|key|exit|steer|dist)$/.test(m.t) && who !== MP.cur && online(MP.cur)) return;   // nie si na rade
   if (LOBBY && !/^(hello|prof|start|range|ping)$/.test(m.t)) return;   // v387: v lobby len meno a štart
   // v449 (Martin 17.12.: „neumožni jednému hráčovi ukončenie kola bez toho, aby dohrali ostatní hráči“): kým jamku nedohrajú všetci, nikto ju neukončí z mobilu
-  // v650 (Martin 29.12.: „odstráň to pravidlo, že jamku musia dohrať všetci, máme 1 administrátora, ten to bude mať na starosti“): správca prepne jamku kedykoľvek (mobil sa ho raz spýta, či naozaj).
+  // v653 (Martin 29.12.: „odstráň to pravidlo, že jamku musia dohrať všetci, máme 1 administrátora, ten to bude mať na starosti“): správca prepne jamku kedykoľvek (mobil sa ho raz spýta, či naozaj).
   if (!OVP && m.t === "quality" && holeBusy()) { toast("⚙ Kvalitu zmeníš po dohraní jamky (zmena načíta jamku odznova)"); last = ""; return }
   switch (m.t) {
     case "start": lobbyGo(); break;
