@@ -407,8 +407,9 @@ function teeSnap(i) {   // začiatok jamky hráča: jeho odpalisko
 // na odpalisko hráča len polohou (vozík a ostatné ostávajú), kým ešte neodpálil
 function reTee(s, i) { const t = teeSnap(i); if (!s || !t || t.x == null) return s; s.x = t.x; s.y = t.y; s.z = t.z; if (t.bp) s.bp = t.bp.clone(); return s }
 function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
-  const g = G(); if (!g || !g.TEE) return; const k = teeOf(i), K = k < 0 ? g.TEE.K : (g.TEE.D[g.TEE.N[k]] ?? 1);
-  for (const cl of g.CLUBS) if (cl.a) { if (cl.c0 == null) cl.c0 = cl.c / g.TEE.K; cl.c = Math.round(cl.c0 * K) }
+  const g = G(); if (!g || !g.TEE) return; const k = teeOf(i), n = g.TEE.N[k < 0 ? g.TEE.i : k], p = prof(i),
+    K = (k < 0 ? g.TEE.K : (g.TEE.D[n] ?? 1)) * (p && p.g === "f" && g.TEE.W ? g.TEE.W(n) : 1);   // v633: golfistka má o niečo kratší dolet
+  for (const cl of g.CLUBS) if (cl.a) { cl.c = Math.round(cl.c0 * K) }
 }
 function setProf(i, m) {
   const c = PL[i]; if (!c || !m) return; const n = String(m.n || "").trim().slice(0, 14), gg = m.g === "f" ? "f" : m.g === "m" ? "m" : "";

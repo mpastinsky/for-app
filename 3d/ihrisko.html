@@ -123,6 +123,7 @@ import * as THREE from "three";
 import{CLUBN}from"./lib/brand.js";
 import {OrbitControls} from "./lib/OrbitControls.js";
 import {pcNav} from "./lib/pcnav.js";
+import {lineDist,rangeUrl,machineClick,RANGE_NEAR} from "./lib/rangeclick.js";
 import {installGlass} from "./lib/glassrefl.js";
 import {makePheasant} from "./lib/pheasant.js";
 const Q=new URLSearchParams(location.search);if(Q.has("tv")&&window.top===window){const s=document.createElement("script");s.src="../airconsole/tvbridge.js";document.head.appendChild(s)}try{if(!Q.has("cart"))sessionStorage.removeItem("for.cart")}catch(_){}
@@ -525,7 +526,9 @@ const flyTo=(h,url,TG)=>{const t=TG?TG.t:DATA.pads[h][tIdx],gc=TG?TG.gc:DATA.gc[
 // v264: pri odchode uvoľniť 3D (iPhone pamäť), pri návrate Späť načítať znova
 addEventListener("pagehide",()=>{try{if(window.__hostStop)window.__hostStop()}catch(e){}});
 addEventListener("pageshow",e=>{if(e.persisted&&window.__stopped){location.reload();return}if(!e.persisted||!window.__navLock)return;window.__navLock=false;controls.enabled=true;labels.forEach(l=>l.el.style.visibility="");const w=document.getElementById("ldpill");if(w)w.remove()});
-if(DATA.range){const b=document.getElementById("b-rng");b.hidden=false;b.onclick=()=>forNav("./?c="+CID+"&range=1&t="+tIdx)}   // v630: tréning na driving range
+// v633: P = [e,n,smer] vozíka → z range sa hráč vráti do jazdy na to isté miesto
+const rngGo=P=>{if(P)window.__navLock=true;forNav(rangeUrl(CID,tIdx,P&&P.every(Number.isFinite)?"ihrisko.html?"+(CID==="borsa"?"c=borsa&":"")+"t="+tIdx+"&cart=1&ck=1&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):""))};
+if(DATA.range){const b=document.getElementById("b-rng");b.hidden=false;b.onclick=()=>rngGo()}   // v630: tréning na driving range
 document.getElementById("b-go").onclick=()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}flyTo(READY[0],HU+READY[0]+"&t="+tIdx+"&play=1&cart=1")};   // v320 (Martin): kolo rovno s vozíkom
 for(const l of labels)l.el.onclick=ev=>{ev.preventDefault();if(l.akAll){forNav(l.el.href);return}flyTo(l.ak?0:+l.el.textContent,l.el.href,l.ak)};
 const FENCES=[],GATES=[];let RGHUT=null,SPILL=null,spT=0,RSIGN=null,SIGNB=null,CHB=null,BRK=null,RAK=null;   // v358: CHB = zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
@@ -556,7 +559,8 @@ if(RG){const R=RG,pts=[...R.fan,...R.tee,...((DATA.practice&&DATA.practice.range
   for(let k=0;k<=6;k++)for(const z of [-1,1]){const po=new THREE.Mesh(pg,pm);po.position.set(-L/2+k*L/6,R.roof.h/2,z*(R.roof.w/2-.2));rg.add(po)}
   scene.add(rg)}
  {const{buildRangeHut}=await import("./lib/areal.js");if(R.hut){RGHUT=buildRangeHut(THREE,R,W,hMesh);scene.add(RGHUT)}scene.add(AM.buildRangeMats(THREE,R,W,(e,n)=>hMesh(e,n)+BKR.bump(e,n)+.03))
-   if(RGHUT)import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:RGHUT,ground:(x,z)=>hMesh(x,-z)});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}   // v341: malý automat na loptičky v strede línie
+   if(RGHUT)import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:RGHUT,ground:(x,z)=>hMesh(x,-z)+(lineDist(R.tee,x,-z)<R.teeW/2?.036:0)});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}   // v341: malý automat na loptičky v strede línie
+ if(RGHUT&&!TVO)machineClick({THREE,dom:renderer.domElement,camera,hut:()=>RGHUT,max:()=>window.__split&&window.__split.on?0:window.__driving?90:260,go:()=>{const c=window.__driving&&window.__ovCarts?window.__ovCarts()[0]:null;rngGo(c&&[c.e,c.n,c.th])}});   // v633: klik na podávač = tréning
  // tabule vzdialeností 50/100/150/200 (žlté kruhy, v558) namiesto vlajok – v246, Martin
  {const{buildRangeSigns}=await import("./lib/areal.js");RSIGN=buildRangeSigns(THREE,R,W,hAt);scene.add(RSIGN)
    import("./lib/rangesigns.js").then(M=>{SIGNB=M.makeSignBreak({THREE,ground:(x,z)=>hMesh(x,-z)});if(Q.has("dbg")){window.__sign=SIGNB;window.__rsign=RSIGN}}).catch(e=>console.warn(e))}
@@ -655,6 +659,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
      const h=nearH(e,n);forNav(HU+h+"&t="+tIdx+"&play=1&one=1")},
     // v310 (Martin 9.12.): pri odpalisku ponuka zahrať jamku – hra sa otvorí s vozíkom (po údere sa k loptičke dá odviezť)
     act:(e,n,th)=>{for(const g of GATES)if(!g.broken&&g.near(e,n))return{t:g.closed?"🚪 Otvoriť bránu":"🚪 Zatvoriť bránu",f:()=>{const m=g.toggle(e,n);if(m)D1.toast(m)}};   /* v527: brány pri ceste */
+     if(RG&&!sp&&!TVO&&lineDist(RG.tee,e,n)<RANGE_NEAR)return{t:"🏌️ Driving range",f:()=>rngGo([e,n,th])};   /* v633 */
      {const H=HIP();if(H&&H.ball&&Math.hypot(H.ball[0]-e,H.ball[1]-n)<150)return{t:"⛳ Dohrať jamku "+H.lbl,f:()=>{window.__navLock=true;forNav(H.u+(Number.isFinite(th)?"&cp="+e.toFixed(1)+","+n.toFixed(1)+","+th.toFixed(3):"")+"&ride=1")}}}   // v414: rozohraná jamka – späť k loptičke
      let best=null,bd=28;for(const h of READY)for(const p of DATA.pads[h]){const d=Math.hypot(p[0]-e,p[1]-n);if(d<bd){bd=d;best={h,u:HU+h+"&t="+tIdx+"&play=1&one=1&cart=1"}}}
      if(AKD)for(const h of [1,2,3])for(const p of AKD.pads[h]){const q=akp(p),d=Math.hypot(q[0]-e,q[1]-n);if(d<bd){bd=d;best={h:"A"+h,u:"./?h="+h+"&t="+AKT[tIdx]+"&play=1&one=1&ov="+tIdx+"&cart=1"}}}
