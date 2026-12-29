@@ -70,6 +70,11 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 #turn.mine{background:#2f9a55;color:#fff;animation:tnP 1.2s ease-in-out infinite}@keyframes tnP{50%{background:#46c472}}body.tb .v{top:60px}
 #ds{white-space:pre-line}.hg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.hg button{padding:12px 0;font-size:18px}.ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
 .rkb{background:#b98a3c}.rkb.big{font-size:22px}#kv{overflow:hidden}#kc{flex:1 1 auto;min-height:0;width:100%;border-radius:18px;touch-action:none;background:#e6d3a0}
+/* v660: výber loptičky */
+#pbl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:390px;margin:0 auto}#pbt{opacity:.8;font-size:14px;margin:4px 0 0}#pbt:empty{display:none}
+#pbl button{min-width:0;padding:7px 0 6px;border:2px solid transparent;border-radius:16px;background:none;color:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .18s,border-color .18s}
+#pbl i{display:block;width:min(100%,62px);aspect-ratio:1;background:center/contain no-repeat;transition:transform .18s}#pbl small{font-size:13px;font-weight:600;opacity:.75}
+#pbl .sel{background:rgba(255,255,255,.14);border-color:#fff}#pbl .sel i{transform:scale(1.08) translateY(-2px)}#pbl .sel small{opacity:1}#pbl :disabled{opacity:1}#pbl :disabled i{filter:grayscale(1);opacity:.42}#pbl :disabled small{opacity:.35}
 </style>
 </head>
 <body>
@@ -81,7 +86,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 <!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile; v467: odpalisko sa dá zmeniť ručne (PT, profil .t) -->
 <div id="pv" class="v"><div class="ctr"><h2>Kto hrá?</h2><p>Meno sa ukáže na TV a v skóre</p>
   <input id="pn" maxlength="14" placeholder="Meno" autocomplete="off" style="font-size:24px;text-align:center;border-radius:12px;border:0;padding:12px;width:80%;-webkit-user-select:text;user-select:text">
-  <p style="margin:14px 0 6px">Tvoja loptička</p><div id="pbl" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"></div><p id="pbt" style="opacity:.7;font-size:14px;margin:6px 0 0"></p>
+  <p style="margin:14px 0 6px">Tvoja loptička</p><div id="pbl"></div><p id="pbt"></p>
   <p style="margin:14px 0 6px">Odpalisko</p><div id="ptl" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"></div></div>
   <button class="big" data-g="m">👨 Muž · <span class="tl">žlté</span> odpalisko</button><button class="big" data-g="f" style="background:#8a2f3a">👩 Žena · <span class="tl">červené</span> odpalisko</button></div>
 
@@ -180,9 +185,29 @@ let PB=PROF&&PROF.b!=null?PROF.b:null;
 // v467 (Martin 19.12.: žena dostala čierne odpalisko): predvolené odpalisko podľa pohlavia (žena červené, muž žlté), ručne sa dá zvoliť iné
 const TEES=[["","Podľa pohlavia","#2f6b4a"],["čierne","Čierne","#111"],["biele","Biele","#eee"],["žlté","Žlté","#ffd400"],["modré","Modré","#1f5fd0"],["červené","Červené","#e0312b"]];let PT=PROF&&PROF.t||"";
 function teeUI(){const box=$("ptl");if(!box)return;box.innerHTML="";for(const[k,l,c]of TEES){const b=document.createElement("button");b.textContent=l;b.style.cssText="font-size:15px;padding:9px 11px;border-radius:10px;border:3px solid "+(PT===k?"#fff":"transparent")+";background:"+(k?c:"#2f6b4a")+";color:"+(/^(biele|žlté)$/.test(k)?"#111":"#fff");b.onclick=()=>{PT=k;teeUI()};box.appendChild(b)}for(const b of document.querySelectorAll("#pv [data-g] .tl"))b.textContent=PT||(b.parentNode.dataset.g==="f"?"červené":"žlté")}
-function ballUI(){const m=st,me=m.me,tk=new Set((m.pl||[]).map((p,i)=>i!==me&&p.on&&p.bx>=0?p.bx:-1));if(PB!=null&&tk.has(PB))PB=null;const box=$("pbl");box.innerHTML="";
-  BALLS.forEach((B,k)=>{const b=document.createElement("button"),t=tk.has(k);b.title=B.n;b.disabled=t;b.style.cssText="width:58px;height:58px;border-radius:50%;padding:0;background:radial-gradient(circle at 35% 30%,#fff 0,"+B.b+" 45%,"+B.b+" 70%,#0005 100%);border:4px solid "+(PB===k?"#2f9a55":"transparent")+";box-shadow:"+(PB===k?"0 0 0 3px #fff":"none")+";opacity:"+(t?.25:1);
-    b.onclick=()=>{PB=k;ballUI()};box.appendChild(b)});$("pbt").textContent=PB!=null?BALLS[PB].e+" "+BALLS[PB].n+" loptička":"Vyber si loptičku (sivé už má iný hráč)"}
+function ballUI(){const m=st,me=m.me,tk=new Set((m.pl||[]).map((p,i)=>i!==me&&p.on&&p.bx>=0?p.bx:-1));if(PB!=null&&tk.has(PB))PB=null;const box=$("pbl");
+  if(!box.children.length)BALLS.forEach((B,k)=>{const b=document.createElement("button"),i=document.createElement("i"),n=document.createElement("small");i.style.backgroundImage="url("+ballPic(B.b)+")";n.textContent=B.n;b.append(i,n);b.setAttribute("aria-label",B.n+" loptička");b.onclick=()=>{PB=k;ballUI()};box.appendChild(b)});
+  [...box.children].forEach((b,k)=>{b.disabled=tk.has(k);b.classList.toggle("sel",PB===k);b.setAttribute("aria-pressed",PB===k)});
+  $("pbt").textContent=PB!=null?"":tk.size?"Vyber si loptičku (sivé už má iný hráč)":"Vyber si loptičku"}
+// v660 (Martin 29.12.: „daj tam peknú golfovú loptičku, nech to vyzerá krásne“): skutočná loptička – 252 jamôčok v šesťuholníkovej sieti (delený dvadsaťsten), svetlo zľava hora, lesk, odraz trávy a tieň; vypočíta sa raz
+let BGEO=null;const BPIC={};
+function ballGeo(){if(BGEO)return BGEO;const F=5,G=(1+Math.sqrt(5))/2,V=[],D=new Map(),nrm=v=>{const l=Math.hypot(...v);return v.map(c=>c/l)};
+  for(const a of[-1,1])for(const b of[-G,G])V.push([0,a,b],[a,b,0],[b,0,a]);
+  const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2,cy=Math.cos(.5),sy=Math.sin(.5),cx=Math.cos(.35),sx=Math.sin(.35);
+  for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)for(let k=j+1;k<12;k++)if(d2(V[i],V[j])<4.1&&d2(V[j],V[k])<4.1&&d2(V[i],V[k])<4.1)
+    for(let u=0;u<=F;u++)for(let v=0;v<=F-u;v++){const q=nrm([0,1,2].map(c=>V[i][c]*u+V[j][c]*v+V[k][c]*(F-u-v)));D.set(q.map(c=>Math.round(c*1e3)+0).join(),q)}
+  const C=[...D.values()].map(([x,y,z])=>{const X=x*cy+z*sy,Z=z*cy-x*sy;return[X,y*cx-Z*sx,y*sx+Z*cx]}).filter(c=>c[2]>-.2);
+  const N=240,R=104,O=N/2,OY=110,A=.112,P=[],L=nrm([-.5,-.62,.62]),H=nrm([L[0],L[1],L[2]+1]);   // R = polomer v plátne, dole miesto na tieň
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){const x=(px+.5-O)/R,y=(py+.5-OY)/R,r=Math.hypot(x,y);if(r>1.01)continue;
+    const z=Math.sqrt(Math.max(0,1-r*r));let m=9,c=null;for(const q of C){const d=(q[0]-x)**2+(q[1]-y)**2+(q[2]-z)**2;if(d<m){m=d;c=q}}
+    let n=[x,y,z],ao=1;const t=Math.sqrt(m)/A;if(t<1){const k=.62*Math.min(1,(1-t)*5);n=nrm([x+(c[0]-x)/A*k,y+(c[1]-y)/A*k,z+(c[2]-z)/A*k]);ao=.93+.07*t}
+    const dl=n[0]*L[0]+n[1]*L[1]+n[2]*L[2],hh=Math.max(0,n[0]*H[0]+n[1]*H[1]+n[2]*H[2]),h0=Math.max(0,x*H[0]+y*H[1]+z*H[2]);
+    P.push([(py*N+px)*4,(.27+.68*Math.max(0,dl*.85+.15))*ao*(.72+.28*Math.min(1,z*2.2)),.42*Math.pow(hh,60)+.16*Math.pow(h0,14),Math.max(0,n[1]*.8-n[2]*.15)*.16,Math.min(1,Math.max(0,(1-r)*R+.5))])}
+  return BGEO={N,P}}
+function ballPic(col){if(BPIC[col])return BPIC[col];const{N,P}=ballGeo(),cv=document.createElement("canvas");cv.width=cv.height=N;const x=cv.getContext("2d"),I=x.createImageData(N,N),d=I.data,c=[1,3,5].map(i=>Math.pow(parseInt(col.slice(i,i+2),16)/255,2.2)),T=[.55,1,.45],SH=[.94,.98,1.06];
+  for(const[o,f,s,g,a]of P){for(let k=0;k<3;k++){const v=c[k]*f*(f<.8?1+(SH[k]-1)*(1-f/.8):1)+s+g*T[k]*(.25+c[k]*.5);d[o+k]=255*Math.pow(Math.min(1,v),1/2.2)}d[o+3]=255*a}
+  x.putImageData(I,0,0);x.globalCompositeOperation="destination-over";x.translate(N/2+6,N-22);x.scale(1,.2);const g=x.createRadialGradient(0,0,10,0,0,92);g.addColorStop(0,"rgba(0,0,0,.6)");g.addColorStop(.6,"rgba(0,0,0,.35)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(-120,-100,240,200);
+  return BPIC[col]=cv.toDataURL()}
 let PENK=0,PENT=0;
 // v473: tabuľka skóre (od TV: m.sb) – údery na jamke, súčet za hru voči paru, 🏆 vedie, ▶ na rade
 const esc=t=>String(t==null?"":t).replace(/[<&]/g,c=>c==="<"?"&lt;":"&amp;"),tpar=d=>d==null?"":d===0?"E":(d>0?"+":"−")+Math.abs(d);
