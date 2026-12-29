@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v655: vozík – doladené gestá vodiča (3d/lib/wave.js)
 // v654: driving range na TV – každý hráč má vlastné okno (nápriah, let aj dopad jeho loptičky) aj vlastný košík s loptičkami v jeho farbe, bez mapky vpravo hore; mobil so starou stránkou sa sám obnoví
 // v653: multiplayer na TV – kým letí loptička jedného hráča, ďalší si už na mobile volí palicu a mieri (na TV vidí svoj pohľad); vozík zablokuje aj cudziu loptičku; správca prepne jamku, aj keď všetci nedohrali; mapka zmizne, keď sú všetky loptičky na greene
 // v652: požičanie vozíkov pre viac hráčov – všetci dostanú vozík z prvého radu pri klubovni, nikto zo zadného (3d/ihrisko.html)
@@ -319,7 +320,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v654";
+const CACHE = "for-v655";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

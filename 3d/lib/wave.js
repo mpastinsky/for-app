@@ -3,6 +3,9 @@
 // Úsmev = posun vrcholov okolo úst (vlastná kópia polôh, spoločná geometria postavy sa nemení) + pás zubov prilepený na tvár. Všetko v sústave postavy (čelom +z, vľavo +x).
 const FACE = { m: { cx: .028, cy: 1.6665, my: 1.667, H: .009 }, f: { cx: .0245, cy: 1.6895, my: 1.6838, H: .0078 } };
 const IN = .38, OUT = .5, SMO = .9, DUR = 2.7;   // s: vystretie ruky, návrat na volant, ako dlho ostane úsmev po mávaní, celé mávanie
+// Skryté gesto (Martin 29.12.): 3 rýchle ťuknutia na 👋 (alebo 3× M) = namiesto mávania stredný prst. V hre bez nápovedy.
+// VYPÍNAČ: na ukážku klubu stačí false – trojité ťuknutie potom len máva.
+const HIDDEN_GESTURE = true, TAPS = 3, TAPGAP = .6;   // TAPGAP = najviac s medzi ťuknutiami
 const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) };
 
 // úsmev: posuny vrcholov tváre a pás zubov (raz na postavu)
@@ -33,26 +36,31 @@ export function makeWave(THREE, G, g) {
   // pokojové smery ruky (kosti modelu) → cieľ: rameno do strany, lakeť mierne pokrčený nahor, dlaň dopredu
   const hs = H("upperarm01.L"), he = H("lowerarm01.L"), hw = H("wrist.L"), hk = H("finger3-1.L"), U = he.clone().sub(hs), L = hw.clone().sub(he), K = hk.clone().sub(hw), palm = V().crossVectors(H("finger5-1.L").sub(H("finger2-1.L")), K).normalize();
   const uB = basis(U, V().crossVectors(U, L)).invert(), lB = basis(L, V().crossVectors(U, L)).invert(), kB = basis(K, palm).invert(), UP = V(.97, -.1, .2).normalize(), FW = V(0, 0, 1);
+  // stredný prst: ostatné prsty zovreté do dlane (ohyb okolo osi kĺbov), palec cez ne; chrbát ruky k druhému hráčovi
+  const curlAx = V().crossVectors(K, palm).normalize(), BACK = V(-.55, 0, -.83).normalize(), fist = fing.map(b => { const [, f, j] = b.name.match(/finger(\d)-(\d)/); return f === "3" ? Qn() : Qn().setFromAxisAngle(curlAx, f === "1" ? [.25, .5, .7][j - 1] : [1.35, 1.6, 1.0][j - 1]) });
   const qP = Qn(), qW = Qn(), qT = Qn(), qS = Qn(), YX = V(0, 1, 0), dl = V(), I = Qn();
   const to = (b, q, k) => { b.parent.getWorldQuaternion(qP); b.getWorldQuaternion(qW); qW.slerp(q, k); b.quaternion.copy(qP.invert()).multiply(qW); b.updateMatrixWorld(true) };
-  let t0 = -1, t = 0, end = 0, k0 = 0, own = null, teeth = null, sk = 0;
+  let t0 = -1, t = 0, end = 0, k0 = 0, own = null, teeth = null, sk = 0, taps = 0, tapT = -9, fT = -1;
   function smile(k) { const S = smileOf(THREE, G); if (!own) { if (!k) return; own = new THREE.BufferGeometry(); for (const n in G.lo.attributes) own.setAttribute(n, G.lo.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(G.lo.attributes.position.array.slice(), 3)); own.setIndex(G.lo.index); own.boundingSphere = G.lo.boundingSphere; g.face(own);
       teeth = new THREE.Mesh(S.geo, S.mat); teeth.matrixAutoUpdate = false; teeth.userData.noSig = teeth.userData.noColl = 1; g.obj.add(teeth) }
     if (k !== sk) { sk = k; const A = own.attributes.position, P = A.array, P0 = G.lo.attributes.position.array; S.id.forEach((i, q) => { for (let j = 0; j < 3; j++) P[i * 3 + j] = P0[i * 3 + j] + S.dv[q * 3 + j] * k }); A.clearUpdateRanges(); A.addUpdateRange(S.id[0] * 3, (S.id[S.id.length - 1] - S.id[0] + 1) * 3); A.needsUpdate = true }
     teeth.visible = k > .35 && !g.isHeadless(); if (teeth.visible) { const h = G.bones[S.hb][2], y = Math.min(1, k); teeth.matrix.copy(g.bones[S.hb].matrixWorld).multiply(M.makeTranslation(-h[0], -h[1] + S.my * (1 - y), -h[2])).multiply(M2.makeScale(.8 + .2 * y, y, 1)); teeth.matrixWorldNeedsUpdate = true } }
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
   return {
-    get on() { return t0 >= 0 },
-    go() { const now = performance.now() / 1000; if (t0 >= 0 && now - t0 < end) { if (now - t0 > IN) end = Math.max(end, now - t0 + DUR - IN); return }   // opakované ťuknutie = máva dlhšie
+    get on() { return t0 < 0 ? 0 : fT < 0 ? 1 : 2 },
+    go(at) { const now = performance.now() / 1000, tp = at > 0 ? at / 1000 : now; taps = tp - tapT < TAPGAP ? taps + 1 : 1; tapT = tp;   // at = čas samotného ťuknutia (ms), aby sekanie obrazu nepokazilo počítanie
+     
+      if (HIDDEN_GESTURE && taps >= TAPS && fT < 0) { fT = now; if (t0 < 0 || now - t0 > end) t0 = now - IN * k0; end = now - t0 + 2.2; return }
+      if (t0 >= 0 && now - t0 < end) { if (now - t0 > IN) end = Math.max(end, now - t0 + DUR - IN); return }   // opakované ťuknutie = máva dlhšie
       t0 = now - (t0 >= 0 && k0 > 0 ? IN * k0 : 0); end = DUR },
     // volá sa po základnej póze (ruky na volante)
     tick() { if (t0 < 0) return false; t = performance.now() / 1000 - t0; const k = k0 = Math.min(ss(t / IN), 1 - ss((t - end) / OUT)), sm = Math.min(ss((t - .08) / .3), 1 - ss((t - end - OUT - SMO + .3) / .3));
-      const osc = Math.sin(Math.max(0, t - IN * .7) * 2 * Math.PI * 1.75) * ss((t - IN * .7) / .2), an = .8 + .36 * osc;   // uhol predlaktia nad vodorovnou
-      const n = V().crossVectors(UP, dl.set(Math.cos(an), Math.sin(an), .1).normalize()), uQ = basis(UP, n).multiply(uB), lQ = basis(dl, n).multiply(lB), a3 = an + .22 * osc + .12, kQ = basis(V(Math.cos(a3), Math.sin(a3), 0), FW).multiply(kB);
+      const osc = Math.sin(Math.max(0, t - IN * .7) * 2 * Math.PI * 1.75) * ss((t - IN * .7) / .2), fk = fT < 0 ? 0 : ss((performance.now() / 1000 - fT) / .28), an = (.8 + .36 * osc) * (1 - fk) + 1.2 * fk;   // uhol predlaktia nad vodorovnou
+      const n = V().crossVectors(UP, dl.set(Math.cos(an), Math.sin(an), .1).normalize()), uQ = basis(UP, n).multiply(uB), lQ = basis(dl, n).multiply(lB), a3 = an + (.22 * osc + .12) * (1 - fk) + .2 * fk, kd = V(Math.cos(a3), Math.sin(a3), 0), kQ = basis(kd, FW).multiply(kB); if (fk) kQ.slerp(basis(kd, BACK).multiply(kB), fk);
       const c = .45 * ss(k * 1.15); qT.setFromAxisAngle(YX, c * .4); qS.setFromAxisAngle(YX, c);
       nk.getWorldQuaternion(qW); to(nk, qT.multiply(qW), 1); hd.getWorldQuaternion(qW); to(hd, qS.setFromAxisAngle(YX, c * .6).multiply(qW), 1);
-      if (k > 0) { qS.setFromUnitVectors(dl.copy(U).normalize(), UP); to(a1, qS.slerp(uQ, .5), k); to(a2, uQ, k); to(f1, lQ, k); to(f2, qS.copy(lQ).slerp(kQ, .6), k); to(wr, kQ, k); for (const b of fing) b.quaternion.slerp(I, k * .85); wr.updateMatrixWorld(true) }
-      smile(sm); if (t > end + OUT + SMO) { smile(0); t0 = -1; return false } return true },
+      if (k > 0) { qS.setFromUnitVectors(dl.copy(U).normalize(), UP); to(a1, qS.slerp(uQ, .5), k); to(a2, uQ, k); to(f1, lQ, k); to(f2, qS.copy(lQ).slerp(kQ, .6), k); to(wr, kQ, k); fing.forEach((b, i) => { b.quaternion.slerp(fk ? qT.copy(I).slerp(fist[i], fk) : I, k * (.85 + .15 * fk)) }); wr.updateMatrixWorld(true) }
+      smile(sm); if (t > end + OUT + SMO) { smile(0); t0 = fT = -1; return false } return true },
     // spoločné polia (textúra, kosti, trojuholníky) patria postave – maže sa len vlastná kópia polôh
-    dispose() { if (own) { g.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } if (teeth) { g.obj.remove(teeth); teeth = null } t0 = -1; sk = 0 } };
+    dispose() { if (own) { g.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } if (teeth) { g.obj.remove(teeth); teeth = null } t0 = fT = -1; sk = 0 } };
 }
