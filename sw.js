@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v632: iPhone z ikony na ploche – obraz siaha až po spodok displeja, bez zeleného pásu pod tlačidlami (3d/index.html, 3d/ihrisko.html)
 // v631: driving range – hráč ostane na podložke, odohrané loptičky ostávajú ležať a narážajú do seba; mapka vľavo je vždy celá vyplnená (3d/index.html, 3d/lib/rangegame.js)
 // v630: tréning na driving range – údery z podložky, výmena palíc, najdlhší úder pre každú palicu (3d/?c=apex&range=1, 3d/lib/rangegame.js)
 // v629: názov strediska podľa ihriska (3d/lib/brand.js) – Hrubá Borša má BORŠA na vlajkách v prehľade, putteri, bagoch, šiltovke a tričku
@@ -296,7 +297,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v631";
+const CACHE = "for-v632";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
