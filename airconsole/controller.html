@@ -304,11 +304,12 @@ pull.addEventListener("pointerdown",e=>{if(st.mode!=="aim"||SW)return;e.preventD
   $("p-rg").style.left=BX+"px";$("p-rg").style.top=(BY+DR)+"px";clearTimeout(swF);document.body.classList.remove("swfade");document.body.classList.add("swing");$("p-meter").className="pre";zLast=-1;zones(0);$("p-pull").hidden=false;meterAt();pullDraw()});
 pull.addEventListener("pointermove",e=>{if(SW&&e.pointerId===SW.pid)SW.f=[e.clientX,e.clientY]});
 pull.addEventListener("pointerup",e=>{if(!SW||e.pointerId!==SW.pid)return;const p=SW.p,u=needleSeen(e.timeStamp),act=SW.act,ok=act&&p>=.03;if(ok)ndDraw(u);swEnd(ok);   // v583: ručička ostane stáť tam, odkiaľ sa ráta smer; ťah do strany smer nemení
-  if(!ok)return;NET.send({t:"shot",p,u});vib(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20)});
-pull.addEventListener("pointercancel",()=>swEnd());
+  if(!ok){NET.send({t:"pull",off:1});return}NET.send({t:"shot",p,u});vib(Math.abs(u)<zoneOf(p)[0]?[10,40,10]:20)});
+pull.addEventListener("pointercancel",()=>{if(SW)NET.send({t:"pull",off:1});swEnd()});
 (function tick(now){requestAnimationFrame(tick);if(!SW)return;const dt=Math.min(.05,(now-SW.t)/1000);SW.t=now;
   SW.dy=Math.max(0,Math.min(DR+DX,SW.f[1]-SW.f0[1]));{const r=SW.f[0]-SW.f0[0],m=Math.max(0,Math.abs(r)-28);SW.dx=Math.sign(r)*Math.min(18,m*.3)}SW.p=powDy(SW.dy);if(SW.act&&Math.abs(SW.dy-DR)<9)SW.p=SW.q;
-  if(!SW.act&&SW.dy>=DR-43){SW.act=1;$("p-meter").className="";SW.ph2=0;NET.send({t:"pull"})}
+  if(!SW.act&&SW.dy>=DR-43){SW.act=1;$("p-meter").className="";SW.ph2=0;}
+  if(now-(SW.tp||0)>(Math.abs(SW.p-(SW.sp??-1))>.004?90:500)){SW.tp=now;SW.sp=SW.p;NET.send({t:"pull",p:+SW.p.toFixed(3)})}   // v647: postava na TV naprahuje spolu s prstom
   if(SW.act){SW.ph2+=dt/perT(SW.p);zones(SW.p);(SW.hs||(SW.hs=[])).push([performance.now(),SW.ph2]);if(SW.hs.length>40)SW.hs.shift()}
   ndDraw(needle());meterAt();pullDraw()})(0);
 
