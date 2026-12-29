@@ -334,7 +334,7 @@ hold($("tf"),()=>NET.send({t:"dist",v:1}),()=>NET.send({t:"dist",v:0}));hold($("
 for(const b of document.querySelectorAll("[data-c]"))b.onclick=()=>NET.send({t:"club",v:+b.dataset.c});
 $("zm").onclick=()=>NET.send({t:"zoom"});
 for(const b of document.querySelectorAll("#rv [data-k]")){const k=b.dataset.k;
-  if(k==="KeyH"||k==="KeyM")b.addEventListener("pointerdown",e=>{e.preventDefault();NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})});   // v547: skok aj keď druhý prst drží plyn (iPhone vtedy neposiela click)
+  if(k==="KeyH"||k==="KeyM")b.addEventListener("pointerdown",e=>{e.preventDefault();NET.send({t:"key",code:k,down:1,at:Math.round(e.timeStamp)});NET.send({t:"key",code:k,down:0})});   // v547: skok aj keď druhý prst drží plyn (iPhone vtedy neposiela click)
   else if(b.classList.contains("tap"))b.onclick=()=>{NET.send({t:"key",code:k,down:1});NET.send({t:"key",code:k,down:0})};
   else hold(b,()=>NET.send({t:"key",code:k,down:1}),()=>NET.send({t:"key",code:k,down:0}))}
 { // v388: joystick – plynulé zatáčanie vozíka
