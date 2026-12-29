@@ -33,7 +33,7 @@ export function makeRange(o) {
   const show = b => { m4.makeTranslation(b.x, b.z, -b.y); im.setMatrixAt(b.i, m4); im.instanceMatrix.needsUpdate = true };
   const mk = (x, y) => { const b = { x, y, z: g(x, y) + BR, vx: 0, vy: 0, vz: 0, i: B.length, k: null }; if (B.length >= MAX) { const a = B[nx % MAX]; out(a); AW.delete(a); b.i = a.i } B[b.i] = b; nx++; put(b); show(b); im.count = B.length; return b };
   let nx = 0; const load = () => { if (B) return; B = []; try { const a = JSON.parse(localStorage.getItem(KB) || "[]"); for (let i = 0; i + 1 < a.length; i += 2) mk(a[i] / 100, a[i + 1] / 100) } catch (e) { } };
-  const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };
+  const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; if (!b.sp) a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };
   const wipe = () => { B = []; nx = 0; GR.clear(); AW.clear(); im.count = 0; keep() };
   // zrážka dvoch rovnako ťažkých guľôčok: a letí z (ox,oy,oz) do a.x,a.y,a.z (stredy), b leží alebo sa kotúľa; e = pružnosť
   const E = .78, DD = 4 * BR * BR;
@@ -47,7 +47,7 @@ export function makeRange(o) {
   const near = (x0, y0, x1, y1, f) => { const a0 = Math.floor(Math.min(x0, x1) - .11), a1 = Math.floor(Math.max(x0, x1) + .11), b0 = Math.floor(Math.min(y0, y1) - .11), b1 = Math.floor(Math.max(y0, y1) + .11);
     for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const L = GR.get(i * 4096 + j); if (L) for (const b of L.slice()) if (f(b)) return true } return false };
   // odpálená loptička S (stred S.z = zem + o.R): len tesne nad zemou
-  const T = {}; function hit(S, ox, oy, oz) { if (!B || !B.length || S.mode === "fly" && S.z - o.R - g(S.x, S.y) > .6) return; const q = o.R - BR;
+  const T = {}; function hit(S, ox, oy, oz) { if (BK.hit(S, ox, oy, o.R)) { S.knk = 1; spill(); if (o.crash) o.crash() } if (!B || !B.length || S.mode === "fly" && S.z - o.R - g(S.x, S.y) > .6) return; const q = o.R - BR;
     T.x = S.x; T.y = S.y; T.z = S.z - q; T.vx = S.vx; T.vy = S.vy; T.vz = S.mode === "fly" ? S.vz : 0;
     if (near(ox, oy, S.x, S.y, b => pair(T, b, ox, oy, oz - q))) { S.x = T.x; S.y = T.y; S.vx = T.vx; S.vy = T.vy; if (S.mode === "fly") { S.z = T.z + q; S.vz = T.vz } } }
   function tick(dt) { load(); if (!AW.size) { if (dirty) keep(); return } dirty = true; const N = 3, h = Math.min(dt, .05) / N;
@@ -56,6 +56,15 @@ export function makeRange(o) {
           if (rv < -.7) b.vz = vs - rv * .32; else if (rv < .35) { const sp = Math.hypot(b.vx, b.vy), F = 2.3, sl = 6.97 * Math.hypot(gx, gy);   // na zemi: valivý odpor trávy + sklon
             if (sp < F * h + .03 && sl < F || b.s > 20) { b.vx = b.vy = b.vz = 0; AW.delete(b); break } b.vx -= (6.97 * gx + (sp ? F * b.vx / sp : 0)) * h; b.vy -= (6.97 * gy + (sp ? F * b.vy / sp : 0)) * h; b.vz = gx * b.vx + gy * b.vy } }
         near(ox, oy, b.x, b.y, c => c !== b && pair(b, c, ox, oy, oz)) } put(b); show(b) } }
+  // v634: vozík tlačí a odráža loptičky na lúke. P = {e, n, th, v, hL, hW}
+  function cart(P) { load(); if (P.up > .4) return; const c = Math.cos(P.th), s = Math.sin(P.th), hl = P.hL + .1, hw = P.hW + BR, r = Math.hypot(hl, hw);
+    near(P.e - r, P.n - r, P.e + r, P.n + r, b => { const rx = b.x - P.e, ry = b.y - P.n, a = rx * c + ry * s, q = ry * c - rx * s, da = hl - Math.abs(a), dq = hw - Math.abs(q); if (da <= 0 || dq <= 0 || b.z - g(b.x, b.y) > .7) return false;
+      const w = P.w || 0, vx = P.v * c - w * ry, vy = P.v * s + w * rx, f = da < dq, sg = Math.sign(f ? a : q) || 1, nx = f ? c * sg : -s * sg, ny = f ? s * sg : c * sg, m = f ? da : dq; b.x += nx * m; b.y += ny * m;
+      const vn = (vx - b.vx) * nx + (vy - b.vy) * ny; if (vn > 0) { b.vx += 1.5 * vn * nx; b.vy += 1.5 * vn * ny; if (vn > 3) b.vz = Math.min(3, vn * .15) } b.s = 0; AW.add(b); put(b); return false }) }
+  // prevrátený košík: loptičky sa rozkotúľajú po zemi
+  function spill() { load(); for (const p of BK.dump()) { const b = mk(p[0], p[1]); b.z = Math.max(b.z, p[2]); b.vx = p[3]; b.vy = p[4]; b.vz = p[5]; b.s = 0; b.sp = 1; AW.add(b) } dirty = true }
+  // nový košík: vysypané loptičky sa pozbierajú (odohrané na lúke ostávajú)
+  function fix() { if (!BK.fix()) return false; for (let i = B.length - 1; i >= 0; i--) { const b = B[i]; if (!b.sp) continue; out(b); AW.delete(b); const q = B.pop(); if (q !== b) { B[i] = q; q.i = i; show(q) } } nx = B.length; im.count = B.length; dirty = true; return true }
   // značka najdlhšieho úderu vybranej palice: tyčka so štítkom
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 80; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
   const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, fog: false, sizeAttenuation: false })); lab.center.set(1.05, 0); lab.scale.set(.115, .036, 1); lab.renderOrder = 20;
@@ -84,5 +93,5 @@ export function makeRange(o) {
     let sure = 0; ov.addEventListener("click", e => { e.stopPropagation(); if (e.target === ov) return close(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") close(); else if (b.dataset.a === "q") o.quit(); else if (b.dataset.a === "l") { wipe(); b.textContent = "Pozbierané ✓" }
       else if (!sure) { sure = 1; b.textContent = "Naozaj?" } else { D = {}; last = null; n = 0; save(); mark.visible = false; o.onReset(); table() } });
     document.body.appendChild(ov) }
-  return { basket: BK, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
+  return { basket: BK, cart, spill, fix, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
 }
