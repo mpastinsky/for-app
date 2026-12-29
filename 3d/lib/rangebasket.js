@@ -3,7 +3,7 @@
 import { netTex } from "./rangeset.js";
 
 export const FULL = 36;
-const KEY = "for.rangek", R0 = .076, R1 = .113, H = .165, BR = .026, X = 1.16, Y = .58;   // polomer dna a okraja, výška košíka, polomer loptičky, miesto (vpravo vpredu od loptičky)
+const KEY = "for.rangek", R0 = .076, R1 = .113, H = .165, BR = .026, X = .80, Y = .62;   // polomer dna a okraja, výška košíka, polomer loptičky, miesto (vpravo vpredu od loptičky)
 
 // uloženie loptičiek: každá si sadne na najnižšie voľné miesto medzi stenami kužeľa a už uloženými (vždy rovnaké)
 function pack() {
@@ -39,7 +39,7 @@ export function makeBasket(o) {
   const grab = () => { const p = P[left - 1]; draw(left - 1); A = [X + p[0], Y + p[1], z0 + p[2]]; ft = 0; fly.visible = true; if (o.ball) o.ball.visible = false };
   if (!fill) draw(left - 1); else draw(FULL);
   return {
-    get left() { return left }, full: FULL, group: G,
+    get left() { return left }, get bringing() { return ft >= 0 || fill > 0 }, full: FULL, group: G,
     // úder do košíka: S = letiaca loptička, (ox, oy) = predošlá poloha. Loptička odovzdá hybnosť (košík s loptičkami ~2 kg) a sama sa odrazí
     hit(S, ox, oy, R) { if (down) return false; const dx = S.x - ox, dy = S.y - oy, L2 = dx * dx + dy * dy; let t = L2 ? ((X - ox) * dx + (Y - oy) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); const px = ox + dx * t, py = oy + dy * t;
       if (Math.hypot(px - X, py - Y) > R1 + R + .02 || S.z - z0 > .44) return false;   // výška s rezervou: aj driver (12°) košík zachytí, wedge ho preletí

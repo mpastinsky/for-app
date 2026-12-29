@@ -153,10 +153,10 @@ export function makePlayer(THREE, G, o) {
   // v628: každá palica má vlastnú dĺžku a hlavu (lib/clubs.js). fit = predklon pri postoji (a0) a pri náraze (a1), aby podošva ležala na zemi, a poloha loptičky (hráč stojí bližšie).
   // Klipy sú urobené pre dĺžku BASE; hs = výška konca násady nad zemou pre danú hlavu.
   const BASE = { svih: "D", chip: "SW", bunker: "SW", pat: "P" }, FIT = {}; let ck = "D", F = null;
-  function fit(cl, k) { const id = cl + k; if (FIT[id]) return FIT[id]; const L0 = CLUB[BASE[cl]].L, L = CLUB[k].L, same = k === BASE[cl], q = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0), lean = P.lean; P.lean = null;
-    const at = t => { P.pose(cl, t, 9); const [g, r] = P.clubAt(), H = P.hip(), d = new THREE.Vector3(0, -1, 0).applyQuaternion(r), h0 = g.clone().addScaledVector(d, L0), hos = a => { const v = g.clone().addScaledVector(d, L).sub(H).applyQuaternion(q.setFromAxisAngle(ax, a)).add(H); v.z += HIPB * a; return v };
-      const y = cl === "svih" ? soleOf(k) + .003 : h0.y + soleOf(k) - soleOf(BASE[cl]); let lo = -.35, hi = .5; if (same) lo = hi = 0; else for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; hos(m).y > y ? lo = m : hi = m } return { a: (lo + hi) / 2, h0, h: hos((lo + hi) / 2), r } };
-    const A = at(T0(cl)), I = at(BL[cl + "T"]), R = A.r.clone().premultiply(q.setFromAxisAngle(ax, A.a)).invert(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(R), fw = new THREE.Vector3(1, 0, cl === "bunker" ? .35 : 0).normalize().applyQuaternion(R), toe = new THREE.Vector3().crossVectors(up, fw).negate();
+  function fit(cl, k, pg = 0) { const id = cl + k + (pg ? "t" : ""); if (FIT[id]) return FIT[id]; const L0 = CLUB[BASE[cl]].L, L = CLUB[k].L, same = k === BASE[cl], q = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0), lean = P.lean; P.lean = null;
+    const at = (t, up = 0) => { P.pose(cl, t, 9); const [g, r] = P.clubAt(), H = P.hip(), d = new THREE.Vector3(0, -1, 0).applyQuaternion(r), h0 = g.clone().addScaledVector(d, L0), hos = a => { const v = g.clone().addScaledVector(d, L).sub(H).applyQuaternion(q.setFromAxisAngle(ax, a)).add(H); v.z += HIPB * a; return v };
+      const y = cl === "svih" ? soleOf(k) + .003 + up : h0.y + soleOf(k) - soleOf(BASE[cl]); let lo = -.35, hi = .5; if (same) lo = hi = 0; else for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; hos(m).y > y ? lo = m : hi = m } return { a: (lo + hi) / 2, h0, h: hos((lo + hi) / 2), r } };
+    const A = at(T0(cl)), I = at(BL[cl + "T"], pg * .75 / G.scale), R = A.r.clone().premultiply(q.setFromAxisAngle(ax, A.a)).invert(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(R), fw = new THREE.Vector3(1, 0, cl === "bunker" ? .35 : 0).normalize().applyQuaternion(R), toe = new THREE.Vector3().crossVectors(up, fw).negate();
     if (toe.clone().applyQuaternion(R.clone().invert()).z < 0) toe.negate(); P.lean = lean;
     const b = BL[cl].slice(); b[0] += I.h.x - I.h0.x - (cl === "svih" && !CLUB[k].w ? .01 : 0); b[2] += I.h.z - I.h0.z; if (CLUB[k].off) { b[0] += CLUB[k].off[0]; b[2] += CLUB[k].off[1] } P.addClub(id, clubGeo(THREE, k, [fw, up, toe]));
     return FIT[id] = { id, a0: A.a, a1: I.a, b } }
@@ -190,7 +190,8 @@ export function makePlayer(THREE, G, o) {
       if (st.mode === "ride") { this.hide(); return }
       if (st.mode === "aim" || st.mode === "swing" && ph === "addr") {
         if (ph !== "addr" || clip !== st.clip) { ph = "addr"; k = kT = 0; cb = null; if (clip !== st.clip) key = ""; clip = st.clip }
-        ck = st.club; F = fit(clip, ck); P.setClub(F.id); place(st.x, st.y, st.aim);
+        ck = st.club; F = fit(clip, ck, clip === "svih" ? st.peg || 0 : 0);   // v635: loptička na teečku → hlava ju trafí vyššie
+         P.setClub(F.id); place(st.x, st.y, st.aim);
         kT = st.pull == null ? 0 : frac(st.pull) }
       if (ph === "addr") { k += (kT - k) * (1 - Math.exp(-dt * (st.pull == null ? 5 : 11))); t = T0() + k * (TOP - T0()); P.pose(clip, t, dt);
         if (k < .03) { P.obj.updateMatrixWorld(); EYE.set(0, .07, .1).applyMatrix4(HB.matrixWorld).applyMatrix4(P.obj.matrixWorld) } }
