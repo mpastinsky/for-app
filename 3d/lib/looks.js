@@ -2,9 +2,9 @@
 // podoby postáv. Kľúč = pohlavie + číslo ("m", "m1" … "f3"); číslo = koľký hráč toho istého pohlavia. 0 = pôvodná postava (hra jedného hráča), nič sa neprerába.
 // Všetky podoby zdieľajú model z golfer.bin / golferka.bin, vlastná je len textúra, jemne iný tvar tváre a doplnky (okuliare, náušnice). NOVÁ PODOBA: pridaj riadok.
 // Farby: shirt tričko, trim lem trička, leg nohavice/sukňa, cap šiltovka, txt nápis na nej, shoe bočný diel topánok, hair vlasy, skin násobok farby pleti, iris oči, lip pery (žena), beard [farba, sila, 1 = celá brada / 0 = len fúzy a bradka]
-// tvar: jaw, nose, chin = zmena šírky čeľuste, nosa a dĺžky brady (m na okraji); acc: shades = slnečné okuliare, specs = dioptrické, hoops = kruhové náušnice, studs = perly
+// tvar: jaw, nose, chin = zmena šírky čeľuste, nosa a dĺžky brady (m na okraji); acc: shades = športové so svetlými priehľadnými sklami (Martin 29.12.: „miesto tmavých okuliarov daj svetlé“), specs = dioptrické, hoops = kruhové náušnice, studs = perly
 const LOOKS = {
-  m1: { shirt: "#b3262e", leg: "#283047", cap: "#1b1d22", txt: "#f4f4f4", shoe: "#8d1c23", hair: "#a98350", iris: "#4d86b8", skin: [1.06, 1.04, 1.02], jaw: -.004, nose: -.002, chin: .003, acc: { shades: "#15161a" } },
+  m1: { shirt: "#b3262e", leg: "#283047", cap: "#1b1d22", txt: "#f4f4f4", shoe: "#8d1c23", hair: "#a98350", iris: "#4d86b8", skin: [1.06, 1.04, 1.02], jaw: -.004, nose: -.002, chin: .003, acc: { shades: "#e4e8ec" } },
   m2: { shirt: "#1d8456", leg: "#e4dccb", cap: "#145c3c", txt: "#f4f4f4", shoe: "#145c3c", hair: "#14100d", iris: "#4a2c17", skin: [.56, .5, .47], beard: ["#1a1310", .74, 1], jaw: .005, nose: .004, chin: -.001 },
   m3: { shirt: "#ee8a1f", leg: "#26272b", cap: "#26345c", txt: "#ffffff", shoe: "#26345c", hair: "#9c4a1c", iris: "#5c8a4a", skin: [1.1, 1.08, 1.08], beard: ["#8f441c", .8, 0], jaw: .002, nose: 0, chin: .006, acc: { specs: "#2a1a12" } },
   f1: { shirt: "#d8386f", trim: "#ffffff", leg: "#27304f", cap: "#d8386f", txt: "#ffffff", shoe: "#d8386f", hair: "#d2a75e", iris: "#4b86c4", skin: [1.03, 1.02, 1], lip: "#d23a5c", jaw: -.002, nose: -.0015, chin: .002, acc: { hoops: "#e0b040" } },
@@ -61,21 +61,21 @@ function shape(THREE, G, L) {
 // okuliare a náušnice: jedna sieť pevne na kosti hlavy
 function extras(THREE, G, A) {
   const e = E[G.who], pos = [], nor = [], col = [], v = new THREE.Vector3(), n = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), hb = G.bones.findIndex(b => b[0] === "head"), C = new THREE.Color();
-  const add = (g, m, c) => { g = g.index ? g.toNonIndexed() : g; C.set(c); const nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(C.r, C.g, C.b) } g.dispose() };
+  const add = (g, m, c, al = 1) => { g = g.index ? g.toNonIndexed() : g; C.set(c); const nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(C.r, C.g, C.b, al) } g.dispose() };
   const T = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => M.clone().compose(new THREE.Vector3(x, y, z), Q.clone().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz)), bar = (a, b, r, c) => { a = new THREE.Vector3(...a); b = new THREE.Vector3(...b); const d = b.clone().sub(a), L = d.length(); add(new THREE.CylinderGeometry(r, r, L, 6), M.clone().compose(a.add(b).multiplyScalar(.5), Q.clone().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), c) };
   const fr = A.shades || A.specs; if (fr) { const y = e.ey - .003, z = .1665, X = e.ex + .001; for (const s of [-1, 1]) { const rx = A.shades ? .0295 : .0275, ry = A.shades ? .0205 : .02, t = s * .24;
-      add(new THREE.TorusGeometry(1, A.shades ? .075 : .065, 6, 28), T(s * X, y, z, t, rx, ry, .022), fr); if (A.shades) { const g = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.rotateX(Math.PI / 2); add(g, T(s * X, y, z - .001, t, rx, ry, .005), "#0c0f14") }
+      add(new THREE.TorusGeometry(1, A.shades ? .075 : .065, 6, 28), T(s * X, y, z, t, rx, ry, .022), fr); if (A.shades) { const g = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.rotateX(Math.PI / 2); add(g, T(s * X, y, z - .001, t, rx, ry, .005), "#d3e8f4", .3) }
       const o = s * (X + rx * .97); bar([o, y + .006, z - .0065], [s * .0745, y + .006, .138], .0016, fr); bar([s * .0745, y + .006, .138], [s * .083, y + .004, .045], .0016, fr) } bar([-.0065, y + .004, z + .005], [.0065, y + .004, z + .005], .0017, fr) }
   for (const s of [-1, 1]) { const X = s * .0835, Y = e.ey - .056, Z = .052; if (A.hoops) add(new THREE.TorusGeometry(.0125, .0013, 6, 24), T(X, Y - .0115, Z, Math.PI / 2 - s * .75), A.hoops); if (A.studs) add(new THREE.SphereGeometry(.0042, 10, 8), T(X, Y + .002, Z + .002), A.studs) }
   const g = new THREE.BufferGeometry(), N = pos.length / 3, J = new Uint8Array(N * 4), W = new Uint8Array(N * 4); for (let i = 0; i < N; i++) { J[i * 4] = hb; W[i * 4] = 255 }
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setAttribute("skinIndex", new THREE.BufferAttribute(J, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4, true));
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); g.setAttribute("skinIndex", new THREE.BufferAttribute(J, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4, true));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2); return g;
 }
 
 // G = pôvodná postava z loadGolfer → tá istá postava v podobe key
 export function dress(THREE, G, key) {
   const L = LOOKS[key]; if (!L) return G; const t = new THREE.CanvasTexture(paint(G, L)), o = G.mat.map; t.flipY = false; t.colorSpace = o.colorSpace; t.anisotropy = o.anisotropy;
-  const mat = G.mat.clone(); mat.map = t; const R = { ...G, ...shape(THREE, G, L), key, mat, smile: null, acc: L.acc ? extras(THREE, G, L.acc) : null, accmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .25, side: THREE.DoubleSide }) };
+  const mat = G.mat.clone(); mat.map = t; const R = { ...G, ...shape(THREE, G, L), key, mat, smile: null, acc: L.acc ? extras(THREE, G, L.acc) : null, accmat: new THREE.MeshStandardMaterial({ vertexColors: true, transparent: !!(L.acc && L.acc.shades), roughness: .28, metalness: .25, side: THREE.DoubleSide }) };
   R.free = () => t.dispose();   // siete zdieľajú polia s pôvodnou postavou, tie patria jej
   return R;
 }
