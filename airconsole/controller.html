@@ -50,6 +50,9 @@ body:not(.swing) #p-meter{display:none}body.swfade #p-meter{display:block!import
 #pm-nd line{stroke:#fff;stroke-width:4;stroke-linecap:round}#pm-nd circle{fill:#fff}
 #rv .pad{flex:0 0 auto;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px}
 #rv .pad button{font-size:22px;line-height:1.15;flex:1}#rv .pad .gas{height:min(46vh,260px);background:#1f8a4c}#rv .pad .brk{height:min(30vh,170px);background:#c0392b}
+/* v646 (Martin 29.12.: „Presun skok nad plyn“): skok nad pedálom PLYN ako pri jazde v hre na mobile */
+#rv .pad .gc{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}#rv .pad .gc button{flex:0 0 auto;width:100%}#rv .pad .hop{height:64px;padding:0}#rv .pad .brk{min-width:0}#rv .pad .brk,#rv .pad .gas{padding-left:4px;padding-right:4px}
+@media (max-height:480px){#rv .pad .hop{height:48px}#rv .pad .gc{gap:8px}#rv .pad .gas{height:34vh}}
 #joy{flex:0 0 min(44vw,190px);height:min(44vw,190px);border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.6);position:relative;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:#14211a;font:normal 20px system-ui;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .big{font-size:24px;padding:22px}
@@ -113,11 +116,11 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 
 <!-- jazda vozíkom -->
 <div id="rv" class="v">
-  <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button data-k="KeyH" class="tap" aria-label="Skok vozíka" style="flex:0 0 64px"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-linecap="round" style="display:block;margin:auto"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M6.9 13.3v-.4q0-.5.5-.5h1.7q.5 0 .5.5v.4h4.8v-.4q0-.5.5-.5h1.7q.5 0 .5.5v.4h1.6V22.3H5.3V13.3zM7 16.9v1.2h2.7v-1.2zM15.1 16.1v.8h-.8v1.2h.8v.8h1.2v-.8h.8v-1.2h-.8v-.8z"/><path stroke-width="2.5" d="M1.9 4.2 3.7 7.2M6.3 2.4 6.6 6.2M22.1 4.2 20.3 7.2M17.7 2.4 17.4 6.2"/><path stroke-width="1.3" d="M3.7 7.2 6.1 11.2M6.6 6.2 7.7 10.9M4.6 8.4 6.8 7.8M20.3 7.2 17.9 11.2M17.4 6.2 16.3 10.9M19.4 8.4 17.2 7.8"/></svg></button><button class="mn" style="flex:0 0 64px">☰</button></div>
+  <div class="row"><div id="rh" style="flex:1;text-align:center;font-size:18px;align-self:center"></div><button data-k="KeyC" class="tap" style="flex:0 0 64px">🎥</button><button class="mn" style="flex:0 0 64px">☰</button></div>
   <button class="big adm" id="ra" hidden style="background:#2f9a55"></button><div style="flex:1"></div>
   <button class="rkb" hidden style="align-self:flex-start">🧹 Pohrabať bunker</button>
   <button class="big" id="rx" style="align-self:flex-start;max-width:100%;font-size:19px;padding:16px 18px">🏌️ Vystúpiť a hrať</button>
-  <div class="pad"><div id="joy"><i>◀▶</i></div><button data-k="KeyS" class="brk">BRZDA<br>▼ cúvať</button><button data-k="KeyW" class="gas">PLYN<br>▲</button></div><p style="margin:0;text-align:center;opacity:.7;font-size:14px">Plyn + brzda naraz = šmyk na mieste</p>
+  <div class="pad"><div id="joy"><i>◀▶</i></div><button data-k="KeyS" class="brk">BRZDA<br>▼ cúvať</button><div class="gc"><button data-k="KeyH" class="tap hop" aria-label="Skok vozíka"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-linecap="round" style="display:block;margin:auto"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="M6.9 13.3v-.4q0-.5.5-.5h1.7q.5 0 .5.5v.4h4.8v-.4q0-.5.5-.5h1.7q.5 0 .5.5v.4h1.6V22.3H5.3V13.3zM7 16.9v1.2h2.7v-1.2zM15.1 16.1v.8h-.8v1.2h.8v.8h1.2v-.8h.8v-1.2h-.8v-.8z"/><path stroke-width="2.5" d="M1.9 4.2 3.7 7.2M6.3 2.4 6.6 6.2M22.1 4.2 20.3 7.2M17.7 2.4 17.4 6.2"/><path stroke-width="1.3" d="M3.7 7.2 6.1 11.2M6.6 6.2 7.7 10.9M4.6 8.4 6.8 7.8M20.3 7.2 17.9 11.2M17.4 6.2 16.3 10.9M19.4 8.4 17.2 7.8"/></svg></button><button data-k="KeyW" class="gas">PLYN<br>▲</button></div></div><p style="margin:0;text-align:center;opacity:.7;font-size:14px">Plyn + brzda naraz = šmyk na mieste</p>
 </div>
 
 <!-- v533: hrabanie bunkra – potieraním prsta po piesku -->
