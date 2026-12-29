@@ -1,6 +1,7 @@
 // v630 (Martin 29.12.: „sprav možnosť si vyskúšať odpalisko, meníme palice, zobrazuje sa najdlhší úder a podobne“): tréning na driving range.
 // 3d/?c=apex&range=1&t=N – pseudojamka bez greenu: každý úder z tej istej podložky, bez skóre, vozíka a trestných rán.
 import { teeLine } from "./rangeset.js";
+import { makeBasket } from "./rangebasket.js";
 
 // podložka, z ktorej sa hrá, a cieľ (stred okna hry): m = [e, n] loptičky, g = bod v smere úderu
 const MAT_OFF = 1.28;   // stred podložky pred osou koberca (rangeset.js MAT.off)
@@ -19,6 +20,7 @@ export const uder = n => n === 1 ? "úder" : n > 1 && n < 5 ? "údery" : "údero
 export function makeRange(o) {
   const { THREE, scene, clubs, g } = o, K = "for.range." + o.key;
   let D = {}; try { D = JSON.parse(localStorage.getItem(K) || "null") || {} } catch (e) { }
+  const BK = makeBasket(o);   // v633: košík s 36 loptičkami
   const save = () => { try { localStorage.setItem(K, JSON.stringify(D)) } catch (e) { } };
   const top = () => { let b = null; for (const c of clubs) { const d = D[c.k]; if (d && (!b || d.b > b.b)) b = { ...d, c } } return b };
   let last = null, n = 0;   // údery tejto návštevy
@@ -68,7 +70,7 @@ export function makeRange(o) {
     if (rec) { e.b = +d.toFixed(1); e.p = [+x.toFixed(2), +y.toFixed(2)] } if (c > e.c) e.c = +c.toFixed(1);
     last = { k, d, c, n: clubs.find(q => q.k === k).n }; save(); load(); mk(x, y); dirty = true;
     return { rec: rec && !first, all: !!t0 && d > t0.b } }
-  const head = k => { const e = D[k], t = top(); return `<span>${e ? "★ <b>" + f0(e.b) + " m</b>" : "Zatiaľ bez úderu"}</span>` + (last ? `<span>posledný ${f0(last.d)} m${last.k !== k ? " (" + last.n + ")" : ""}</span>` : "") + (t && t.c.k !== k ? `<span>najdlhší ${f0(t.b)} m (${t.c.n})</span>` : "") };
+  const head = k => { const e = D[k], t = top(); return `<span>🧺 <b>${BK.left}</b></span>` + `<span>${e ? "★ <b>" + f0(e.b) + " m</b>" : "Zatiaľ bez úderu"}</span>` + (last ? `<span>posledný ${f0(last.d)} m${last.k !== k ? " (" + last.n + ")" : ""}</span>` : "") + (t && t.c.k !== k ? `<span>najdlhší ${f0(t.b)} m (${t.c.n})</span>` : "") };
   let ov = null; const close = () => { if (ov) { ov.remove(); ov = null } };
   function table() { close(); const t = top(), N = clubs.reduce((a, c) => a + (D[c.k] ? D[c.k].n : 0), 0); ov = document.createElement("div"); ov.id = "rng-ov";
     ov.innerHTML = `<style>#rng-ov{position:fixed;inset:0;z-index:40;background:rgba(8,20,14,.55);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));font-family:var(--font)}
@@ -82,5 +84,5 @@ export function makeRange(o) {
     let sure = 0; ov.addEventListener("click", e => { e.stopPropagation(); if (e.target === ov) return close(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") close(); else if (b.dataset.a === "q") o.quit(); else if (b.dataset.a === "l") { wipe(); b.textContent = "Pozbierané ✓" }
       else if (!sure) { sure = 1; b.textContent = "Naozaj?" } else { D = {}; last = null; n = 0; save(); mark.visible = false; o.onReset(); table() } });
     document.body.appendChild(ov) }
-  return { add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
+  return { basket: BK, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
 }

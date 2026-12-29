@@ -1,5 +1,5 @@
 // v350 (Martin 11.12.): dávkovač loptičiek na driving range – keď doň narazí vozík alebo ho trafí loptička,
-// zo zelenej výdajnej časti vypadne zopár loptičiek (3–6 podľa sily nárazu). Skutočná veľkosť (Ø 4,27 cm),
+// zospodu spod klapky výpustu vypadne zopár loptičiek (3–6 podľa sily nárazu). Skutočná veľkosť (Ø 4,27 cm),
 // fyzika: gravitácia, odraz od zeme (e ≈ 0,45), trenie/valivý odpor trávy, sklon terénu, odraz od skrinky stroja.
 // Loptičky potom ostanú ležať (max MAX, najstaršie zmiznú). Spoločné pre prehľad (ihrisko.html) aj hru jamky (index.html).
 // hut = skupina z buildRangeHut (userData.spout/spoutDir/box), ground(x,z) = výška povrchu vo svete (three: y hore).
@@ -18,7 +18,7 @@ export function makeBallSpill({ THREE, scene, hut, ground, R = .02135, MAX = 48,
   function spawn() {
     const { p, q, s } = sp(), sd = (Math.random() - .5) * .14, out = .5 + Math.random() * .9, lat = (Math.random() - .5) * .6;
     const b = { p: p.clone().addScaledVector(s, sd), v: q.clone().multiplyScalar(out).addScaledVector(s, lat), rest: false, rot: new THREE.Quaternion(), w: new THREE.Vector3() };
-    b.v.y += .2 + Math.random() * .4;
+    if (hut.userData.drop) { b.v.multiplyScalar(.6); b.v.addScaledVector(s, (Math.random() - .5) * .5); b.v.y = -.2 } else b.v.y += .2 + Math.random() * .4;   // v633: loptičky padajú zospodu spod klapky
     B.push(b); if (B.length > MAX) B.shift(); dirty = true }
   const n3 = new THREE.Vector3(), lp = new THREE.Vector3();
   function hutPush(b) {   // loptička v skrinke stroja → vytlačiť von najkratšou stenou (a odraziť)
@@ -41,10 +41,13 @@ export function makeBallSpill({ THREE, scene, hut, ground, R = .02135, MAX = 48,
     const s = Math.hypot(b.v.x, b.v.z); b.slow = s < .06 && b.p.y < g + .005 ? (b.slow || 0) + dt : 0; if (b.slow > .4) { b.rest = true; b.v.set(0, 0, 0) }   // zastala (aj opretá o stroj)
     if (s > 1e-3) { b.w.set(b.v.z, 0, -b.v.x).normalize(); b.rot.premultiply(new THREE.Quaternion().setFromAxisAngle(b.w, s * dt / R)) }
   }
+  // v633: loptičky do seba narážajú (rovnaká hmotnosť, e = .7), neprekrývajú sa
+  function bump(b) { for (const c of B) { if (c === b) continue; n3.subVectors(c.p, b.p); let d = n3.length(); if (d >= 2 * R) continue; if (d < 1e-5) { n3.set(Math.random() - .5, 0, Math.random() - .5); d = 1e-5 } n3.normalize(); if (Math.abs(n3.x) + Math.abs(n3.z) < .05) n3.set(Math.random() - .5, n3.y, Math.random() - .5).normalize();
+      const o = (2 * R - d) / 2, vn = b.v.dot(n3) - c.v.dot(n3); b.p.addScaledVector(n3, -o); c.p.addScaledVector(n3, o); if (vn > 0) { b.v.addScaledVector(n3, -.85 * vn); c.v.addScaledVector(n3, .85 * vn) } if (c.rest && (vn > .02 || o > .0005)) { c.rest = false; c.slow = 0 } } }
   function tick(dt) {
     if (!(dt > 0)) return; dt = Math.min(dt, .05);
     if (Q.length) { qT += dt; while (Q.length && Q[0] <= qT) { Q.shift(); spawn() } }
-    let any = false; for (const b of B) if (!b.rest) { any = true; for (let k = 0; k < 4; k++) step(b, dt / 4) }
+    let any = false; for (const b of B) if (!b.rest) { any = true; for (let k = 0; k < 4; k++) { step(b, dt / 4); bump(b) } }
     if (!any && !dirty) return; dirty = false;
     B.forEach((b, i) => { m4.compose(b.p, b.rot, v.set(1, 1, 1)); IM.setMatrixAt(i, m4) }); IM.count = B.length; IM.instanceMatrix.needsUpdate = true;
   }

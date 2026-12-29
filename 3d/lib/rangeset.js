@@ -59,13 +59,13 @@ const frontTex = THREE => { const t = new THREE.CanvasTexture(canvas(384, 496, (
   x.fillStyle = "#5d656a"; for (let k = 0; k < 9; k++) { x.fillRect(12, 20 + k * 56, 3, 3); x.fillRect(w - 15, 20 + k * 56, 3, 3) } })); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
 const woodTex = THREE => { const t = new THREE.CanvasTexture(canvas(128, 128, (x, w, h) => { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let k = 0; k < 60; k++) { x.fillStyle = r() < .6 ? "rgba(90,70,45,.16)" : "rgba(255,240,215,.3)"; x.fillRect(0, r() * h, w, 1 + r() * 2) } })); t.colorSpace = THREE.SRGBColorSpace; return t };
 // drôtené/plastové pletivo košíka: priehľadné okienka
-const netTex = (THREE, n, m, lw) => { const t = new THREE.CanvasTexture(canvas(256, 128, (x, w, h) => { x.strokeStyle = "#fff"; x.lineWidth = lw; x.beginPath(); for (let i = 0; i <= n; i++) { x.moveTo(i * w / n, 0); x.lineTo(i * w / n, h) } for (let j = 0; j <= m; j++) { x.moveTo(0, j * h / m); x.lineTo(w, j * h / m) } x.stroke() })); t.anisotropy = 4; return t };
+export const netTex = (THREE, n, m, lw) => { const t = new THREE.CanvasTexture(canvas(256, 128, (x, w, h) => { x.strokeStyle = "#fff"; x.lineWidth = lw; x.beginPath(); for (let i = 0; i <= n; i++) { x.moveTo(i * w / n, 0); x.lineTo(i * w / n, h) } for (let j = 0; j <= m; j++) { x.moveTo(0, j * h / m); x.lineTo(w, j * h / m) } x.stroke() })); t.anisotropy = 4; return t };
 
 // dávkovač v prístrešku + okolie. Skupina: počiatok R.hut, x pozdĺž línie (pri pohľade na čelo vpravo), +z k podložkám.
 export function buildRangeStation(THREE, R, P, pos, ground, M) {
   const g = new THREE.Group(), z0 = ground(P.e, P.n), ca = Math.cos(P.ang), sa = Math.sin(P.ang), gy = (x, z) => ground(P.e + x * ca + z * sa, P.n + x * sa - z * ca) - z0;
   const mk = (c, o) => new M(Object.assign({ color: c }, o)), wt = woodTex(THREE);
-  const wood = mk(0xb5a184, { map: wt }), roof = mk(0x3a393f), plate = mk(0xa9b0b4), zinc = mk(0x98a2a8), dark = mk(0x2b2e31), slat = mk(0x7b6a5e), bench = mk(0xb9b3a4, { map: wt });
+  const wood = mk(0xb5a184, { map: wt }), roof = mk(0x3a393f), plate = mk(0xa9b0b4), zinc = mk(0x98a2a8), dark = mk(0x2b2e31), flap = mk(0xc6cdd1), hook = mk(0x6f777c), slat = mk(0x7b6a5e), bench = mk(0xb9b3a4, { map: wt });
   const net = (c, n, m, lw) => mk(c, { alphaMap: null, map: netTex(THREE, n, m, lw), alphaTest: .35, side: THREE.DoubleSide });
   const wireK = net(0x2c2e31, 14, 9, 7), wireG = net(0x9aa0a2, 14, 9, 7), blue = net(0x1f62b4, 18, 7, 9), blueS = mk(0x1f62b4);
   const E = new THREE.Euler(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
@@ -92,10 +92,14 @@ export function buildRangeStation(THREE, R, P, pos, ground, M) {
   const fm = mk(0xffffff, { map: frontTex(THREE) }), mz = ZC + D2 - .06, md = .8;
   const mach = thing(.04, ZC, { n: "automat na loptičky", b: [-.56, .56, -.08, 1.62, -.4, .9], k: "metal", v: [5, 11], slow: .3, dmg: 1 }, T => { const zf = mz - ZC;
     T.box(plate, 1, 1.25, md, 0, .3 + .625, zf - md / 2); T.box(zinc, 1.06, .035, md + .06, 0, 1.565, zf - md / 2 + .01); for (const x of [-.47, .47]) for (const z of [zf - .03, zf - md + .03]) T.box(zinc, .055, .32, .055, x, .15, z);
-    T.put(fm, new THREE.PlaneGeometry(1, 1.25), 0, .925, zf + .004); T.box(zinc, .16, .17, .012, .02, .37, zf + .045, -.35); T.tor(dark, .022, .006, .02, .37, zf + .065, 6.28, 0);
+    T.put(fm, new THREE.PlaneGeometry(1, 1.25), 0, .925, zf + .004); 
+    // výpust (v633, Martin 29.12. + jeho fotka): šikmá krycia klapka s malým háčikom na zavesenie košíka; loptičky padajú spod jej spodnej hrany
+    T.box(flap, .16, .17, .008, .02, .37, zf + .035, -.3); for (const x of [-.058, .098]) T.box(flap, .004, .15, .05, x, .365, zf + .014);
+    { const hy = .375, hz = zf + .041; T.put(hook, new THREE.SphereGeometry(1, 12, 8).scale(.0105, .024, .003), .02, hy, hz, -.3); T.tor(dark, .012, .0035, .02, hy - .012, hz + .012, 3.5, 0, Math.PI / 2); T.cyl(zinc, .003, .003, .004, .02, hy + .015, hz + .006, 6, Math.PI / 2 - .3) }
+    for (const x of [-.24, .3]) { T.box(zinc, .15, .012, .012, x, .275, zf + .03); for (const d of [-.07, .07]) T.box(zinc, .012, .012, .05, x + d, .28, zf + .008) }   // držadlá spodnej zásuvky
     T.box(zinc, .05, .1, .03, -.4, .36, zf + .015); T.box(zinc, .05, .1, .03, .4, .36, zf + .015) }, { spill: true });
   // odkiaľ vypadnú loptičky po náraze (lib/rangeballs.js) + kvádre pre ich odraz, v súradniciach skupiny
-  const my = mach.position.y; g.userData.rangeHut = true; g.userData.spout = [.06, my + .32, mz + .12]; g.userData.spoutDir = [0, 0, 1]; g.userData.spoutSide = [1, 0, 0];
+  const my = mach.position.y; g.userData.rangeHut = true; g.userData.spout = [.06, my + .262, mz + .012]; g.userData.drop = true; g.userData.spoutDir = [0, 0, 1]; g.userData.spoutSide = [1, 0, 0];
   g.userData.box = [[-.46, .54, my + .3, my + 1.58, mz - md, mz]];
   // --- stojan so 4 stohmi drôtených košíkov
   const cone = (T, m, r1, r2, h, x, y, z) => T.put(m, new THREE.CylinderGeometry(r1, r2, h, 20, 1, true), x, y + h / 2, z), F0 = ZC + D2;
