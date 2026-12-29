@@ -606,9 +606,9 @@ const seeM=new THREE.MeshStandardMaterial({color:0x3b7d33,roughness:.95,transpar
 // stromy medzi kamerou a tým, na čo sa pozeráme, sa priebežne zprehľadnia
 const FADE=[];let PIN_V=null;const TRUNKS=[];   // kmene stromov pre kolíziu loptičky: [x,y,polomer,výška vrchu]
 // budovy a prístrešky pre kolíziu loptičky (v241, Martin: loptička preletela clubhousom): trojuholníky v súradniciach scény + obal (Box3)
-const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null,RAK=null;const CHAIRS=[],BRR=[],BROP=[],FNG=[],GATEL=[];let CLBG=null,PKC=null;   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
+const BLD=[];let SPILL=null,HUTG=null,SIGNB=null,SIGNG=null,CHB=null,BRK=null,RAK=null;const CHAIRS=[],BRR=[],BROP=[],FNG=[],GATEL=[];let CLBG=null,PKC=null,GRF=null;   // v358: zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
 // v540 (Martin 23.12.): vozík rozbije všetko okrem stien domov a stromov (lib/breakall.js); BRR = skupiny s vybavením, BROP = okná a dvere, FNG = ploty a brány
-function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG||RAK))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP,solids:()=>CLBG?[CLBG]:[]});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
+function brkInit(){if(BRK||!(BRR.length||FNG.length||HUTG||RAK))return;BRK=1;import("./lib/breakall.js").then(M=>{BRK=M.makeBreakAll({THREE,scene,ground:(x,z)=>GRF?GRF(x,-z):hL(x,-z),roots:()=>[...BRR,...FNG,...(HUTG?[HUTG]:[])],openings:BROP,solids:()=>CLBG?[CLBG]:[]});if(Q.has("dbg"))window.__brk=BRK}).catch(e=>{BRK=null;console.warn(e)})}
 // náraz vozíka: stolička, tabuľa na range, automat na loptičky, ostatné vybavenie
 const cartBump=(L,v,d,p)=>{const cm=CHB&&CHB.chairOf&&L.find(m=>CHB.chairOf(m));if(cm){const r=CHB.hit(cm,v,d,"cart");for(const C of BLD)if(C.chair&&C.chair.userData.down)C.off=true;return r===2?"💥 Rozbil si stoličku":r===1?"🪑 Prevrátil si stoličku":false}const sm=SIGNB&&L.find(m=>SIGNB.signOf(m));if(sm)return SIGNB.hit(sm,v,d,"cart");if(SPILL&&v>.8&&L.some(m=>m.userData.spill))SPILL.hit(v);return BRK&&BRK.hit?BRK.hit(L,v,d,p):false};
 function chbInit(){if(CHB||!CHAIRS.length)return;CHB=1;import("./lib/chairbreak.js").then(M=>{CHB=M.makeChairBreak({THREE,scene,ground:(x,z)=>hL(x,-z)});if(Q.has("dbg"))window.__chb={CHB,CHAIRS}}).catch(e=>{CHB=null;console.warn(e)})}
@@ -2867,7 +2867,7 @@ function startPlay(){
     for(const t of TRUNKS){if(t[4]!=null&&small(t[4],t[5])){trunks.push(t);continue}const q=t[4]!=null?null:find(t[0],t[1]),kd=q?q[5]:t[4],h=q?q[3]:t[5],r=q?q[2]:t[6];trees.push([t[0],t[1],r,h,kd])}
     for(const q of HEDGE_PTS)if(!TRUNKS.some(t=>Math.abs(t[0]-q[0])<.3&&Math.abs(t[1]-q[1])<.3))trunks.push([q[0],q[1],q[2],q[4],"t",q[4]-q[3]+.5,q[2]/.75]);
     return CENV={paths,greens,sand,tees,trees,trunks}};
-  if(PKC)PKC.g=cG;
+  if(PKC)PKC.g=cG;GRF=(x,y)=>{const g=gS(x,y,1e9);return paveK(x,y)?Math.max(g,hL(x,y)+.08):g};   // v643: trosky ležia na vykreslenom povrchu (aj na chodníku a ceste)
   let goH=null,RIDED=null;
   function startRide(){if(RNG&&!CARTPOSE){CARTPOSE=rngNew();CART0=CARTPOSE.slice();cartPark();rngCartPut()}S.mode="ride";RIDE1=true;goH=null;const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
@@ -2934,7 +2934,7 @@ function startPlay(){
     {const T=$("p-tgt");PARR.style.marginTop="0px";if(!T.hidden){const a=PARR.getBoundingClientRect(),b=T.getBoundingClientRect();if(b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom+4&&a.bottom>b.top)PARR.style.marginTop=(b.bottom+6-a.top).toFixed(0)+"px"}}}   // neprekrývať štítok cieľa
   const pmP=new THREE.Vector3();
   function ballArrow(){if(!BARR){BARR=mkArr();BARR.id="balarr";BARR.style.position="fixed";document.body.appendChild(BARR)}
-    if(S.mode!=="ride"){BARR.style.display="none";return}
+    if(S.mode!=="ride"||RNG){BARR.style.display="none";return}   /* v643 (Martin): na driving range šípka k loptičke netreba */
     const d=CARXY?Math.round(Math.hypot(S.x-CARXY[0],S.y-CARXY[1])):0;edgeArr(BARR,camera,ball.position,innerWidth,innerHeight,"⚪ "+d+" m",150)}
   // v333 (Martin): zlomená tyčka ležiaca na zemi – loptička sa od nej odrazí (ako od kolesa), vozík ju odtlačí
   function stkSeg(){const B=PINBRK;if(!B||!B.done)return null;if(!B.seg){const h=B.Lt*Math.sin(B.aE);B.seg=[PIN[0],PIN[1],PIN[0]+B.ax*h,PIN[1]+B.ay*h]}return B.seg}
