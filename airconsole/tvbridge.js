@@ -83,21 +83,31 @@ body:has(#tvj:not([hidden])) #cmap{display:none!important}
 #tvj{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,15,8,.78);z-index:5003;text-align:center;color:#fff;font-family:system-ui,sans-serif}
 #tvj h1{font-size:44px;margin:0 0 10px}#tvj p{font-size:22px;opacity:.9;margin:6px}#tvqr{width:250px;height:250px;background:#fff;border-radius:12px;margin:12px}#tvqr svg{width:100%;height:100%}#tvqr:empty{display:none}#tvpl{font-size:26px;margin-top:10px;line-height:1.5}#tvpl:empty{display:none}#tvpl b{display:inline-block;margin:0 10px;padding:2px 14px;border-radius:20px;color:#fff}
 #tvk{position:fixed;right:12px;bottom:8px;z-index:5001;font:15px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:9px;pointer-events:none}
-#tvw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5001;font:600 18px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:12px;pointer-events:none}
+#tvk b{font-weight:inherit;pointer-events:auto;cursor:pointer;-webkit-user-select:none;user-select:none}
+#tvw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5001;font:600 18px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:12px;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}
+#tvcp{font:600 22px system-ui,sans-serif;color:#0b3d22;background:#fff;border:0;border-radius:14px;padding:12px 24px;margin:12px;cursor:pointer}#tvcp[hidden]{display:none}
 #p-rk,#p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb,#cartui .ret,#cartui .home,#cartui .cam{opacity:0!important;pointer-events:none!important}`;
 document.head.appendChild(css);
-const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<button id="tvx" title="Skryť">✕</button><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p><div id="tvpl"></div>`;
+const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<button id="tvx" title="Skryť">✕</button><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p><button id="tvcp" hidden>📋 Kopírovať odkaz</button><div id="tvpl"></div>`;
 const K = document.createElement("div"); K.id = "tvk"; const WT = document.createElement("div"); WT.id = "tvw"; WT.hidden = true;
 document.body.append(J, K, WT);
 const $ = id => document.getElementById(id);
-$("tvx").onclick = () => { J.hidden = true; WT.textContent = "📱 Pripoj mobil: mpastinsky.github.io/for-app/m · kód " + code; WT.hidden = false };   // QR sa dá zavrieť – kód ostane malý dole
+$("tvx").onclick = () => { J.hidden = true; WT.textContent = "📱 Pripoj mobil: mpastinsky.github.io/for-app/m · kód " + code + " · 📋 kopírovať"; WT.hidden = false };   // QR sa dá zavrieť – kód ostane malý dole
 let code = "", VER = "", FPSV = "";
-const kc = () => { K.textContent = [code && "kód " + code, VER, FPSV, QUAL[qi].n].filter(Boolean).join(" · ") };
+const KB = document.createElement("b"), KT = document.createTextNode(""); KB.title = "Kopírovať odkaz na pripojenie"; K.append(KB, KT);
+const kc = () => { KB.textContent = code ? "📋 kód " + code : ""; KT.data = (code ? " · " : "") + [VER, FPSV, QUAL[qi].n].filter(Boolean).join(" · ") };
 try { caches.keys().then(k => { const v = k.filter(x => /^for-v/.test(x)).sort().pop(); if (v) { VER = v.slice(4); kc() } }).catch(() => {}) } catch (e) {}
 const CTLURL = "https://mpastinsky.github.io/for-app/m/?k=";
+// v646 (Martin 29.12.: „ak hráme multiplayer, umožni aj skopírovanie toho linku“): odkaz aj s kódom, kto ho otvorí, kód už nezadáva; ťuknúť sa dá aj na malý kód vpravo dole
+async function copyLink(e) {
+  if (!code) return; const u = CTLURL + code; let ok = false; if (e && e.currentTarget && e.currentTarget.blur) e.currentTarget.blur();   // Enter má ďalej spúšťať hru, nie tlačidlo
+  try { await navigator.clipboard.writeText(u); ok = true } catch (_) { const t = document.createElement("textarea"); t.value = u; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); try { ok = document.execCommand("copy") } catch (_) {} t.remove() }
+  const b = $("tvcp"); clearTimeout(b._t); b.textContent = ok ? "✓ Odkaz je skopírovaný" : u; b._t = setTimeout(() => { b.textContent = "📋 Kopírovať odkaz" }, ok ? 2500 : 15000); if (J.hidden) toast(ok ? "📋 Odkaz je skopírovaný, pošli ho hráčom" : u);
+}
+$("tvcp").onclick = K.onclick = WT.onclick = copyLink; WT.title = "Kopírovať odkaz na pripojenie";
 function showCode() {
   try { const q = qrcode(0, "M"); q.addData(CTLURL + code); q.make(); $("tvqr").innerHTML = q.createSvgTag({ cellSize: 7, margin: 2, scalable: true }) } catch (e) {}
-  $("tvh").innerHTML = "Naskenuj QR mobilom<br>alebo otvor <b>mpastinsky.github.io/for-app/m</b> a zadaj kód <b style=\"font-size:44px;letter-spacing:6px\">" + code + "</b>"; kc();
+  $("tvh").innerHTML = "Naskenuj QR mobilom<br>alebo otvor <b>mpastinsky.github.io/for-app/m</b> a zadaj kód <b style=\"font-size:44px;letter-spacing:6px\">" + code + "</b>"; $("tvcp").hidden = false; kc();
 }
 // po načítaní ďalšej jamky mobil čaká na pripojenie – namiesto celej obrazovky s QR len malý nápis (celá až po 25 s)
 let joinT = 0;
