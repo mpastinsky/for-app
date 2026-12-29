@@ -313,7 +313,7 @@ let DIST = 0, distT = 0; setInterval(() => { const tn = performance.now(), dt = 
   const L = g.tgtL(), nL = Math.max(3, Math.min(g.S.man ? cl.c * g.S.lie.m : 330, L + DIST * Math.max(6, L * .15) * dt)); if (Math.abs(nL - L) < .01) return;
   g.setTarget(g.S.x + Math.sin(g.S.aim) * nL, g.S.y + Math.cos(g.S.aim) * nL) }, 50);
 const G = () => { const g = window.__g; return g && g.S ? g : null };
-function key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true, cancelable: true })) }
+function key(code, down, at) { const e = new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true, cancelable: true }); if (at > 0) Object.defineProperty(e, "timeStamp", { value: at }); window.dispatchEvent(e) }   // at = čas ťuknutia na mobile (v656)
 function OPTS() { return [...document.querySelectorAll("#p-wch:not(.mini) button,#cartui .drn button")].filter(b => b.offsetParent !== null && b.getClientRects().length) }
 function onCtl(m, who) {
   const g = G();
@@ -325,7 +325,7 @@ function onCtl(m, who) {
     const d = k >= 0 && window.__split.d[k];
     if (m.t === "rent" && window.__splitJoin) { window.__splitJoin(who); last = ""; return }
     if (m.t === "rent" && who !== admI()) { admMsg(); return }   // v394: hráč bez vozíka (vrátil ho / nebol v delenej TV) dostane vozík
-    if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l); else if (m.t === "act") window.__splitAct(k) }
+    if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down, m.at); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l); else if (m.t === "act") window.__splitAct(k) }
     last = ""; return } }
   if (OVP && document.getElementById("cartui") && /^(steer|key|exit|opt|act)$/.test(m.t)) {   // v648: jediný vozík v prehľade patrí jednému hráčovi (kým sa neodpojí)
     if (RIDER == null || (who !== RIDER && !here(RIDER, 60000))) RIDER = who; if (who !== RIDER) return }
@@ -345,7 +345,7 @@ function onCtl(m, who) {
     case "shot": if (g && g.S.mode === "aim") { const cl = g.CLUBS[g.S.club]; const p = Math.max(.03, Math.min(1.1, m.p)); /* v583: ťah do strany smer nemení, rozhoduje ručička */ if (!cl.a) g.S.pRes = g.puttLine(p); g.shoot(p, Math.max(-1, Math.min(1, m.u))) } break;
     case "dist": DIST = +m.v || 0; break;   // v389: kruh dopadu ďalej/bližšie (drží sa tlačidlo)
     case "steer": window.__cartAx = typeof m.v === "number" ? Math.max(-1, Math.min(1, m.v)) : null; break;   // v388: joystick na mobile
-    case "key": try { key(m.code, m.down) } catch (e) {} break;
+    case "key": try { key(m.code, m.down, m.at) } catch (e) {} break;
     case "opt": { const b = OPTS()[m.i]; if (b && b.textContent.trim() === m.l) b.click(); last = ""; break }
     case "exit": if (OVP) { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); break } if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
     case "prof": setProf(who, m.p); break;

@@ -3,7 +3,7 @@
 // Fyzika je tá istá ako v hre: hra má jeden stav loptičky S, preto run(p, f) naň na chvíľu prepne stav hráča p (o.run v 3d/index.html), spraví krok a vráti ho späť.
 // v654 (Martin 29.12.: „obrazovky sa rozdvoja a každému sa zobrazí dopadajúca loptička, tú obrazovku vpravo hore odstráň“): každý hráč má vlastné okno (ako pri vozíkoch, lib/splitlay.js):
 // za podložkou vidno jeho postavu a nápriah, po údere kamera letí za jeho loptičkou až po dopad. Mapka dopadov je preč.
-// v655 (Martin 29.12.): pred úderom sa nekreslí čiara letu (len krúžok cieľa a šípka pri loptičke), mieriť sa dá dookola a loptička sa odrazí aj od hráčov (lib/bonk.js)
+// v657 (Martin 29.12.): pred úderom sa nekreslí čiara letu (len krúžok cieľa a šípka pri loptičke), mieriť sa dá dookola a loptička sa odrazí aj od hráčov (lib/bonk.js)
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
 import { ballAt } from "./rangegame.js";
 import { rects, divider, render } from "./splitlay.js";

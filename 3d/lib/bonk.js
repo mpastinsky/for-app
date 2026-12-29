@@ -1,4 +1,4 @@
-// v655 (Martin 29.12.: „umožni namieriť loptičku hocikde aj do hráča – ak trafí hráča, odrazí sa – môže na to aj nejako reagovať“): loptička a postava golfistu.
+// v657 (Martin 29.12.: „umožni namieriť loptičku hocikde aj do hráča – ak trafí hráča, odrazí sa – môže na to aj nejako reagovať“): loptička a postava golfistu.
 // Telo = kapsuly medzi kosťami postavy (hlava, trup, ruky, nohy; medzi stehnami loptička neprejde – sukňa, nohavice) v práve zobrazenej póze. Loptička sa odrazí podľa miesta dotyku (telo tlmí, preto malá pružnosť).
 // Trafený hráč poskočí, otočí sa za vinníkom a pohrozí ľavou päsťou (pravá drží palicu); po zásahu do hlavy mu krúžia hviezdičky. Nič sa mu nestane.
 const CAPS = [["head", "head", .125, "h", .1], ["neck01", "spine01", .085, "b"], ["spine01", "spine03", .15, "b"], ["spine03", "root", .165, "b"], ["upperleg01.L", "upperleg01.R", .125, "b"], ["lowerleg01.L", "lowerleg01.R", .1, "l"]];
