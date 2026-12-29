@@ -626,8 +626,11 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     if(ak){if(!AKD||!AKD.gc[h-1])return null;G=akp(AKD.gc[h-1]);T=akp((AKD.pads[h+1]||AKD.pads[1])[0])}
     else{if(!DATA.gc[h-1])return null;G=DATA.gc[h-1];const nh=READY[READY.indexOf(h)+1];T=nh?DATA.pads[nh][tIdx]||DATA.pads[nh][0]:CL.center}
     const dx=T[0]-G[0],dy=T[1]-G[1],L=Math.hypot(dx,dy)||1;return{e:G[0]+dx/L*Math.min(22,L*.5),n:G[1]+dy/L*Math.min(22,L*.5),th:Math.atan2(dy,dx)}};
+  // v652 (Martin 29.12.: „neumiestni ich dozadu, využívajme len prvý rad“): prvý rad = vozíky v jednej línii a rovnako natočené ako ten najbližší k vchodu; zadný rad len keď je predný prázdny
+  let FROW=null;const frontRow=door=>{if(FROW)return FROW;const A=(CL.carts||[]).map(c=>{const p=c.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(-1,0,0).transformDirection(c.matrixWorld);return{c,e:p.x,n:-p.z,x:d.x,y:-d.z}});
+   let b=null,bd=1e9;for(const a of A){const d=Math.hypot(a.e-door[0],a.n-door[1]);if(d<bd){bd=d;b=a}}return FROW=new Set(A.filter(a=>a.x*b.x+a.y*b.y>.9&&Math.abs((a.e-b.e)*b.x+(a.n-b.n)*b.y)<2).map(a=>a.c))};
   const rent=async(club,sp)=>{if(DRV&&!sp)return;if(!sp&&window.__split&&window.__split.on)return;const vv=C.v,uu=[vv[1],-vv[0]],fv=C.door??C.L/2,door=[C.o[0]+uu[0]*-3+vv[0]*fv,C.o[1]+uu[1]*-3+vv[1]*fv],wp=new THREE.Vector3(),dir=new THREE.Vector3();
-   scene.updateMatrixWorld(true);let pc=null,pd=1e9;for(const c of CL.carts||[]){if(!c.visible||sp&&sp.used&&sp.used.has(c))continue;c.getWorldPosition(wp);const d=Math.hypot(wp.x-door[0],-wp.z-door[1]);if(d<pd){pd=d;pc=c}}
+   scene.updateMatrixWorld(true);const FR=frontRow(door),busy=SPL.d.filter(Boolean).map(d=>d.state());let pc=null,pd=1e9;for(const c of CL.carts||[]){if(!c.visible||sp&&sp.used&&sp.used.has(c))continue;c.getWorldPosition(wp);if(busy.some(b=>Math.hypot(b.e-wp.x,b.n+wp.z)<2))continue;const d=Math.hypot(wp.x-door[0],-wp.z-door[1])+(FR.has(c)?0:1e4);if(d<pd){pd=d;pc=c}}
    if(!pc)return;pc.getWorldPosition(wp);dir.set(-1,0,0).transformDirection(pc.matrixWorld);
    const FG=club&&typeof club==="object"?club:club==="club"?null:fromGreen();if(FG)pc={visible:true};else if(sp&&sp.used)sp.used.add(pc);   // v486: obsadený je len vozík, ktorý hráč naozaj vzal z parkoviska   // v318: po prevrátení nový vozík vždy pri klubovni
    const M=await import("./lib/cart.js");await TRD.ready();if(sp&&!sp.alive())return;pc.visible=false;
@@ -703,10 +706,12 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
     const LV=SPL.V.length?SPL.V:[{k:0}];SPL.fc=((SPL.fc||0)+1)%(20*LV.length);const ci=SPL.solo>=0?SPL.solo:LV[Math.floor(SPL.fc/20)%LV.length].k,c=SPL.cams[ci];if(c){camera.position.copy(c.position);camera.quaternion.copy(c.quaternion)}};
    const svc=k=>{if(!k&&P0)return P0;if(fresh)return null;const sl=pl[k]&&pl[k].slot!=null?pl[k].slot:k;return window.__tvSavedCart&&window.__tvSavedCart(sl)};   // v405: každý hráč svoj vozík tam, kde ho nechal
    const S0=svc(0)||(!fresh&&(Q.has("from")||Q.has("cp"))?undefined:"club");await rent(S0,splitSlot(0));
-   for(let k=1;k<N;k++)await rent(svc(k)||(S0==="club"?"club":nextTo()),splitSlot(k));   /* v486 (Martin): z klubovne každý hráč vezme ďalší zaparkovaný vozík v poradí od klubovne (4 hráči = 4 predné vozíky) */   /* v395: po dohraní jamky štart pri jej greene */
+   for(let k=1;k<N;k++)await rent(svc(k)||(S0==="club"?"club":nextTo()),splitSlot(k));   /* v486 (Martin): z klubovne každý hráč vezme ďalší zaparkovaný vozík v poradí od klubovne (v652: všetci z prvého radu) */   /* v395: po dohraní jamky štart pri jej greene */
    splitLay()};
   // ďalší vozík vedľa prvého (vonku pred prístreškom, rovnaký smer, nie v inom vozíku) – nie z vnútra prístrešku
-  const nextTo=()=>{const D0=SPL.d.find(Boolean);if(!D0)return "club";const s0=D0.state(),c=Math.cos(s0.th),sn=Math.sin(s0.th),oth=SPL.d.filter(Boolean).map(d=>d.state());
+  const nextTo=()=>{const D0=SPL.d.find(Boolean);if(!D0)return "club";const s0=D0.state(),wq=new THREE.Vector3();
+   if(FROW&&[...FROW].some(q=>q.visible&&(q.getWorldPosition(wq),Math.hypot(wq.x-s0.e,wq.z+s0.n)<25)))return "club";   // v652: prvý hráč je ešte pri parkovisku → ďalší berie vozík z prvého radu, nie miesto vedľa/za ním
+   const c=Math.cos(s0.th),sn=Math.sin(s0.th),oth=SPL.d.filter(Boolean).map(d=>d.state());
    for(const[a,b]of[[0,3.4],[0,-3.4],[-4,3.4],[-4,-3.4],[4,3.4],[4,-3.4],[0,6.8],[0,-6.8],[-5,0],[6,0],[-4,6.8],[-4,-6.8],[4,6.8],[4,-6.8]]){const pe=s0.e+c*a-sn*b,pn=s0.n+sn*a+c*b;
     if(D0.free(pe,pn,s0.th)&&Math.abs(hAt(pe,pn)-hAt(s0.e,s0.n))<1.5&&oth.every(o=>Math.hypot(o.e-pe,o.n-pn)>2.8))return{e:pe,n:pn,th:s0.th}}return{e:s0.e-sn*3.4,n:s0.n+c*3.4,th:s0.th}};
   const camK=k=>{const c=SPL.cams[k]||(SPL.cams[k]=new THREE.PerspectiveCamera(50,1,5,8000));c.position.copy(camera.position);c.quaternion.copy(camera.quaternion);c.aspect=innerWidth/2/innerHeight;c.updateProjectionMatrix();return c};

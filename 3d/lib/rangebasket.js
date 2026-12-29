@@ -17,7 +17,7 @@ function pack() {
   return P.sort((a, b) => a[2] - b[2]);
 }
 // o = {THREE, scene, g(x,y), ball (loptička na podložke), sound(v)}
-// v651 (Martin 29.12.: „loptičky sú len pri 1 hráčovi, daj ich aj druhému … majú byť rovnaké, ako s ktorými hráč hrá“): viac košíkov naraz –
+// v654 (Martin 29.12.: „loptičky sú len pri 1 hráčovi, daj ich aj druhému … majú byť rovnaké, ako s ktorými hráč hrá“): viac košíkov naraz –
 // at = miesto odpalu hráča, color = farba loptičiek, key = kľúč počtu; sh = spoločné {OLD: ležiace košíky, st: stojace košíky}, ghost = bez vlastného stojaceho košíka (len spravuje ležiace)
 export function makeBasket(o) {
   const { THREE, scene, g } = o, [MX, MY] = o.at || [0, 0], X = MX + OX, Y = MY + OY, KL = KEY + (o.id ? "." + o.id : ""), own = !o.id, SH = o.sh || { OLD: [], st: [] }, G = new THREE.Group(), z0 = g(X, Y); G.position.set(X, z0, -Y);

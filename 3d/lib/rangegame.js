@@ -25,7 +25,7 @@ export const uder = n => n === 1 ? "úder" : n > 1 && n < 5 ? "údery" : "údero
 export function makeRange(o) {
   const { THREE, scene, clubs, g } = o, K = "for.range." + o.key;
   let D = {}; try { D = JSON.parse(localStorage.getItem(K) || "null") || {} } catch (e) { }
-  const SH = { OLD: [], st: [] }, BK = makeBasket({ ...o, sh: SH, ghost: o.multi }), BKS = [BK];   // v651: na TV má košík každý hráč (basketFor), BK sa potom stará len o ležiace
+  const SH = { OLD: [], st: [] }, BK = makeBasket({ ...o, sh: SH, ghost: o.multi }), BKS = [BK];   // v654: na TV má košík každý hráč (basketFor), BK sa potom stará len o ležiace
   const basketFor = q => { const b = makeBasket({ ...o, ...q, sh: SH }), r = b.remove; BKS.push(b); b.remove = () => { BKS.splice(BKS.indexOf(b), 1); r() }; return b };   // v633: košík s 36 loptičkami
   const save = () => { try { localStorage.setItem(K, JSON.stringify(D)) } catch (e) { } };
   const top = () => { let b = null; for (const c of clubs) { const d = D[c.k]; if (d && (!b || d.b > b.b)) b = { ...d, c } } return b };

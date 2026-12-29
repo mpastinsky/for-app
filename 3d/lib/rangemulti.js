@@ -1,7 +1,7 @@
 // v649 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko, kedy môžu nezávislo odpaľovať, daj im vždy rozdielne farby loptičiek podľa toho, akú si predtým zvolili.
 // Môžu hrať o to, kto trafí ďalej“): driving range na TV pre 1–4 hráčov. Každý má svoju podložku, postavu, palicu, smer aj loptičku a odpaľuje, kedy chce – nikto nečaká na rad.
 // Fyzika je tá istá ako v hre: hra má jeden stav loptičky S, preto run(p, f) naň na chvíľu prepne stav hráča p (o.run v 3d/index.html), spraví krok a vráti ho späť.
-// v651 (Martin 29.12.: „obrazovky sa rozdvoja a každému sa zobrazí dopadajúca loptička, tú obrazovku vpravo hore odstráň“): každý hráč má vlastné okno (ako pri vozíkoch, lib/splitlay.js):
+// v654 (Martin 29.12.: „obrazovky sa rozdvoja a každému sa zobrazí dopadajúca loptička, tú obrazovku vpravo hore odstráň“): každý hráč má vlastné okno (ako pri vozíkoch, lib/splitlay.js):
 // za podložkou vidno jeho postavu a nápriah, po údere kamera letí za jeho loptičkou až po dopad. Mapka dopadov je preč.
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
 import { ballAt } from "./rangegame.js";
