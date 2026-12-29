@@ -6,13 +6,17 @@
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
 import { WHEEL_Z } from "./steerwheel.js";
 import { makeWave } from "./wave.js";
+import { dress, LOOKN } from "./looks.js";
 import { perCamera } from "./percam.js";
 import { rebrand } from "./brand.js";
 import { CLUB, soleOf, clubGeo } from "./clubs.js";
 const LOAD = {}, KEY = "for.golfer";
 // pohlavie postavy hráča: hra viacerých na TV = profil z mobilu (slot), inak voľba uložená v zariadení
 export function golferOf(slot) { const M = window.__mp, g = M && M.gen ? M.gen(slot == null ? 0 : slot) : ""; if (g) return g; try { return localStorage.getItem(KEY) === "f" ? "f" : "m" } catch (e) { return "m" } }
+// v661: podoba hráča = pohlavie + koľký je v poradí medzi hráčmi toho istého pohlavia ("m", "m1", "f2" …), aby sa hráči v spoločnej hre odlišovali (lib/looks.js)
+export function lookOf(slot) { const w = golferOf(slot); let n = 0; for (let i = 0; i < (slot || 0); i++) if (golferOf(i) === w) n++; n %= LOOKN; return n ? w + n : w }
 export function loadGolfer(THREE, who = "m") {
+  if (who.length > 1) return LOAD[who] || (LOAD[who] = loadGolfer(THREE, who[0]).then(G => dress(THREE, G, who)).catch(e => { delete LOAD[who]; throw e }));
   return LOAD[who] || (LOAD[who] = (async () => {
     const r = await fetch(new URL(who === "f" ? "../models/golferka.bin" : "../models/golfer.bin", import.meta.url)); if (!r.ok) throw new Error("golfer " + who + " " + r.status);
     const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
@@ -31,7 +35,7 @@ export function loadGolfer(THREE, who = "m") {
     // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
     const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck|tail)/.test(b[0]) ? 1 : 0), out = [];
       const isH = v => { let s = 0; for (let j = 0; j < 4; j++) s += hd[J[v * 4 + j]] * w[v * 4 + j]; return s > 60 }; for (let i = 0; i < I.length; i += 3) if (!isH(I[i]) && !isH(I[i + 1]) && !isH(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); nohead.setIndex(out); nohead.boundingSphere = body.boundingSphere }
-    return { who, scale: H.scale || 1, tail: H.tail || null, tailc: H.tailc, free() { for (const t of [map, amap, hmap]) t.dispose(); for (const g of [body, lo, nohead]) g.dispose() }, bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), hand: geo(H.hand), clips, ball: H.ball,
+    return { who, key: who, scale: H.scale || 1, tail: H.tail || null, tailc: H.tailc, free() { for (const t of [map, amap, hmap]) t.dispose(); for (const g of [body, lo, nohead]) g.dispose() }, bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), hand: geo(H.hand), clips, ball: H.ball,
       mat: new THREE.MeshStandardMaterial({ map, roughness: .78, side: THREE.DoubleSide }), hmat: new THREE.MeshStandardMaterial({ map: hmap, roughness: .5 }),   // v600 (Martin 28.12.): detailná rukavica a hodinky bez značky na ľavej ruke, vlastná textúra 1024×592
       amat: new THREE.MeshStandardMaterial({ map: amap, roughness: .9, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
       cmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15 }) } })().catch(e => { delete LOAD[who]; throw e }));
@@ -57,7 +61,7 @@ export function makeGolfer(THREE, G, o = {}) {
   for (const [name, p, h] of G.bones) { const b = new THREE.Bone(); b.name = name; const q = p >= 0 ? G.bones[p][2] : [0, 0, 0]; b.position.set(h[0] - q[0], h[1] - q[1], h[2] - q[2]); if (p >= 0) bones[p].add(b); else rig.add(b); bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2])) }
   const sk = new THREE.Skeleton(bones, inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
   const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = "detached"; s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
-  const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat); body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
+  const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat), acc = G.acc ? skin(G.acc, G.accmat) : null; body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
   obj.scale.setScalar(G.scale); const tail = G.tail && tailSwing(THREE, G, obj, bones);
   const club = {};
   let cur = null, bl = 0, blT = 0; const Qa = new Float32Array((N + 1) * 4), Qf = new Float32Array((N + 1) * 4), Ta = new Float32Array(7), Tf = new Float32Array(7);
@@ -84,7 +88,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const setClub = k => { for (const q in club) club[q].visible = q === k };
   // tieň na zemi: tá istá postava „splasnutá“ v smere slnka do roviny trávnika (mapa tieňov ihriska je na postavu prihrubá a prekresľovala by sa celá).
   // Stencil 0x40 = každý bod sa stmaví len raz; kreslí sa úplne nakoniec, jamka (stencil 1) je už hotová.
-  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
+  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on; if (acc) acc.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.hand, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h];
@@ -126,7 +130,7 @@ function tailSwing(THREE, G, obj, bones) {
 export function seatDriver(THREE, G, car) {
   const g = makeGolfer(THREE, G, { lo: true, cast: true }); g.obj.position.set(0, 0, WHEEL_Z); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
   g.pose("vozik", 1); const wv = makeWave(THREE, G, g);
-  return { who: G.who, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, dispose() { wv.dispose(); g.sk.dispose() },
+  return { who: G.who, key: G.key, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, dispose() { wv.dispose(); g.sk.dispose() },
     steer(v) { s = Math.max(-1, Math.min(1, v)); if (wv.on) { g.pose("vozik", 1 + s); l = wv.tick() ? 9 : s; if (g.tail) g.tail() } else if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
 }
 
@@ -188,7 +192,7 @@ export function makePlayer(THREE, G, o) {
       U.set(0, up / sc, 0).applyQuaternion(qI); A2.copy(An).add(U); A2.x += FX; A2.z += FZ;
       c.getWorldQuaternion(qF); D1.set(0, 1, 0); D2.copy(GN).applyQuaternion(qI); q1.setFromUnitVectors(D1, D2); legTo(l, A2, qF.premultiply(q1)) } }
   return {
-    who: G.who, P, eye: () => EYE, dispose() { camOff(); P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); for (const k in FIT) P.club[FIT[k].id].geometry.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ fit: F, ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
+    who: G.who, key: G.key, P, eye: () => EYE, dispose() { camOff(); P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); for (const k in FIT) P.club[FIT[k].id].geometry.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ fit: F, ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
     hide() { P.obj.visible = on = false; P.shadow(false); key = "" },
     hit(p, f, vb) { pt = vb ? { v: vb } : null; kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
     tick(dt, st) {

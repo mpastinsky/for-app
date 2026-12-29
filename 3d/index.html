@@ -3278,9 +3278,9 @@ function startPlay(){
   const gV=(x,y)=>{const mq=RNG&&matQ(x,y);if(mq&&(Math.abs(mq[0]+.56)>.77||Math.abs(mq[1])>.77))return hL(x,y)+.036;const q=gS(x,y);if(q-hL(x,y)>.05)return q;const i=Math.floor((x-X0)/SEG),j=Math.floor((y-Y0)/SEG),u=(x-X0)/SEG-i,v=(y-Y0)/SEG-j,H=(a,b)=>hL(X0+a*SEG,Y0+b*SEG),A=H(i,j),B=H(i+1,j),C=H(i,j+1),D=H(i+1,j+1);
     return Math.max(q,(u+v<1?A+(B-A)*u+(C-A)*v:D+(C-D)*(1-u)+(B-D)*(1-v))+.02)+.015};
   function glfLoad(w){return GLM.loadGolfer(THREE,w).then(G=>GLP[w]||(GLP[w]=GLM.makePlayer(THREE,G,{scene,camera,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})))}
-  function glfPick(){if(!GLM)return;const mp=glMP(),w=GLM.golferOf(mp?window.__mp.idx:0);if(typeof glAsk==="function"&&S.mode==="aim"&&!SW&&window.__3dok&&document.body.classList.contains("playing")){const up=glAsk;glAsk=0;GLM.askGolfer(up)}
+  function glfPick(){if(!GLM)return;const mp=glMP(),w=GLM.lookOf(mp?window.__mp.idx:0);if(typeof glAsk==="function"&&S.mode==="aim"&&!SW&&window.__3dok&&document.body.classList.contains("playing")){const up=glAsk;glAsk=0;GLM.askGolfer(up)}
     if(!TVM&&!mp&&(w==="f")!==womF&&S.mode==="aim"&&!SW){womF=w==="f";clubK();if(RNG){location.reload();return}prepare()}   // v633: iná postava → iný dolet palíc (range má vlastné rekordy, preto načítať znova)
-    if(GLF&&GLF.who===w||GLF&&(GLF.busy||SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait"))return;
+    if(GLF&&GLF.key===w||GLF&&(GLF.busy||SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait"))return;
     if(GLF){GLF.hide();GLF=null}if(GLP[w]){GLF=GLP[w];if(Q.has("dbg"))window.__glf=GLF;if(!mp)for(const k in GLP)if(k!==w){GLP[k].dispose();delete GLP[k]}return}
     if(glW!==w){glW=w;glfLoad(w).catch(e=>{console.warn(e);setTimeout(()=>glW="",3000)}).then(()=>{if(glW===w)glW=""})}}
   const glfSt={};

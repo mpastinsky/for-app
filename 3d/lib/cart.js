@@ -7,7 +7,7 @@
 import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 import { brkOf } from "./breakall.js";
 import { WHEEL_Z } from "./steerwheel.js";
-import { loadGolfer, seatDriver, golferOf } from "./golfer.js";
+import { loadGolfer, seatDriver, lookOf } from "./golfer.js";
 import { perCamera } from "./percam.js";
 
 export function startCart(o) {
@@ -130,7 +130,7 @@ export function startCart(o) {
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
-  let DRV = null, drvW = ""; const seat = () => { const w = golferOf(o.slot); if (w === drvW) return; drvW = w; loadGolfer(THREE, w).then(G => { if (!car.parent || drvW !== w) return; if (DRV) { car.remove(DRV.obj); DRV.dispose() } DRV = seatDriver(THREE, G, car) }).catch(e => console.warn(e)) }; seat();   // v603: vodič = postava hráča (o.slot), pri zmene výberu alebo profilu sa vymení   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista za volantom, ruky idú s volantom
+  let DRV = null, drvW = ""; const seat = () => { const w = lookOf(o.slot); if (w === drvW) return; drvW = w; loadGolfer(THREE, w).then(G => { if (!car.parent || drvW !== w) return; if (DRV) { car.remove(DRV.obj); DRV.dispose() } DRV = seatDriver(THREE, G, car) }).catch(e => console.warn(e)) }; seat();   // v603: vodič = postava hráča (o.slot), pri zmene výberu alebo profilu sa vymení   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista za volantom, ruky idú s volantom
   const GLS = o.glass || loadGlass(); glassCracks(THREE, car, GLS);   // v408: prasknuté čelné sklo (od loptičky) ostáva, kým nedostaneš nový vozík
   let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
