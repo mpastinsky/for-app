@@ -2827,7 +2827,7 @@ function startPlay(){
   const mpShell=()=>!!(Q.has("tv")&&window.__mp&&window.__mp.on&&window.__mp.slots&&window.__mp.slots().length>1);
   // v401 (Martin 14.12.): po ▶ Štart hry (a po zmene jamky z mobilu) najprv každý hráč dostane svoj vozík pri odpalisku, potom „Vystúpiť“ a odpal
   function rideStart(pose){if(!CARTON||S.mode!=="aim"||!S.tee||S.strokes)return false;
-    if(window.__mp&&window.__mp.on&&window.__mp.startList){const RL=window.__mp.startList(S);if(RL.length>1){startRide2(RL);return true}}
+    if(window.__mp&&window.__mp.on&&window.__mp.startList){const RL=window.__mp.startList(S);if(RL.length>1||RL.length&&SPM&&mpShell()){startRide2(RL);return true}}
     if(!CARTPOSE){const mi=window.__mp&&window.__mp.on&&window.__mp.idx||0;CARTPOSE=CART0=[S.x-3.5-mi*2.8,S.y-3,Math.PI/2];cartPark()}
     if(pose){CART0=CARTPOSE.slice();CARTPOSE=pose.slice();cartPark()}   // v401: vozík tam, kde ho hráč nechal na predošlej jamke
     S.rideDone=0;startRide();return true}

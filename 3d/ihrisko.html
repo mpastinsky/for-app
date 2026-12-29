@@ -619,7 +619,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    el2.innerHTML=`<div class="c"><h2>🏰 ${C.name}</h2><button class="pr" data-r><span style="font-size:26px">🚗</span><span>Prenajať golfový vozík<small>Virtuálna prehliadka – jazdi voľne po celom ihrisku</small></span></button><button data-m><span style="font-size:26px">🍽</span><span>Menu reštaurácie</span></button><button data-x><span style="font-size:22px">✕</span><span>Zavrieť</span></button></div>`;
    el2.addEventListener("click",ev=>{if(ev.target===el2||ev.target.closest("[data-x]"))el2.remove();else if(ev.target.closest("[data-m]")){el2.remove();clubMenu(C)}else if(ev.target.closest("[data-r]")){el2.remove();rent("club")}});document.body.appendChild(el2)};
   // výber vozíka: najbližší k hlavnému vchodu; skryje sa z prístrešku a vráti sa tam po „Vrátiť vozík“
-  let DRV=null;
+  let DRV=null,UPG=false;
    // v316 (Martin 9.12.): ?from=N / A1–A3 = jazda začína pri greene práve dohranej jamky, natočená k odpalisku ďalšej jamky (vozík na parkovisku ostáva)
    const fromGreen=()=>{const CP=(Q.get("cp")||"").split(",").map(Number);if(CP.length===3&&CP.every(Number.isFinite))return{e:CP[0],n:CP[1],th:CP[2],seek:Q.has("ck")?"keep":true};   // v405: ck = vozík zaparkovaný hráčom v hre jamky – ostane presne tam (posun len z budovy/vody)   // v349: pokračovanie jazdy z okraja jamky (index.html cartEdge)
     const F=Q.get("from");if(!F||!/^A?\d{1,2}$/.test(F))return null;const ak=F[0]==="A",h=parseInt(ak?F.slice(1):F);let G,T;
@@ -670,11 +670,11 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
      return best&&{t:"⛳ Vyskúšať jamku "+best.h,f:()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;forNav(best.u+(Number.isFinite(th)?"&cp="+e.toFixed(1)+","+n.toFixed(1)+","+th.toFixed(3):""))}}},   // v405: vozík v hre jamky zaparkovaný tam, kde hráč z neho vystúpil
     onExit:({e,n,drowned,flipped,again,dead,returned})=>{pc.visible=true;if(sp&&sp.used&&pc.isObject3D)sp.used.delete(pc);
      // v409 (Martin 14.12.): vrátený vozík → ďalší prenájom = nový, nepoškodený vozík pri klubovni (nie z poslednej polohy / greenu dohranej jamky)
-     if(returned){for(const k of ["cp","ck","from"])Q.delete(k);try{const U=new URL(location.href);for(const k of ["cp","ck","from"])U.searchParams.delete(k);history.replaceState(history.state,"",U)}catch(_){}try{sessionStorage.removeItem("for.glass")}catch(_){}if(window.__tvDropCart)window.__tvDropCart(sp?(SPL.pl[sp.k-1]&&SPL.pl[sp.k-1].slot!=null?SPL.pl[sp.k-1].slot:sp.k-1):0)}if(sp){if(again)setTimeout(()=>rent(drowned||dead?teePose(e,n):"club",sp),60);else sp.end();return}DRV=null;if(again){window.__cartTick=null;window.__driving=false;setTimeout(()=>rent(drowned||dead?teePose(e,n):"club"),60);return}   // v316: prevrátený vozík → nový pri klubovni
+     if(returned){for(const k of ["cp","ck","from"])Q.delete(k);try{const U=new URL(location.href);for(const k of ["cp","ck","from"])U.searchParams.delete(k);history.replaceState(history.state,"",U)}catch(_){}try{sessionStorage.removeItem("for.glass")}catch(_){}if(window.__tvDropCart)window.__tvDropCart(sp?(SPL.pl[sp.k-1]&&SPL.pl[sp.k-1].slot!=null?SPL.pl[sp.k-1].slot:sp.k-1):0)}if(sp){if(again)setTimeout(()=>rent(drowned||dead?teePose(e,n):"club",sp),60);else sp.end();return}DRV=null;if(UPG){pc.visible=false;window.__cartTick=null;return}if(again){window.__cartTick=null;window.__driving=false;setTimeout(()=>rent(drowned||dead?teePose(e,n):"club"),60);return}   // v316: prevrátený vozík → nový pri klubovni
      labels.forEach(l=>l.el.style.visibility="");window.__cartTick=null;window.__driving=false;controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})}});
    if(sp){sp.set(D1);return D1}DRV=D1;window.__cartTick=DRV.tick;if(Q.has("dbg"))window.__drv=DRV};
   window.__rent=rent;
-  window.__ovCarts=()=>{const st=d=>{const s=d&&d.state();return s&&{e:s.e,n:s.n,th:s.th}};if(SPL.on)return SPL.d.map((d,k)=>{const s=st(d);return s&&{...s,slot:SPL.pl[k]&&SPL.pl[k].slot!=null?SPL.pl[k].slot:k}}).filter(Boolean);const s=st(DRV);return s?[{...s,slot:0}]:[]};   // v405: tvbridge si pri odchode uloží vozíky
+  window.__ovCarts=()=>{const st=d=>{const s=d&&d.state();return s&&{e:s.e,n:s.n,th:s.th}};if(SPL.on)return SPL.d.map((d,k)=>{const s=st(d);return s&&{...s,slot:SPL.pl[k]&&SPL.pl[k].slot!=null?SPL.pl[k].slot:k}}).filter(Boolean);const s=st(DRV);return s?[{...s,slot:window.__tvRider?window.__tvRider():0}]:[]};   // v405: tvbridge si pri odchode uloží vozíky
   // ===== v391 (Martin 13.12.): DELENÁ OBRAZOVKA – dvaja hráči, každý svoj vozík a svoja polovica TV, jedna scéna (dve kamery), vozíky do seba narážajú =====
   // TV: 2+ pripojené mobily + „Požičať vozík“ (tvbridge → __rent2). Počítač: ?cart=2 – hráč 1 W A S D (C pohľad, Q vrátiť), hráč 2 šípky (pravý Shift pohľad, Backspace vrátiť).
   const SPL={on:false,d:[null,null],cams:[],pl:[],used:new Set(),solo:-1,V:[]};window.__split=SPL;let SL=null;import("./lib/splitlay.js").then(m=>{SL=m}).catch(e=>console.warn(e));   // v448: až 4 vozíky (4 okná)
@@ -688,7 +688,10 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    controls.target.copy(camera.position).add(new THREE.Vector3(0,-1,0).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)));controls.enabled=true;controls.update();flyClub(null,{D:2200})};
   const splitSlot=k=>({k:k+1,cam:SPL.cams[k],used:SPL.used,name:(SPL.pl[k]&&SPL.pl[k].n)||"Hráč "+(k+1),color:(SPL.pl[k]&&SPL.pl[k].c)||PCOLS[k],keyMap:KMAP[k],uiBox:{left:k%2?"50%":"0",right:"auto",width:"50%"},
    alive:()=>SPL.on,set:d=>{SPL.d[k]=d;const c=SPL.cams[k];c.far=TVO?1500:3000;c.updateProjectionMatrix();splitLay()},end:()=>{SPL.d[k]=null;splitLay();if(!SPL.d.some(Boolean))splitEnd()}});
-  window.__rent2=async(pl,fresh)=>{if(window.__tvNew){fresh=true;window.__tvNew=false}   /* v411: nový prenájom / nová hra = oba vozíky od klubovne, nie z minulej polohy */
+  // v648: jazda jedného vozíka → delená TV pre všetkých hráčov; vozík hráča slot ostane presne tam, kde je, ostatní dostanú svoj (uložený alebo vedľa)
+  window.__toSplit=(pl,slot)=>{if(!DRV||SPL.on||UPG||!pl||pl.length<2)return false;const s=DRV.state(),me=pl.find(p=>p.slot===slot)||pl[0];UPG=true;try{DRV.stop()}finally{UPG=false}
+   window.__rent2([me,...pl.filter(p=>p!==me)],false,{e:s.e,n:s.n,th:s.th,seek:"keep"});return true};
+  window.__rent2=async(pl,fresh,P0)=>{if(window.__tvNew){fresh=true;window.__tvNew=false}   /* v411: nový prenájom / nová hra = oba vozíky od klubovne, nie z minulej polohy */
    if(SPL.on||DRV)return;if(!SL)SL=await import("./lib/splitlay.js");
    pl=(pl||(window.__tvPlayers&&window.__tvPlayers())||[]).slice(0,4);const N=Math.max(2,Math.min(4,pl.length||+Q.get("cart")||2));   // v448: až 4 vozíky (PC test ?cart=3 / ?cart=4)
    SPL.pl=pl;SPL.on=true;SPL.used.clear();SPL.d=Array(N).fill(null);
@@ -698,7 +701,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
    window.__cartTick=()=>{if(!SPL.on)return;for(const d of SPL.d)if(d)d.tick();const L=SPL.d.filter(Boolean);if(L.length>1)RC(L);
     // hlavná kamera (ostrá zem, stromy, bažant) sa strieda medzi pohľadmi hráčov každých ~20 snímok
     const LV=SPL.V.length?SPL.V:[{k:0}];SPL.fc=((SPL.fc||0)+1)%(20*LV.length);const ci=SPL.solo>=0?SPL.solo:LV[Math.floor(SPL.fc/20)%LV.length].k,c=SPL.cams[ci];if(c){camera.position.copy(c.position);camera.quaternion.copy(c.quaternion)}};
-   const svc=k=>{if(fresh)return null;const sl=pl[k]&&pl[k].slot!=null?pl[k].slot:k;return window.__tvSavedCart&&window.__tvSavedCart(sl)};   // v405: každý hráč svoj vozík tam, kde ho nechal
+   const svc=k=>{if(!k&&P0)return P0;if(fresh)return null;const sl=pl[k]&&pl[k].slot!=null?pl[k].slot:k;return window.__tvSavedCart&&window.__tvSavedCart(sl)};   // v405: každý hráč svoj vozík tam, kde ho nechal
    const S0=svc(0)||(!fresh&&(Q.has("from")||Q.has("cp"))?undefined:"club");await rent(S0,splitSlot(0));
    for(let k=1;k<N;k++)await rent(svc(k)||(S0==="club"?"club":nextTo()),splitSlot(k));   /* v486 (Martin): z klubovne každý hráč vezme ďalší zaparkovaný vozík v poradí od klubovne (4 hráči = 4 predné vozíky) */   /* v395: po dohraní jamky štart pri jej greene */
    splitLay()};
@@ -759,7 +762,7 @@ if(DATA.clubhouse){const C=DATA.clubhouse,{buildClubhouse,clubMenu}=await import
   else if(Q.has("cart")){{const F=fromGreen();if(F){const c=Math.cos(F.th),sn=Math.sin(F.th),h=hAt(F.e,F.n);controls.target.copy(W(F.e+c*4,F.n+sn*4,h+1.2));camera.position.copy(W(F.e-c*6.5,F.n-sn*6.5,h+2.7));controls.update();document.body.classList.add("cartmode")}}   // v405: pokračovanie jazdy – hneď pohľad za vozík, nie najprv celý prehľad
    const t0=performance.now(),go2=()=>{   // v394: na TV počkať na tvbridge a koniec lobby (▶ Štart), potom 2+ pripojení = delená obrazovka
     if(TVO&&(!window.__tvLobby&&performance.now()-t0<15000||window.__tvLobby&&window.__tvLobby()))return setTimeout(go2,400);
-    const pl=TVO&&window.__tvPlayers?window.__tvPlayers():null;if(/^[234]$/.test(Q.get("cart")||"")&&(!pl||pl.length>1))window.__rent2(pl||undefined);else rent(window.__tvNew?"club":undefined)};setTimeout(go2,300)}
+    const pl=TVO&&window.__tvPlayers?window.__tvPlayers():null;if(/^[234]$/.test(Q.get("cart")||"")&&!pl||pl&&pl.length>1)window.__rent2(pl||undefined);else rent(window.__tvNew?"club":undefined)};setTimeout(go2,300)}
   else if(Q.has("club")){const[ce,cn]=CL.center,h=hAt(ce,cn);controls.target.copy(W(ce,cn,h));camera.position.copy(W(ce+60,cn-170,h+130));camera.lookAt(controls.target);controls.update();clubMenu(C)}}}
 // v414 (Martin 14.12.): 🗺️ z jazdy vozíkom v hre jamky – celý prehľad zhora, vozík ostane zaparkovaný (park=E,N,smer) a tlačidlo
 // „🚗 Späť do jazdy · jamka N“ vráti hráča do rozohranej jamky (loptička, údery, vozík – sessionStorage for.hip z index.html)
