@@ -3,7 +3,7 @@
 import { netTex } from "./rangeset.js";
 
 export const FULL = 36;
-const KEY = "for.rangek", R0 = .076, R1 = .113, H = .165, BR = .026, X = 1.2, Y = .42;   // polomer dna a okraja, výška košíka, polomer loptičky, miesto (vpravo vpredu od loptičky)
+const KEY = "for.rangek", R0 = .076, R1 = .113, H = .165, BR = .026, X = 1.16, Y = .58;   // polomer dna a okraja, výška košíka, polomer loptičky, miesto (vpravo vpredu od loptičky)
 
 // uloženie loptičiek: každá si sadne na najnižšie voľné miesto medzi stenami kužeľa a už uloženými (vždy rovnaké)
 function pack() {
@@ -25,20 +25,38 @@ export function makeBasket(o) {
   add(new THREE.TorusGeometry(R1 + .002, .006, 6, 28), blue, H, Math.PI / 2); add(new THREE.TorusGeometry(R1 + .006, .004, 5, 20, Math.PI), dark, H - .01, Math.PI / 2 - .12);
   const P = pack(), im = new THREE.InstancedMesh(new THREE.SphereGeometry(BR, 14, 10), new THREE.MeshStandardMaterial({ color: 0xf7f7f3, roughness: .5 }), FULL), m4 = new THREE.Matrix4(); im.castShadow = true; im.frustumCulled = false; G.add(im); scene.add(G);
   const fly = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), im.material); fly.visible = false; fly.castShadow = true; scene.add(fly);
-  let left = FULL, fill = 0, ft = -1, A = null;   // left = košík + podložka; fill = čas sypania; ft = čas preletu loptičky
+  let left = FULL, fill = 0, ft = -1, A = null, down = null;   // left = košík + podložka; fill = čas sypania; ft = čas preletu loptičky
   try { const v = JSON.parse(sessionStorage.getItem(KEY)); if (v > 0 && v <= FULL) left = v; else fill = 1e-6 } catch (e) { }
   const save = () => { try { sessionStorage.setItem(KEY, left) } catch (e) { } };
   const draw = n => { for (let i = 0; i < n; i++) { const p = P[i]; let y = p[2]; if (fill) { const t = fill - i * .022; y = t < 0 ? -9 : Math.max(y, y + .35 - 4.9 * t * t) } m4.makeTranslation(p[0], y, -p[1]); im.setMatrixAt(i, m4) } im.count = n; im.instanceMatrix.needsUpdate = true };
+  // v634 (Martin 29.12.: „umožni trafiť košík s loptičkami, ktorý sa po trafení rozkotúľa aj s loptičkami“): prevrhne sa na bok a kotúľa sa v smere nárazu
+  const UP = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(), q3 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), RM = (R0 + R1) / 2;
+  const kick = (dx, dy, v) => { if (fill) { fill = 0; draw(left - 1) } end(); const l = Math.hypot(dx, dy) || 1; down = { x: X, y: Y, dx: dx / l, dy: dy / l, v, v0: v, a: 0, t: 0 } };
+  const roll = dt => { const D = down; D.t = Math.min(1, D.t + dt / .22); D.v = Math.max(0, D.v - 1.5 * dt); D.x += D.dx * D.v * dt; D.y += D.dy * D.v * dt; D.a += D.v * dt / RM;
+    ax.crossVectors(UP, q3.set(D.dx, 0, -D.dy)); q1.setFromUnitVectors(UP, ax); q1.premultiply(q2.setFromAxisAngle(ax, D.a)); G.quaternion.slerpQuaternions(q0, q1, D.t);
+    q3.set(0, H / 2, 0).applyQuaternion(G.quaternion); G.position.set(D.x, g(D.x, D.y) + H / 2 + (RM - H / 2) * D.t, -D.y).sub(q3) };
   const end = () => { ft = -1; fly.visible = false; if (o.ball) o.ball.visible = true };
   const grab = () => { const p = P[left - 1]; draw(left - 1); A = [X + p[0], Y + p[1], z0 + p[2]]; ft = 0; fly.visible = true; if (o.ball) o.ball.visible = false };
   if (!fill) draw(left - 1); else draw(FULL);
   return {
     get left() { return left }, full: FULL, group: G,
+    // úder do košíka: S = letiaca loptička, (ox, oy) = predošlá poloha. Loptička odovzdá hybnosť (košík s loptičkami ~2 kg) a sama sa odrazí
+    hit(S, ox, oy, R) { if (down) return false; const dx = S.x - ox, dy = S.y - oy, L2 = dx * dx + dy * dy; let t = L2 ? ((X - ox) * dx + (Y - oy) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); const px = ox + dx * t, py = oy + dy * t;
+      if (Math.hypot(px - X, py - Y) > R1 + R + .02 || S.z - z0 > .44) return false;   // výška s rezervou: aj driver (12°) košík zachytí, wedge ho preletí
+      const v = Math.hypot(S.vx, S.vy), nx = S.vx / (v || 1), ny = S.vy / (v || 1), k = (Math.random() - .5) * .5; kick(nx - ny * k, ny + nx * k, Math.max(.7, Math.min(3, .6 + v * .04)));
+      const a = Math.random() * 6.28; S.x = px - nx * .03; S.y = py - ny * .03; S.vx = -S.vx * .06 + Math.cos(a) * .6; S.vy = -S.vy * .06 + Math.sin(a) * .6; S.vz = 1.2 + Math.random(); S.side = 0; if (o.sound) o.sound(9); return true },
+    cart(P) { if (down) return false; const c = Math.cos(P.th), s = Math.sin(P.th), rx = X - P.e, ry = Y - P.n; if (Math.abs(rx * c + ry * s) > P.hL + R1 || Math.abs(ry * c - rx * s) > P.hW + R1 || P.up > .3) return false;
+      const d = P.v < 0 ? -1 : 1; kick(c * d, s * d, Math.max(1, Math.min(6, Math.abs(P.v) * 1.3))); if (o.sound) o.sound(9); return true },
+    // vysypané loptičky: x, y, z, vx, vy, vz
+    dump() { const n = im.count, L = [], D = down; im.count = 0; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, w = D.v0 * (.35 + .85 * Math.random()), e = .25 + .6 * Math.random(); L.push([X + P[i][0], Y + P[i][1], z0 + P[i][2], D.dx * w + Math.cos(a) * e, D.dy * w + Math.sin(a) * e, .4 + Math.random() * 1.2]) } return L },
+    // nový plný košík na mieste prevráteného
+    fix() { if (!down) return false; down = null; G.quaternion.identity(); G.position.set(X, z0, -Y); left = FULL; save(); fill = 1e-6; draw(FULL); return true },
     // loptička odpálená
     shot() { if (ft >= 0) end(); left--; save() },
     // hráč je späť na podložke: ďalšia loptička; vráti true, keď sa košík musel naplniť
     next() { if (left > 0) { grab(); return false } left = FULL; save(); fill = 1e-6; draw(FULL); return true },
     tick(dt, busy) {
+      if (down) { if (down.v > 0 || down.t < 1) roll(dt); return }
       if (fill) { const a = Math.floor(fill / .022); fill += dt; if (o.sound && Math.floor(fill / .022) > a && a < FULL && a % 3 === 0) o.sound(2.5); if (fill > FULL * .022 + .35) { fill = 0; draw(left - 1); grab() } else { if (o.ball && !busy) o.ball.visible = false; draw(FULL) } if (busy) { fill = 0; draw(left - 1); end() } }
       if (ft >= 0) { ft += dt / .5; if (ft >= 1 || busy) { if (ft >= 1 && o.sound) o.sound(1.5); end(); return }
         const e = ft, b = o.ball ? o.ball.position : { x: 0, y: g(0, 0), z: 0 }, s = o.ball ? .11 * o.ball.scale.x : BR; fly.position.set(A[0] + (b.x - A[0]) * e, A[2] + (b.y - A[2]) * e + 1.15 * e * (1 - e), -A[1] + (b.z + A[1]) * e); fly.scale.setScalar(BR + (s - BR) * e) }
