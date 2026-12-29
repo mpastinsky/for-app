@@ -3,11 +3,13 @@
 // Fyzika je tá istá ako v hre: hra má jeden stav loptičky S, preto run(p, f) naň na chvíľu prepne stav hráča p (o.run v 3d/index.html), spraví krok a vráti ho späť.
 // v654 (Martin 29.12.: „obrazovky sa rozdvoja a každému sa zobrazí dopadajúca loptička, tú obrazovku vpravo hore odstráň“): každý hráč má vlastné okno (ako pri vozíkoch, lib/splitlay.js):
 // za podložkou vidno jeho postavu a nápriah, po údere kamera letí za jeho loptičkou až po dopad. Mapka dopadov je preč.
+// v655 (Martin 29.12.): pred úderom sa nekreslí čiara letu (len krúžok cieľa a šípka pri loptičke), mieriť sa dá dookola a loptička sa odrazí aj od hráčov (lib/bonk.js)
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
 import { ballAt } from "./rangegame.js";
 import { rects, divider, render } from "./splitlay.js";
+import { strike, makeReact } from "./bonk.js";
 
-const BALLS_CT = 5, AIM = .85, SKEY = "fl.tvrng", esc = t => String(t).replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;"), m0 = d => String(Math.round(d));
+const BALLS_CT = 5, MEADOW = 1.05, SKEY = "fl.tvrng", esc = t => String(t).replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;"), m0 = d => String(Math.round(d));
 
 // pás stálej hrúbky na obrazovke (stopa letu, oblúk mierenia); body v súradniciach sveta
 function ribbon(THREE, scene, color, max, px, opacity) {
@@ -53,12 +55,13 @@ export function makeMulti(o) {
   function look(p, q) {   // farba loptičky, meno, postava – z profilu v mobile, môžu sa zmeniť aj počas hry
     const w = q.g === "f" ? "f" : "m", key = [q.c, q.n, w].join("|"); if (p.key === key) return; p.key = key; p.n0 = q.n; p.c = q.c; p.lt = q.lt; p.g = w; p.C = o.CLUBS.map(c => c.a ? Math.round((c.c0 ?? c.c) * (w === "f" ? .9 : 1)) : c.c);
     p.ball.material.color.set(q.b); p.bk.color(q.b); for (const e of [p.tg, p.dt, p.rg]) if (e) e.remove(); p.tg = el("tg", p); p.dt = el("dt"); p.rg = el("rg"); p.rg.style.borderColor = q.b; p.tx = p.dx = p.bx = "";
-    for (const r of [p.tr, p.arc]) if (r) r.free(); p.tr = ribbon(THREE, scene, q.b, 420, .003, .95); p.arc = ribbon(THREE, scene, q.b, 70, .0016, .6); if (p.ring) scene.remove(p.ring);
+    if (p.tr) p.tr.free(); p.tr = ribbon(THREE, scene, q.b, 420, .003, .95); if (p.ring) scene.remove(p.ring, p.arw);
     p.ring = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: q.b, transparent: true, opacity: .9, depthWrite: false, depthTest: false, fog: false })); p.ring.renderOrder = 9; p.ring.userData.noSig = 1; scene.add(p.ring); p.dirty = 1;
+    { const s = new THREE.Shape([[0, .3], [-.13, 0], [0, .07], [.13, 0]].map(v => new THREE.Vector2(...v))); p.arw = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: q.b, transparent: true, opacity: .85, depthWrite: false, fog: false, side: THREE.DoubleSide })); p.arw.renderOrder = 8; p.arw.userData.noSig = 1; scene.add(p.arw) }
     if (p.glf && p.glf.who !== w && !p.glf.busy) park(p); if (!p.glf) figure(p) }
-  const park = p => { p.glf.hide(); POOL[p.glf.who].push(p.glf); p.glf = null };
+  const park = p => { calm(p); p.glf.hide(); POOL[p.glf.who].push(p.glf); p.glf = null };
   function figure(p) { const w = p.g; if (POOL[w].length) { p.glf = POOL[w].pop(); return } if (p.gl) return; p.gl = 1; o.golfer(w).then(f => { p.gl = 0; if (PS.includes(p) && p.g === w && !p.glf) p.glf = f; else { f.hide(); POOL[w].push(f) } if (PS.includes(p) && !p.glf) figure(p) }).catch(e => { console.warn(e); setTimeout(() => { p.gl = 0; if (PS.includes(p) && !p.glf) figure(p) }, 3000) }) }
-  function drop(p) { keep(); PS.splice(PS.indexOf(p), 1); if (p.glf) park(p); p.bk.remove(); scene.remove(p.ball, p.sh, p.ring); p.tr.free(); p.arc.free(); p.peg.up.visible = false; for (const e of [p.tg, p.dt, p.rg]) e.remove() }
+  function drop(p) { keep(); PS.splice(PS.indexOf(p), 1); if (p.glf) park(p); p.bk.remove(); scene.remove(p.ball, p.sh, p.ring, p.arw); calm(p); p.tr.free(); p.peg.up.visible = false; for (const e of [p.tg, p.dt, p.rg]) e.remove() }
     function sync() { const T = window.__tvRange, L = T ? T.list() : []; for (const p of [...PS]) if (!L.some(q => q.cid === p.cid)) drop(p);
     for (const q of L) { const p = PS.find(x => x.cid === q.cid); if (p) { look(p, q); p.on = q.on; p.o = L.indexOf(q) } else { const mi = o.order.find(i => i < o.mats.length && !PS.some(x => x.mi === i)); if (mi != null) { const n = add(q, mi); n.on = q.on; n.o = L.indexOf(q) } } }
     PS.sort((a, b) => a.o - b.o);
@@ -68,15 +71,19 @@ export function makeMulti(o) {
   const by = cid => PS.find(p => p.cid === cid);
   const ctOut = p => ct && !ct.w && p.cn >= BALLS_CT;
   function hit(p, pw, u) { if (p.st.mode !== "aim" || p.glf && p.glf.busy || ctOut(p)) return; p.st.mode = "swing"; p.ct = ct && !ct.w ? ct.id : 0; if (p.ct) p.cn++; p.turn = p.dist = 0;
-    const go = () => { if (p.st.mode !== "swing") return; p.msg = ""; o.run(p, S => { S.mode = "aim"; o.shot(pw, u) }); p.bk.shot(); p.tr.clear(); p.tr.add(p.ball.position.clone(), p.cam); p.fT = 0 }; if (p.glf) p.glf.hit(pw, go, 0); else go() }
+    const go = () => { if (p.st.mode !== "swing") return; p.msg = ""; o.run(p, S => { S.mode = "aim"; o.shot(pw, u) }); p.bk.shot(); p.tr.clear(); p.tr.add(p.ball.position.clone(), p.cam); p.fT = 0; p.vic = null; p.hold = 0 }; if (p.glf) p.glf.hit(pw, go, 0); else go() }
   // koniec úderu (volá hra z run): d = dĺžka v m, alebo null + text (voda, mimo range, košík)
   function done(p, S, d, t) { S.mode = "wait"; S.wPend = 0; S.wDrop = null; S.vx = S.vy = S.vz = 0; p.wait = t && S.knk ? 3.2 : 2.6; let s = t || "";
     if (d != null) { p.l = d; p.n++; const top = best, rec = d > p.b; if (rec) { p.b = d; p.k = o.CLUBS[S.club].n } if (d > best) best = d; if (p.ct && ct && ct.id === p.ct && d > p.cb) { p.cb = d; p.ck = o.CLUBS[S.club].n }
       s = (top && d > top ? "🏆 " : rec && p.n > 1 ? "⭐ " : "") + m0(d) + " m"; keep() }
-    if (d != null || S.knk) o.RGG.leave(S.x, S.y, p.ball.material.color); p.msg = d != null ? s + " · dolet " + m0(S.carry || d) + " m" : s; p.big = s; p.knk = S.knk; if (ct && !ct.w) ctCheck() }
-  const cur = () => o.ctx();
+    if (d != null || S.knk || p.lay) o.RGG.leave(S.x, S.y, p.ball.material.color); p.msg = d != null ? s + " · dolet " + m0(S.carry || d) + " m" : s; p.big = s; p.knk = S.knk; if (ct && !ct.w) ctCheck() }
+  const cur = () => o.ctx(), calm = p => { if (p.re) { p.re.dispose(); p.re = null } };
+  // loptička hráča p letí okolo postáv: odraz a reakcia trafeného. Vlastná postava sa ráta až po chvíli (loptička odrazená späť)
+  function bodies(p, S, ox, oy, oz) { if (S.mode !== "fly" && S.mode !== "roll") return; for (const q of PS) { if (!q.glf || !q.vis || q === p && p.fT < .4) continue; const h = strike(THREE, q.glf.P, S, ox, oy, oz, .03); if (!h) continue;
+      if (h.v < 1.2) return; const me = q === p; if (window.SFX) try { SFX.knock(Math.min(12, h.v * .5)) } catch (e) { }
+      if (!p.vic) { p.vic = q; p.hold = 1.5 } if (!q.re) { q.re = makeReact(THREE, scene, q.glf.P, h.z, p.mat, me); if (!me) q.msg2 = ["💥 Zásah od: " + p.n0, performance.now() + 4000]; const T = window.__tvRange; if (T && T.vib) T.vib(q.cid, [90, 60, 90]) } return } }
   const api = {
-    stop() { const p = cur(), S = o.S; done(p, S, S.knk ? null : Math.hypot(S.x - S.prev[0], S.y - S.prev[1]), S.knk ? "Trafil košík! 🧺💥" : "") },
+    stop() { const p = cur(), S = o.S, X = S.x - S.prev[0], Y = S.y - S.prev[1], t = S.knk ? "Zásah do košíka 🧺💥" : p.vic ? (p.vic === p ? "Zásah do seba 😅" : "🎯 " + p.vic.n0 + "!") : Math.hypot(X, Y) > 3 && Math.abs(Math.atan2(X, Y)) > MEADOW ? "Mimo lúky – neráta sa" : ""; p.lay = 1; done(p, S, t ? null : Math.hypot(X, Y), t); p.lay = 0 },
     end(t) { done(cur(), o.S, null, String(t || "").replace(" – neráta sa", "")) },
     update, players: PS, get contest() { return ct }
   };
@@ -93,7 +100,7 @@ export function makeMulti(o) {
     club(c, v) { const p = by(c); if (!p || p.st.mode !== "aim") return; p.club = (p.club + (v > 0 ? 1 : -1) + N) % N; p.tl = 0; p.st = fresh(p); p.dirty = 1 },
     shot(c, pw, u) { const p = by(c); if (p) hit(p, Math.max(.03, Math.min(1.1, +pw || 0)), Math.max(-1, Math.min(1, +u || 0))) }, contest,
     get ct() { return ct ? { n: BALLS_CT, w: ct.w ? win : null } : null },
-    st(c) { const p = by(c); if (!p) return null; const m = p.st.mode, out = ctOut(p); return { mode: m === "aim" && out ? "ctw" : m, club: o.CLUBS[p.club].n, full: true, carry: carry(p), q: Math.round(tgt(p) / carry(p) * 1000) / 1000, msg: p.msg, b: Math.round(p.b), k: p.k, l: p.l == null ? null : Math.round(p.l), cl: ct ? Math.max(0, BALLS_CT - p.cn) : null } },
+    st(c) { const p = by(c); if (!p) return null; const m = p.st.mode, out = ctOut(p); return { mode: m === "aim" && out ? "ctw" : m, club: o.CLUBS[p.club].n, full: true, carry: carry(p), q: Math.round(tgt(p) / carry(p) * 1000) / 1000, msg: p.msg2 && performance.now() < p.msg2[1] ? p.msg2[0] : p.msg, b: Math.round(p.b), k: p.k, l: p.l == null ? null : Math.round(p.l), cl: ct ? Math.max(0, BALLS_CT - p.cn) : null } },
     rows: () => rows().map(p => ({ c: p.c, n: p.n0, cid: p.cid, b: Math.round(ct ? p.cb : p.b), l: p.l == null ? null : Math.round(p.l), s: ct ? p.cn + "/" + BALLS_CT : p.n }))
   };
   const rows = () => [...PS].sort((a, b) => ct ? b.cb - a.cb : b.b - a.b);
@@ -107,14 +114,17 @@ export function makeMulti(o) {
   function cam(p, dt) { const s = p.st, dx = Math.sin(p.aim), dy = Math.cos(p.aim), c = p.cam; let nr = .5;
     if (s.mode === "aim" || s.mode === "swing") { p.cO = null; const [ax, ay] = ballAt(p.aim), x = p.mat[0] + ax, y = p.mat[1] + ay, z = g(x, y), k = p.cS ? 1 : 1 - Math.exp(-dt * 6); p.cS = 0;
       const bx = x - dx * 6.4 - dy * .25, by = y - dy * 6.4 + dx * .25; p.cP.lerp(cv.copy(V(bx, by, Math.max(z + 2.3, g(bx, by) + 1.2))), k); p.cT.lerp(cv.copy(V(x + dx * 14 - dy * .25, y + dy * 14 + dx * .25, z + 1.9)), k) }
+    else if (p.hold > 0 && p.vic && p.vic.glf) { p.hold -= dt; p.cO = null; cv.copy(p.vic.glf.P.obj.position); cv.y += 1.1; p.cT.lerp(cv, 1 - Math.exp(-dt * 5)) }   // zásah hráča: kamera sa pozrie naňho
     else if (s.mode !== "wait" && s.mode !== "sink") { B.copy(V(s.x, s.y, s.z));
       if (s.mode === "fly" && p.fT < .45) p.cT.lerp(cv.copy(p.cT).setY(Math.max(p.cT.y, Math.min(B.y, p.cT.y + 6))), 1 - Math.exp(-dt * 2));
       else { if (!p.cO) { p.cO = p.cP.clone().sub(B); p.cL = p.cT.clone().sub(B) } const fl = s.mode === "fly", bk = fl ? 11 : 9;
         p.cO.lerp(cv.set(-dx * bk, fl ? 3.4 : 2.8, dy * bk), 1 - Math.exp(-dt * (p.cO.lengthSq() > 400 ? 3.2 : 1.4))); p.cL.lerp(cv.set(0, 0, 0), 1 - Math.exp(-dt * 3)); p.cP.copy(B).add(p.cO); p.cP.y = Math.max(p.cP.y, g(p.cP.x, -p.cP.z) + 1.2); p.cT.copy(B).add(p.cL); nr = 1 } }
     c.position.copy(p.cP); c.up.set(0, 1, 0); c.lookAt(p.cT); if (c.fov !== 55 || c.near !== nr) { c.fov = 55; c.near = nr; c.updateProjectionMatrix() } c.updateMatrixWorld() }
   // okná: poradie hráčov = poradie v zozname (rovnako ako pri vozíkoch); oblúk, cieľ a stopa letu sú len v okne ich hráča
-  let RC = [], rK = "";
-  const only = p => { for (const q of PS) { const m = q === p; q.arc.m.visible = q.ring.visible = m && !!q.vA; q.tr.m.visible = m } };
+  let RC = [], rK = ""; const PS_T = new THREE.Vector3();
+  const only = p => { for (const q of PS) { const m = q === p; q.ring.visible = q.arw.visible = m && !!q.vA; q.tr.m.visible = m;
+    // postava, ktorá v tomto okne stojí pred kamerou (susedná podložka pri mierení do strany), sa skryje
+    if (q.glf && q.vis) { const c = p.cam.position, f = q.glf.P.obj.position, t = PS_T.set(p.ball.position.x - c.x, 0, p.ball.position.z - c.z), l = t.length() || 1, X = f.x - c.x, Z = f.z - c.z, u = (X * t.x + Z * t.z) / l, side = Math.abs(X * t.z - Z * t.x) / l, aiming = p.st.mode === "aim" || p.st.mode === "swing"; q.glf.P.obj.visible = !(Math.hypot(X, Z) < .9 && c.y < f.y + 2.3 || !m && aiming && u > -.6 && u < l - .9 && side < 1.1) } } };
   function layout() { const n = PS.length, k = n + "|" + PS.map(p => p.cid + p.key).join(); RC = rects(n); if (k === rK) return; rK = k; divider(n); D.className = "n" + n;
     PS.forEach((p, i) => { const r = RC[i], x = (r[0] + r[2] / 2) * 100 + "%"; p.tg.style.left = p.dt.style.left = x; p.tg.style.top = `calc(${r[1] * 100}% + .6em)`; p.dt.style.top = `calc(${r[1] * 100}% + 1.9em)` }) }
   window.__rngV = () => PS.length ? PS.map(p => p.cam) : null;   // orezávanie stromov podľa všetkých okien (vCams v 3d/index.html)
@@ -127,20 +137,20 @@ export function makeMulti(o) {
     layout();
     PS.forEach((p, i) => { let s = p.st;
       if (s.mode === "aim") {
-        if (p.turn) { p.tT += dt; p.aim = Math.max(-AIM, Math.min(AIM, p.aim + p.turn * dt * Math.min(.8, .12 + p.tT * .5))); s.aim = p.aim; p.dirty = 1 } else p.tT = 0;
+        if (p.turn) { p.tT += dt; p.aim += p.turn * dt * Math.min(1.7, .12 + p.tT * .5 + Math.max(0, p.tT - 1) * .5); p.aim = Math.atan2(Math.sin(p.aim), Math.cos(p.aim)); s.aim = p.aim; p.dirty = 1 } else p.tT = 0;
         if (p.dist) { const L = tgt(p), n = Math.max(10, Math.min(carry(p), L + p.dist * Math.max(6, L * .15) * dt)); p.tl = n >= carry(p) - .5 ? 0 : n; s.tl = p.tl; p.dirty = 1 }
-        if (p.dirty && ((fr + i) % 3 === 0 || !p.turn && !p.dist)) { p.dirty = 0; const [dx, dy] = ballAt(p.aim); s.x = p.mat[0] + dx; s.y = p.mat[1] + dy; s.z = g(s.x, s.y) + o.R; s.prev = [s.x, s.y]; o.run(p, () => { const A = o.arc(tgt(p)); p.arc.set(A.map(q => V(q[0], q[1], q[2])), p.cam); const e = A[A.length - 1]; p.ring.position.copy(V(e[0], e[1], g(e[0], e[1]) + .1)) }) }
+        if (p.dirty && ((fr + i) % 3 === 0 || !p.turn && !p.dist)) { p.dirty = 0; const [dx, dy] = ballAt(p.aim); s.x = p.mat[0] + dx; s.y = p.mat[1] + dy; s.z = g(s.x, s.y) + o.R; s.prev = [s.x, s.y]; o.run(p, () => { const A = o.arc(tgt(p)); const e = A[A.length - 1]; p.ring.position.copy(V(e[0], e[1], g(e[0], e[1]) + .1)) }) }
         o.RGG.room(s.x, s.y) }
-      else if (/^(fly|roll|sink|plug|drop)$/.test(s.mode)) { p.fT += dt; o.run(p, S => { for (let k = 0; k < 4 && S.mode !== "wait"; k++) o.step(dt / 4); if (S.mode !== "wait" && (p.fT > 30 || S.mode === "drop" || S.mode === "in")) { if (S.mode === "fly") S.z = g(S.x, S.y) + o.R; done(p, S, Math.hypot(S.x - S.prev[0], S.y - S.prev[1])) } }); s = p.st;
+      else if (/^(fly|roll|sink|plug|drop)$/.test(s.mode)) { p.fT += dt; o.run(p, S => { for (let k = 0; k < 4 && S.mode !== "wait"; k++) { const ox = S.x, oy = S.y, oz = S.z; o.step(dt / 4); bodies(p, S, ox, oy, oz) } if (S.mode !== "wait" && (p.fT > 30 || S.mode === "drop" || S.mode === "in")) { if (S.mode === "fly") S.z = g(S.x, S.y) + o.R; done(p, S, Math.hypot(S.x - S.prev[0], S.y - S.prev[1])) } }); s = p.st;
         if (s.mode === "fly" || s.mode === "roll") p.tr.add(V(s.x, s.y, s.z), p.cam) }
       else if (s.mode === "wait" && (p.wait -= dt) <= 0) { p.cS = 1; p.tr.clear(); p.knk = 0; if (!p.bk.down) p.bk.next(); p.st = s = fresh(p); p.dirty = 1; p.msg = "" }
-      cam(p, dt); if (s.mode !== "aim") p.tr.redo(p.cam); else if (p.turn || p.dirty || fr % 15 === 0) p.arc.redo(p.cam);
+      cam(p, dt); if (s.mode !== "aim") p.tr.redo(p.cam);
       const aim = s.mode === "aim" && !ctOut(p), pg = s.mode === "aim" || s.mode === "swing" ? o.pegH(p.club) : 0, d = p.cam.position.distanceTo(p.ball.position), sc = o.BR * Math.min(2.2, Math.max(1, d / 5)), rb = .11 * sc;
       p.ball.visible = p.sh.visible = s.mode !== "sink" || !(s.sink > .3);
       // košík hráča: ďalšia loptička z neho preletí na podložku; zasiahnutý ostane ležať a po chvíli pribudne nový plný
       if (p.bk.down) { if ((p.bkT = (p.bkT || 0) + dt) > 3.2) { p.bkT = 0; o.RGG.fix(p.bk) } } else p.bkT = 0; p.ball.scale.setScalar(sc); p.ball.position.set(s.x, s.z - o.R + rb + pg - (s.sink || 0) - (s.sinkF || 0) * 2 * rb, -s.y); { const gz = g(s.x, s.y), h = Math.max(0, p.ball.position.y - rb - gz); p.sh.position.set(s.x, gz + .004, -s.y); const q = rb * (2.9 + h * .25); p.sh.scale.set(q, 1, q); p.sh.material.opacity = Math.max(0, 1 - h / 12) }
-      p.peg.set(s.x, s.y, pg, sc / o.BR); p.peg.tick(dt); p.bk.tick(dt, s.mode !== "aim"); if (p.bk.bringing && s.mode === "aim") p.ball.visible = p.sh.visible = false; p.vA = aim; p.ring.scale.setScalar(Math.max(.6, p.cam.position.distanceTo(p.ring.position) / 70)); p.tr.m.material.opacity = s.mode === "fly" || s.mode === "roll" || s.mode === "sink" ? .95 : .6;
-      if (p.glf) { gs.x = p.mat[0] + ballAt(p.aim)[0]; gs.y = p.mat[1] + ballAt(p.aim)[1]; gs.aim = p.aim; gs.mode = s.mode; gs.clip = "svih"; gs.club = o.CLUBS[p.club].k; gs.peg = pg; gs.pull = s.mode === "aim" && p.pl && performance.now() - p.pl[1] < 1500 ? p.pl[0] : null; gs.fp = 0; p.glf.tick(dt, gs); if (p.glf.who !== p.g && s.mode === "aim" && !p.glf.busy) { park(p); figure(p) } }
+      p.peg.set(s.x, s.y, pg, sc / o.BR); p.peg.tick(dt); p.bk.tick(dt, s.mode !== "aim"); if (p.bk.bringing && s.mode === "aim") p.ball.visible = p.sh.visible = false; p.vA = aim; { const dx = Math.sin(p.aim), dy = Math.cos(p.aim), X = s.x + dx * .95, Y = s.y + dy * .95; p.arw.position.set(X, g(X, Y) + .03, -Y); p.arw.rotation.y = -p.aim } p.ring.scale.setScalar(Math.max(.6, p.cam.position.distanceTo(p.ring.position) / 70)); p.tr.m.material.opacity = s.mode === "fly" || s.mode === "roll" || s.mode === "sink" ? .95 : .6;
+      if (p.glf) { gs.x = p.mat[0] + ballAt(p.aim)[0]; gs.y = p.mat[1] + ballAt(p.aim)[1]; gs.aim = p.aim; gs.mode = s.mode; gs.clip = "svih"; gs.club = o.CLUBS[p.club].k; gs.peg = pg; gs.pull = s.mode === "aim" && p.pl && performance.now() - p.pl[1] < 1500 ? p.pl[0] : null; gs.fp = 0; if (p.re) p.re.undo(); gs.post = p.re ? (P, free) => p.re.pose(dt, free) : null; p.glf.tick(dt, gs); p.vis = p.glf.P.obj.visible; if (p.re && !p.re.marks()) calm(p); if (p.glf.who !== p.g && s.mode === "aim" && !p.glf.busy) { park(p); figure(p) } }
       // menovka hore v okne hráča, pod ňou vzdialenosť letiacej loptičky a výsledok úderu
       const tx = `${esc(p.n0)}<small>${ctOut(p) ? "odpálené ✓" : o.CLUBS[p.club].n + " · " + m0(tgt(p)) + " m"}</small>`; if (p.tx !== tx) p.tg.innerHTML = p.tx = tx;
       const dx = s.mode === "fly" || s.mode === "roll" ? m0(Math.hypot(s.x - s.prev[0], s.y - s.prev[1])) + " m" : s.mode === "wait" ? esc(p.big || "") : ""; if (p.dx !== dx) p.dt.innerHTML = p.dx = dx;

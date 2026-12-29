@@ -201,7 +201,7 @@ export function makePlayer(THREE, G, o) {
         if (k >= kT - .02) { if (pt && !PX) { const u = T0() + k * (TOP - T0()); P.pose(clip, u, 1); headTab(); P.pose(clip, u) } P.blend(.07); ph = "down"; t = lerp(BL.rel[clip][0], BL.rel[clip][1], T0() + k * (TOP - T0()));
           if (pt) { const h = pt.v / 1.5, A = Math.max(.01, -headX(t)); Object.assign(pt, { t: 0, x: st.x, y: st.y, h, A, w: h / A, F: Math.min(PX.x[PX.e], A * 1.1, .4 * pt.v * pt.v / 1.12) }) } } else t = T0() + k * (TOP - T0()); P.pose(clip, t, dt) }
       else if (ph === "down") { if (pt) putt(dt, st); else t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
-      stand();
+      stand(); if (st.post) st.post(P, ph === "addr" && st.pull == null);   // v655: reakcia na zásah loptičkou (lib/bonk.js)
       // kamera príliš blízko postavy (let cez ňu, detail jamky) → skryť
       const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .3; P.headless(fp); P.obj.visible = fp || !near && !st.fp;   // z prvej osoby: vidno len ruky, telo a palicu
       P.shadow(st.sun !== false, o.sun, V.copy(GN), O.copy(GP).addScaledVector(V, .025)) } };
