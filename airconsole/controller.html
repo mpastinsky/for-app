@@ -184,7 +184,7 @@ function ballUI(){const m=st,me=m.me,tk=new Set((m.pl||[]).map((p,i)=>i!==me&&p.
 let PENK=0,PENT=0;
 // v473: tabuľka skóre (od TV: m.sb) – údery na jamke, súčet za hru voči paru, 🏆 vedie, ▶ na rade
 const esc=t=>String(t==null?"":t).replace(/[<&]/g,c=>c==="<"?"&lt;":"&amp;"),tpar=d=>d==null?"":d===0?"E":(d>0?"+":"−")+Math.abs(d);
-function sbH(m){if(m.rg){const v=!!m.ct;return"<table><tr><th></th><th>Hráč</th><th>Najdlhší</th><th>"+(v?"Loptičky":"Posledný")+"</th></tr>"+(m.rb||[]).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${r.b?i+1:""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}</td><td><b>${r.b?r.b+" m":"–"}</b></td><td>${v?r.s:r.l==null?"–":r.l+" m"}</td></tr>`).join("")+"</table>"}   // v647: driving range
+function sbH(m){if(m.rg){const v=!!m.ct;return"<table><tr><th></th><th>Hráč</th><th>Najdlhší</th><th>"+(v?"Loptičky":"Posledný")+"</th></tr>"+(m.rb||[]).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${r.b?i+1:""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}</td><td><b>${r.b?r.b+" m":"–"}</b></td><td>${v?r.s:r.l==null?"–":r.l+" m"}</td></tr>`).join("")+"</table>"}   // v648: driving range
   const B=m.sb;if(!B||B.length<2&&!B.some(r=>r.ho))return"";const cu=m.cur;
   return"<table><tr><th></th><th>Hráč</th><th>Jamka</th><th>Spolu</th></tr>"+B.map(r=>{const c=r.i===cu&&!r.d;return`<tr class="${c?"cur":""}${r.on?"":" off"}${r.i===m.me?" me":""}"><td>${c?"▶":""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}${r.ld===1?" 🏆":r.ld===2?" 🤝":""}${r.i===m.adm&&B.length>1?" 👑":""}${r.on?"":" 📵"}</td><td>${r.h==null?"–":(r.d?"✓ ":"")+r.h}</td><td>${r.ho?r.t+(r.dp!=null?" <small>("+tpar(r.dp)+")</small>":""):"–"}</td></tr>`}).join("")+"</table>"+(B.some(r=>r.ld)?"<p style=\"font-size:13px;opacity:.7;margin:4px 0 0\">🏆 vedie · E = par · (+/−) voči paru</p>":"")}
 function render(pm){const m=st;
@@ -216,7 +216,7 @@ function render(pm){const m=st;
   {const my=rkMine(m),op=m.opts&&m.opts.length&&(!mp||m.cur===m.me);if(RK.on&&!RK.end&&(m.rk!==RK.id||op||menu||m.mode==="done"||m.mode==="load"||my&&!RK.my)){RK.on=0;pm=""}RK.my=my;   // prišiel som na rad → hrabanie sa zavrie (dá sa dokončiť tlačidlom), nech ostatní nečakajú
    if(RK.on){show("kv");return}}
   if(menu){show("mv");$("ms").textContent=(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(!m.rg&&m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
-  if(m.rg&&m.mode!=="load"){   // v647: driving range – vlastná loptička, nečaká sa na nikoho
+  if(m.rg&&m.mode!=="load"){   // v648: driving range – vlastná loptička, nečaká sa na nikoho
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
       $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?"🏆 Súťaž · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
     show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":"";return}

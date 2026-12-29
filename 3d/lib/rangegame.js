@@ -8,7 +8,7 @@ const MAT_OFF = 1.28;   // stred podložky pred osou koberca (rangeset.js MAT.of
 // v635 (Martin 29.12.: „umiestni golfistu na tú podložku a loptičku ku kraju“): hráč stojí na podložke, loptička je EDGE metrov od jej stredu na opačnom kraji.
 // ballAt(smer) = poloha loptičky v hre (0,0 = pri smere rovno na lúku); keď sa hráč otáča, loptička sa posunie po podložke, aby na nej ostal stáť aj on.
 export const EDGE = .56, ballAt = a => [EDGE * (Math.cos(a) - 1), -EDGE * Math.sin(a)];
-export function rangeSpot(R, dk = 0) {   // dk = o koľko podložiek vedľa (v647: na TV má každý hráč svoju)
+export function rangeSpot(R, dk = 0) {   // dk = o koľko podložiek vedľa (v648: na TV má každý hráč svoju)
   const { at, L } = teeLine(R), k = (R.play ?? Math.floor(R.mats * .4)) + dk, q = at((k + .5) * L / R.mats, MAT_OFF); q.e += q.nn[1] * EDGE; q.n -= q.nn[0] * EDGE; const m = [q.e, q.n];
   // smer: terč na lúke 170–240 m ďaleko, ak je do 10° od kolmice na líniu; inak kolmo na líniu
   let g = [q.e + q.nn[0] * 200, q.n + q.nn[1] * 200], bd = 10;
@@ -38,7 +38,7 @@ export function makeRange(o) {
   // v636: vysypané loptičky ostávajú ležať pri podložke → zblízka majú skutočnú veľkosť, ďalej na lúke sú väčšie, aby ich bolo vidno
   const rad = (x, y) => .024 + (BR - .024) * Math.min(1, Math.max(0, Math.hypot(x, y) - 4) / 40);
   const show = b => { const s = b.r / BR; m4.makeScale(s, s, s).setPosition(b.x, b.z, -b.y); im.setMatrixAt(b.i, m4); im.instanceMatrix.needsUpdate = true };
-  const WHITE = new THREE.Color(0xffffff); if (o.multi) im.setColorAt(0, WHITE);   // v647: na TV ostane ležať loptička vo farbe hráča
+  const WHITE = new THREE.Color(0xffffff); if (o.multi) im.setColorAt(0, WHITE);   // v648: na TV ostane ležať loptička vo farbe hráča
   const mk = (x, y, c) => { const b = { x, y, z: g(x, y) + rad(x, y), vx: 0, vy: 0, vz: 0, i: B.length, k: null }; if (B.length >= MAX) { const a = B[nx % MAX]; out(a); AW.delete(a); b.i = a.i } B[b.i] = b; if (o.multi) im.setColorAt(b.i, c || WHITE), im.instanceColor.needsUpdate = true; b.r = rad(x, y); nx++; put(b); show(b); im.count = B.length; return b };
   let nx = 0; const load = () => { if (B) return; B = []; try { const a = JSON.parse(localStorage.getItem(KB) || "[]"); for (let i = 0; i + 1 < a.length; i += 2) mk(a[i] / 100, a[i + 1] / 100) } catch (e) { } };
   const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };

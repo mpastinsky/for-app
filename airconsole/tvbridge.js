@@ -10,7 +10,7 @@ const COURSES = { akademia: { n: "Akadémia", holes: [1, 2, 3] }, apex: { n: "Ap
 const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká", q: "" }, { n: "Minimálna", q: "4" }];
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
-const RNGP = P.get("range") === "1";   // v647: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
+const RNGP = P.get("range") === "1";   // v648: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
 const OVP = /ihrisko\.html$/.test(location.pathname);
@@ -47,7 +47,7 @@ function cartGo() {   // po jamke: jazda vozíkom po celom ihrisku k inej jamke 
   try { localStorage.setItem("fl.tvq", qi); sessionStorage.setItem("for.cart", "1") } catch (e) {}
   window.__tvLeave(); location.href = u;
 }
-// v647 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko“): správca kedykoľvek (aj z lobby) otvorí driving range pre všetkých pripojených
+// v648 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko“): správca kedykoľvek (aj z lobby) otvorí driving range pre všetkých pripojených
 function rangeGo(q = qi) {
   if (q !== qi) ss("fl.tvqmsg", "1"); try { localStorage.setItem("fl.tvq", q) } catch (e) {}
   if (LOBBY) { LOBBY = false; newGame() } const ps = P.get("ps"); ss("fl.tvride", "0"); window.__tvLeave();
@@ -58,7 +58,7 @@ window.__tvRange = RNGP ? { list() { balls(); return LOBBY ? [] : PL.map((c, i) 
 function rangeCtl(m, who) {   // true = vybavené
   const R = window.__rng, c = PL[who]; if (m.t === "quality") { rangeGo(Number.isInteger(m.q) && QUAL[m.q] ? m.q : qi); return true }
   if (!/^(turn|dist|club|shot|contest|pull|zoom|opt|key|steer|exit|drive|mark|take|rake|free|range|sc)$/.test(m.t)) return false;
-  if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(!!m.v); toast(m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
+  if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(!!m.v); toast(m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
   return true;
 }
 function go(c, h, q) {
@@ -299,7 +299,7 @@ function onCtl(m, who) {
   const g = G();
   if (admI() < 0) admFix();
   if (ADMT.test(m.t) && who !== admI()) { admMsg(); return }   // v473: len správca
-  if (RNGP && !LOBBY && rangeCtl(m, who)) return;   // v647
+  if (RNGP && !LOBBY && rangeCtl(m, who)) return;   // v648
   { const k = splitK(who); if (k > -2 && (OVP || (k >= 0 && window.__split.d[k])) && /^(steer|key|exit|opt|act|rent)$/.test(m.t)) {   // v401: v hre jamky len hráč, ktorý práve šoféruje (kto vystúpil, ovláda hru)
       // v391: delená obrazovka – každý mobil riadi svoj vozík
     const d = k >= 0 && window.__split.d[k];
@@ -364,7 +364,7 @@ function driveNow(i) { if (!canDrive(i)) return; const p = MP.P[i], s = p.s, c =
 // v452 (Martin: „ani sme nezačali jamku, chcel som prehľad ihriska a dalo mi oznámenie…“): jamka prebieha = niekto už odpálil (alebo dohral) a niekto ešte nedohral
 function holeBusy() { const g = G(); if (!g || !MP.on || !MP.P.some(q => q && !q.done)) return false;
   return MP.P.some((q, i) => q && (q.done || (i === MP.cur ? g.S.strokes > 0 : q.s && q.s.strokes > 0))) }
-// v647: stav pre mobily na driving range – každý hráč má vlastný (svoja palica, loptička letí / môže odpáliť)
+// v648: stav pre mobily na driving range – každý hráč má vlastný (svoja palica, loptička letí / môže odpáliť)
 function rangePoll() {
   if (!last) { for (const k in LASTS) delete LASTS[k]; last = "1" }
   const R = window.__rng, rb = R ? R.rows() : [], ad = admI(), pl = PL.map((c, i) => ({ c: PCOL[i], cn: PCN[i], e: dot(i), b: BI[i], bx: BX[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, n: pname(i), s: 0, on: online(i) }));

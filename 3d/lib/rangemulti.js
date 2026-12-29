@@ -1,4 +1,4 @@
-// v647 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko, kedy môžu nezávislo odpaľovať, daj im vždy rozdielne farby loptičiek podľa toho, akú si predtým zvolili.
+// v648 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko, kedy môžu nezávislo odpaľovať, daj im vždy rozdielne farby loptičiek podľa toho, akú si predtým zvolili.
 // Môžu hrať o to, kto trafí ďalej“): driving range na TV pre 1–4 hráčov. Každý má svoju podložku, postavu, palicu, smer aj loptičku a odpaľuje, kedy chce – nikto nečaká na rad.
 // Fyzika je tá istá ako v hre: hra má jeden stav loptičky S, preto run(p, f) naň na chvíľu prepne stav hráča p (o.run v 3d/index.html), spraví krok a vráti ho späť.
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
@@ -88,6 +88,7 @@ export function makeMulti(o) {
 
   // ---------- pre mobily ----------
   window.__rng = {
+    pull(c, v) { const p = by(c); if (p) p.pl = v >= 0 && !ctOut(p) ? [Math.min(1.1, +v), performance.now()] : null },   // postava naprahuje spolu s prstom na mobile
     turn(c, v) { const p = by(c); if (p) p.turn = +v || 0 }, dist(c, v) { const p = by(c); if (p) p.dist = +v || 0 },
     club(c, v) { const p = by(c); if (!p || p.st.mode !== "aim") return; p.club = (p.club + (v > 0 ? 1 : -1) + N) % N; p.tl = 0; p.st = fresh(p); p.dirty = 1 },
     shot(c, pw, u) { const p = by(c); if (p) hit(p, Math.max(.03, Math.min(1.1, +pw || 0)), Math.max(-1, Math.min(1, +u || 0))) }, contest,
@@ -132,7 +133,7 @@ export function makeMulti(o) {
       const aim = s.mode === "aim" && !ctOut(p), pg = s.mode === "aim" || s.mode === "swing" ? o.pegH(p.club) : 0, d = camera.position.distanceTo(p.ball.position), sc = o.BR * Math.min(2.2, Math.max(1, d / 5)), rb = .11 * sc;
       p.ball.visible = p.sh.visible = s.mode !== "wait"; p.ball.scale.setScalar(sc); p.ball.position.set(s.x, s.z - o.R + rb + pg - (s.sink || 0) - (s.sinkF || 0) * 2 * rb, -s.y); { const gz = g(s.x, s.y), h = Math.max(0, p.ball.position.y - rb - gz); p.sh.position.set(s.x, gz + .004, -s.y); const q = rb * (2.9 + h * .25); p.sh.scale.set(q, 1, q); p.sh.material.opacity = Math.max(0, 1 - h / 12) }
       p.peg.set(s.x, s.y, pg, sc / o.BR); p.peg.tick(dt); p.arc.m.visible = p.ring.visible = aim; p.ring.scale.setScalar(Math.max(.6, camera.position.distanceTo(p.ring.position) / 70)); p.tr.m.material.opacity = s.mode === "fly" || s.mode === "roll" || s.mode === "sink" ? .95 : Math.max(0, Math.min(.95, p.chT / 5));
-      if (p.glf) { gs.x = p.mat[0] + ballAt(p.aim)[0]; gs.y = p.mat[1] + ballAt(p.aim)[1]; gs.aim = p.aim; gs.mode = s.mode; gs.clip = "svih"; gs.club = o.CLUBS[p.club].k; gs.peg = pg; gs.pull = null; gs.fp = 0; p.glf.tick(dt, gs); if (p.glf.who !== p.g && s.mode === "aim" && !p.glf.busy) { park(p); figure(p) } }
+      if (p.glf) { gs.x = p.mat[0] + ballAt(p.aim)[0]; gs.y = p.mat[1] + ballAt(p.aim)[1]; gs.aim = p.aim; gs.mode = s.mode; gs.clip = "svih"; gs.club = o.CLUBS[p.club].k; gs.peg = pg; gs.pull = s.mode === "aim" && p.pl && performance.now() - p.pl[1] < 1500 ? p.pl[0] : null; gs.fp = 0; p.glf.tick(dt, gs); if (p.glf.who !== p.g && s.mode === "aim" && !p.glf.busy) { park(p); figure(p) } }
       // menovka nad hráčom, bod na letiacej loptičke, dĺžka v mieste dopadu
       const tx = `${esc(p.n0)}<small>${ctOut(p) ? "odpálené ✓" : o.CLUBS[p.club].n + " · " + m0(tgt(p)) + " m"}</small>`; if (p.tx !== tx || !p.tg.innerHTML) p.tg.innerHTML = p.tx = tx; at(p.tg, V(p.mat[0] - .55, p.mat[1], g(p.mat[0], p.mat[1]) + 2.05), "-50%", "-100%");
       const fl = s.mode === "fly" || s.mode === "roll"; if (fl) p.dt.lastChild.textContent = m0(Math.hypot(s.x - s.prev[0], s.y - s.prev[1])) + " m"; at(p.dt, p.ball.position, "0", "0", fl);

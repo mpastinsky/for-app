@@ -2440,7 +2440,7 @@ function startPlay(){
   // (cG) a podchody (CTUN) ako v prehľade a úroveň most / podchod si drží sám (lib/cart.js); pkG = výška zaparkovaného vozíka (na moste, keď stojí pozdĺž cesty)
   const cG=(x,y)=>gS(x,y,-1e9),CTUN=TUNG.map((T,i)=>({e:T.c[0],n:T.c[1],d:T.ax,r:T.rz,Lt:2*T.Lh,w:2*T.wh,ts:TUNS[i].O.ts||6.5,floor:T.fl+.01,road:T.road+.1,ramp:16}));
   const pkG=(x,y,th)=>{const g=cG(x,y);for(const T of CTUN){const dx=x-T.e,dy=y-T.n,b=Math.abs(dx*T.r[0]+dy*T.r[1]);if(Math.abs(dx*T.d[0]+dy*T.d[1])<T.Lt/2+.4&&b<T.ts+3.5&&(b>=T.w/2||Math.abs(Math.cos(th)*T.d[0]+Math.sin(th)*T.d[1])<=.7))return Math.max(g,T.road)}return g};
-  // v647: podložky, na ktorých sa hrá (na TV až 4 vedľa seba); matQ = poloha voči najbližšej z nich, ak je bod pri nej
+  // v648: podložky, na ktorých sa hrá (na TV až 4 vedľa seba); matQ = poloha voči najbližšej z nich, ak je bod pri nej
   const RMATS=RNG?(TVM?[0,-1,-2,-3]:[0]).map(k=>k?loc(RGM.rangeSpot(DATA.range,k).m):[0,0]):[];
   const matQ=(x,y)=>{let b=6.3,q=null;for(const m of RMATS){const u=x-m[0],v=y-m[1],d=u*u+v*v;if(d<b){b=d;q=[u,v]}}return q};
   const gS=(x,y,z)=>{if(RNG&&matQ(x,y))return hL(x,y)+.066;   /* v630: podložka na range */
@@ -2673,7 +2673,7 @@ function startPlay(){
 `;
   document.head.appendChild(st);
   controls.enabled=false;labels.length=0;document.querySelectorAll(".lab").forEach(e=>e.remove());
-  let RMP=null,RMPC=null;   // v647: range pre viac hráčov na TV (lib/rangemulti.js); RMPC = hráč, ktorého stav je práve v S
+  let RMP=null,RMPC=null;   // v648: range pre viac hráčov na TV (lib/rangemulti.js); RMPC = hráč, ktorého stav je práve v S
   const msg=t=>{if(RMPC)return;$("p-msg").textContent=t};
   window.__gmsg=t=>{msg(t);setTimeout(()=>{if($("p-msg").textContent===t)msg("")},2500)};
   // swing meter: u ∈ [-1,1] po oblúku (−1 vľavo, 0 hore = stred, 1 vpravo)
@@ -3210,7 +3210,7 @@ function startPlay(){
     if(lastBX!=null&&(S.mode==="fly"||S.mode==="roll"||S.mode==="drop")){const dx=S.x-lastBX,dy=S.y-lastBY,d=Math.hypot(dx,dy);
       if(d>1e-5&&d<20){rotAx.set(-dy/d,0,-dx/d);ball.rotateOnWorldAxis(rotAx,Math.min(d/rb,.6)*(S.mode==="fly"?.35:1))}}
     lastBX=S.x;lastBY=S.y}
-  // v647: na TV má každý hráč svoju podložku a odpaľuje nezávisle; run = na chvíľu prepne S, palice a teečko na hráča p
+  // v648: na TV má každý hráč svoju podložku a odpaľuje nezávisle; run = na chvíľu prepne S, palice a teečko na hráča p
   if(RNG&&TVM)Promise.all([import("./lib/rangemulti.js"),import("./lib/golfer.js"),import("./lib/teepeg.js")]).then(([M,GM,PM])=>{
     const KEEPC=CLUBS.map(c=>c.c),sw=(p,st)=>{for(const k in S)if(!(k in st))S[k]=undefined;Object.assign(S,st);CLUBS.forEach((c,i)=>c.c=p?p.C[i]:KEEPC[i])};
     const run=(p,f)=>{if(RMPC)return f(S);const b={...S},pg=PEG;try{RMPC=p;sw(p,p.st);PEG=p.peg;PEGM=PM;return f(S)}finally{p.st={...S};sw(null,b);PEG=pg;RMPC=null}};
@@ -3965,7 +3965,7 @@ function startPlay(){
   function gameErr(e){const now=performance.now();if(now-errT>4000){errT=now;msg("⚠ Chyba: "+String(e&&e.message||e).slice(0,80));try{localStorage.setItem("for.err",String(e&&e.stack||e).slice(0,600))}catch(_){}}
     if(S.mode==="aim")$("p-hit").disabled=false;else if(S.mode!=="in"&&!S.rec){S.rec=1;setTimeout(()=>{S.rec=0;if(S.mode==="in")return;try{S.mode="wait";prepare()}catch(_){S.mode="aim";$("p-hit").disabled=false}},1200)}}
   game={ballPos:ball.position,bmkOff(){pinArrowOff();if(BMK._o){BMK._o=0;BMK.style.opacity=0}},update(dt){try{
-      if(RNG&&TVM){if(RMP)RMP.update(dt);else{ball.visible=false;camUpd(dt,false)}return}   // v647
+      if(RNG&&TVM){if(RMP)RMP.update(dt);else{ball.visible=false;camUpd(dt,false)}return}   // v648
       if(window.__mpTick)window.__mpTick();   // v380: TV hra viacerých hráčov – zrážky loptičiek (airconsole/tvbridge.js)
       if(S.nm!==S.mode){S.nm=S.mode;if(S.mode==="wait")S.nt=0}   /* v631: strážca počítal do 8 s čakania aj let a kotúľanie → na range po dlhom údere hneď postavil hráča k loptičke */
       if(S.mode!=="aim"&&S.mode!=="in"&&S.mode!=="ride"&&!S.wPend){S.nt=(S.nt||0)+dt;if(S.nt>(S.mode==="wait"?8:35)){S.nt=0;try{S.vx=S.vy=S.vz=0;S.sink=0;S.hop=0;if(S.mode!=="wait")S.z=gS(S.x,S.y)+R;S.mode="wait";prepare()}catch(e){gameErr(e)}}}else S.nt=0;
