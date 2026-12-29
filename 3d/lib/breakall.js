@@ -12,7 +12,7 @@ import { makeRopes, ROPE_TEAR } from "./rope.js";
 const V0 = { glass: 1.5, wood: 2.2 };
 // predmet rozbiteľný pri rýchlosti v (volá lib/cart.js – taký sa nezošmykne popri prekážke)
 export const brkOf = (m, v) => { const b = m.userData.brk; return b && !b.off && v >= b.v[0] ? b : null };
-// v641: výška pásu chodníka / cesty nad terénom – trosky ležia na asfalte, nie v jednej rovine s ním (blikali, keď sa vozík hýbal)
+// v643: výška pásu chodníka / cesty nad terénom – trosky ležia na asfalte, nie v jednej rovine s ním (blikali, keď sa vozík hýbal)
 export function liftGrid(paths) { const G = new Map(), C = 8, key = (i, j) => i * 100003 + j;
   for (const P of paths) { const hw = P.w / 2 + .1; for (let i = 1; i < P.p.length; i++) { const a = P.p[i - 1], b = P.p[i], s = [a[0], a[1], b[0] - a[0], b[1] - a[1], hw, P.lift];
     for (let x = Math.floor((Math.min(a[0], b[0]) - hw) / C); x <= Math.floor((Math.max(a[0], b[0]) + hw) / C); x++) for (let y = Math.floor((Math.min(a[1], b[1]) - hw) / C); y <= Math.floor((Math.max(a[1], b[1]) + hw) / C); y++) { const k = key(x, y), L = G.get(k); if (L) L.push(s); else G.set(k, [s]) } } }
@@ -115,7 +115,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
         if (done || a.t > 8) { scene.attach(a.g); scene.remove(a.piv); if (!a.lay) a.g.position.y -= Math.min(.4, Math.max(-.4, low(a.g, a.h) - a.off)); A.splice(i, 1); REST.push(a.g) } continue }
       const n = 2, h = dt / n, m = a.g; let rest = false;
       for (let k = 0; k < n; k++) { a.v.y -= 9.81 * h; v1.copy(m.position); m.position.addScaledVector(a.v, h); if (!a.in && inSolid(m.position)) { const y = m.position.y;
-          // v641 (Martin 29.12.: „niektoré rozbité veci vozíkom tancujú“): diel, ktorý vznikol vnútri obrysu stavby (stôl pod prístreškom), ním smie prejsť – predtým sa v ňom na mieste triasol 6 s;
+          // v643 (Martin 29.12.: „niektoré rozbité veci vozíkom tancujú“): diel, ktorý vznikol vnútri obrysu stavby (stôl pod prístreškom), ním smie prejsť – predtým sa v ňom na mieste triasol 6 s;
           // diel, ktorý na stavbu dopadne zhora, na nej zastane, diel idúci zboku sa odrazí a padá ďalej
           if (inSolid(v1)) a.in = 1; else if (m.position.set(v1.x, y, v1.z), inSolid(m.position)) { m.position.y = v1.y; if (a.v.y < 0) { a.v.y *= -.28; a.top = 1 } a.v.x *= .62; a.v.z *= .62; a.w.multiplyScalar(.5); a.n++ } else { a.v.x *= -.35; a.v.z *= -.35 } }
         const wl = a.w.length(); if (wl > 1e-4) m.quaternion.premultiply(q1.setFromAxisAngle(v2.copy(a.w).divideScalar(wl), wl * h));

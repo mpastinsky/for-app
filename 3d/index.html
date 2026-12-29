@@ -2867,7 +2867,7 @@ function startPlay(){
     for(const t of TRUNKS){if(t[4]!=null&&small(t[4],t[5])){trunks.push(t);continue}const q=t[4]!=null?null:find(t[0],t[1]),kd=q?q[5]:t[4],h=q?q[3]:t[5],r=q?q[2]:t[6];trees.push([t[0],t[1],r,h,kd])}
     for(const q of HEDGE_PTS)if(!TRUNKS.some(t=>Math.abs(t[0]-q[0])<.3&&Math.abs(t[1]-q[1])<.3))trunks.push([q[0],q[1],q[2],q[4],"t",q[4]-q[3]+.5,q[2]/.75]);
     return CENV={paths,greens,sand,tees,trees,trunks}};
-  if(PKC)PKC.g=cG;GRF=(x,y)=>{const g=gS(x,y,1e9);return paveK(x,y)?Math.max(g,hL(x,y)+.08):g};   // v641: trosky ležia na vykreslenom povrchu (aj na chodníku a ceste)
+  if(PKC)PKC.g=cG;GRF=(x,y)=>{const g=gS(x,y,1e9);return paveK(x,y)?Math.max(g,hL(x,y)+.08):g};   // v643: trosky ležia na vykreslenom povrchu (aj na chodníku a ceste)
   let goH=null,RIDED=null;
   function startRide(){if(RNG&&!CARTPOSE){CARTPOSE=rngNew();CART0=CARTPOSE.slice();cartPark();rngCartPut()}S.mode="ride";RIDE1=true;goH=null;const ctl0=controls.enabled;controls.enabled=false;if(CARTP)CARTP.visible=false;for(const o of [arcM,aimL,ring,puttM])if(o)o.visible=false;
     import("./lib/cart.js").then(M=>{const toBall=(x,y)=>Math.hypot(x-S.x,y-S.y);
@@ -2934,7 +2934,7 @@ function startPlay(){
     {const T=$("p-tgt");PARR.style.marginTop="0px";if(!T.hidden){const a=PARR.getBoundingClientRect(),b=T.getBoundingClientRect();if(b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom+4&&a.bottom>b.top)PARR.style.marginTop=(b.bottom+6-a.top).toFixed(0)+"px"}}}   // neprekrývať štítok cieľa
   const pmP=new THREE.Vector3();
   function ballArrow(){if(!BARR){BARR=mkArr();BARR.id="balarr";BARR.style.position="fixed";document.body.appendChild(BARR)}
-    if(S.mode!=="ride"||RNG){BARR.style.display="none";return}   /* v641 (Martin): na driving range šípka k loptičke netreba */
+    if(S.mode!=="ride"||RNG){BARR.style.display="none";return}   /* v643 (Martin): na driving range šípka k loptičke netreba */
     const d=CARXY?Math.round(Math.hypot(S.x-CARXY[0],S.y-CARXY[1])):0;edgeArr(BARR,camera,ball.position,innerWidth,innerHeight,"⚪ "+d+" m",150)}
   // v333 (Martin): zlomená tyčka ležiaca na zemi – loptička sa od nej odrazí (ako od kolesa), vozík ju odtlačí
   function stkSeg(){const B=PINBRK;if(!B||!B.done)return null;if(!B.seg){const h=B.Lt*Math.sin(B.aE);B.seg=[PIN[0],PIN[1],PIN[0]+B.ax*h,PIN[1]+B.ay*h]}return B.seg}
