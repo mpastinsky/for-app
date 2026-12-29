@@ -1401,7 +1401,7 @@ function procClone(x,y,kind,h,rot,lv){if(!inside(x,y))return null;const P=PT.PAR
 // blízke stromy (samostatné kópie): zďaleka sa namiesto plnej verzie ukáže ľahšia (rovnaký tvar, menej vetvičiek/listov); rezerva 10 m proti blikaniu
 // v647 (Martin 29.12.: „pri multiplayeri sa nezobrazujú všetky stromy“): kamery, ktoré sa v delenej TV naozaj kreslia – vozíky aj hlavná kamera hráča na rade
 // (tá predtým chýbala, preto jeho okno malo stromy len podľa vozíkov ostatných). null = celá obrazovka, len hlavná kamera
-const vCams=()=>{const P=window.__split;if(!P||!P.on||!P.V||document.body.classList.contains("done"))return null;const L=[];for(const v of P.V){const c=v.game?camera:v.k!=null&&P.d[v.k]?P.cams[v.k]:v.prep!=null&&P.pcam?P.pcam(v.prep):null;if(c)L.push(c)}return L.length?L:null};
+const vCams=()=>{if(window.__rngV)return window.__rngV();const P=window.__split;if(!P||!P.on||!P.V||document.body.classList.contains("done"))return null;const L=[];for(const v of P.V){const c=v.game?camera:v.k!=null&&P.d[v.k]?P.cams[v.k]:v.prep!=null&&P.pcam?P.pcam(v.prep):null;if(c)L.push(c)}return L.length?L:null};
 const PLOD=[];function pcLod(){const SC=vCams(),p=camera.position;for(const L of PLOD){const d=SC?Math.min(...SC.map(c=>Math.hypot(c.position.x-L.p.x,c.position.z-L.p.z))):Math.hypot(p.x-L.p.x,p.z-L.p.z),f=L.far?(d>L.fd-10?1:0):(d>L.fd+10?1:0);if(f===L.far)continue;L.far=f;for(const o of L.hi)o.visible=!f;for(const o of L.lo)o.visible=!!f}}
 // druhy (18-ka): stromy v ploche hrania = samostatné kópie (môžu sa zprehľadniť pred loptičkou), ostatné = inštancie (2 objekty na druh → málo draw callov, iPhone)
 const SPI={};
@@ -3254,8 +3254,8 @@ function startPlay(){
   if(RNG&&TVM)Promise.all([import("./lib/rangemulti.js"),import("./lib/golfer.js"),import("./lib/teepeg.js")]).then(([M,GM,PM])=>{
     const KEEPC=CLUBS.map(c=>c.c),sw=(p,st)=>{for(const k in S)if(!(k in st))S[k]=undefined;Object.assign(S,st);CLUBS.forEach((c,i)=>c.c=p?p.C[i]:KEEPC[i])};
     const run=(p,f)=>{if(RMPC)return f(S);const b={...S},pg=PEG;try{RMPC=p;sw(p,p.st);PEG=p.peg;PEGM=PM;return f(S)}finally{p.st={...S};sw(null,b);PEG=pg;RMPC=null}};
-    const xs=RMATS.map((m,i)=>i).sort((a,b)=>Math.abs(a-1)-Math.abs(b-1));
-    RMP=M.makeMulti({THREE,scene,camera,S,CLUBS,ball,bShadow,R,BR:BALL_REAL,lie:SURF.fair,mats:RMATS,order:xs,g:(x,y)=>gS(x,y),run,ctx:()=>RMPC,shot,step,RGG,
+    const xs=RMATS.map((m,i)=>i).sort((a,b)=>Math.abs(a-1.1)-Math.abs(b-1.1));
+    RMP=M.makeMulti({THREE,scene,camera,renderer,S,CLUBS,ball,bShadow,R,BR:BALL_REAL,lie:SURF.fair,mats:RMATS,order:xs,g:(x,y)=>gS(x,y),run,ctx:()=>RMPC,shot,step,RGG,
       pegH:i=>PM.PEG[CLUBS[i].k]||0,peg:()=>PM.makePeg({THREE,scene,g:gS}),
       arc:L=>{const cl=CLUBS[S.club],th=liftTh(cl,S.aim),P=[],f=flySim(S.aim,vFor(L,th,S.aim),th,0,P);return[[S.x,S.y,S.z],...P.filter((_,i)=>i%4===0),[f.land[0],f.land[1],gS(f.land[0],f.land[1])+R]]},
       golfer:w=>GM.loadGolfer(THREE,w).then(G=>GM.makePlayer(THREE,G,{scene,camera,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})),

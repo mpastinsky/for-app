@@ -20,9 +20,9 @@ export function divider(n) {
 // vykreslí zoznam [{cam, r}] jednou scénou (scissor); aspekt kamery nastaví podľa okna (keep = vráti pôvodný aspekt po vykreslení)
 export function render(renderer, scene, V) {
   const w = innerWidth, h = innerHeight;
-  if (V.length === 1 && V[0].r[2] === 1 && V[0].r[3] === 1) { const { cam } = V[0], a = w / h; if (Math.abs(cam.aspect - a) > 1e-3) { cam.aspect = a; cam.updateProjectionMatrix() } renderer.render(scene, cam); return }
+  if (V.length === 1 && V[0].r[2] === 1 && V[0].r[3] === 1) { const { cam, pre } = V[0], a = w / h; if (pre) pre(); if (Math.abs(cam.aspect - a) > 1e-3) { cam.aspect = a; cam.updateProjectionMatrix() } renderer.render(scene, cam); return }
   renderer.setScissorTest(true);
-  for (const { cam, r, keep } of V) {
+  for (const { cam, r, keep, pre } of V) { if (pre) pre();   // pre = nastavenie objektov viditeľných len v tomto okne
     const x = r[0] * w, y = (1 - r[1] - r[3]) * h, vw = r[2] * w, vh = r[3] * h, a0 = cam.aspect, a = vw / vh;
     if (Math.abs(cam.aspect - a) > 1e-3) { cam.aspect = a; cam.updateProjectionMatrix() }
     renderer.setViewport(x, y, vw, vh); renderer.setScissor(x, y, vw, vh); renderer.render(scene, cam);

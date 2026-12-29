@@ -166,11 +166,13 @@ function show(id){for(const v of document.querySelectorAll(".v"))v.classList.tog
 const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
+// v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
+const CTLV=654;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
   if(m.t==="watch"){show("wv");$("wt").textContent="Hrá iný hráč";$("ws").textContent="Na TV už hrajú 4 hráči (maximum).";return}
-  if(m.t!=="state")return;if(m.nx)NX=m.nx;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
+  if(m.t!=="state")return;if(m.cv>CTLV&&!SW&&m.mode!=="ride"&&upNew(m.cv))return;if(m.nx)NX=m.nx;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
 const MPD=["🔵","🔴","🟡","🟣","🟠"];let PCUR=-1;
 // v413 (Martin 14.12.: „pred hrou daj na výber z 5 loptičiek“): každý hráč má svoju loptičku (farbu) – rovnakú nemôžu mať dvaja
 const BALLS=[{n:"Biela",b:"#ffffff",e:"⚪"},{n:"Žltá",b:"#ffe23a",e:"🟡"},{n:"Oranžová",b:"#ff8a2a",e:"🟠"},{n:"Červená",b:"#ff4040",e:"🔴"},{n:"Modrá",b:"#4f9dff",e:"🔵"}];
