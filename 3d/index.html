@@ -3258,7 +3258,7 @@ function startPlay(){
     RMP=M.makeMulti({THREE,scene,camera,renderer,S,CLUBS,ball,bShadow,R,BR:BALL_REAL,lie:SURF.fair,mats:RMATS,order:xs,g:(x,y)=>gS(x,y),run,ctx:()=>RMPC,shot,step,RGG,
       pegH:i=>PM.PEG[CLUBS[i].k]||0,peg:()=>PM.makePeg({THREE,scene,g:gS}),
       arc:L=>{const cl=CLUBS[S.club],th=liftTh(cl,S.aim),P=[],f=flySim(S.aim,vFor(L,th,S.aim),th,0,P);return[[S.x,S.y,S.z],...P.filter((_,i)=>i%4===0),[f.land[0],f.land[1],gS(f.land[0],f.land[1])+R]]},
-      golfer:w=>GM.loadGolfer(THREE,w).then(G=>GM.makePlayer(THREE,G,{scene,camera,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})),
+      golfer:w=>GM.loadGolfer(THREE,w).then(G=>GM.makePlayer(THREE,G,{scene,camera:{position:new THREE.Vector3(0,9999,0)},ownVis:true,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})),
       fx:dt=>{fxTick(dt);RGG.tick(dt);RGG.basket.tick(dt,true)},
       hide:()=>{for(const m of[ball,bShadow,arcM,aimL,ring,puttM,rollL,rollD,pin,flag])if(m)m.visible=false;if(PEG)PEG.up.visible=false;if(GLF)GLF.hide();bmkUpd()}})}).catch(e=>gameErr(e));
   let rs=Date.now()%100000+11;const rr=()=>((rs=(rs*16807)%2147483647)/2147483647)*2-1;
