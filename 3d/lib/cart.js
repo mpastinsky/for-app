@@ -235,6 +235,7 @@ export function startCart(o) {
 #cartui .ret.hot{background:#1f6b3a;color:#fff;animation:cpul 1.2s ease-in-out infinite}@keyframes cpul{50%{transform:scale(1.06)}}
 #cartui .home{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 66px);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);color:#14211a;font:700 1.35rem system-ui;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .home.hop{top:auto;right:21px;bottom:calc(env(safe-area-inset-bottom,0px) + 146px);width:60px;height:60px}
+#cartui.sunk>.ret,#cartui.sunk>.act,#cartui.sunk>.cam,#cartui.sunk>.home,#cartui.sunk>.kb{display:none!important}
 #cartui .cam{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);width:46px;height:46px;border-radius:50%;background:rgba(15,61,43,.85);color:#fff;font-size:1.2rem;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #cartui .hud{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 70px);background:rgba(15,40,28,.85);color:#fff;font:600 .9rem system-ui;padding:6px 14px;border-radius:16px;white-space:nowrap}
 #cartui .hud b{font-size:1.1rem}
@@ -278,7 +279,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   const jup = ev => { if (joy && ev.pointerId === joy[0]) { joy = null; knob.style.transform = "" } };
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) stE.addEventListener(t, jup);
   // v362 (Martin 12.12.): pohľady sa striedajú dokola: za vozíkom → z diaľky → od volantu (oči vodiča)
-  const CAMN = ["Pohľad za vozíkom", "Pohľad z diaľky", "Pohľad od volantu"], nextCam = () => { camMode = (camMode + 1) % 3; toast(CAMN[camMode]) };
+  const CAMN = ["Pohľad za vozíkom", "Pohľad z diaľky", "Pohľad od volantu"], nextCam = () => { if (drownT || flipW) return; camMode = (camMode + 1) % 3; toast(CAMN[camMode]) };
   ui.querySelector(".cam").onclick = nextCam;
   function tp(a, b, c) { e = a; n = b; th = c; v = 0; st = 0; yS = null; first = true; air = false; JMP = HOP = null; airH = 0; vY = vYg = 0; tip = 0; sq = sqV = 0; tunLow = false; good = null; stuckT = 0; cp.copy(W(a, b, hG(a, b) + 5)) }
   // v414 (Martin 14.12.): 🗺️ počas jazdy = prehľad celého ihriska zhora (stránka hry si uloží rozohranú jamku a pózu vozíka)
@@ -309,8 +310,10 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   let inPark = !!o.start.park;   // v486: štart v prístrešku (zaparkovaný vozík) – kým z neho nevyjde, kamera spredu-zboku, aby strecha nezakryla vozík
   const cp = camera.position.clone(), ct = new THREE.Vector3(), lookT = new THREE.Vector3(), lookS = (o.look0 || camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20))).clone();
   const rc = new THREE.Raycaster(), rd = new THREE.Vector3();
+  // v641 (Martin 29.12.): utopený vozík – ostane len voľba „Nový vozík / Hrať pešo“; vystúpiť, pohľad, skok, 🗺️ aj „Vyskúšať jamku“ zmiznú (aj klávesy)
+  const sunkUI = () => { ui.classList.add("sunk"); actF = null; actB.hidden = true; tst.style.opacity = "0" };
   function drown() {   // vozík ostal ďaleko od brehu: čľapnutie, ponorenie, hláška a späť na prehľad
-    drownT = performance.now(); v = 0; if (window.SFX) { SFX.cartOff(SID); SFX.water(1) } ui.querySelectorAll(".st,.pd").forEach(x => x.style.display = "none");
+    drownT = performance.now(); v = 0; sunkUI(); if (window.SFX) { SFX.cartOff(SID); SFX.water(1) } ui.querySelectorAll(".st,.pd").forEach(x => x.style.display = "none");
     const y0 = hG(e, n) + .05;
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .85, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
       m.position.copy(W(e, n, y0)); m.userData.d = k * .35; m.scale.setScalar(.01); scene.add(m); rings.push(m) } }
@@ -324,7 +327,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     const yT = hG(e, n) + onPath(e, n); yS += (yT - yS) * Math.min(1, dt * 8);
     // v327 (Martin): prevrátený vo vode → neostane na hladine, čľapne a klesne ku dnu
     const wz = inZ(WZ, e, n);
-    if (wz && k > .5) { if (!flipW) { flipW = now; const y0 = hG(e, n) + .05;
+    if (wz && k > .5) { if (!flipW) { flipW = now; sunkUI(); const y0 = hG(e, n) + .05;
         for (let q = 0; q < 3; q++) { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .85, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }));
           m.position.copy(W(e, n, y0)); m.userData.d = q * .35; m.scale.setScalar(.01); scene.add(m); rings.push(m) } }
       const kw = (now - flipW) / 1000; sink = Math.min(2.9, sink + dt * (.35 + kw * .9));
