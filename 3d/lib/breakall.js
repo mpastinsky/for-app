@@ -144,10 +144,10 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     let s = 41; const r = () => (s = s * 16807 % 2147483647) / 2147483647, tri = (x0, y0, x1, y1, tx, ty) => { g.fillStyle = `rgba(${165 + r() * 50 | 0},${190 + r() * 40 | 0},${205 + r() * 35 | 0},.75)`; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(tx, ty); g.fill(); g.strokeStyle = "rgba(240,250,255,.8)"; g.lineWidth = 1; g.stroke() };   // zvyšky skla v ráme
     for (let x = 0; x < 128;) { const w = 9 + r() * 20; tri(x, 192, x + w, 192, x + w * r(), 192 - 12 - r() * 46); if (r() < .7) tri(x, 0, x + w, 0, x + w * r(), 8 + r() * 26); x += w } for (let y = 0; y < 192;) { const w = 12 + r() * 24; if (r() < .8) tri(0, y, 0, y + w, 7 + r() * 24, y + w * r()); if (r() < .8) tri(128, y, 128, y + w, 121 - r() * 24, y + w * r()); y += w }
     const HT = HTS[K] = new THREE.CanvasTexture(c); HT.colorSpace = THREE.SRGBColorSpace; return HT };
-  function wall(v, p, dir) {   // p = miesto nárazu (predok vozíka), dir = smer jazdy; vráti text pre hráča alebo null
+  function wall(v, p, dir, only) {   // p = miesto nárazu (predok vozíka), dir = smer jazdy; vráti text pre hráča alebo null
     const d = hdir(dir); let msg = null;
-    for (const O of openings) { if (O.off || v < (O.v || V0[O.k] || 2)) continue; O.f.updateWorldMatrix(true, false); const l = O.f.worldToLocal(v2.copy(p)); if (Math.abs(l.x) > O.w / 2 + .42 || l.z < -1 || l.z > 1.1 || l.y > O.y + O.h + .6 || l.y < O.y - 2.6) continue;
-      const nz = v2.set(0, 0, 1).transformDirection(O.f.matrixWorld); if (nz.dot(d) > -.35) continue;
+    for (const O of openings) { if (O.off || only && O !== only || v < (O.v || V0[O.k] || 2)) continue; O.f.updateWorldMatrix(true, false); const l = O.f.worldToLocal(v2.copy(p)); if (!only) if (Math.abs(l.x) > O.w / 2 + .42 || l.z < -1 || l.z > 1.1 || l.y > O.y + O.h + .6 || l.y < O.y - 2.6) continue;
+      const nz = v2.set(0, 0, 1).transformDirection(O.f.matrixWorld); if (!only && nz.dot(d) > -.35) continue;
       O.off = true; const D = O.d || [-.05, .2], R = [-O.w / 2, O.w / 2, O.y, O.y + O.h, D[0], D[1]], out = nz.clone(), g0 = new THREE.Vector3(0, 0, .6).applyMatrix4(O.f.matrixWorld), off = Math.max(0, Math.min(.6, O.f.getWorldPosition(new THREE.Vector3()).y - ground(g0.x, g0.z)));
       unplate(O.f.matrixWorld.clone().invert(), R);
       const parts = carve(O.f, R, { near: O.near || 0, flat: O.flat }), rigid = O.k === "glass" ? parts.filter(q => { const x = q.box, s = [x[3] - x[0], x[4] - x[1], x[5] - x[2]]; return Math.min(...s) > .024 }) : parts;   // tenké tabule = črepy, rám a priečky = diely
@@ -195,5 +195,30 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
       for (let i = 0; i < N; i++) { const t = (Math.random() * F.length / 9 | 0) * 9; let r = Math.random(), s = Math.random(); if (r + s > 1) { r = 1 - r; s = 1 - s } const p = new THREE.Vector3(); for (let c = 0; c < 3; c++) p.setComponent(c, F[t + c] + (F[t + 3 + c] - F[t + c]) * r + (F[t + 6 + c] - F[t + c]) * s);
         const a = sz * (.4 + Math.random()); emit("shard", p.addScaledVector(n, .03), (G.see && Math.random() < .7 ? dir.clone() : n.clone()).multiplyScalar(vs * (.2 + Math.random() * .8)).add(H3.set(rnd(vs * .7), Math.random() * .8, rnd(vs * .7))), [a, a, a], CLR.glass[Math.random() * 3 | 0], 0) } }
     sfx("glass", v); if (onChange) onChange(); return glName(G.C.R) }
-  return { hit, tick, wall, gone, glass, breakGlass, panes: () => { if (!GL) glassIdx(); return GL.filter(whole) }, openings, active: () => A.length + ROP.active(), ropes: ROP.list, dbg: () => ({ plates: PLT.length, A: A.length, rest: REST.length, baked: BK.size, shards: SH ? SH.m.count : 0, chunks: CH ? CH.m.count : 0 }) };
+  // ---------- vybavenie a loptička ----------
+  // v637 (Martin 29.12.: „loptičke umožni aj niečo rozbiť, okno, prevrátiť stoličku a podobne“): od akej rýchlosti loptičky (m/s) sa ľahká vec prevráti / rozbije.
+  // Loptička má 46 g – ťažké veci (lavička, slnečník s podstavcom, múr, stĺp, billboard) ňou nepohne, len sa od nich odrazí.
+  const BALLV = { "stolík": 30, "stojan s košíkmi": 16, "modré košíky": 9, "odpadkový kôš": 26, "kôš": 20, "žltý kolík": 8, "kolík": 8, "stĺpik": 26, "ceduľu jamky": 45, "smerovú tabuľu": 40, "reklamný panel": 40, "kvetináč": 34, "hrable": 1e9 }, THRU = { "lano": 1, "živý plot": 1, "hrable": 1, "kolík": 1 };
+  let BI = null; const bs = new THREE.Box3(), bt = new THREE.Matrix4();
+  function ballIdx() { BI = []; const S = new Set(); scene.updateMatrixWorld(true); scene.traverse(m => { const b = m.userData.brk; if (b && b.o && b.b && b.v && !S.has(b)) S.add(b) });
+    for (const b of S) { if (THRU[b.n] && !(BALLV[b.n] < 1e6)) continue; b.o.updateWorldMatrix(true, false); const R = b.b; BI.push({ b, w: new THREE.Box3(new THREE.Vector3(R[0], R[2], R[4]), new THREE.Vector3(R[1], R[3], R[5])).applyMatrix4(b.o.matrixWorld), T: null }) }
+    for (const O of openings) if (/lamp/.test(O.n)) { O.f.updateWorldMatrix(true, false); const D = O.d || [-.05, .2]; BI.push({ O, w: new THREE.Box3(new THREE.Vector3(-O.w / 2, O.y, D[0]), new THREE.Vector3(O.w / 2, O.y + O.h, D[1])).applyMatrix4(O.f.matrixWorld) }) } }
+  // skutočné trojuholníky predmetu (svet), vyberú sa až pri prvom prelete loptičky cez jeho obal
+  function tris(q) { const b = q.b, R = b.b, T = [], e = .02; inv.copy(b.o.matrixWorld).invert();
+    for (const r of b.list ? b.list() : roots()) r.traverse(m => { if (bad(m)) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (!tmpB.copy(g.boundingBox).applyMatrix4(m.matrixWorld).intersectsBox(q.w)) return;
+      const P = g.attributes.position, I = g.index, n = I ? I.count : P.count; for (let i = 0; i < n; i += 3) { A3.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(m.matrixWorld); B3.fromBufferAttribute(P, I ? I.getX(i + 1) : i + 1).applyMatrix4(m.matrixWorld); C3.fromBufferAttribute(P, I ? I.getX(i + 2) : i + 2).applyMatrix4(m.matrixWorld); if (A3.equals(B3) || B3.equals(C3)) continue;
+        H3.copy(A3).add(B3).add(C3).divideScalar(3).applyMatrix4(inv); if (H3.x < R[0] - e || H3.x > R[1] + e || H3.y < R[2] - e || H3.y > R[3] + e || H3.z < R[4] - e || H3.z > R[5] + e || b.sel && !b.sel(H3.x, H3.y, H3.z, m)) continue; T.push(A3.x, A3.y, A3.z, B3.x, B3.y, B3.z, C3.x, C3.y, C3.z) } });
+    return new Float32Array(T) }
+  // loptička letí z o smerom d do vzdialenosti L rýchlosťou v (polomer r): null | { d, p, n, name, r: 0 len odraz | 1 prevrátený | 2 rozbitý }
+  function ball(o, d, L, v, r = .03) { if (!BI) ballIdx(); bs.makeEmpty().expandByPoint(o).expandByPoint(v1.copy(o).addScaledVector(d, L)).expandByScalar(r); let best = L, F = null; ray.set(o, d);
+    for (const q of BI) { if (q.b ? q.b.off : q.O.off) continue; if (!bs.intersectsBox(q.w)) continue;
+      if (q.O) { F = { q, p: o.clone().addScaledVector(d, L / 2), n: d.clone().negate() }; best = L / 2; continue }
+      if (!q.T) q.T = tris(q); const T = q.T; bt.identity();
+      if (!T.length) { const h = ray.intersectBox(q.w, H3), D = h ? h.distanceTo(o) : q.w.containsPoint(o) ? 0 : 1e9; if (D < best && !q.w.containsPoint(o)) { best = D; F = { q, p: h.clone(), n: d.clone().negate() } } continue }
+      for (let i = 0; i < T.length; i += 9) { A3.fromArray(T, i); B3.fromArray(T, i + 3); C3.fromArray(T, i + 6); if (!ray.intersectTriangle(A3, B3, C3, false, H3)) continue; const D = H3.distanceTo(o); if (D < best) { best = D; const n = B3.clone().sub(A3).cross(C3.sub(A3)).normalize(); if (n.dot(d) > 0) n.negate(); F = { q, p: H3.clone(), n } } } }
+    if (!F) return null; const { q, p, n } = F, hd = hdir(d);
+    if (q.O) { if (v < 6) return null; wall(9, p, d, q.O); return { d: best, p, n, name: q.O.n, r: 2 } }
+    const b = q.b, t = BALLV[b.n] ?? 1e9; if (v < t) return { d: best, p, n, name: b.n, r: 0 };
+    const k = item(b, Math.min(Math.max(b.v[0], .4) + (v - t) * .03, b.v[1] > b.v[0] ? b.v[1] * .98 : 1e9), hd); if (onChange) onChange(); return { d: best, p, n, name: b.n, r: k || 1 } }
+  return { hit, ball, tick, wall, gone, glass, breakGlass, panes: () => { if (!GL) glassIdx(); return GL.filter(whole) }, openings, active: () => A.length + ROP.active(), ropes: ROP.list, dbg: () => ({ plates: PLT.length, A: A.length, rest: REST.length, baked: BK.size, shards: SH ? SH.m.count : 0, chunks: CH ? CH.m.count : 0 }) };
 }

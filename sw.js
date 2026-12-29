@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v637: loptička prevráti alebo rozbije aj ľahké vybavenie – stolíky, koše, stojany s košíkmi, stĺpiky, cedule, lampy; od ťažkého sa odrazí ; vozík z driving range už neprejde do budovy klubovne (3d/lib/breakall.js, 3d/index.html)
 // v636: driving range – prevrátený košík aj vysypané loptičky ostanú ležať (aj po návrate), pribudne nový plný košík; loptičky, košíky a vozík na seba stále reagujú (3d/lib/rangebasket.js, rangegame.js, 3d/index.html)
 // v635: hráč na driving range stojí na podložke a loptička je pri jej kraji; pri prvom údere driverom, 3-drevom a hybridom je loptička na teečku, ktoré po údere odletí; vozík na range ostane tam, kde ho hráč nechal, bez vozíka sa pristaví za prvou podložkou vpravo (3d/lib/teepeg.js, rangegame.js, golfer.js, 3d/index.html)
 // v634: vozík aj na driving range (🚗 pri podložke) – jazda po lúke, odráža odohrané loptičky; košík sa po zásahu loptičkou alebo vozíkom rozkotúľa aj s loptičkami (3d/index.html, 3d/lib/rangegame.js, rangebasket.js)
@@ -301,7 +302,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v636";
+const CACHE = "for-v637";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
