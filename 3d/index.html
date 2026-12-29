@@ -2147,7 +2147,13 @@ label("Green · "+cP+" m",W(...PIN,hP+3.6));
 let CLUB=null;
 if(DATA.clubhouse){const C=DATA.clubhouse,[cx,cy]=loc(C.o);const cc=loc([C.o[0]+C.v[1]*C.wing/2+C.v[0]*C.L/2,C.o[1]-C.v[0]*C.wing/2+C.v[1]*C.L/2]);if(cc[0]>X0+30&&cc[0]<X1-30&&cc[1]>Y0+30&&cc[1]<Y1-30){const{buildClubhouse,clubMenu}=await import("./lib/clubhouse.js");
   CLUB=buildClubhouse(THREE,C,(e,n,h)=>{const[x,y]=loc([e,n]);return W(x,y,h)},(e,n)=>hL(...loc([e,n])));
-  if(CLUB){scene.add(CLUB.group);bldAdd(CLUB.group);const chM=[];for(const c of CLUB.chairs||[]){CHAIRS.push(c);c.traverse(o=>{if(o.isMesh)chM.push(o)})}mergeStatic(CLUB.group,[...CLUB.hits,...chM,...(CLUB.bar?CLUB.bar.meshes:[])]);chbInit();const[lx,ly]=loc(CLUB.center);label("🍽 "+C.name,W(lx,ly,CLUB.top+3),"club");const el=labels[labels.length-1].el;el.style.pointerEvents="auto";el.style.cursor="pointer";el.onclick=e=>{e.stopPropagation();clubMenu(C)};
+  if(CLUB){scene.add(CLUB.group);bldAdd(CLUB.group);const chM=[];for(const c of CLUB.chairs||[]){CHAIRS.push(c);c.traverse(o=>{if(o.isMesh)chM.push(o)})}
+    /* v637 (Martin 29.12.: „prečo sa s vozíkom viem dostať do budovy clubhousu“): klubovňa kreslená priamo jamkou / rangeom je tiež prekážka pre vozík – kvádre podľa pôvodných dielov ešte pred zlúčením; okná, dvere a vybavenie sa dajú rozbiť ako v prehľade */
+    const keepB=new Set();{const hid=new THREE.MeshBasicMaterial({visible:false}),col=new THREE.Group(),bar=CLUB.bar?CLUB.bar.meshes:[];col.matrixAutoUpdate=false;CLUB.group.updateMatrixWorld(true);CLUB.group.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||chM.includes(o)||bar.includes(o)||o.userData.floor||o.userData.noColl)return;for(let q=o;q&&q!==CLUB.group;q=q.parent)if(!q.visible)return;
+      const p=new THREE.Mesh(o.geometry,hid);p.matrixAutoUpdate=false;p.matrix.copy(o.matrixWorld);p.matrixWorld.copy(o.matrixWorld);p.userData.proxy=1;p.userData.noBall=true;for(const k of["pad","brk"])if(o.userData[k])p.userData[k]=o.userData[k];col.add(p)});
+     scene.add(col);COBC.push(col,...bar);BRR.push(CLUB.group);BROP.push(...(CLUB.openings||[]));CLBG=CLUB.group;
+     CLUB.group.traverse(o=>{const b=o.userData.brk;if(!b)return;for(const q of b.list?b.list():[])q.traverse(m=>{if(m.isMesh)keepB.add(m)});for(const m of b.hide||[])keepB.add(m)})}   /* bar a slnečníky sa vyrezávajú z vlastných sietí → nezlúčiť */
+    mergeStatic(CLUB.group,[...keepB,...CLUB.hits,...chM,...(CLUB.bar?CLUB.bar.meshes:[])]);chbInit();const[lx,ly]=loc(CLUB.center);label("🍽 "+C.name,W(lx,ly,CLUB.top+3),"club");const el=labels[labels.length-1].el;el.style.pointerEvents="auto";el.style.cursor="pointer";el.onclick=e=>{e.stopPropagation();clubMenu(C)};
     const rc=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null;
     renderer.domElement.addEventListener("pointerdown",e=>{dn=[e.clientX,e.clientY]});
     renderer.domElement.addEventListener("pointerup",e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8||game)return;
@@ -3435,6 +3441,11 @@ function startPlay(){
         if(GH.see){S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;return false}
         const k=Math.max(0,GH.d-R-.03)/GH.d;S.x=ox+(GH.p.x-ox)*k;S.y=oy+(-GH.p.z-oy)*k;if(!roll)S.z=oz+(GH.p.y-oz)*k;const z=wallB(GH.n.x,-GH.n.z,GH.n.y,.12,.6,vz);if(!roll)S.vz=z;S.w=0;return true}
       if(!hit||GH.d<best){best=Math.max(GH.d,1e-4);hit=true;hC={};bH.copy(GH.p);bN.copy(GH.n)}}
+    // v637 (Martin 29.12.): loptička prevráti alebo rozbije aj ľahké vybavenie (lib/breakall.js BALLV); od ťažkého sa odrazí
+    let hN="";if(BRK&&BRK.ball&&!(hit&&(hC.chair||hC.sign||hC.hut))){const vz=roll?0:(S.vz||0),v=Math.hypot(S.vx,S.vy,vz),B=v>.5?BRK.ball(bA,bD,Math.min(best+.06,L+R+.02),v,R):null;if(B)hN=B.name;if(B&&(B.r||!hit)){
+      const k=Math.max(0,B.d-R)/L;S.x=ox+(S.x-ox)*Math.min(1,k);S.y=oy+(S.y-oy)*Math.min(1,k);if(!roll)S.z=oz+(S.z-oz)*Math.min(1,k);let nx=B.n.x,ny=-B.n.z,nz=B.n.y;if(roll){nz=0;const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l}
+      const z=wallB(nx,ny,nz,B.r?.3:.5,.35,vz);if(!roll)S.vz=z;if(B.r){S.vx*=.6;S.vy*=.6}S.w=0;S.side=0;if(navigator.vibrate)navigator.vibrate(B.r?35:15);
+      if(!B.r){if(window.SFX)SFX.knock(v,false)}else{const t=(B.r===2?"Rozbil si ":"Prevrátil si ")+B.name+"! 💥";msg(t);S.bldT=performance.now();setTimeout(()=>{if($("p-msg").textContent===t)msg("")},1800)}return true}}
     if(!hit)return false;
     if(hC.hut&&SPILL)SPILL.hit(Math.hypot(S.vx,S.vy,S.vz||0));
     if(hC.chair){const r=CHB&&CHB.hit?CHB.hit(hC.chair,Math.hypot(S.vx,S.vy,S.vz||0),new THREE.Vector3(S.vx,0,-S.vy),"ball"):0;hC.chr=r;if(r){if(window.SFX)SFX.chair();for(const C of BLD)if(C.chair===hC.chair)C.off=true;S.vx*=.6;S.vy*=.6;if(S.vz)S.vz*=.6;if(navigator.vibrate)navigator.vibrate(30);msg(r===2?"Rozbil si stoličku! 💥":"Prevrátil si stoličku! 🪑");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500);return false}}   // v358: stolička sa prevráti / rozbije – loptička ňou prerazí (spomalí)
@@ -3447,7 +3458,7 @@ function startPlay(){
     if(vn<0){const z=wallB(nx,ny,nz,.55,.35,vz);if(!roll)S.vz=z;S.w=0}   // v343: stena/strecha e .55, trenie .35
     const roof=!roll&&nz>.45;
     if(roof&&Math.hypot(S.vx,S.vy,S.vz)<3){let hx=nx,hy=ny,hl=Math.hypot(hx,hy);if(hl<.15){hx=S.vx||Math.random()-.5;hy=S.vy||Math.random()-.5;hl=Math.hypot(hx,hy)||1}S.vx=hx/hl*2.4;S.vy=hy/hl*2.4;S.vz=Math.max(S.vz,.6)}   // strecha: skotúľa sa dolu
-    const now=performance.now();if(window.SFX)SFX.knock(Math.hypot(S.vx,S.vy,S.vz||0),!!(hC.sign||hC.hut));if(!S.bldT||now-S.bldT>700){S.bldT=now;if(navigator.vibrate)navigator.vibrate(20);msg(hC.chair?"Trafil si stoličku! 🪑":hC.sign?(hC.sign.userData.broken?"Zlomil si tabuľu "+hC.sign.userData.rangeSign.d+" m! 💥":"Trafil si tabuľu "+hC.sign.userData.rangeSign.d+" m! 🪧"):hC.hut?"Trafil si dávkovač! 🏠":roof?"Strecha! 🏠":"Odraz od budovy! 🏠");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500)}
+    const now=performance.now();if(window.SFX)SFX.knock(Math.hypot(S.vx,S.vy,S.vz||0),!!(hC.sign||hC.hut));if(!S.bldT||now-S.bldT>700){S.bldT=now;if(navigator.vibrate)navigator.vibrate(20);msg(hC.chair?"Trafil si stoličku! 🪑":hC.sign?(hC.sign.userData.broken?"Zlomil si tabuľu "+hC.sign.userData.rangeSign.d+" m! 💥":"Trafil si tabuľu "+hC.sign.userData.rangeSign.d+" m! 🪧"):hC.hut?"Trafil si dávkovač! 🏠":hN?"Trafil si "+hN+"!":roof?"Strecha! 🏠":"Odraz od budovy! 🏠");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1500)}
     return true}
   // voda: čľupnutie (kruhy na hladine + kvapky), loptička sa potopí, potom trestná rana
   // piesok: pri dopade do bunkra (a pri údere z neho) vyletí sprška zrniek v smere letu, krátky obláčik prachu a ostane jamka po dopade
@@ -3945,7 +3956,7 @@ function startPlay(){
    if(F&&F.to===hNum&&Date.now()-F.ts<120000&&F.p&&F.t){const Tg=camT.clone(),P=camP.clone();$("p-hit").disabled=true;
      tunnelIn(F,P,Tg,()=>{camP.copy(camera.position);camT.copy(Tg);if(S.mode==="aim")$("p-hit").disabled=false})}}
   window.__liveTick=liveTick;
-  if(Q.has("dbg"))window.__g={THREE,RGG,PAR,nearLine,nearRing,get BTR(){return BTR},mark:o=>mark(o),canMark:()=>canMark(),BMKR,cartHit:(a,b,c)=>cartHit(a,b,c),cartP:()=>({CARTP,CARTPOSE,GL,CMOD}),TEE:{N:TEE_N,i:tIdx,K:TEE_K,D:TEE_DIST,W:WOM,pads:(DATA.pads[hNum]||[]).map(loc)},startRide:()=>startRide(),rideStart:p=>rideStart(p),toENU:(x,y,th)=>{const[E,N]=enu(x,y),c=Math.cos(th),s=Math.sin(th);return[E,N,Math.atan2(c*rt[1]+s*u[1],c*rt[0]+s*u[0])]},
+  if(Q.has("dbg"))window.__g={THREE,RGG,PAR,nearLine,nearRing,get BTR(){return BTR},mark:o=>mark(o),canMark:()=>canMark(),BMKR,cartHit:(a,b,c)=>cartHit(a,b,c),bldHit:(a,b,c,r)=>bldHit(a,b,c,r),cartP:()=>({CARTP,CARTPOSE,GL,CMOD}),TEE:{N:TEE_N,i:tIdx,K:TEE_K,D:TEE_DIST,W:WOM,pads:(DATA.pads[hNum]||[]).map(loc)},startRide:()=>startRide(),rideStart:p=>rideStart(p),toENU:(x,y,th)=>{const[E,N]=enu(x,y),c=Math.cos(th),s=Math.sin(th);return[E,N,Math.atan2(c*rt[1]+s*u[1],c*rt[0]+s*u[0])]},
     fromENU:(E,N,H)=>{const[x,y]=loc([E,N]);if(!(x>WX0+4&&x<WX1-4&&y>WY0+4&&y<WY1-4)||waterL.some(P=>inPoly([x,y],P)))return null;const c=Math.cos(H),s=Math.sin(H);return[x,y,Math.atan2(c*u[0]+s*u[1],c*rt[0]+s*rt[1])]},win:[WX0,WX1,WY0,WY1],pin,camera,renderer,scene,get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
 }
 
