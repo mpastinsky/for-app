@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
-// v648: multiplayer na TV – spoločný driving range: každý hráč má vlastnú podložku a loptičku vo svojej farbe a odpaľuje, kedy chce; rebríček najdlhších úderov a súťaž na 5 loptičiek (3d/lib/rangemulti.js)
+// v649: multiplayer na TV – spoločný driving range: každý hráč má vlastnú podložku a loptičku vo svojej farbe a odpaľuje, kedy chce; rebríček najdlhších úderov a súťaž na 5 loptičiek (3d/lib/rangemulti.js)
+// v648: multiplayer na TV – po nečinnosti (uspatý mobil alebo TV) má každý hráč stále svoj vozík a svoje okno; jeden vozík už neovládajú dvaja
 // v647: multiplayer na TV – postava naprahuje už počas ťahania na mobile, loptičky ostatných majú skutočnú veľkosť, v delenej obrazovke sú všetky stromy, namiesto mapy ihriska mapka jamky ako pri hre jedného hráča (všetky loptičky a vozíky)
 // v646: multiplayer – tlačidlo „Kopírovať odkaz“ na obrazovke s QR kódom (odkaz obsahuje kód hry), v hre stačí ťuknúť na malý kód vpravo dole; na mobilnom ovládači je skok vozíka nad pedálom PLYN
 // v645: driver, 3-drevo, hybrid a železá vymodelované podľa fotiek skutočných palíc (ryhované čelo, panely, skrutky, vložka, loft na podošve)
@@ -313,7 +314,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v648";
+const CACHE = "for-v649";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

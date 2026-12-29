@@ -1,4 +1,4 @@
-// v648 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko, kedy môžu nezávislo odpaľovať, daj im vždy rozdielne farby loptičiek podľa toho, akú si predtým zvolili.
+// v649 (Martin 29.12.: „v multiplayer umožni aj vyskúšať odpalisko, kedy môžu nezávislo odpaľovať, daj im vždy rozdielne farby loptičiek podľa toho, akú si predtým zvolili.
 // Môžu hrať o to, kto trafí ďalej“): driving range na TV pre 1–4 hráčov. Každý má svoju podložku, postavu, palicu, smer aj loptičku a odpaľuje, kedy chce – nikto nečaká na rad.
 // Fyzika je tá istá ako v hre: hra má jeden stav loptičky S, preto run(p, f) naň na chvíľu prepne stav hráča p (o.run v 3d/index.html), spraví krok a vráti ho späť.
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
