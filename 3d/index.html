@@ -174,7 +174,9 @@ const AR=await import("./lib/areal.js").then(M=>M.loadAreal(CRS,DATA).then(A=>A&
 if(AR)AR.M.injectForeign(DATA,AR.A);
 const READY=DATA.ready||DATA.gc.map((_,i)=>i+1),LASTH=READY[READY.length-1];
 const PARS=DATA.par||READY.map(()=>3);
-const hNum=READY.includes(parseInt(Q.get("h")))?parseInt(Q.get("h")):READY[0];
+// v630: tréning na driving range (?range=1, lib/rangegame.js) = pseudojamka 99 bez greenu: RNG = {m: podložka, g: smer} v ENU, RGM = modul
+const RGM=Q.get("range")==="1"&&CRS==="apex"&&DATA.range&&AR?await import("./lib/rangegame.js").catch(e=>{console.warn(e);return null}):null,RNG=RGM?RGM.rangeSpot(DATA.range):null;
+const hNum=RNG?99:READY.includes(parseInt(Q.get("h")))?parseInt(Q.get("h")):READY[0];
 const TEE_N=DATA.teeNames||["biele","žlté","červené"],TEE_C=DATA.teeColors||["#fff","#ffd400","#e0312b"];
 const tIdx=Math.min(TEE_N.length-1,Math.max(0,parseInt(Q.get("t"))||0));
 const PAR=PARS[hNum-1]||3;
@@ -192,7 +194,7 @@ if(CRS==="apex"){document.getElementById("holes").innerHTML=READY.map(h=>`<a dat
 // v260 (Martin 26.11.: „plynulý prelet 10→11 aj za cenu prestavby“): ak za greenom vedie podchod k odpalisku ďalšej jamky, táto jamka
 // má v sebe dostavané plné okolie toho odpaliska (terén aj z dlaždice ďalšej jamky, textúra, stromy) – prelet doletí až na odpalisko
 // v jednej scéne a ďalšia jamka len prevezme záber (žiadne zastavenie v podchode, žiadne dve scény naraz)
-const NXT=(()=>{if(CRS!=="apex"||!DATA.objects)return null;const nx=READY[READY.indexOf(hNum)+1];if(!nx||!DATA.pads[nx]||!DATA.gc[hNum-1])return null;
+const NXT=(()=>{if(RNG||CRS!=="apex"||!DATA.objects)return null;const nx=READY[READY.indexOf(hNum)+1];if(!nx||!DATA.pads[nx]||!DATA.gc[hNum-1])return null;
   const tp=DATA.pads[nx][Math.min(tIdx,DATA.pads[nx].length-1)],G=DATA.gc[hNum-1],vx=tp[0]-G[0],vy=tp[1]-G[1],l2=vx*vx+vy*vy;if(l2>260*260)return null;
   // v263 (Martin 26.11.: plynulý prelet aj medzi ostatnými jamkami, kde je ďalšie odpalisko blízko): NXT pre každú ďalšiu jamku do 260 m, tun = cez podchod
   let tun=false;for(const O of DATA.objects){if(O.t!=="tunnel")continue;const k=Math.max(0,Math.min(1,((O.p[0]-G[0])*vx+(O.p[1]-G[1])*vy)/l2));if(k>.05&&k<.95&&Math.hypot(G[0]+vx*k-O.p[0],G[1]+vy*k-O.p[1])<60){tun=true;break}}
@@ -200,17 +202,19 @@ const NXT=(()=>{if(CRS!=="apex"||!DATA.objects)return null;const nx=READY[READY.
   const B=DATA.bend&&DATA.bend[nx],GN=DATA.gc[nx-1]||tp,useB=B&&Math.hypot(B[0]-tp[0],B[1]-tp[1])>45,A=useB?B:GN,al=Math.hypot(A[0]-tp[0],A[1]-tp[1])||1;
   return{nx,tp,tun,ad:[(A[0]-tp[0])/al,(A[1]-tp[1])/al]}})();
 const ldTile=async k=>{const R=await forJson(DATA.tiles[k]);R.H=terH(R);return R};
-const TR=DATA.terrain||await ldTile(DATA.holeTile[hNum]),Hcm=TR.H||terH(TR);
+const TR=DATA.terrain||await ldTile(DATA.holeTile[RNG?READY[0]:hNum]),Hcm=TR.H||terH(TR);
 const TR2=NXT&&DATA.tiles&&DATA.holeTile[NXT.nx]!==DATA.holeTile[hNum]?await ldTile(DATA.holeTile[NXT.nx]):null;
 const tIn=(R,e,n)=>e>=R.e0+1&&n>=R.n0+1&&e<=R.e0+(R.w-2)*R.step&&n<=R.n0+(R.h-2)*R.step;
 function hT(R,H,e,n){let c=(e-R.e0)/R.step,r=(n-R.n0)/R.step;c=Math.min(R.w-1.001,Math.max(0,c));r=Math.min(R.h-1.001,Math.max(0,r));
   const c0=c|0,r0=r|0,fc=c-c0,fr=r-r0,i=r0*R.w+c0;
   return R.base+(H[i]*(1-fc)*(1-fr)+H[i+1]*fc*(1-fr)+H[i+R.w]*(1-fc)*fr+H[i+R.w+1]*fc*fr)/100}
 // dlaždice sa v prekryve zhodujú (overené), takže mimo vlastnej dlaždice sa plynulo prejde na dlaždicu ďalšej jamky
-function hENU(e,n){return TR2&&!tIn(TR,e,n)&&tIn(TR2,e,n)?hT(TR2,TR2.H,e,n):hT(TR,Hcm,e,n)}
+// v630: range leží mimo podrobnej dlaždice – tam terén areálu (6 m), na okraji dlaždice plynulý prechod 20 m
+const hRng=RNG?(e,n)=>{const w=sstep0(Math.min(e-TR.e0,n-TR.n0,TR.e0+(TR.w-1)*TR.step-e,TR.n0+(TR.h-1)*TR.step-n)/20),A=AR.A.TER;return w<=0?hT(A,A.H,e,n):w>=1?hT(TR,Hcm,e,n):hT(TR,Hcm,e,n)*w+hT(A,A.H,e,n)*(1-w)}:null,sstep0=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+function hENU(e,n){return hRng?hRng(e,n):TR2&&!tIn(TR,e,n)&&tIn(TR2,e,n)?hT(TR2,TR2.H,e,n):hT(TR,Hcm,e,n)}
 
 // --- lokálny rámec jamky: odpalisko (0,0), y = smer na stred greenu, x = vpravo
-const T=DATA.pads[hNum][tIdx],GC=DATA.gc[hNum-1];
+const T=RNG?RNG.m:DATA.pads[hNum][tIdx],GC=RNG?RNG.g:DATA.gc[hNum-1];
 const dx=GC[0]-T[0],dy=GC[1]-T[1],L=Math.hypot(dx,dy),u=[dx/L,dy/L],rt=[u[1],-u[0]];
 const loc=([e,n])=>[(e-T[0])*rt[0]+(n-T[1])*rt[1],(e-T[0])*u[0]+(n-T[1])*u[1]];
 const enu=(x,y)=>[T[0]+x*rt[0]+y*u[0],T[1]+x*rt[1]+y*u[1]];
@@ -228,7 +232,7 @@ const[X0,X1,Y0,Y1]=(()=>{let x0=PX0,x1=PX1,y0=PY0,y1=PY1;if(NXT){const{tp,ad}=NX
   for(const[s2,t2]of[[-45,-35],[-45,35],[60,-50],[60,50],[170,-45],[170,45]]){const[x,y]=loc([tp[0]+ad[0]*s2+nm[0]*t2,tp[1]+ad[1]*s2+nm[1]*t2]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   x0=Math.max(-330,Math.floor(x0/2)*2);x1=Math.min(330,Math.ceil(x1/2)*2);y0=Math.max(-280,Math.floor(y0/2)*2);y1=Math.min(c+460,Math.ceil(y1/2)*2)}return[x0,x1,y0,y1]})();
 // predok a zadok greenu po línii hry
-let green=DATA.greens[hNum-1].map(loc);
+let green=RNG?[...Array(24)].map((_,i)=>[8*Math.sin(i*Math.PI/12),c+8*Math.cos(i*Math.PI/12)]):DATA.greens[hNum-1].map(loc);
 // hrubé obrysy (málo bodov) vyhladíme, aby green nemal rohy
 for(let k=0;k<3&&green.length<40;k++)green=green.flatMap((p,i)=>{const q=green[(i+1)%green.length];return[[.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]]]});
 let ys=[];for(let i=0;i<green.length;i++){const[a,b]=green[i],[d,e]=green[(i+1)%green.length];if((a<=0)!==(d<=0)){ys.push(b+(e-b)*(0-a)/(d-a))}}
@@ -279,7 +283,7 @@ hBump=(x,y)=>{const M=9;let h=0,tee=0;
     if(d>=0){h+=.2*Math.exp(-(((d-.9)/.8)**2))*(B.gd<6?1:.5)}else{h-=.14*sstep(-d/1.5)}}
   if(x<GB.x0-M||x>GB.x1+M||y<GB.y0-M||y>GB.y1+M)return pathMix(h,pq,inTee,x,y);
   const sd=sdist(x,y,green);const w=sd<=0?1:1-sstep(sd/4.5);
-  if(w>0){const pl=GP.h0+GP.sx*(x-gcx)+GP.sy*(y-gcy);h+=w*(pl-raw(x,y));const dp=Math.hypot(x,y-c),fl=.2+.8*sstep(Math.min(1,dp/5));
+  if(w>0&&!RNG){const pl=GP.h0+GP.sx*(x-gcx)+GP.sy*(y-gcy);h+=w*(pl-raw(x,y));const dp=Math.hypot(x,y-c),fl=.2+.8*sstep(Math.min(1,dp/5));
     for(const[bx,by,sg,a]of BUMPS){const dx=x-gcx-bx,dy=y-gcy-by;h+=w*fl*a*Math.exp(-(dx*dx+dy*dy)/(2*sg*sg))}}
   return pathMix(h,pq,inTee||sd<=0,x,y)};
 // v299 (Martin 8.12.: chodníky hrboľaté, vozík by neprešiel): chodník má prednosť pred svahom okolo odpaliska, okrajom bunkra a nábehom greenu –
@@ -403,7 +407,7 @@ const waterL=(DATA.water||[]).map(P=>P.map(loc));
 const TURF={cut:"#7cba4b",collar:"#8bc552",green:"#98c552"};
 const TEEBOX_L=(DATA.teeboxes||[]).map(T=>T.p.map(loc)),inTeeBox=(x,y)=>TEEBOX_L.some(P=>inPoly([x,y],P));
 const allBunkL=DATA.bunkers.map(B=>B.map(loc)).filter(P=>P.some(([x,y])=>x>X0&&x<X1&&y>Y0&&y<Y1));
-const MOW=DATA.mow&&DATA.mow[hNum];
+const MOW=RNG?[DATA.range.fan]:DATA.mow&&DATA.mow[hNum];
 function paintGround(g2,TEXW,TEXH,X0,X1,Y0,Y1,rnd,hs){const tx=x=>(x-X0)/(X1-X0)*TEXW,ty=y=>(Y1-y)/(Y1-Y0)*TEXH,ppm=TEXW/(X1-X0);
 function path(P){g2.beginPath();P.forEach(([x,y],i)=>i?g2.lineTo(tx(x),ty(y)):g2.moveTo(tx(x),ty(y)));g2.closePath()}
 g2.fillStyle=STYLE.dry?"#b3ad66":"#86a352";g2.fillRect(0,0,TEXW,TEXH);
@@ -460,8 +464,8 @@ for(const PG of ((DATA.practice&&DATA.practice.greens)||[])){const P=PG.map(loc)
 if(AR&&DATA.range&&[...DATA.range.fan,...DATA.range.tee,...(DATA.range.targets||[])].some(p=>{const[x,y]=loc(p);return x>X0-30&&x<X1+30&&y>Y0-30&&y<Y1+30})){g2.save();enuT();AR.M.paintRange(g2,DATA.range,e=>e,n=>n,1,true);g2.restore()}
 // greeny: lem (fringe) + plocha
 // farby trávnika okolo greenu (detail v jemnej textúre nižšie)
-g2.lineJoin="round";path(green);g2.lineWidth=8*ppm;g2.strokeStyle=TURF.cut;g2.stroke();g2.fillStyle=TURF.cut;g2.fill();
-path(green);g2.lineWidth=3*ppm;g2.strokeStyle=TURF.collar;g2.stroke();g2.fillStyle=TURF.green;g2.fill();
+if(!RNG){g2.lineJoin="round";path(green);g2.lineWidth=8*ppm;g2.strokeStyle=TURF.cut;g2.stroke();g2.fillStyle=TURF.cut;g2.fill();
+path(green);g2.lineWidth=3*ppm;g2.strokeStyle=TURF.collar;g2.stroke();g2.fillStyle=TURF.green;g2.fill()}
 // bunkre
 // všetky bunkre v zábere (aj fairwayové a pri iných jamkách)
 for(const P of allBunkL){path(P);g2.fillStyle="#eadcae";g2.fill();g2.lineWidth=.6*ppm;g2.strokeStyle="#c8b88a";g2.stroke()}
@@ -471,7 +475,7 @@ for(const T of (DATA.teeboxes||[])){const P=T.p.map(loc);if(!P.some(([x,y])=>x>X
 if(DZ){g2.save();g2.beginPath();g2.arc(tx(DZ[0]),ty(DZ[1]),DZR*ppm,0,7);g2.clip();g2.fillStyle="#7fbd52";g2.fillRect(0,0,TEXW,TEXH);g2.fillStyle="rgba(40,90,25,.12)";for(let y=DZ[1]-DZR;y<DZ[1]+DZR;y+=2.4){const a=ty(y),b=ty(y+1.2);g2.fillRect(0,Math.min(a,b),TEXW,Math.abs(a-b))}g2.restore();
   g2.beginPath();g2.arc(tx(DZ[0]),ty(DZ[1]),DZR*ppm,0,7);g2.lineWidth=.5*ppm;g2.strokeStyle="rgba(70,120,45,.6)";g2.stroke()}
 // odpaliská
-for(const k of [String(hNum)])DATA.pads[k].forEach((p,j)=>{const[x,y]=loc(p);if(inTeeBox(x,y))return;g2.beginPath();g2.arc(tx(x),ty(y),4.5*ppm,0,7);
+if(!RNG)for(const k of [String(hNum)])DATA.pads[k].forEach((p,j)=>{const[x,y]=loc(p);if(inTeeBox(x,y))return;g2.beginPath();g2.arc(tx(x),ty(y),4.5*ppm,0,7);
   g2.fillStyle=(+k===hNum&&j===tIdx)?"#a7e874":(+k===hNum?"#8fd062":"#86c45a");g2.fill();g2.lineWidth=.5*ppm;g2.strokeStyle="#5d9a3c";g2.stroke()});
 // tieňovanie reliéfu (aby boli kopčeky vidno aj zhora)
 {const ww=Math.round((X1-X0)*hs),hh=Math.round((Y1-Y0)*hs),sc2=document.createElement("canvas");sc2.width=ww;sc2.height=hh;const sx=sc2.getContext("2d"),im=sx.createImageData(ww,hh);
@@ -523,13 +527,14 @@ const PIN=[0,c];let GTX=null;
  const gt=new THREE.CanvasTexture(cA);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const gm=new THREE.Mesh(gg,greenDetail(new THREE.MeshStandardMaterial({map:gt,transparent:true,roughness:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})));
  gm.receiveShadow=false;gm.renderOrder=1;   // green bez tieňov stromov, aby nevyzeral odrezaný
- scene.add(gm);GTX=[gx0,gx1,gy0,gy1,cA]}
+ if(!RNG)scene.add(gm);GTX=[gx0,gx1,gy0,gy1,cA]}
 // v286 (Martin 2.12.: „green je rozmazaný“): hlavná textúra okna má len ~5 px/m (celá jamka v 2048×3072), pri greene zblízka bola rozmazaná
 // (okraj prvého kosu, val bunkrov, tieň chodníka, pásy fairwayu). Okolie greenu (±30 m) sa preto namaľuje ešte raz tou istou funkciou
 // v ~10–12 px/m do vlastnej záplaty nad terénom; okraje záplaty sa strácajú do hlavnej textúry. Vzhľad (farby, pruhy, zrno) je rovnaký.
 let NGP=null;
 {const mob=matchMedia("(pointer:coarse)").matches||/iPhone|iPad|Android/i.test(navigator.userAgent),M2=30,al=v=>Math.floor((v-X0)/SEG)*SEG+X0;
- const nx0=Math.max(X0,al(GB.x0-M2)),nx1=Math.min(X1,al(GB.x1+M2)+SEG),ny0=Math.max(Y0,al(GB.y0-M2)),ny1=Math.min(Y1,al(GB.y1+M2)+SEG),nw=nx1-nx0,nh=ny1-ny0;
+ const NB=RNG?{x0:-8,x1:8,y0:4,y1:20}:GB;   /* v630: na range je ostrá zem pri podložke */
+ const nx0=Math.max(X0,al(NB.x0-M2)),nx1=Math.min(X1,al(NB.x1+M2)+SEG),ny0=Math.max(Y0,al(NB.y0-M2)),ny1=Math.min(Y1,al(NB.y1+M2)+SEG),nw=nx1-nx0,nh=ny1-ny0;
  const K=Math.min(mob?10:12,(mob?1536:2048)/Math.max(nw,nh)),ncv=document.createElement("canvas");ncv.width=Math.round(nw*K);ncv.height=Math.round(nh*K);
  let s2=7+hNum*13;paintGround(ncv.getContext("2d"),ncv.width,ncv.height,nx0,nx1,ny0,ny1,()=>(s2=(s2*16807)%2147483647)/2147483647,2);
  const ng=new THREE.PlaneGeometry(nw,nh,nw/SEG,nh/SEG);ng.rotateX(-Math.PI/2);ng.translate((nx0+nx1)/2,0,-(ny0+ny1)/2);
@@ -1517,7 +1522,7 @@ function mkCup(px,py,top){
  return pos.clone()}
 {const gm2=(()=>{const st=.5,M=7,gx0=Math.floor(GB.x0-M),gy0=Math.floor(GB.y0-M),i=Math.floor((PIN[0]-gx0)/st),j=Math.floor((PIN[1]-gy0)/st),u=(PIN[0]-gx0)/st-i,v=(PIN[1]-gy0)/st-j,H=(a,b)=>hL(gx0+a*st,gy0+b*st);
    return (H(i,j)*(1-u)+H(i+1,j)*u)*(1-v)+(H(i,j+1)*(1-u)+H(i+1,j+1)*u)*v})();
- scene.userData.cupPos=mkCup(PIN[0],PIN[1],gm2+.08+.0015)}
+ if(!RNG)scene.userData.cupPos=mkCup(PIN[0],PIN[1],gm2+.08+.0015)}
 const pin=new THREE.Mesh(new THREE.CylinderGeometry(.0095,.0095,2.138,10).translate(0,-.019,0),   // skutočná tyčka ~1,9 cm; z diaľky sa opticky zhrubne (pinVis), aby bola vidieť
   new THREE.MeshStandardMaterial({roughness:.35,map:HQ?null:(()=>{   // tyčka s čierno-bielymi pásikmi (7 pásov); akadémia: biela tyčka ako v skutočnosti
   const c=document.createElement("canvas");c.width=4;c.height=14;const x=c.getContext("2d");for(let i=0;i<7;i++){x.fillStyle=i%2?"#151515":"#ffffff";x.fillRect(0,i*2,4,2)}
@@ -1607,7 +1612,7 @@ function aimFrom(cx,cy){let A=BL||[0,c];const LN=DATA.line&&DATA.line[hNum];if(!
 // kolíky na odpaliskách: zadné biele, stredné žlté, predné červené
 const TEEMK=[];
 const MK=TEE_C.map(c=>new THREE.Color(c).getHex());
-DATA.pads[hNum].forEach((pd,j)=>{const[cx,cy]=loc(pd);const m=new THREE.MeshStandardMaterial({color:MK[j],roughness:.5});
+if(!RNG)DATA.pads[hNum].forEach((pd,j)=>{const[cx,cy]=loc(pd);const m=new THREE.MeshStandardMaterial({color:MK[j],roughness:.5});
   // kolíky kolmo na smer hry z tohto odpaliska (pri lomenej jamke na zlom)
   const A=aimFrom(cx,cy);
   const dl=Math.hypot(A[0]-cx,A[1]-cy)||1,ux=(A[0]-cx)/dl,uy=(A[1]-cy)/dl;
@@ -2240,7 +2245,7 @@ btns.fly.onclick=()=>{fly={t0:performance.now()};setOn("fly")};
 const curve=new THREE.CatmullRomCurve3(BL?[views.tee.pos.clone(),W(BL[0]*.5,BL[1]*.5,hL(BL[0]*.5,BL[1]*.5)+22),W(BL[0],BL[1],hL(...BL)+18),W(BL[0]*.4,BL[1]*.4+(c-BL[1]*.4)*.6,hL(0,c*.7)+14),W(0,c-38,hG+9)]:[views.tee.pos.clone(),W(0,c*.3,hL(0,c*.3)+22),W(0,c*.65,hL(0,c*.65)+16),W(0,c-38,hG+9)]);
 renderer.domElement.addEventListener("pointerdown",()=>{if(fly){fly=null;setOn("")}});
 // ================= HRA: 3-jamková akadémia (skúšobná verzia) =================
-let PLAY=Q.get("play")==="1"||!!(window.__live&&window.__live.c===CID&&window.__live.h===hNum),ONE=Q.get("one")==="1";
+let PLAY=!!RNG||Q.get("play")==="1"||!!(window.__live&&window.__live.c===CID&&window.__live.h===hNum),ONE=Q.get("one")==="1";
 // „Späť na prehľad“ po jamke: 18-ka → prehľad celého areálu; akadémia otvorená zo štítka A1–A3 v prehľade 18-ky (ov=odpalisko 18-ky) → späť tam
 const OVV=Q.get("ov"),OVQ=OVV!=null&&/^\d$/.test(OVV)?"&ov="+OVV:"",OVH=CRS==="apex"?OVU+"t="+tIdx:OVQ?OVU+"t="+OVV:"?h="+READY[0]+"&t="+tIdx+"&v=all";
 // Ukončiť hru (Martin 26.11.): späť do 3D prehľadu celého areálu (18 jamiek + akadémia), nie na náhľad jamky
@@ -2265,6 +2270,7 @@ if(PLAY)startPlay();
 // ?rep=1 (z prehľadu 18 jamiek: ⚠️ Nahlásiť) → hneď otvorí ponuku hlásení na tejto jamke
 else if(Q.has("rep"))setTimeout(()=>{try{openSheet()}catch(e){}},700);
 function startPlay(){
+  if(RNG){green=[];const n=()=>{};Object.assign(REC.G,{start:n,shot:n,end:n,holed:n})}   // v630: range nemá green ani záznam kola
   REC.G.start(hNum,!ONE&&hNum===READY[0]&&!SC.length);
   let RS=rsLoad();if(!ONE&&hNum===READY[0]&&!SC.length)RS={};   // nové kolo od 1. jamky = prázdna karta
   SC.forEach((n,i)=>{if(n>0&&READY[i]!=null)RS[READY[i]]=n});rsSave(RS);
@@ -2275,6 +2281,7 @@ function startPlay(){
   document.body.classList.add("playing");
   document.querySelectorAll("#tees a").forEach(a=>{a.href+="&play=1"+(SC.length?"&sc="+SC.join("-"):"")});
   document.querySelectorAll("#holes a").forEach(a=>{a.href="?"+CQ+"h="+a.dataset.h+"&t="+tIdx+"&play=1"});
+  if(RNG)document.querySelectorAll("#tees a[data-t]").forEach(a=>{a.href="?"+CQ+"range=1&t="+a.dataset.t});
   // palice: dĺžka letu (carry) pri plnej sile a uhol odpalu
   // v278: la = uhol odpalu, cl/cd = vztlak/odpor vzduchu (rotácia loptičky). a = loft pre spätnú rotáciu pri dopade (bez zmeny).
   // Výsledok (rovina): driver apex ~26 m, let ~5,9 s, dopad ~35°; 7ž ~23 m / 5,4 s / 40°; SW ~15 m / 4 s / 43° (TrackMan amatér: podobne). Predtým bez vztlaku: driver 12 m / 3,1 s / 14°.
@@ -2388,7 +2395,8 @@ function startPlay(){
   // (cG) a podchody (CTUN) ako v prehľade a úroveň most / podchod si drží sám (lib/cart.js); pkG = výška zaparkovaného vozíka (na moste, keď stojí pozdĺž cesty)
   const cG=(x,y)=>gS(x,y,-1e9),CTUN=TUNG.map((T,i)=>({e:T.c[0],n:T.c[1],d:T.ax,r:T.rz,Lt:2*T.Lh,w:2*T.wh,ts:TUNS[i].O.ts||6.5,floor:T.fl+.01,road:T.road+.1,ramp:16}));
   const pkG=(x,y,th)=>{const g=cG(x,y);for(const T of CTUN){const dx=x-T.e,dy=y-T.n,b=Math.abs(dx*T.r[0]+dy*T.r[1]);if(Math.abs(dx*T.d[0]+dy*T.d[1])<T.Lt/2+.4&&b<T.ts+3.5&&(b>=T.w/2||Math.abs(Math.cos(th)*T.d[0]+Math.sin(th)*T.d[1])<=.7))return Math.max(g,T.road)}return g};
-  const gS=(x,y,z)=>{if(TUNG.length){const T=tunAt(x,y);if(T)return tunUp(T,z)?Math.max(hL(x,y)+.08,T.road+.12):Math.max(hL(x,y)+.08,T.fl+.04)}const h=hL(x,y);for(const b of SBB)if(x>=b[0]&&x<=b[1]&&y>=b[2]&&y<=b[3]&&inPoly([x,y],b[4]))return h+b[5];for(const H of HILLS)if(x>=H.b[0]&&x<=H.b[1]&&y>=H.b[2]&&y<=H.b[3]){const q=H.h(x,y);if(q>.06)return h+q+.02}return h+(hardAt(x,y,1)?.12:.08)};   // v250: na 3D páse cesty/chodníka (o .08–.1 m nad terénom) leží loptička na ňom, nie pod ním
+  const gS=(x,y,z)=>{if(RNG&&x*x+y*y<6.3)return hL(x,y)+.066;   /* v630: podložka na range */
+    if(TUNG.length){const T=tunAt(x,y);if(T)return tunUp(T,z)?Math.max(hL(x,y)+.08,T.road+.12):Math.max(hL(x,y)+.08,T.fl+.04)}const h=hL(x,y);for(const b of SBB)if(x>=b[0]&&x<=b[1]&&y>=b[2]&&y<=b[3]&&inPoly([x,y],b[4]))return h+b[5];for(const H of HILLS)if(x>=H.b[0]&&x<=H.b[1]&&y>=H.b[2]&&y<=H.b[3]){const q=H.h(x,y);if(q>.06)return h+q+.02}return h+(hardAt(x,y,1)?.12:.08)};   // v250: na 3D páse cesty/chodníka (o .08–.1 m nad terénom) leží loptička na ňom, nie pod ním
   const R=.06,G=9.81;
   // v278: aerodynamika letu pred prvým dopadom – odpor kd·|v|·v a vztlak (Magnus) kl·|v|·(os rotácie × v); po odskoku/poskoku len slabý odpor ako predtým
   const AERO=cl=>cl&&cl.la?[.0191*cl.cd,.0191*cl.cl]:[.0016,0];
@@ -2634,7 +2642,7 @@ function startPlay(){
   const S={x:0,y:0,z:gS(0,0)+R,vx:0,vy:0,vz:0,mode:"aim",tl:0,strokes:0,prev:[0,0],aim:0,club:0,lie:SURF.fair,tee:true,over:false,view:0,t:0,tr:0};
   // ===== v310 (Martin 9.12.): golfový vozík aj v hre jamky – prenajatý v prehľade (?cart=1), pristavený pri odpalisku;
   // po údere sa hráč k loptičke odvezie (jazda ako v prehľade, lib/cart.js), „Vystúpiť a hrať“ = ďalší úder. Vozík ostane stáť, kde vystúpil.
-  const CARTON=!Q.has("nocart");   // v328 (Martin): vozík pri sebe vždy, aj keď sa jamka spustí priamo (napr. klik na jamku 5)
+  const CARTON=!Q.has("nocart")&&!RNG;   // v328 (Martin): vozík pri sebe vždy, aj keď sa jamka spustí priamo (napr. klik na jamku 5)
   let CARTP=null,CARTPOSE=null,CMOD=null,CART0=null;
   // v393 (Martin 13.12.: „aj keď hráme spolu, jazdime na vozíkoch ako v apke“): TV hra viacerých hráčov – každý hráč svoj vozík.
   // tvbridge.js si pri striedaní hráčov odloží/nastaví polohu vozíka (__cartMP) a ostatné zaparkované vozíky ukáže cez __cartMP.others.
@@ -2842,7 +2850,7 @@ function startPlay(){
   // jamka mimo záberu = šípka na okraji obrazovky; blízko jamky (25 → 15 m) zmizne. V delenej TV sa kreslí len v okne hry.
   let PARR=null,PMK=null;const pmV=new THREE.Vector3();
   function pinArrowOff(){if(PARR)PARR.style.display="none";if(PMK)PMK.style.opacity=0}
-  function pinArrow(){if(S.mode!=="aim"&&S.mode!=="swing"){pinArrowOff();return}
+  function pinArrow(){if(RNG||S.mode!=="aim"&&S.mode!=="swing"){pinArrowOff();return}
     if(!PMK){PARR=mkArr("#ffd400");PARR.id="pinarr";PARR.style.position="fixed";PARR.style.zIndex=4;PMK=document.createElement("div");PMK.id="pinmk";
       PMK.style.cssText="position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:4;opacity:0;font:700 12px system-ui;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap";
       PMK.innerHTML='<div style="position:absolute;left:0;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px"><b></b><svg width="20" height="26" viewBox="0 0 20 26" style="display:block;animation:bmkB 1.2s ease-in-out infinite;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.55))"><path d="M6.5 1.5h7v12h4.5L10 24 2 13.5h4.5z" fill="#ffd400" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg></div>';
@@ -3018,7 +3026,7 @@ function startPlay(){
     if(S.mode==="aim"){mg.strokeStyle="#ffe14d";mg.lineWidth=1.5;mg.setLineDash([3,2]);mg.beginPath();mg.moveTo(mx(S.x),my(S.y));mg.lineTo(mx(TG.x),my(TG.y));mg.stroke();mg.setLineDash([]);
       if(CLUBS[S.club].a){mg.beginPath();mg.arc(mx(TG.x),my(TG.y),3,0,7);mg.stroke()}}
     // vlajka
-    const fx=mx(PIN[0]),fy=my(PIN[1]);mg.fillStyle="#e0312b";mg.beginPath();mg.arc(fx,fy,2.6*mk,0,7);mg.fill();mg.strokeStyle="#fff";mg.lineWidth=mk;mg.beginPath();mg.moveTo(fx,fy);mg.lineTo(fx,fy-8*mk);mg.stroke();mg.fillStyle="#ffd400";mg.fillRect(fx,fy-8*mk,5*mk,3*mk);
+    if(!RNG){const fx=mx(PIN[0]),fy=my(PIN[1]);mg.fillStyle="#e0312b";mg.beginPath();mg.arc(fx,fy,2.6*mk,0,7);mg.fill();mg.strokeStyle="#fff";mg.lineWidth=mk;mg.beginPath();mg.moveTo(fx,fy);mg.lineTo(fx,fy-8*mk);mg.stroke();mg.fillStyle="#ffd400";mg.fillRect(fx,fy-8*mk,5*mk,3*mk)}
     // vozík: šípka v smere jazdy
     if(C&&(!onG||C[0]>B.x0&&C[0]<B.x1&&C[1]>B.y0&&C[1]<B.y1)){const q=7*mk,x=Math.min(cw-q,Math.max(q,mx(C[0]))),y=Math.min(ch-q,Math.max(q,my(C[1]))),a=Math.cos(C[2]||0),b=-Math.sin(C[2]||0),P=(l,w,f)=>mg[f](x+(a*l-b*w)*mk,y+(b*l+a*w)*mk);
       mg.beginPath();P(8,0,"moveTo");P(-5.6,5.2,"lineTo");P(-2.8,0,"lineTo");P(-5.6,-5.2,"lineTo");mg.closePath();mg.fillStyle="#1d6fd6";mg.fill();mg.strokeStyle="#fff";mg.lineWidth=1.4*mk;mg.lineJoin="round";mg.stroke()}
@@ -3059,9 +3067,16 @@ function startPlay(){
   // citlivosť mierenia: čím bližší cieľ (krátky pat, priblížený pohľad), tým jemnejšie sa otáča
   function aimK(){const L=CLUBS[S.club].a?tgtL():toPin();let k=Math.min(1,Math.max(.15,L/60));if(S.zoom>.5)k*=.4;return k}
   function setAim(){const A=bendAim()?BL:PIN;S.aim=Math.atan2(A[0]-S.x,A[1]-S.y)}
+  // v630: driving range – RGG = evidencia (lib/rangegame.js), RC = zvolená palica, rngEnd = koniec úderu → loptička späť na podložku
+  let RC=0;const NCL=RNG?CLUBS.length-1:CLUBS.length;   // na range sa nepatuje
+  const RGG=RNG?RGM.makeRange({THREE,scene,key:CID+"."+tIdx,clubs:CLUBS.filter(c=>c.a),g:(x,y)=>gS(x,y),quit:()=>snapGo(OVH),onReset:()=>info()}):null;
+  function rngEnd(t){S.mode="wait";S.wPend=0;S.wDrop=null;if(t)msg(t);
+    setTimeout(()=>{S.x=S.y=0;S.z=gS(0,0)+R;S.vx=S.vy=S.vz=0;S.sink=S.sinkF=0;S.trk=0;S.tee=true;S.strokes=0;S.prev=[0,0];S.carry=0;SHOTS.length=0;trailG.setDrawRange(0,0);document.body.classList.remove("started");msg("");prepare()},t?1700:2400)}
+  function rngStop(){const d=Math.hypot(S.x,S.y),k=CLUBS[S.club],q=RGG.add(k.k,d,S.carry||d,S.x,S.y);S.mode="wait";RGG.showMark(k.k);info();
+    msg(q.all?"Najdlhší úder! 🏆 "+fm(d)+" m":q.rec?"Rekord: "+k.n+" "+fm(d)+" m ⭐":fm(d)+" m · dolet "+fm(S.carry||d)+" m");rngEnd()}
   function info(){const d=toPin();const wr=((WIND.a-S.aim)*180/Math.PI).toFixed(0);
     $("h-s").innerHTML=`<span class="hd">🚩 <b>${fm(d)} m</b></span><span>úder ${S.strokes+1} · ${S.tee?"odpalisko":S.lie.n}${S.trk?" · v stope":S.sinkF>.35?" · zaborená":""}</span>`;
-    const cl=CLUBS[S.club];const cr=Math.round(cl.c*S.lie.m),tg=cl.a?Math.round(tgtL()):0;$("p-cn").textContent=cl.n+(cl.a?" · "+tg+" m":"");$("p-z").textContent=S.zoom>.5||S.orb?"↩":"🔍";fixVis()}
+    const cl=CLUBS[S.club];const cr=Math.round(cl.c*S.lie.m),tg=cl.a?Math.round(tgtL()):0;$("p-cn").textContent=cl.n+(cl.a?" · "+tg+" m":"");$("p-z").textContent=S.zoom>.5||S.orb?"↩":"🔍";fixVis();if(RNG)$("h-s").innerHTML=RGG.head(cl.k)}
   function arcW(){const g=arcM.geometry,u=g.userData;if(!u||!u.C)return;const P=g.attributes.position.array,{C,U}=u,cp=camera.position;
     for(let k=0;k<P.length;k+=18){const d=Math.hypot(C[k]-cp.x,C[k+1]-cp.y,C[k+2]-cp.z),w=Math.max(.004,d*.0013)   /* v589 (Martin 26.12.): tenšia žltá čiara (~2 px, predtým 5) */;for(let j=0;j<18;j+=3){P[k+j]=C[k+j]+U[k+j]*w;P[k+j+1]=C[k+j+1]+U[k+j+1]*w;P[k+j+2]=C[k+j+2]+U[k+j+2]*w}}
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere()}
@@ -3095,7 +3110,7 @@ function startPlay(){
     if(CARTON&&CARTPOSE&&!SPON&&!K2&&!S.rideDone&&!S.tee&&S.mode!=="ride"&&Math.hypot(S.x-CARTPOSE[0],S.y-CARTPOSE[1])>35&&!(S.prev&&Math.hypot(S.x-S.prev[0],S.y-S.prev[1])<30)&&!S.lastPutt){startRide();return}
     // v330 (Martin): loptička blízko vozíka (≤ 35 m), krátky úder (< 30 m) alebo pat = hráš ďalej pešo, vozík ostane stáť
     S.view=0;   // v298 (Martin): pred každým úderom vždy pohľad od loptičky; zhora len cez 👁
-    S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok alebo žltú čiaru: do strán smer, krúžkom aj vzdialenosť · koliesko = zoom":"Chyť krúžok alebo žltú čiaru: do strán smer, krúžkom aj vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();if(FP&&GLF&&!CLUBS[S.club].a){S.view=4;S.gz=2}info();drawAim();$("p-hit").disabled=false;
+    S.sandCam=0;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;orbOff();if(!hint++&&!Q.has("dbg")){setTimeout(()=>{if(S.mode==="aim"&&!$("p-msg").textContent){msg(CLUBS[S.club].a?(matchMedia("(pointer:fine)").matches?"Chyť krúžok alebo žltú čiaru: do strán smer, krúžkom aj vzdialenosť · koliesko = zoom":"Chyť krúžok alebo žltú čiaru: do strán smer, krúžkom aj vzdialenosť · 2 prsty = zoom"):"Ťahaj do strán = smer patu");setTimeout(()=>{if(/^Chyť krúžok|^Ťahaj do/.test($("p-msg").textContent))msg("")},3500)}},1200)}S.mode="aim";S.vx=S.vy=S.vz=0;S.lie=S.tee?SURF.fair:surf(S.x,S.y);S.man=0;setAim();pickClub();if(RNG){S.club=RC;S.man=1;S.tl=0;RGG.showMark(CLUBS[RC].k)}if(FP&&GLF&&!CLUBS[S.club].a){S.view=4;S.gz=2}info();drawAim();$("p-hit").disabled=false;
     $("p-ht").textContent=CLUBS[S.club].a?"Potiahni loptičku dole":"Potiahni dole – pat";place();
     if(RAK&&!S.tee&&RAK.clear(S.x,S.y)){const m="Hrable odložené nabok";msg(m);setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1000)}
     if(S.lie===SURF.sand&&!S.tee)setTimeout(()=>{if(S.mode==="aim"){msg(S.trk?"V stope: úder bude kratší a menej presný":"Bunker: užší zelený stred a rýchlejšie kyvadlo");setTimeout(()=>{if(/^(Bunker|V stope)/.test($("p-msg").textContent))msg("")},2600)}},1000)}
@@ -3124,7 +3139,7 @@ function startPlay(){
   let GLM=null,glW="",glAsk=0;const GLP={},glMP=()=>!!(window.__mp&&window.__mp.on);
   if(!Q.has("nogolf"))import("./lib/golfer.js").then(m=>{GLM=m;const T=document.getElementById("tees");if(T&&!TVM){const a=document.createElement("a");a.id="p-who";a.href="#";a.title="Zmeniť postavu";const up=()=>a.textContent=m.golferOf()==="f"?"👩":"👨";up();a.onclick=e=>{e.preventDefault();m.chooseGolfer(up)};T.appendChild(a);glAsk=up}}).catch(e=>console.warn(e));
   // v623: zem pod nohami postavy = najvyššia plocha, ktorá sa tam naozaj kreslí. Hrubá sieť terénu (trojuholníky 2 m) v bunkroch miestami prečnieva nad piesok (gS) a zakryla by topánky
-  const gV=(x,y)=>{const q=gS(x,y);if(q-hL(x,y)>.05)return q;const i=Math.floor((x-X0)/SEG),j=Math.floor((y-Y0)/SEG),u=(x-X0)/SEG-i,v=(y-Y0)/SEG-j,H=(a,b)=>hL(X0+a*SEG,Y0+b*SEG),A=H(i,j),B=H(i+1,j),C=H(i,j+1),D=H(i+1,j+1);
+  const gV=(x,y)=>{if(RNG&&Math.abs(x)>.8&&x*x+y*y<6.3)return hL(x,y)+.036;const q=gS(x,y);if(q-hL(x,y)>.05)return q;const i=Math.floor((x-X0)/SEG),j=Math.floor((y-Y0)/SEG),u=(x-X0)/SEG-i,v=(y-Y0)/SEG-j,H=(a,b)=>hL(X0+a*SEG,Y0+b*SEG),A=H(i,j),B=H(i+1,j),C=H(i,j+1),D=H(i+1,j+1);
     return Math.max(q,(u+v<1?A+(B-A)*u+(C-A)*v:D+(C-D)*(1-u)+(B-D)*(1-v))+.02)+.015};
   function glfLoad(w){return GLM.loadGolfer(THREE,w).then(G=>GLP[w]||(GLP[w]=GLM.makePlayer(THREE,G,{scene,camera,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})))}
   function glfPick(){if(!GLM)return;const mp=glMP(),w=GLM.golferOf(mp?window.__mp.idx:0);if(typeof glAsk==="function"&&S.mode==="aim"&&!SW&&window.__3dok&&document.body.classList.contains("playing")){const up=glAsk;glAsk=0;GLM.askGolfer(up)}
@@ -3137,14 +3152,14 @@ function startPlay(){
   let fpL=null;   // v622: ťahanie čiary patu v pohľade z prvej osoby
   function glfTick(dt){glfPick();if(!GLF)return;const c=CLUBS[S.club],put=!c.a,snd=!put&&!S.tee&&S.lie===SURF.sand,chp=isChip();glfSt.x=S.x;glfSt.y=S.y;if(S.faim!=null&&!fpL){S.faim+=(S.aim-S.faim)*(1-Math.exp(-dt*7));if(S.mode!=="aim"||Math.abs(S.aim-S.faim)<.002)S.faim=null}glfSt.aim=S.faim??S.aim;glfSt.mode=S.mode;glfSt.clip=put?"pat":snd?"bunker":chp?"chip":"svih";glfSt.club=c.k;glfSt.pull=SW&&S.mode==="aim"?glfPw(SW.p):null;glfSt.fp=fpOn()?2:0;{const G=S.gz>0&&!SW&&S.mode==="aim"?1:0;S.gz=Math.max(0,(S.gz||0)-dt);S.gl=(S.gl||0)+(G-(S.gl||0))*(1-Math.exp(-dt*(SW?9:4)))};GLF.tick(dt,glfSt)}
   // v597: rozohraný úder sa priebežne ukladá (for.live) – po neželanom obnovení stránky jamka pokračuje tam, kde bola, a práve odpálený úder sa zopakuje sám
-  const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!(window.__mp&&window.__mp.on);let lvK="",lvT0=0,lvShot=0,lvN=0;
+  const LVK=["aim","club","tl","man"],LVOFF=()=>TVM||!!RNG||!!(window.__mp&&window.__mp.on);let lvK="",lvT0=0,lvShot=0,lvN=0;
   const lvSave=shot=>{const st={};for(const k of HIPK)st[k]=Array.isArray(S[k])?S[k].slice():S[k];try{sessionStorage.setItem("for.live",JSON.stringify({c:CID,h:hNum,t:Date.now(),s:st,cart:CARTPOSE?CARTPOSE.slice():null,shot}))}catch(_){}};
   function liveTick(now){if(LVOFF())return;window.__bootM&&window.__bootM(S.mode==="aim"?SW?"ťahanie loptičky":"mierenie":{swing:"švih",fly:"let loptičky",roll:"kotúľanie",ride:"jazda",in:"v jamke"}[S.mode]||S.mode);
     if(S.over||S.mode==="in"){if(lvK!=="-"){lvK="-";try{for(const k of["for.live","for.lsnap"])sessionStorage.removeItem(k)}catch(_){}}return}
     if(SW||S.mode!=="aim"&&S.mode!=="ride"&&S.mode!=="wait")return;const k=S.strokes+"|"+S.x+"|"+S.y;if(k!==lvK){lvK=k;lvT0=now;lvShot=0;lvSave(null)}
     else if(S.mode==="aim"&&!lvShot&&now-lvT0>1500&&!TFLY&&!document.getElementById("snapimg")){lvShot=1;try{const d=window.__snap();if(d){sessionStorage.setItem("for.lsnap",d);if(!window.__snapSet)sessionStorage.removeItem("for.snap")}}catch(_){}}}
   function shoot(p,u=0){if(S.mode!=="aim")return;if(!LVOFF()){const o={p,u,n:lvN};for(const k of LVK)o[k]=S[k];lvSave(o);lvN=0}if(!GLF||GLF.busy)return shot(p,u);S.mode="swing";$("p-hit").disabled=true;GLF.hit(glfPw(p),()=>{if(S.mode!=="swing")return;S.mode="aim";shot(p,u)},CLUBS[S.club].a?0:p*(S.pV||PVMAX))}
-  function shot(p,u=0){if(S.mode!=="aim")return;if(S.mk){S.mk=0;mkSync()}S.rideDone=0;{const w=$("p-wch");if(w)w.style.display="none"}const cl=CLUBS[S.club];if(window.SFX)try{SFX.hit(cl.k,p,Math.abs(u)<zoneOf(p)[0],S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"")}catch(_){}REC.G.shot({h:hNum,n:S.strokes+1,club:cl.n,pow:Math.round(p*100),lie:S.tee?"odpalisko":S.lie.n,from:[S.x,S.y]});S.prev=[S.x,S.y];S.lastPutt=!cl.a;S.strokes++;S.hop=0;S.bh=S.bv=0;S.pinPass=0;S.lm=markAt(S.x,S.y);S.sink=0;S.plugF=S.sinkF||0;S.sinkF=0;const trk=S.trk;S.trk=0;if(BTR&&S.lie===SURF.sand&&!S.tee)BTR.add(S.x,S.y,S.aim,btWho());if(SB)SB.cr.visible=false;if(SB)SB.gr.visible=false;if(S.lie===SURF.sand&&cl.a)sandBurst(S.x,S.y,9,Math.sin(S.aim),Math.cos(S.aim),1);S.tee=false;
+  function shot(p,u=0){if(S.mode!=="aim")return;if(S.mk){S.mk=0;mkSync()}S.rideDone=0;{const w=$("p-wch");if(w)w.style.display="none"}const cl=CLUBS[S.club];if(window.SFX)try{SFX.hit(cl.k,p,Math.abs(u)<zoneOf(p)[0],S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"")}catch(_){}REC.G.shot({h:hNum,n:S.strokes+1,club:cl.n,pow:Math.round(p*100),lie:S.tee?"odpalisko":S.lie.n,from:[S.x,S.y]});S.carry=0;S.prev=[S.x,S.y];S.lastPutt=!cl.a;S.strokes++;S.hop=0;S.bh=S.bv=0;S.pinPass=0;S.lm=markAt(S.x,S.y);S.sink=0;S.plugF=S.sinkF||0;S.sinkF=0;const trk=S.trk;S.trk=0;if(BTR&&S.lie===SURF.sand&&!S.tee)BTR.add(S.x,S.y,S.aim,btWho());if(SB)SB.cr.visible=false;if(SB)SB.gr.visible=false;if(S.lie===SURF.sand&&cl.a)sandBurst(S.x,S.y,9,Math.sin(S.aim),Math.cos(S.aim),1);S.tee=false;
     let a=S.aim,dist;S.side=0;
     if(cl.a){const acc=S.lie===SURF.rough?1.2:S.lie===SURF.sand?2.6:.6,bk=S.lie===SURF.sand;
       // presnosť z kyvadla: v strede rovno, mimo stredu hák (vľavo) / slajs (vpravo) a strata dĺžky
@@ -3164,7 +3179,7 @@ function startPlay(){
   function grad(x,y){const e=.3;return[(gS(x+e,y)-gS(x-e,y))/(2*e),(gS(x,y+e)-gS(x,y-e))/(2*e)]}
   // v246: loptička v inej jamke (Martin: „daj ironické hlásenie“). Podľa pravidiel sa to neráta – loptička sa vyberie a hrá sa ďalej
   // od tej jamky bez trestu (úder sa započíta). Hra pokračuje na svojej jamke.
-  function ocupHit(ox,oy){if(!OCUPS.length)return false;const dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy,sp=Math.hypot(S.vx,S.vy);
+  function ocupHit(ox,oy){if(RNG||!OCUPS.length)return false;const dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy,sp=Math.hypot(S.vx,S.vy);
     for(const C of OCUPS){if(Math.min(ox,S.x)>C.x+.2||Math.max(ox,S.x)<C.x-.2||Math.min(oy,S.y)>C.y+.2||Math.max(oy,S.y)<C.y-.2)continue;
       let t=L2>0?((C.x-ox)*dx+(C.y-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));const b=Math.hypot(ox+dx*t-C.x,oy+dy*t-C.y);if(b>=CUP)continue;
       if(S.mode!=="roll"||sp<capV(b)){S.oc=C;S.x=ox+dx*t;S.y=oy+dy*t;S.mode="drop";S.t=0;S.sink=0;return true}}return false}
@@ -3265,7 +3280,7 @@ function startPlay(){
     let d=0;while(d<L&&inW(x+ux*d,y+uy*d))d+=.25;if(d>=L)return null;d+=2;if(d>=L)return null;const dx=x+ux*d,dy=y+uy*d;
     if(inW(dx,dy)||dx<PX0+4||dx>PX1-4||dy<PY0+4||dy>PY1-4)return null;if(OBST.some(o=>o.z0-gS(o.x,o.y)<1&&Math.hypot(dx-o.x,dy-o.y)<o.r))return null;
     return Math.hypot(dx-PIN[0],dy-PIN[1])<Math.hypot(px-PIN[0],py-PIN[1])?[dx,dy]:null}
-  function waterChoice(D){S.mode="wait";S.wPend=1;const st=S.strokes,SN=SHOTS.length,LS=SHOTS[SN-1];const dp=q=>Math.round(Math.hypot(q[0]-PIN[0],q[1]-PIN[1]));let el=$("p-wch");
+  function waterChoice(D){if(RNG){rngEnd("Do vody – neráta sa");return}S.mode="wait";S.wPend=1;const st=S.strokes,SN=SHOTS.length,LS=SHOTS[SN-1];const dp=q=>Math.round(Math.hypot(q[0]-PIN[0],q[1]-PIN[1]));let el=$("p-wch");
     if(!el){el=document.createElement("div");el.id="p-wch";el.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 128px);transform:translateX(-50%);z-index:20;background:rgba(10,30,20,.92);color:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:250px;font:600 14px system-ui;text-align:center";document.body.appendChild(el)}
     const O=[...(DZ?[["🎯 Dropovacia zóna",DZ,"drop v zóne"]]:[]),...(D?[["💧 Drop pri vode",D,"drop pri vode"]]:[]),["↩ Opakovať úder",S.prev,"opakovanie úderu"]];
     el.className="";el.style.display="flex";el.innerHTML="<div>Voda · trestná rana – kde budeš hrať?</div>"+O.map((o,i)=>`<button data-i="${i}" style="font:inherit;padding:10px;border:0;border-radius:10px;background:#fff;color:#14211a">${o[0]} · ${dp(o[1])} m</button>`).join("");
@@ -3273,8 +3288,8 @@ function startPlay(){
       // v279 (Martin): voľbu možno vrátiť – kým hráč neodpáli, ostane malé tlačidlo a znova ponúkne všetky 3 možnosti
       setTimeout(()=>{if(S.strokes!==st+1)return;el.className="mini";el.style.display="flex";el.innerHTML="";const u=document.createElement("button");u.textContent="↩ Zmeniť voľbu dropu";u.style.cssText="font:inherit;padding:6px 10px;font-size:12px;border:0;border-radius:10px;background:#fff;color:#14211a";
         u.onclick=e=>{e.stopPropagation();if(S.mode!=="aim"||S.strokes!==st+1)return;S.strokes=st;if(SHOTS.length<SN&&LS)SHOTS.push(LS);waterChoice(D)};el.appendChild(u)},950)})}
-  function penalty(t,D){S.wPend=0;REC.G.end(S.x,S.y,toPin(),t,1);S.trk=0;S.sink=0;S.sinkF=0;S.strokes++;SHOTS.pop();S.x=D?D[0]:S.prev[0];S.y=D?D[1]:S.prev[1];S.z=gS(S.x,S.y)+R;msg(t);setTimeout(()=>{if(S.mode!=="in")prepare()},900);S.mode="wait"}
-  function stopBall(){if(Math.hypot(S.x-PIN[0],S.y-PIN[1])<CUP+.006){S.mode="drop";S.t=0;S.sink=0;return}S.vx=S.vy=0;S.mode="wait";const sf=surf(S.x,S.y);
+  function penalty(t,D){if(RNG){rngEnd("Mimo driving range – neráta sa");return}S.wPend=0;REC.G.end(S.x,S.y,toPin(),t,1);S.trk=0;S.sink=0;S.sinkF=0;S.strokes++;SHOTS.pop();S.x=D?D[0]:S.prev[0];S.y=D?D[1]:S.prev[1];S.z=gS(S.x,S.y)+R;msg(t);setTimeout(()=>{if(S.mode!=="in")prepare()},900);S.mode="wait"}
+  function stopBall(){if(Math.hypot(S.x-PIN[0],S.y-PIN[1])<CUP+.006){S.mode="drop";S.t=0;S.sink=0;return}S.vx=S.vy=0;if(RNG){rngStop();return}S.mode="wait";const sf=surf(S.x,S.y);
     if(sf===SURF.sand&&!S.sinkF&&BTR){const T=BTR.hit(S.x,S.y);if(T){const d=Math.hypot(T.x-S.x,T.y-S.y);S.pl={t:0,x:S.x,y:S.y,dx:d?(T.x-S.x)/d:0,dy:d?(T.y-S.y)/d:0,d,f:T.f};S.trk=1;S.trkO=T.owner;S.mode="plug";return}}   /* dokotúľala sa k stope → skĺzne do nej */
     if(sf===SURF.sand&&!S.sinkF)S.sinkF=.12;shotInfo();REC.G.end(S.x,S.y,toPin(),sf.n);
     msg(sf===SURF.green?"Na greene":sf===SURF.sand?(S.trk?btTxt():"V bunkri"):sf===SURF.rough?"V roughu":sf===SURF.collar?"Na lemu greenu":sf.at||"Na "+sf.n);
@@ -3292,7 +3307,7 @@ function startPlay(){
     capV=b=>b<CUP?1.6*Math.sqrt(1-(b/CUP)**2)+.15:.12*Math.max(0,1-(b-CUP)/(CAP-CUP)),
     lipOut=(vx,vy,ox,oy,b,sp)=>{const sg=Math.sign((PIN[0]-ox)*vy-(PIN[1]-oy)*vx)||1,cv=capV(b),slow=Math.max(.15,Math.min(1,1.7-sp/(cv*2.2+.4))),ang=-sg*(.25+1.2*Math.min(1,b/CAP))*slow,
       c=Math.cos(ang),s2=Math.sin(ang),k=.62+.25*(1-slow);return[(vx*c-vy*s2)*k,(vx*s2+vy*c)*k]};
-  function cupHit(ox,oy){const dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy;let t=L2>0?((PIN[0]-ox)*dx+(PIN[1]-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));
+  function cupHit(ox,oy){if(RNG)return false;const dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy;let t=L2>0?((PIN[0]-ox)*dx+(PIN[1]-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));
     const cx=ox+dx*t-PIN[0],cy=oy+dy*t-PIN[1],b=Math.hypot(cx,cy);if(b>=CAP){S.inCup=0;return false}
     const sp=Math.hypot(S.vx,S.vy),bi=impB(ox,oy,S.vx,S.vy);   // bi = ako ďaleko od stredu jamky loptička mieri (nie len kraj úseku)
     if(sp<capV(bi)||bi<CUP&&S.mode!=="roll"){S.mode="drop";S.t=0;S.sink=0;return true}
@@ -3472,7 +3487,7 @@ function startPlay(){
          else{S.vx*=.06;S.vy*=.06;S.vz=Math.min(S.vz,0)*.2;msg(inT.hedge?"Živý plot zastavil loptičku 🌲":"Strom zastavil loptičku 🌳")}
          const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1600)}}
        else if(!inT)S.tIn=null}
-      const g=gS(S.x,S.y)+R;if(S.z<=g){S.z=g;const sf=surf(S.x,S.y);
+      const g=gS(S.x,S.y)+R;if(S.z<=g){S.z=g;if(RNG&&!S.carry)S.carry=Math.hypot(S.x,S.y);const sf=surf(S.x,S.y);
         if(waterL.some(P=>inPoly([S.x,S.y],P))){splash();return}
         if(window.SFX)SFX.land(sfxP(sf),Math.hypot(S.vx,S.vy,S.vz),S.nb||0);
         if(sf===SURF.sand){sandBurst(S.x,S.y,Math.hypot(S.vx,S.vy,S.vz),S.vx,S.vy);{const l=Math.hypot(S.vx,S.vy)||1;S.sandCam=[S.vx/l,S.vy/l]}{const tgt=Math.max(.25,Math.min(.7,.15-S.vz/30)),hs=Math.hypot(S.vx,S.vy),l=hs||1;S.pl={t:0,x:S.x,y:S.y,dx:S.vx/l,dy:S.vy/l,d:Math.min(.45,hs*.018),f:tgt};const P=S.pl,T=BTR&&BTR.hit(P.x+P.dx*P.d,P.y+P.dy*P.d);if(T){const ex=T.x-P.x,ey=T.y-P.y,d=Math.hypot(ex,ey)||1e-6;P.dx=ex/d;P.dy=ey/d;P.d=d;P.f=Math.max(P.f,T.f);S.trk=1;S.trkO=T.owner}}S.sinkF=0;S.vx=S.vy=S.vz=0;S.sink=0;S.mode="plug";return}   // v piesku: krátky posun dopredu a zaborenie (čím vyšší pád, tým hlbšie)
@@ -3737,19 +3752,19 @@ function startPlay(){
   addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||$("p-res").hidden===false)return;e.preventDefault();if(!SW){placeH();swDown(1)}});
   addEventListener("keyup",e=>{if(e.code==="Space"){e.preventDefault();if(SW&&SW.key)swUp(e.timeStamp)}});
   for(const[id,dv]of[["p-l",-1],["p-r",1]]){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();turn=dv});for(const ev of["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,()=>{turn=0})}
-  const clubTo=i=>{if(S.mode!=="aim")return;S.club=i;S.man=1;if(S.tl&&S.tl>=carry()-.5)S.tl=0;info();drawAim()};
-  $("p-cp").onclick=()=>clubTo((S.club+1)%CLUBS.length);
-  $("p-cm").onclick=()=>clubTo((S.club+CLUBS.length-1)%CLUBS.length);
+  const clubTo=i=>{if(S.mode!=="aim")return;S.club=i;S.man=1;if(RNG){RC=i;S.tl=0;RGG.showMark(CLUBS[i].k)}if(S.tl&&S.tl>=carry()-.5)S.tl=0;info();drawAim()};
+  $("p-cp").onclick=()=>clubTo((S.club+1)%NCL);
+  $("p-cm").onclick=()=>clubTo((S.club+NCL-1)%NCL);
   // PC: šípky hore/dole = palica (hore dlhšia, dole kratšia), cyklicky ako ‹ › (Martin 24.11.); kameru šípky neovládajú
   addEventListener("keydown",e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;if(e.target.closest&&e.target.closest("input,textarea,select")||S.mode!=="aim"||SW||$("p-res").hidden===false)return;e.preventDefault();
-    clubTo(e.key==="ArrowUp"?(S.club+CLUBS.length-1)%CLUBS.length:(S.club+1)%CLUBS.length)});
+    clubTo(e.key==="ArrowUp"?(S.club+NCL-1)%NCL:(S.club+1)%NCL)});
   // oprava pitchmarku: len keď hráč sám chce (tlačidlo sa ukáže, kým na greene nejaký je); oprava = posledný (vlastný) pitchmark zmizne
   $("p-rk").onclick=e=>{e.stopPropagation();const T=BTR&&BTR.open(btWho());if(!T)return;$("p-rk").hidden=true;let t=0;if(window.SFX)SFX.rake();const iv=setInterval(()=>{t+=.05;BTR.rake(T.id,t);if(t>=1){clearInterval(iv);msg("🧹 Bunker pohrabaný");setTimeout(()=>{if($("p-msg").textContent.startsWith("🧹"))msg("")},1600);btVis()}},50)};
   $("p-fix").onclick=e=>{e.stopPropagation();const m=MARKS.pop();if(!m)return;S.pDirty=1;pvKey="";let t=0;const g=m.mesh;(function an(){t+=.06;g.scale.setScalar(Math.max(.01,1-t));if(t<1)requestAnimationFrame(an);else scene.remove(g)})();
     msg("Pitchmark opravený ✓");setTimeout(()=>{if($("p-msg").textContent.startsWith("Pitchmark"))msg("")},1500);fixVis();if(S.mode==="aim"){S.lm=markAt(S.x,S.y);info()}};
   $("p-z").onclick=()=>{if(S.mode!=="aim")return;if(S.orb){orbOff();S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();msg("Pohľad za loptičkou");setTimeout(()=>{if($("p-msg").textContent==="Pohľad za loptičkou")msg("")},1300);return}const wasZ=S.zoom>.5;   // v477 (Martin 20.12.): 🔍 prepína za loptičkou → dopad → celá jamka zhora → za loptičkou
     if(wasZ){S.zoom=0;S.view=3}else if(S.view===3){S.view=0}else{S.view=0;S.zoom=1}S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();
-    msg(S.view===3?"Celá jamka zhora":S.zoom?(CLUBS[S.club].a?"Pohľad na dopad · ťahaj = posun, krúžok = cieľ, 2 prsty = otočiť a priblížiť":"Pohľad na jamku · ťahaj = posun, 2 prsty = otočiť a priblížiť"):"Pohľad za loptičkou");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1800)};
+    msg(S.view===3?(RNG?"Celý range zhora":"Celá jamka zhora"):S.zoom?(CLUBS[S.club].a?"Pohľad na dopad · ťahaj = posun, krúžok = cieľ, 2 prsty = otočiť a priblížiť":"Pohľad na jamku · ťahaj = posun, 2 prsty = otočiť a priblížiť"):"Pohľad za loptičkou");const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},1800)};
   // VOĽNÝ ZOOM PRI MIERENÍ (Martin 23.11., 2×: „zoom ide len po žltej osi“): koliesko / touchpad na PC a dva prsty na mobile prepnú kameru
   // na OrbitControls – presne to isté ovládanie ako prehľad Akadémie (lib/pcnav.js: zoom ku kurzoru, otáčanie, posun), na oboch okruhoch, pri údere aj pate.
   // Mierenie ostáva: dopadovú zónu sa dá chytiť a ťahať, ◀ ▶ otáča smer. ↩ alebo ďalší úder = späť za loptičku.
@@ -3771,11 +3786,12 @@ function startPlay(){
     S.rideDone=0;startRide();return true};
   $("p-mk").onclick=e=>{e.preventDefault();mark()};
   if(CARTON){$("p-car").hidden=false;$("p-car").onclick=e=>{e.preventDefault();window.__cartRideNow()}}
-  let rsT=0;$("p-rs").onclick=()=>{if(S.mode==="in")return;const now=Date.now();if(now-rsT>3000){rsT=now;msg("Ťukni ↺ ešte raz = začať jamku znova");setTimeout(()=>{if($("p-msg").textContent.startsWith("Ťukni ↺"))msg("")},3000);return}
+  if(RNG){const b=$("p-rs"),v=$("rec3b");if(v)v.style.display="none";b.textContent="📊";b.title="Moje údery";b.setAttribute("aria-label","Moje údery")}
+  let rsT=0;$("p-rs").onclick=()=>{if(RNG){if(S.mode==="aim"&&!SW)RGG.table();return}if(S.mode==="in")return;const now=Date.now();if(now-rsT>3000){rsT=now;msg("Ťukni ↺ ešte raz = začať jamku znova");setTimeout(()=>{if($("p-msg").textContent.startsWith("Ťukni ↺"))msg("")},3000);return}
     forNav(ONE?`?${CQ}h=${hNum}&t=${tIdx}&play=1&one=1${OVQ}`:`?${CQ}h=${hNum}&t=${tIdx}&play=1${SC.length?"&sc="+SC.join("-"):""}`)};   // v384: cez forNav (na TV si odkaz ponechá ovládanie mobilom)
   // v234 (Martin 25.11.: 🔍 a 👁 robia to isté) – 🔍 skryté; 👁 pri priblížení (dva prsty / koliesko) najprv vráti pohľad za loptičku
   $("p-v").onclick=()=>{if(S.mode==="aim"&&(S.orb||S.zoom>.5)){$("p-z").onclick();return}const putt=!CLUBS[S.club].a;S.view=putt?(S.view===0?GLF?4:2:S.view===4?2:S.view===2?1:S.view===1?3:0):(S.view===1?3:S.view===3?0:1);if(S.view===4)S.gz=1.6;if(putt&&(S.view===4||S.view===0)){FP=S.view===4?1:0;try{localStorage.setItem("for.fpp",FP)}catch(e){}}   // v477: + celá jamka zhora
-    S.zoom=0;msg({0:putt?"Pohľad zblízka":GLF?"Pohľad na golfistu":"Pohľad za loptičkou",4:"Pohľad z prvej osoby · čiaru ťahaj hore a dole = smer",1:"Prehľad zhora",2:"Pohľad zhora na jamku",3:"Celá jamka zhora"}[S.view]);const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},S.view===4?2800:1300)};
+    S.zoom=0;msg({0:putt?"Pohľad zblízka":GLF?"Pohľad na golfistu":"Pohľad za loptičkou",4:"Pohľad z prvej osoby · čiaru ťahaj hore a dole = smer",1:"Prehľad zhora",2:"Pohľad zhora na jamku",3:(RNG?"Celý range zhora":"Celá jamka zhora")}[S.view]);const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},S.view===4?2800:1300)};
   // potiahnutie prstom po scéne = mierenie
   let drag=null,tap=null,dY=null;const tRay=new THREE.Raycaster(),tV=new THREE.Vector2();
   let dragT=false;const tgtHit=(cx,cy)=>{tV.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);tRay.setFromCamera(tV,camera);const h=tRay.intersectObject(ground)[0];if(!h)return h;
@@ -3865,8 +3881,9 @@ function startPlay(){
       if(!SW&&S.mode==="aim")placeH();   // v303: až po place() – krúžok podľa konečnej polohy a veľkosti loptičky v tomto snímku
       crUpd();bmkUpd();mkSync();if(BARR)ballArrow();pinArrow();
       // pri patovaní je vlajka vytiahnutá, aby bolo vidno jamku
-      {const pull=!CLUBS[S.club].a&&toPin()<25;pin.visible=!pull&&!PINBRK;flag.visible=!pull||!!PINBRK}}catch(e){gameErr(e)}}};
+      {const pull=!CLUBS[S.club].a&&toPin()<25;pin.visible=!pull&&!PINBRK;flag.visible=!pull||!!PINBRK;if(RNG)pin.visible=flag.visible=false}}catch(e){gameErr(e)}}};
   document.getElementById("h-t").innerHTML=`<span class="hn">${hNum}</span><span class="hp">PAR ${PAR}${(()=>{const v=READY.filter(h=>h!==hNum&&RS[h]).map(h=>RS[h]);return v.length?" · zatiaľ "+v.reduce((a,b)=>a+b,0):""})()}</span>`;
+  if(RNG)document.getElementById("h-t").innerHTML='<span class="hp" style="font-size:1.25rem;letter-spacing:0">Driving range</span>';
   // v414: návrat do rozohranej jamky (?hip=1 z prehľadu) – loptička, údery a vozík ako pred odchodom; &ride=1 = hneď ďalej v jazde
   const RSM=window.__live&&window.__live.c===CID&&window.__live.h===hNum&&window.__live.s?window.__live:null;window.__live=null;
   {let H=null;try{H=JSON.parse(sessionStorage.getItem("for.hip")||"null")}catch(_){}
