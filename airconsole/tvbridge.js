@@ -309,7 +309,8 @@ function onCtl(m, who) {
     case "opt": { const b = OPTS()[m.i]; if (b && b.textContent.trim() === m.l) b.click(); last = ""; break }
     case "exit": if (OVP) { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); break } if (g && g.S.mode === "ride") { const rb = document.querySelector("#cartui .ret"); if (rb) rb.click(); else { key("Escape", 1); key("Escape", 0) } } break;
     case "prof": setProf(who, m.p); break;
-    case "pull": if (who === MP.cur) MP.busy = performance.now(); break;   // hráč na TV práve ťahá loptičku – nikto mu TV nezoberie
+    // v647 (Martin 29.12.: „postava sa nehýbe, ak mierim, až keď odpálim“): mobil počas ťahania posiela silu (p) → postava na TV naprahuje spolu s prstom; bez p (stará verzia) len „ťahá“, off = pustil bez úderu
+    case "pull": if (who === MP.cur || !MP.on) { MP.busy = performance.now(); if (g) g.S.tvP = !m.off && g.S.mode === "aim" && m.p >= 0 ? [Math.min(1.1, +m.p), performance.now()] : null } break;   // hráč na TV práve ťahá loptičku – nikto mu TV nezoberie
     case "take": take(who); break;
     case "mark": mark(who); break;
     case "rake": rakeT(who, m); break;
@@ -397,7 +398,7 @@ window.__mpMarks = () => { const g = G(); if (!MP.on || !g) return null; return 
   let cart = null; if (me) { const c = window.__cartMP && window.__cartMP.get(); cart = c && c[0] } else if (p.s && p.s.cart) cart = p.s.cart[0];
   const ini = k => (String(pname(k) || "").trim()[0] || "").toUpperCase(), l0 = ini(i), uniq = l0 && !/^Hráč /.test(pname(i)) && MP.P.every((q, k) => k === i || !q || ini(k) !== l0); return { i, c: PCOL[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, l: uniq ? l0 : String(i + 1), ball: !p.done && s && s.x != null ? [s.x, s.y] : null, cart: cart ? cart.slice(0, 3) : null, cur: me ? 1 : 0 } }).filter(Boolean) };
 const KEYS = ["x", "y", "z", "strokes", "tee", "sinkF", "trk", "trkO", "lastPutt", "club", "rideDone"];
-function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; if (window.__cartMP) o.cart = window.__cartMP.get(); /* v393: každý hráč svoj vozík */ o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone(); o.bs = g.ball.scale.x } return o }
+function snap(S) { const g = G(), o = {}; for (const k of KEYS) o[k] = S[k]; if (window.__cartMP) o.cart = window.__cartMP.get(); /* v393: každý hráč svoj vozík */ o.prev = S.prev ? S.prev.slice() : null; if (g) { o.bp = g.ball.position.clone() } return o }
 function put(S, o) { for (const k of KEYS) S[k] = o[k]; if (window.__cartMP) { window.__cartMP.set(o.cart || null); carts() } S.prev = o.prev ? o.prev.slice() : null; S.sink = 0; S.oc = null; S.vx = S.vy = S.vz = 0 }
 const jget = (k, d) => { try { return JSON.parse(ss(k) || "null") ?? d } catch (e) { return d } };
 // v379 (Martin 13.12.): meno a pohlavie hráča z mobilu (PROF podľa cid); žena = červené odpalisko, muž = žlté (dolet palíc podľa odpaliska ako v hre)
@@ -624,7 +625,7 @@ function rollTick() {
       setTimeout(() => { const [x0, y0, z0] = r.o0; p.s.x = x0; p.s.y = y0; p.s.z = z0; if (p.s.bp) p.s.bp.set(x0, z0, -y0); ghosts(); toast("↩ " + pname(r.i) + " – loptička vrátená na pôvodné miesto") }, r.res === "in" ? 900 : 500) }
   }
 }
-window.__mpTick = () => { try { hitCheck(); rollTick(); curPin(); holeMk() } catch (e) { console.warn(e) } };   // volá hra v každom snímku (pred krokom fyziky)
+window.__mpTick = () => { try { hitCheck(); rollTick(); ghostTick(); curPin(); holeMk() } catch (e) { console.warn(e) } };   // volá hra v každom snímku (pred krokom fyziky)
 
 // loptičky hráčov, ktorí nie sú na rade: kópia loptičky + farebný bod nad ňou
 // v419 (Martin 14.12.: „ukazuje, kde je loptička, len 1 hráča“): každý hráč má nad loptičkou špendlík vo farbe loptičky s písmenom mena
@@ -692,9 +693,18 @@ function ghosts() {
     if (!o) return; o.m.visible = o.sp.visible = vis; if (o.mk) o.mk.visible = !!(vis && p.mk); if (!vis) return; if (p.mk) o.m.visible = false;
     const B = BALLS[BI[i]] || BALLS[0], ini = (pname(i).trim()[0] || String(i + 1)).toUpperCase(), key = B.b + ini;
     if (o.k !== key) { o.k = key; o.m.material.color.set(B.b); pinDraw(o, B, ini) }   // v413: značka = farba loptičky + začiatočné písmeno mena; v419: špendlík so špičkou na loptičke
-    o.m.position.copy(p.s.bp); o.m.scale.setScalar(p.s.bs || 1); o.sp.position.copy(p.s.bp); o.sp.position.y += .03;
-    if (o.mk && p.mk) { const B2 = BALLS[BI[i]] || BALLS[0]; o.mk.material.color.set(B2.b); o.mk.position.copy(p.s.bp); o.mk.position.y = g.gS(p.s.x, p.s.y) + .002; o.mk.scale.setScalar(Math.max(1, (p.s.bs || 1) * .8)); o.sp.position.y = o.mk.position.y + .01 }
+    o.m.position.copy(p.s.bp); o.sp.position.copy(p.s.bp); o.sp.position.y += .03;
+    if (o.mk && p.mk) { const B2 = BALLS[BI[i]] || BALLS[0]; o.mk.material.color.set(B2.b); o.mk.position.copy(p.s.bp); o.mk.position.y = g.gS(p.s.x, p.s.y) + .002; o.sp.position.y = o.mk.position.y + .01 }
   });
+}
+// v647 (Martin 29.12.: „má nejakú obrovskú loptičku“): loptičky ostatných majú v každom snímku rovnakú veľkosť ako loptička v hre (ballSz: do 5 m skutočná, zďaleka max. 2,2×).
+// Predtým ostala veľkosť z okamihu uloženia, alebo pri hráčovi, ktorý ešte neodohral, 22 cm. Kto ešte neodpálil, na odpalisku loptičku nemá – neležala by pod teečkom hráča na rade.
+function ghostTick() {
+  const g = G(); if (!g || !MP.on) return; const S = g.S, SP = window.__split, cams = [g.camera, ...(SP && SP.on && SP.cams || []).filter((c, k) => c && SP.d[k])];
+  MP.P.forEach((p, i) => { const o = GH[i]; if (!o || !p || p.done || i === MP.cur || !p.s || !p.s.bp) return;
+    const wt = p.s.tee && !p.s.strokes && S.mode !== "ride"; o.m.visible = !wt && !p.mk; o.sp.visible = !wt; if (wt) return;
+    const m = o.m.position, k = BR / .11 * Math.min(2.2, Math.max(1, Math.min(...cams.map(c => c.position.distanceTo(p.s.bp))) / 5)), rb = .11 * k;
+    o.m.scale.setScalar(k); m.set(p.s.bp.x, p.s.z - g.R + rb - (p.s.sinkF || 0) * 2 * rb, p.s.bp.z) });
 }
 // tabuľka hráčov na TV (vľavo dole) + oznámenie, kto je na rade
 const MH = document.createElement("div"); MH.id = "tvmp"; MH.hidden = true;

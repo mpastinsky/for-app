@@ -93,6 +93,7 @@ function onCtl(from,m){const g=G();
     case "hello":last="";break;
     case "turn":if(g&&g.S.mode==="aim")g.turnSet(m.v);break;
     case "club":if(g&&g.S.mode==="aim"){const b=D().getElementById(m.v>0?"p-cp":"p-cm");b&&b.click()}break;
+    case "pull":if(g)g.S.tvP=!m.off&&g.S.mode==="aim"&&m.p>=0?[Math.min(1.1,+m.p),F.contentWindow.performance.now()]:null;break;   // v647: postava naprahuje spolu s prstom na mobile
     case "zoom":{const b=g&&D().getElementById("p-z");b&&b.click()}break;
     case "shot":if(g&&g.S.mode==="aim"){const cl=g.CLUBS[g.S.club];const p=Math.max(.03,Math.min(1.1,m.p));if(!cl.a)g.S.pRes=g.puttLine(p);g.shoot(p,Math.max(-1,Math.min(1,m.u)))}break;
     case "key":try{key(m.code,m.down)}catch(e){}break;
