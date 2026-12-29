@@ -8,6 +8,7 @@ import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 import { brkOf } from "./breakall.js";
 import { WHEEL_Z } from "./steerwheel.js";
 import { loadGolfer, seatDriver, golferOf } from "./golfer.js";
+import { perCamera } from "./percam.js";
 
 export function startCart(o) {
   const SID = "c" + (o.split || 0) + "_" + Math.random().toString(36).slice(2, 6);   // v420: zvuk motora (každý vozík vlastný)
@@ -346,6 +347,8 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   // v599/v602 (Martin): od volantu širší záber (27.12. „oddiaľ trocha“) a kamera naozaj v mieste hlavy, nad ramenami (28.12. „nech mu nevidíme vnútorné orgány“) –
   // predtým bola za chrbticou vo výške krku a cez orezané plecia bolo vidno do dutého tela. Bližšia orezová rovina, aby sa plecia neorezali.
   const EYE_X = .17, EYE_Y = 1.73, HEAD = 1.2;   // HEAD = najväčšie otočenie hlavy (~70° na každú stranu)
+  // v655 (Martin 29.12.: „chýba mu hlava“): hlava je skrytá len pre kameru, ktorá je práve v očiach tohto vodiča – v oknách ostatných hráčov a v odraze v skle ju má.
+  const eyeW = new THREE.Vector3(), eyeOff = perCamera(scene, cam => { if (DRV) DRV.headless(cam.position.distanceToSquared(eyeW.set(EYE_X, EYE_Y, WHEEL_Z).applyMatrix4(car.matrixWorld)) < .09) });
   function eyeCam(on) { const f = on ? (camera.aspect < 1 ? 74 : 66) : fov0, nr = on ? .12 : .3; if (camera.fov !== f || camera.near !== nr) { camera.fov = f; camera.near = nr; camera.updateProjectionMatrix() } }
   function tick() {
     if (stopped) return;
@@ -506,7 +509,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
     if (car.userData.wheel) car.userData.wheel.rotation.z = st / .46 * .803;   /* v596 (Martin 26.12.: „volant by mal držať“): volant sa točí presne o toľko ako ruky (46°), takže ho stále zvierajú */     // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
-    seat(); if (DRV) { DRV.steer(st / .46); DRV.headless(camMode === 2) }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
+    seat(); if (DRV) { DRV.steer(st / .46); }   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
       camYaw = Math.max(-HEAD, Math.min(HEAD, Math.atan2(Math.sin(camYaw), Math.cos(camYaw))));
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw), d0 = camera.aspect < 1 ? .32 : .25, dn = Math.tan(d0 + (.14 - d0) * Math.abs(camYaw) / HEAD);   // dopredu pohľad nižšie (ruky na volante), do strany skôr na ihrisko
@@ -531,7 +534,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (stopped) return; stopped = true; leanOff();
     window.__cartPos = null;
     if (drowned && (drowned.again || drowned.ret && o.newOnReturn)) { GLS.length = 0; if (o.glassSave !== false) saveGlass(GLS) }   // v408: nový vozík = celé sklo
-    scene.remove(car); car.visible = false; if (DRV) { DRV.dispose(); DRV = null }   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
+    eyeOff(); scene.remove(car); car.visible = false; if (DRV) { DRV.dispose(); DRV = null }   // v400: geometriu nemažeme (pri strate/obnove GPU kontextu na TV ostávali priehľadné zvyšky)
     for (const x of [LVm, sPts, mPts]) { if (x.material.map) x.material.map.dispose(); scene.remove(x); x.geometry.dispose(); x.material.dispose() }
     for (const r of rings) { scene.remove(r); r.geometry.dispose(); r.material.dispose() }
     for (const x of hidLines) x.visible = true;

@@ -6,6 +6,7 @@
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
 import { WHEEL_Z } from "./steerwheel.js";
 import { makeWave } from "./wave.js";
+import { perCamera } from "./percam.js";
 import { rebrand } from "./brand.js";
 import { CLUB, soleOf, clubGeo } from "./clubs.js";
 const LOAD = {}, KEY = "for.golfer";
@@ -83,7 +84,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const setClub = k => { for (const q in club) club[q].visible = q === k };
   // tieň na zemi: tá istá postava „splasnutá“ v smere slnka do roviny trávnika (mapa tieňov ihriska je na postavu prihrubá a prekresľovala by sa celá).
   // Stencil 0x40 = každý bod sa stmaví len raz; kreslí sa úplne nakoniec, jamka (stencil 1) je už hotová.
-  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
+  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.hand, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h];
@@ -165,6 +166,8 @@ export function makePlayer(THREE, G, o) {
   const sst = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
   P.lean = (n, t) => F ? (F.a0 + (F.a1 - F.a0) * sst(.75, 1.3, t)) * (1 - sst(IMP() + .03, IMP() + .5, t)) : 0;
   const gf = o.gv || o.g;   // zem pod nohami tak, ako je nakreslená
+  // v655: skrytie postavy alebo hlavy (pohľad očami golfistu pri pate, kamera v postave) platí len pre hlavnú kameru; v oknách ostatných hráčov na TV je golfista celý
+  let on = false, vis = false, hd = false; const camOff = perCamera(o.scene, c => { if (!on || !c.isPerspectiveCamera) return; const m = c === o.camera; P.obj.visible = m ? vis : true; P.headless(m && hd) });
   const LIFT = .2, GN = new THREE.Vector3(0, 1, 0), GP = new THREE.Vector3(); let FX = 0, FZ = 0;
   function place(x, y, a) { const K = [x, y, a, clip, ck].map(v => typeof v === "number" ? v.toFixed(4) : v).join(); if (K === key) return; key = K;
     const b = F.b.map(v => v * G.scale), dx = Math.sin(a), dy = Math.cos(a), rx = dy, ry = -dx, h = (f, r) => o.g(x + dx * f + rx * r, y + dy * f + ry * r), h0 = h(0, 0);   // f = k cieľu, r = vpravo od smeru (golfista stojí vľavo)
@@ -185,8 +188,8 @@ export function makePlayer(THREE, G, o) {
       U.set(0, up / sc, 0).applyQuaternion(qI); A2.copy(An).add(U); A2.x += FX; A2.z += FZ;
       c.getWorldQuaternion(qF); D1.set(0, 1, 0); D2.copy(GN).applyQuaternion(qI); q1.setFromUnitVectors(D1, D2); legTo(l, A2, qF.premultiply(q1)) } }
   return {
-    who: G.who, P, eye: () => EYE, dispose() { P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); for (const k in FIT) P.club[FIT[k].id].geometry.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ fit: F, ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
-    hide() { P.obj.visible = false; P.shadow(false); key = "" },
+    who: G.who, P, eye: () => EYE, dispose() { camOff(); P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); for (const k in FIT) P.club[FIT[k].id].geometry.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ fit: F, ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
+    hide() { P.obj.visible = on = false; P.shadow(false); key = "" },
     hit(p, f, vb) { pt = vb ? { v: vb } : null; kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
     tick(dt, st) {
       if (st.mode === "ride") { this.hide(); return }
@@ -203,7 +206,7 @@ export function makePlayer(THREE, G, o) {
       else if (ph === "down") { if (pt) putt(dt, st); else t += dt; P.pose(clip, Math.min(t, G.clips[clip].dur - .02), dt); if (cb && t >= IMP()) { const f = cb; cb = null; f() } }
       stand();
       // kamera príliš blízko postavy (let cez ňu, detail jamky) → skryť
-      const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .3; P.headless(fp); P.obj.visible = fp || !near && !st.fp;   // z prvej osoby: vidno len ruky, telo a palicu
+      const c = o.camera.position, q = P.obj.position, near = Math.hypot(c.x - q.x, c.z - q.z) < .85 && c.y < q.y + 2.3; const fp = st.fp === 2 && Math.hypot(c.x - EYE.x, c.y - EYE.y, c.z - EYE.z) < .3; P.headless(fp); vis = P.obj.visible = fp || !near && !st.fp; hd = fp; on = true;   // z prvej osoby: vidno len ruky, telo a palicu
       P.shadow(st.sun !== false, o.sun, V.copy(GN), O.copy(GP).addScaledVector(V, .025)) } };
 }
 

@@ -24,10 +24,10 @@ else N=normalize(N+vec3(vT.x,vT.y,-vT.x)*.014);   // každá tabuľa sedí v rá
 vec3 R=reflect(V,N);float t=R.y<-.001?min(40.,(uG+uDg-vP.y)/R.y):40.;vec3 D=vP+R*max(t,.0)-uC;D.y-=uDg;if(uConv>0.)D=R;   // uDg: zem pri skle voči zemi pod snímkou (svah)
 vec3 e=mix(vec3(.10,.16,.05),mix(vec3(.50,.64,.74),vec3(.20,.42,.72),clamp(R.y*1.4,0.,1.)),smoothstep(-.02,.04,R.y));   // kým nie je snímka hotová: obloha a tráva
 if(uHas>0.)e=mix(e,lin(textureCube(uCube,D).rgb),uHas);
-vec4 q=uConv>0.?uMM*vec4(uC+R,1.):vM;
-if(uMOn>0.&&q.w>0.){vec4 m=texture2D(uMir,q.xy/q.w);if(m.a>.004)e=e*(1.-m.a)+lin(m.rgb/m.a)*m.a;}
+float lv=0.;vec4 q=uConv>0.?uMM*vec4(uC+R,1.):vM;
+if(uMOn>0.&&q.w>0.){vec4 m=texture2D(uMir,q.xy/q.w);if(m.a>.004)e=e*(1.-m.a)+lin(m.rgb/m.a)*m.a;lv=m.a;}
 float c=1.-abs(dot(V,N)),f=mix(.46*uK,.96,c*c*c);
-gl_FragColor=uConv>0.?vec4(e*.94,1.):uSee>0.?vec4(e,mix(uSee,1.,c*c*c)):vec4(mix(uIn,e,f),1.);
+gl_FragColor=uConv>0.?vec4(e*.94,1.):uSee>0.?vec4(e,mix(uSee+.2*lv,1.,c*c*c)):vec4(mix(uIn,e,f),1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`;
@@ -59,7 +59,14 @@ export function installGlass(THREE, renderer, scene, o = {}) {
       if (!p) { probes.set(R.probe, p = { c: R.at.clone().applyMatrix4(M), rt: null, face: 0, k: 0, mats: [] }) }
       p.mats.push(m); m.uniforms.uC.value.copy(p.c); m.uniforms.uG.value = p.c.y - R.eye;
       const b = new THREE.Box3(); for (const q of L) b.union(box.setFromObject(q)); const a = L[0].geometry.attributes.normal;
-      mats.push({ m, p, plane: R.plane, conv: R.conv, b, L, n: new THREE.Vector3().fromBufferAttribute(a, 0).transformDirection(M), q: new THREE.Vector3().fromBufferAttribute(L[0].geometry.attributes.position, 0).applyMatrix4(M) }) } }
+      const g = { m, p, plane: R.plane, conv: R.conv, b, L, n: new THREE.Vector3().fromBufferAttribute(a, 0).transformDirection(M), q: new THREE.Vector3().fromBufferAttribute(L[0].geometry.attributes.position, 0).applyMatrix4(M) }; if (g.plane) rect(g); mats.push(g) } }
+  // v655: skutočný obdĺžnik skla v jeho rovine. Kváder b je pri šikmej budove oveľa väčší než sklo (kamera bola „v ňom“), takže na TV, kde stačí na jedno zrkadlo,
+  // vyhrala vzdialená stena kaštieľa pred výkladom predajne, pred ktorým vozík stál, a jeho odraz chýbal.
+  function rect(g) { const t = g.t = new THREE.Vector3(-g.n.z, 0, g.n.x).normalize(), s = new THREE.Vector3().crossVectors(g.n, t), r = g.r = [1e9, -1e9, 1e9, -1e9];
+    for (const q of g.L) { const P = q.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(q.matrixWorld).sub(g.q); const a = v.dot(t), c = v.dot(s); r[0] = Math.min(r[0], a); r[1] = Math.max(r[1], a); r[2] = Math.min(r[2], c); r[3] = Math.max(r[3], c) } }
+    g.s = s; g.c = [[0, 2], [1, 2], [1, 3], [0, 3]].map(([a, c]) => g.q.clone().addScaledVector(t, r[a]).addScaledVector(s, r[c])) }
+  const rectDist = (g, p) => { v2.copy(p).sub(g.q); const a = v2.dot(g.t), c = v2.dot(g.s), r = g.r; return Math.hypot(v2.dot(g.n), Math.max(r[0] - a, 0, a - r[1]), Math.max(r[2] - c, 0, c - r[3])) };
+  const rectSeen = g => fr.planes.every(P => g.c.some(c => P.distanceToPoint(c) > 0));
   // kreslenie do textúry bez vedľajších účinkov (mapa tieňov, pozadie, matice)
   function into(rt, face, f) { const S = renderer.shadowMap, s0 = S.autoUpdate, s1 = S.needsUpdate, m0 = scene.matrixWorldAutoUpdate, r0 = renderer.getRenderTarget(), f0 = renderer.getActiveCubeFace(), l0 = renderer.getActiveMipmapLevel();
     S.autoUpdate = S.needsUpdate = false; scene.matrixWorldAutoUpdate = false; busy = true;
@@ -97,8 +104,8 @@ export function installGlass(THREE, renderer, scene, o = {}) {
     try { into(rt, 0, () => { renderer.clear(); renderer.render(scene, mcam) }) } finally { scene.background = bg; renderer.setClearColor(clr, a0); for (const q of hid) q.visible = true; mats.forEach((g, i) => { g.m.uniforms.uMir.value = um[i] }) } }
   function mirrors(main) { for (const g of mats) g.m.uniforms.uMOn.value = 0; if (!live.length) return;
     fr.setFromProjectionMatrix(pm.multiplyMatrices(main.projectionMatrix, main.matrixWorldInverse)); const C = [];
-    for (const g of mats) { if (!g.plane) continue; const h = v.copy(cp).sub(g.q).dot(g.n), d = g.b.distanceToPoint(cp); if (h < .05 || d > 45 || !fr.intersectsBox(g.b)) continue;
-      const near = live.filter(q => { const s = where(q, w).sub(g.q).dot(g.n), r = wide(q); w.copy(where(q, w)); return s > -r && s < 14 + r && g.b.distanceToPoint(w) < 16 + r && shown(q) }); if (near.length) C.push({ g, d, near }) }
+    for (const g of mats) { if (!g.plane) continue; const h = v.copy(cp).sub(g.q).dot(g.n), d = rectDist(g, cp); if (h < .05 || d > 45 || !rectSeen(g)) continue;
+      const near = live.filter(q => { const s = where(q, w).sub(g.q).dot(g.n), r = wide(q); w.copy(where(q, w)); return s > -r && s < 14 + r && rectDist(g, w) < 16 + r && shown(q) }); if (near.length) C.push({ g, d, near }) }
     C.sort((a, b) => a.d - b.d);
     const D = []; for (const c of C) if (D.length < NMIR && !D.some(q => flat(q.g, c.g))) D.push(c);   // sklá v jednej rovine (okná a dvere tej istej steny) majú spoločné zrkadlo
     D.forEach(({ g, near }, i) => { const rt = MIR[i] || (MIR[i] = asScreen(new THREE.WebGLRenderTarget(MW, MW / 2)));

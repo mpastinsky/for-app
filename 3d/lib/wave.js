@@ -40,12 +40,13 @@ export function makeWave(THREE, G, g) {
   const curlAx = V().crossVectors(K, palm).normalize(), BACK = V(-.55, 0, -.83).normalize(), fist = fing.map(b => { const [, f, j] = b.name.match(/finger(\d)-(\d)/); return f === "3" ? Qn() : Qn().setFromAxisAngle(curlAx, f === "1" ? [.25, .5, .7][j - 1] : [1.35, 1.6, 1.0][j - 1]) });
   const qP = Qn(), qW = Qn(), qT = Qn(), qS = Qn(), YX = V(0, 1, 0), dl = V(), I = Qn();
   const to = (b, q, k) => { b.parent.getWorldQuaternion(qP); b.getWorldQuaternion(qW); qW.slerp(q, k); b.quaternion.copy(qP.invert()).multiply(qW); b.updateMatrixWorld(true) };
-  let t0 = -1, t = 0, end = 0, k0 = 0, own = null, teeth = null, sk = 0, taps = 0, tapT = -9, fT = -1;
+  let t0 = -1, t = 0, end = 0, k0 = 0, own = null, teeth = null, sk = 0, show = false, taps = 0, tapT = -9, fT = -1;
   function smile(k) { const S = smileOf(THREE, G); if (!own) { if (!k) return; own = new THREE.BufferGeometry(); for (const n in G.lo.attributes) own.setAttribute(n, G.lo.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(G.lo.attributes.position.array.slice(), 3)); own.setIndex(G.lo.index); own.boundingSphere = G.lo.boundingSphere; g.face(own);
       teeth = new THREE.Mesh(S.geo, S.mat); teeth.matrixAutoUpdate = false; teeth.userData.noSig = teeth.userData.noColl = 1; g.obj.add(teeth) }
     if (k !== sk) { sk = k; const A = own.attributes.position, P = A.array, P0 = G.lo.attributes.position.array; S.id.forEach((i, q) => { for (let j = 0; j < 3; j++) P[i * 3 + j] = P0[i * 3 + j] + S.dv[q * 3 + j] * k }); A.clearUpdateRanges(); A.addUpdateRange(S.id[0] * 3, (S.id[S.id.length - 1] - S.id[0] + 1) * 3); A.needsUpdate = true }
-    teeth.visible = k > .35 && !g.isHeadless(); if (teeth.visible) { const h = G.bones[S.hb][2], y = Math.min(1, k); teeth.matrix.copy(g.bones[S.hb].matrixWorld).multiply(M.makeTranslation(-h[0], -h[1] + S.my * (1 - y), -h[2])).multiply(M2.makeScale(.8 + .2 * y, y, 1)); teeth.matrixWorldNeedsUpdate = true } }
+    show = k > .35; teeth.visible = show && !g.isHeadless(); if (show) { const h = G.bones[S.hb][2], y = Math.min(1, k); teeth.matrix.copy(g.bones[S.hb].matrixWorld).multiply(M.makeTranslation(-h[0], -h[1] + S.my * (1 - y), -h[2])).multiply(M2.makeScale(.8 + .2 * y, y, 1)); teeth.matrixWorldNeedsUpdate = true } }
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
+  g.onHead = h => { if (teeth) teeth.visible = show && !h };   // v656: v oknách ostatných hráčov má vodič hlavu (percam.js), zuby idú s ňou
   return {
     get on() { return t0 < 0 ? 0 : fT < 0 ? 1 : 2 },
     go(at) { const now = performance.now() / 1000, tp = at > 0 ? at / 1000 : now; taps = tp - tapT < TAPGAP ? taps + 1 : 1; tapT = tp;   // at = čas samotného ťuknutia (ms), aby sekanie obrazu nepokazilo počítanie
