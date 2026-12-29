@@ -5,6 +5,7 @@
 // v603 (Martin 28.12.: „vytvoríme ženu golfistku“, „hráč si má vybrať … len aby sa načítala správna postava“): models/golferka.bin = golfistka podľa Martinovho videa,
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
 import { WHEEL_Z } from "./steerwheel.js";
+import { makeWave } from "./wave.js";
 import { rebrand } from "./brand.js";
 import { CLUB, soleOf, clubGeo } from "./clubs.js";
 const LOAD = {}, KEY = "for.golfer";
@@ -82,7 +83,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const setClub = k => { for (const q in club) club[q].visible = q === k };
   // tieň na zemi: tá istá postava „splasnutá“ v smere slnka do roviny trávnika (mapa tieňov ihriska je na postavu prihrubá a prekresľovala by sa celá).
   // Stencil 0x40 = každý bod sa stmaví len raz; kreslí sa úplne nakoniec, jamka (stencil 1) je už hotová.
-  const g0 = body.geometry, headless = on => { const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } };
+  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on } }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.hand, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h];
@@ -93,7 +94,7 @@ export function makeGolfer(THREE, G, o = {}) {
     obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true; sh[2].matrix.copy(sh[0].matrix); sh[2].matrixWorldNeedsUpdate = true;
     if (c) { sh[1].geometry = club[c].geometry; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
   const unshadow = () => { if (sh) for (const s of sh) o.scene.remove(s); sh = null };
-  return Object.assign(api, { unshadow, who: G.who, tail, obj, bones, sk, headless, pose, blend, setClub, shadow, body, club, hip: () => hip().clone(), clubAt: () => [new THREE.Vector3(Ta[3], Ta[4], Ta[5]), new THREE.Quaternion().fromArray(Qa, N * 4)],
+  return Object.assign(api, { unshadow, who: G.who, tail, obj, bones, sk, headless, face, isHeadless: () => hl, pose, blend, setClub, shadow, body, club, hip: () => hip().clone(), clubAt: () => [new THREE.Vector3(Ta[3], Ta[4], Ta[5]), new THREE.Quaternion().fromArray(Qa, N * 4)],
     addClub(k, g) { const m = club[k] = new THREE.Mesh(g, G.cmat); m.visible = false; m.userData.noSig = 1; m.frustumCulled = false; obj.add(m) } });
 }
 
@@ -123,8 +124,9 @@ function tailSwing(THREE, G, obj, bones) {
 // vodič vozíka: car = cartModel (dopredu −x, volant pri z = WHEEL_Z); vráti steer(st) – natočenie volantu podľa jazdy
 export function seatDriver(THREE, G, car) {
   const g = makeGolfer(THREE, G, { lo: true, cast: true }); g.obj.position.set(0, 0, WHEEL_Z); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
-  g.pose("vozik", 1);
-  return { who: G.who, obj: g.obj, headless: g.headless, dispose() { g.sk.dispose() }, steer(v) { s = Math.max(-1, Math.min(1, v)); if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
+  g.pose("vozik", 1); const wv = makeWave(THREE, G, g);
+  return { who: G.who, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, dispose() { wv.dispose(); g.sk.dispose() },
+    steer(v) { s = Math.max(-1, Math.min(1, v)); if (wv.on) { g.pose("vozik", 1 + s); l = wv.tick() ? 9 : s; if (g.tail) g.tail() } else if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
 }
 
 // hráč pri loptičke. o: { scene, camera, sun (smer k slnku), g(x,y) výška zeme, lo }
