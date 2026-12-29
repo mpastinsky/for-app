@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v644: cedule jamiek na Apexe stoja čelom k hráčom na odpaliskách (napr. pri jamke 1 boli opačne)
 // v643: rozbité stoly a stoličky sa už netrasú na mieste, trosky na ceste neblikajú; na driving range bez šípky k loptičke
 // v642: aj prevrátený na suchu a zničený vozík má už len voľbu „Nový vozík / Hrať pešo“
 // v641: po utopení vozíka ostane len voľba „Nový vozík / Hrať pešo“ – vystúpiť, pohľad, skok a „Vyskúšať jamku“ zmiznú
@@ -308,7 +309,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v643";
+const CACHE = "for-v644";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
