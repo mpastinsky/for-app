@@ -13,6 +13,9 @@ const V0 = { glass: 1.5, wood: 2.2 };
 // predmet rozbiteľný pri rýchlosti v (volá lib/cart.js – taký sa nezošmykne popri prekážke)
 export const brkOf = (m, v) => { const b = m.userData.brk; return b && !b.off && v >= b.v[0] ? b : null };
 export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solids = () => [], onChange }) {
+  // v638 (Martin 29.12.: „teraz loptička zastavuje hneď neprejde ani cm“): kusy zlúčené cez mergeStatic sú odpojené od scény a ich matrixWorld je už konečná – prepočet bez rodiča
+  // by ich posunul na 0,0 (pred podložku na range). Prepočítať sa smie len to, čo v scéne naozaj je.
+  function uw(o) { let q = o; while (q.parent) q = q.parent; if (q === scene) o.updateWorldMatrix(true, false) }
   const A = [], REST = [], GONE = [], PLT = [], Y = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), rnd = k => (Math.random() - .5) * k;
   const ROP = makeRopes({ THREE, scene, ground }); let hitP = null;
   const hdir = d => { const r = d.clone().setY(0); return r.lengthSq() > 1e-8 ? r.normalize() : r.set(1, 0, 0) };
@@ -23,10 +26,10 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   const tmpB = new THREE.Box3(), regB = new THREE.Box3(), mL = new THREE.Matrix4(), inv = new THREE.Matrix4();
   function own(mesh) { if (!mesh.userData.brkOwn) { const g = mesh.geometry; mesh.geometry = g.clone(); mesh.userData.brkOwn = 1; g.dispose() } return mesh.geometry }   // geometria môže byť spoločná (7 rovnakých dverí)
   function carve(frame, b, { sel, near = 0, list, flat } = {}) {
-    frame.updateWorldMatrix(true, false); inv.copy(frame.matrixWorld).invert(); const e = near + .02, R = [b[0] - e, b[1] + e, b[2] - e, b[3] + e, b[4] - e, b[5] + e], out = [];
+    uw(frame); inv.copy(frame.matrixWorld).invert(); const e = near + .02, R = [b[0] - e, b[1] + e, b[2] - e, b[3] + e, b[4] - e, b[5] + e], out = [];
     regB.set(v1.set(R[0], R[2], R[4]), v2.set(R[1], R[3], R[5])).applyMatrix4(frame.matrixWorld);
     const work = []; for (const r of list || roots()) r.traverse(m => { if (!bad(m)) work.push(m) });
-    for (const m of work) { m.updateWorldMatrix(true, false); const g0 = m.geometry; if (!g0.boundingBox) g0.computeBoundingBox(); if (!tmpB.copy(g0.boundingBox).applyMatrix4(m.matrixWorld).intersectsBox(regB)) continue;
+    for (const m of work) { uw(m); const g0 = m.geometry; if (!g0.boundingBox) g0.computeBoundingBox(); if (!tmpB.copy(g0.boundingBox).applyMatrix4(m.matrixWorld).intersectsBox(regB)) continue;
       mL.multiplyMatrices(inv, m.matrixWorld); const E = mL.elements, P = g0.attributes.position, I = g0.index, nv = P.count, L = new Float32Array(nv * 3), IN = new Uint8Array(nv);
       for (let i = 0; i < nv; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = E[0] * x + E[4] * y + E[8] * z + E[12], c = E[1] * x + E[5] * y + E[9] * z + E[13], d = E[2] * x + E[6] * y + E[10] * z + E[14];
         L[i * 3] = a; L[i * 3 + 1] = c; L[i * 3 + 2] = d; IN[i] = a > R[0] && a < R[1] && c > R[2] && c < R[3] && d > R[4] && d < R[5] ? 1 : 0 }
@@ -123,14 +126,14 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   const unplate = (M, b) => { for (let i = PLT.length - 1; i >= 0; i--) { const q = v2.copy(PLT[i].c).applyMatrix4(M); if (q.x > b[0] && q.x < b[1] && q.y > b[2] && q.y < b[3] && q.z > b[4] - .1 && q.z < b[5] + .1) { scene.remove(PLT[i].me); PLT[i].me.geometry.dispose(); PLT.splice(i, 1) } } };
   // ---------- rozbitý predmet ----------
   function item(b, v, d) {
-    if (b.off) return 0; b.off = true; const o = b.o; o.updateWorldMatrix(true, false); GONE.push([o.matrixWorld.clone().invert(), b.b, b.n === "bránu" ? 0 : .06]); unplate(GONE[GONE.length - 1][0], b.b); const smash = v >= b.v[1], R = b.b, c = v1.set((R[0] + R[1]) / 2, R[2], (R[4] + R[5]) / 2).applyMatrix4(o.matrixWorld), off = Math.max(0, Math.min(.9, (b.y0 ?? c.y + .02) - ground(c.x, c.z)));
+    if (b.off) return 0; b.off = true; const o = b.o; uw(o); GONE.push([o.matrixWorld.clone().invert(), b.b, b.n === "bránu" ? 0 : .06]); unplate(GONE[GONE.length - 1][0], b.b); const smash = v >= b.v[1], R = b.b, c = v1.set((R[0] + R[1]) / 2, R[2], (R[4] + R[5]) / 2).applyMatrix4(o.matrixWorld), off = Math.max(0, Math.min(.9, (b.y0 ?? c.y + .02) - ground(c.x, c.z)));
     if (b.dir) d = hdir(new THREE.Vector3(...b.dir).transformDirection(o.matrixWorld));
     /* lano: pomalý vozík ho strhne z oboch stĺpikov, rýchly roztrhne v mieste nárazu (konce ostanú visieť); keď padol stĺpik, uvoľní sa len z neho */
     if (b.rope) { const R = b.rope, post = R.A.off || R.B.off, tear = !post && v >= ROPE_TEAR, keep = q => q.off || !post && !tear ? null : q; const W = R.pts(); R.hide(); ROP.drop(W, { A: keep(R.A), B: keep(R.B), d, v, hit: post ? null : hitP, tear, mat: R.mat, over: R.over }); b.say = tear ? "🪢 Roztrhol si lano" : "🪢 Zhodil si lano"; sfx(tear ? "tear" : "rope", v); return 1 }
     if (b.snd === "post") ROP.free(b);
     let lay = 0; if (b.lay) { const z = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld), s = d.dot(z) < 0 ? -1 : 1; d = hdir(z.multiplyScalar(s)); lay = b.lay[s < 0 ? 0 : 1] }
     for (const m of b.hide || []) m.visible = false;
-    if (b.inst) { const [im, i] = b.inst, M = new THREE.Matrix4(), me = new THREE.Mesh(im.geometry.clone(), im.material), f = new THREE.Object3D(); im.getMatrixAt(i, M); me.geometry.computeBoundingBox(); const q = me.geometry.boundingBox, cc = q.getCenter(new THREE.Vector3()); me.geometry.translate(-cc.x, -cc.y, -cc.z); im.updateWorldMatrix(true, false); M.premultiply(im.matrixWorld).decompose(f.position, f.quaternion, f.scale); f.updateMatrixWorld(true);
+    if (b.inst) { const [im, i] = b.inst, M = new THREE.Matrix4(), me = new THREE.Mesh(im.geometry.clone(), im.material), f = new THREE.Object3D(); im.getMatrixAt(i, M); me.geometry.computeBoundingBox(); const q = me.geometry.boundingBox, cc = q.getCenter(new THREE.Vector3()); me.geometry.translate(-cc.x, -cc.y, -cc.z); uw(im); M.premultiply(im.matrixWorld).decompose(f.position, f.quaternion, f.scale); f.updateMatrixWorld(true);
       const g = new THREE.Group(); g.userData.debris = 1; me.userData.debris = me.userData.noColl = me.castShadow = true; g.add(me); g.position.copy(cc).applyMatrix4(f.matrixWorld); g.quaternion.copy(f.quaternion); scene.add(g); im.setMatrixAt(i, m4.makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; const P = { g, h: q.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray() }; if (smash) fly(P, d, v * .8, 2, off); else tip(P, f, d, v, off); sfx(b.snd || b.k, v); return smash ? 2 : 1 }
     const parts = carve(o, R, { sel: b.sel, near: b.near, list: b.list && b.list() }), vs = .7 + Math.min(12, v) * .6;
     if (b.burst) burst(o, R, b.k, b.burst, d, vs, b.size || .16, off, b.clr);
@@ -146,7 +149,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     const HT = HTS[K] = new THREE.CanvasTexture(c); HT.colorSpace = THREE.SRGBColorSpace; return HT };
   function wall(v, p, dir, only) {   // p = miesto nárazu (predok vozíka), dir = smer jazdy; vráti text pre hráča alebo null
     const d = hdir(dir); let msg = null;
-    for (const O of openings) { if (O.off || only && O !== only || v < (O.v || V0[O.k] || 2)) continue; O.f.updateWorldMatrix(true, false); const l = O.f.worldToLocal(v2.copy(p)); if (!only) if (Math.abs(l.x) > O.w / 2 + .42 || l.z < -1 || l.z > 1.1 || l.y > O.y + O.h + .6 || l.y < O.y - 2.6) continue;
+    for (const O of openings) { if (O.off || only && O !== only || v < (O.v || V0[O.k] || 2)) continue; uw(O.f); const l = O.f.worldToLocal(v2.copy(p)); if (!only) if (Math.abs(l.x) > O.w / 2 + .42 || l.z < -1 || l.z > 1.1 || l.y > O.y + O.h + .6 || l.y < O.y - 2.6) continue;
       const nz = v2.set(0, 0, 1).transformDirection(O.f.matrixWorld); if (!only && nz.dot(d) > -.35) continue;
       O.off = true; const D = O.d || [-.05, .2], R = [-O.w / 2, O.w / 2, O.y, O.y + O.h, D[0], D[1]], out = nz.clone(), g0 = new THREE.Vector3(0, 0, .6).applyMatrix4(O.f.matrixWorld), off = Math.max(0, Math.min(.6, O.f.getWorldPosition(new THREE.Vector3()).y - ground(g0.x, g0.z)));
       unplate(O.f.matrixWorld.clone().invert(), R);
@@ -201,8 +204,8 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   const BALLV = { "stolík": 30, "stojan s košíkmi": 16, "modré košíky": 9, "odpadkový kôš": 26, "kôš": 20, "žltý kolík": 8, "kolík": 8, "stĺpik": 26, "ceduľu jamky": 45, "smerovú tabuľu": 40, "reklamný panel": 40, "kvetináč": 34, "hrable": 1e9 }, THRU = { "lano": 1, "živý plot": 1, "hrable": 1, "kolík": 1 };
   let BI = null; const bs = new THREE.Box3(), bt = new THREE.Matrix4();
   function ballIdx() { BI = []; const S = new Set(); scene.updateMatrixWorld(true); scene.traverse(m => { const b = m.userData.brk; if (b && b.o && b.b && b.v && !S.has(b)) S.add(b) });
-    for (const b of S) { if (THRU[b.n] && !(BALLV[b.n] < 1e6)) continue; b.o.updateWorldMatrix(true, false); const R = b.b; BI.push({ b, w: new THREE.Box3(new THREE.Vector3(R[0], R[2], R[4]), new THREE.Vector3(R[1], R[3], R[5])).applyMatrix4(b.o.matrixWorld), T: null }) }
-    for (const O of openings) if (/lamp/.test(O.n)) { O.f.updateWorldMatrix(true, false); const D = O.d || [-.05, .2]; BI.push({ O, w: new THREE.Box3(new THREE.Vector3(-O.w / 2, O.y, D[0]), new THREE.Vector3(O.w / 2, O.y + O.h, D[1])).applyMatrix4(O.f.matrixWorld) }) } }
+    for (const b of S) { if (THRU[b.n] && !(BALLV[b.n] < 1e6)) continue; uw(b.o); const R = b.b; BI.push({ b, w: new THREE.Box3(new THREE.Vector3(R[0], R[2], R[4]), new THREE.Vector3(R[1], R[3], R[5])).applyMatrix4(b.o.matrixWorld), T: null }) }
+    for (const O of openings) if (/lamp/.test(O.n)) { uw(O.f); const D = O.d || [-.05, .2]; BI.push({ O, w: new THREE.Box3(new THREE.Vector3(-O.w / 2, O.y, D[0]), new THREE.Vector3(O.w / 2, O.y + O.h, D[1])).applyMatrix4(O.f.matrixWorld) }) } }
   // skutočné trojuholníky predmetu (svet), vyberú sa až pri prvom prelete loptičky cez jeho obal
   function tris(q) { const b = q.b, R = b.b, T = [], e = .02; inv.copy(b.o.matrixWorld).invert();
     for (const r of b.list ? b.list() : roots()) r.traverse(m => { if (bad(m)) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (!tmpB.copy(g.boundingBox).applyMatrix4(m.matrixWorld).intersectsBox(q.w)) return;
