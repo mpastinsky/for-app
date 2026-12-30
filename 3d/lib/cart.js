@@ -139,6 +139,14 @@ export function startCart(o) {
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipS = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   curPose = () => [e, n, th];
+  // v724 (Martin 30.12.: „neumožni vozíkom prejsť alebo zraziť súpera, ak triafa do loptičky … prirodzene uhni s vozíkom bez zastavenia“): o.people() = [[e, n, polomer]] postáv na ihrisku.
+  // Vozík mieriaci na postavu sa včas sám stočí na bližšiu voľnú stranu (čím ďalej, tým jemnejšie), rýchlosť ostáva; kruh okolo postavy je nepriechodný a vozík po ňom len skĺzne.
+  let AVS = 0, AVN = 0; const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sideFree = (x, y) => !(o.out ? o.out(x, y) : x < B0[0] || x > B0[1] || y < B0[2] || y > B0[3]) && !hitAt(x, y, th) && !inZ(WZ, x, y);
+  const avoidW = (PP, w, now) => { const V = Math.abs(v); if (V < .2) return w; const tr = th + (v < 0 ? Math.PI : 0); let B = null;
+    for (const [x, y, R] of PP) { const d = Math.hypot(x - e, y - n), rel = wrapA(Math.atan2(y - n, x - e) - tr), half = (d <= R ? Math.PI / 2 : Math.asin(R / d)) + .03; if (d < R + 1.5 + V * 1.5 && Math.abs(rel) < half && (!B || d < B.d)) B = { x, y, R, d, rel, half } }
+    if (!B) return w; if (now - AVN > 700) { AVS = Math.abs(B.rel) > .06 ? -Math.sign(B.rel) : Math.sign(w) || 1; const ok = q => sideFree(B.x - Math.sin(tr) * q * (B.R + .3), B.y + Math.cos(tr) * q * (B.R + .3)); if (!ok(AVS) && ok(-AVS)) AVS = -AVS } AVN = now;
+    const need = B.half + AVS * B.rel, q = Math.min(3.5, 2 * need * V / Math.max(.6, B.d - B.R + .6)); return AVS * Math.max(q, w * AVS) };
+  const avoidP = (PP, x, y) => { for (const [px, py, R] of PP) { const d0 = Math.hypot(e - px, n - py), d = Math.hypot(x - px, y - py) || 1e-6, m = Math.min(R, d0); if (d < m) { x = px + (x - px) / d * m; y = py + (y - py) / d * m } } return [x, y] };
   let sq = 0, sqV = 0, landT = 0, good = null, goodT = 0, stuckT = 0; let flDrop = false, lastHit = 0, wedgeT = 0;
   // najbližšia voľná poloha (rovnaký smer, potom pootočený), kde sa dá pohnúť vpred aj vzad; r0 = min. posun
   const pushOut = (r0 = 0) => { const ok = (a, b, t) => !hitAt(a, b, t) && (!hitAt(a + Math.cos(t) * .35, b + Math.sin(t) * .35, t) || !hitAt(a - Math.cos(t) * .35, b - Math.sin(t) * .35, t));
@@ -410,7 +418,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
     const smax = .46 * (1 - .75 * Math.min(1, Math.abs(v) / V_PATH)) * Math.min(1, V_PATH * V_PATH / (v * v + 1e-6));   /* v709: pri nitre menší uhol, inak by sa prevrátil */ st += (steer * smax - st) * Math.min(1, dt * 3.8);   /* v481: menší max. uhol (.55→.46) a pomalšie natáčanie (6→3.8) */   // v rýchlosti menší uhol (ovládateľnosť)
-    const dth = air ? 0 : v * Math.tan(st) / WB * dt, nth = th + dth, ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt;
+    const PP = o.people ? o.people() : [], e0 = e, n0 = n, dth = air ? 0 : (PP.length ? avoidW(PP, v * Math.tan(st) / WB, now) : v * Math.tan(st) / WB) * dt, nth = th + dth; let ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt; if (PP.length) [ne, nn] = avoidP(PP, ne, nn);
     airH = air && JMP ? Math.max(0, yS - hG(e, n) - onPath(e, n)) : 0;
     if (v !== 0 || dth !== 0) {
       let h = hitAt(ne, nn, nth);
@@ -443,6 +451,9 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       const ne2 = e + ex * dt, nn2 = n + ey * dt, nt2 = th + wy * dt; if (!hitAt(ne2, nn2, nt2) && !(RLS.length && railPath(e, n, th, ne2, nn2, nt2))) { e = ne2; n = nn2; th = nt2 } else { ex = ey = wy = 0 }
       const sl = Math.hypot(ex, ey), dec = (air ? 0 : 6) * dt; if (sl <= dec) ex = ey = 0; else { ex -= ex / sl * dec; ey -= ey / sl * dec }
       wy *= Math.exp(-dt * (air ? .3 : 4)); if (Math.abs(wy) < .02) wy = 0 }
+    if (PP.length) {   // po zošmyknutí z prekážky, náraze iného vozíka: nikdy bližšie k postave; ak postava prišla k stojacemu vozíku, vozík sa plynulo odsunie
+      if (PP.some(([x, y, R]) => { const d = Math.hypot(e - x, n - y); return d < R - .02 && d < Math.hypot(e0 - x, n0 - y) - 1e-4 })) { e = e0; n = n0 }
+      for (const [x, y, R] of PP) { const d = Math.hypot(e - x, n - y); if (d < R - .1) { const k = Math.min(1.6 * dt, R - d), a = d > .05 ? Math.atan2(n - y, e - x) : th, e2 = e + Math.cos(a) * k, n2 = n + Math.sin(a) * k; if (!hitAt(e2, n2, th)) { e = e2; n = n2 } } } }
     // v328: poistka – vozík zaseknutý v prekážke (nedá sa pohnúť) alebo pod povrchom → späť na poslednú dobrú polohu
     if (!air) { const bad = hitAt(e, n, th) || (yS != null && yS < hG(e, n) + onPath(e, n) - 1.5);
       if (!bad) { if (now - goodT > 300) { goodT = now; good = [e, n, th, yS] } stuckT = 0 }
