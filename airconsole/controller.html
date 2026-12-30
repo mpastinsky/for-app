@@ -176,7 +176,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=675;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=676;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -250,7 +250,7 @@ function render(pm){const m=st;
   if(m.rg&&m.mode!=="load"){   // v648: driving range – vlastná loptička, nečaká sa na nikoho
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
       $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?"🏆 Súťaž · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
-    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":"";return}
+    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?"🎉 Víťaz oslavuje":m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":"";return}
   if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
@@ -264,7 +264,7 @@ function render(pm){const m=st;
   else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot);$("rx").textContent=m.ov?"↩ Vrátiť vozík":"🏌️ Vystúpiť a hrať";$("ra").hidden=!m.act;if(m.act&&$("ra").textContent!==m.act){$("ra").textContent=m.act;vib(30)}}
   else if(m.mode==="done"){show("dv");$("qd").textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs;
     if(mp&&m.res)$("ds").textContent=m.res.w+(m.sb?"":"\n"+m.res.l.join("\n")+"\n\nSpolu: "+m.res.t)}
-  else{show("wv");$("ws").style.whiteSpace=mp?"pre-line":"";$("wt").textContent=m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=(m.msg||(m.crs?m.crs+" · jamka "+m.hole:""))+(mp&&m.mode!=="load"&&!m.sb?"\n\n"+sc():"")}
+  else{show("wv");$("ws").style.whiteSpace=mp?"pre-line":"";$("wt").textContent=m.ch?"🎉 Víťaz oslavuje":m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=(m.msg||(m.crs?m.crs+" · jamka "+m.hole:""))+(mp&&m.mode!=="load"&&!m.sb?"\n\n"+sc():"")}
 }
 
 // ---------- v533: hrabanie bunkra ----------

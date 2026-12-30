@@ -7,6 +7,19 @@ const IN = .38, OUT = .5, SMO = .9, DUR = 2.7;   // s: vystretie ruky, návrat n
 const HIDDEN_GESTURE = true, TAPS = 3, TAPGAP = .6;   // TAPGAP = najviac s medzi ťuknutiami
 const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) };
 
+// zovretá päsť (Martin 29.12.: „aj prsty má nejako zvláštne“): sústava dlane A = K (k prstom), p (z dlane von), i (k malíčku). Každý prst sa ohýba okolo VLASTNEJ osi kĺbov a v pästi sú prsty rovnobežné;
+  // cieľové smery článkov: uhol od K k p v stupňoch + sklon do strany; palec leží krížom cez zohnutý ukazovák. Vystretý prst je v predĺžení chrbta ruky, mierne dopredu.
+// H(n) = pokojová poloha kosti ľavej ruky, open = číslo vystretého prsta ("" = celá päsť); vráti otočenia { "21": Quaternion … }
+export function fistQ(THREE, H, open = "") {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion(), hk = H("finger3-1.L"), K = hk.clone().sub(H("wrist.L")), KN = K.clone().normalize(), palm = V().crossVectors(H("finger5-1.L").sub(H("finger2-1.L")), K).normalize();
+  const basis = (d, n) => { const x = d.clone().normalize(), z = n.clone().addScaledVector(x, -n.dot(x)).normalize(); return Qn().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z)) };
+  const iA = V().crossVectors(KN, palm).normalize(), inA = (k, p, i) => V().addScaledVector(KN, k).addScaledVector(palm, p).addScaledVector(iA, i).normalize();
+  const FLAT = [9, 12, 14], BEND = { 2: [62, 163, 243, .12], 3: [66, 168, 248, 0], 4: [64, 165, 245, -.1], 5: [74, 170, 250, -.2] }, TH = [inA(.42, .85, -.32), inA(.84, .42, .32), inA(.35, -.25, .9)], FQ = {};   // tvar podľa Martinovej fotky rukavice (29.12.): zo strany chrbta ruky vidno prvé články zohnutých prstov, palec je schovaný za nimi
+  for (const f of "12345") { const j = [1, 2, 3].map(n => H(`finger${f}-${n}.L`)), d1 = j[1].clone().sub(j[0]), d2 = j[2].clone().sub(j[1]), th = f === "1", d = [d1, d2, th ? inA(.9, .38, -.21) : d2], h = f === open ? iA.clone() : V().crossVectors(d[th ? 1 : 0], d[2]).normalize(); let hT, D;
+    if (th) { D = TH; hT = V().crossVectors(TH[1], TH[2]).normalize() } else { const b = f === open ? [...FLAT, f === "2" ? .05 : -.1] : BEND[f], P = palm.clone().addScaledVector(iA, b[3]).normalize(); hT = V().crossVectors(KN, P).normalize(); D = b.slice(0, 3).map(a => KN.clone().multiplyScalar(Math.cos(a * Math.PI / 180)).addScaledVector(P, Math.sin(a * Math.PI / 180))) }
+    let w0 = Qn(); for (let n = 0; n < 3; n++) { const w = basis(D[n], hT).multiply(basis(d[n], h).invert()); FQ[f + (n + 1)] = w0.clone().invert().multiply(w); w0 = w } }
+  return FQ }
+
 // g = makeGolfer(...) za volantom; vráti { go(), on, tick() → true, kým treba prekresľovať pózu, dispose() }
 export function makeWave(THREE, G, g) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), B = n => g.bones.find(b => b.name === n), H = n => V().fromArray(G.bones.find(b => b[0] === n)[2]), Qn = () => new THREE.Quaternion();
@@ -18,13 +31,7 @@ export function makeWave(THREE, G, g) {
   // v658 (Martin 29.12.: „ten prostredník je nejako zvláštne otočený a tá ruka je priveľká“): lakeť je nižšie a vpredu, takže predlaktie aj zápästie sú pri geste v prirodzenej polohe
   // (predtým ruka do strany a zápästie pretočené o pol otáčky); HS = veľkosť zdvihnutej ruky: golfista má v modeli ruku 21 cm → 17,7 cm.
   const HS = G.who === "f" ? 1 : .84, KN = K.clone().normalize(), UF = V(.76, -.62, .2).normalize(), ud = V(), GD = V(.36, .92, .16).normalize();
-  // zovretá päsť (Martin 29.12.: „aj prsty má nejako zvláštne“): sústava dlane A = K (k prstom), p (z dlane von), i (k malíčku). Každý prst sa ohýba okolo VLASTNEJ osi kĺbov a v pästi sú prsty rovnobežné;
-  // cieľové smery článkov: uhol od K k p v stupňoch + sklon do strany; palec leží krížom cez zohnutý ukazovák. Vystretý prst je v predĺžení chrbta ruky, mierne dopredu.
-  const BACK = V(-.8, .1, -.6).normalize(), iA = V().crossVectors(KN, palm).normalize(), inA = (k, p, i) => V().addScaledVector(KN, k).addScaledVector(palm, p).addScaledVector(iA, i).normalize();
-  const BEND = { 2: [62, 163, 243, .12], 3: [9, 12, 14, -.1], 4: [64, 165, 245, -.1], 5: [74, 170, 250, -.2] }, TH = [inA(.42, .85, -.32), inA(.84, .42, .32), inA(.35, -.25, .9)], FQ = {};   // tvar podľa Martinovej fotky rukavice (29.12.): zo strany chrbta ruky vidno prvé články zohnutých prstov, palec je schovaný za nimi
-  for (const f of "12345") { const j = [1, 2, 3].map(n => H(`finger${f}-${n}.L`)), d1 = j[1].clone().sub(j[0]), d2 = j[2].clone().sub(j[1]), th = f === "1", d = [d1, d2, th ? inA(.9, .38, -.21) : d2], h = f === "3" ? iA.clone() : V().crossVectors(d[th ? 1 : 0], d[2]).normalize(); let hT, D;
-    if (th) { D = TH; hT = V().crossVectors(TH[1], TH[2]).normalize() } else { const b = BEND[f], P = palm.clone().addScaledVector(iA, b[3]).normalize(); hT = V().crossVectors(KN, P).normalize(); D = b.slice(0, 3).map(a => KN.clone().multiplyScalar(Math.cos(a * Math.PI / 180)).addScaledVector(P, Math.sin(a * Math.PI / 180))) }
-    let w0 = Qn(); for (let n = 0; n < 3; n++) { const w = basis(D[n], hT).multiply(basis(d[n], h).invert()); FQ[f + (n + 1)] = w0.clone().invert().multiply(w); w0 = w } }
+  const BACK = V(-.8, .1, -.6).normalize(), FQ = fistQ(THREE, H, "3");
   const fist = fing.map(b => { const [, f, j] = b.name.match(/finger(\d)-(\d)/); return FQ[f + j] });
   const qP = Qn(), qW = Qn(), qT = Qn(), qS = Qn(), YX = V(0, 1, 0), dl = V(), I = Qn();
   const to = (b, q, k) => { b.parent.getWorldQuaternion(qP); b.getWorldQuaternion(qW); qW.slerp(q, k); b.quaternion.copy(qP.invert()).multiply(qW); b.updateMatrixWorld(true) };
