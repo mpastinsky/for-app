@@ -3493,9 +3493,10 @@ function startPlay(){
   function cheerEnd(){CH.P.dispose();if(CH.bn)CH.bn.remove();camera.fov=CH.fov;camera.updateProjectionMatrix();window.__cheer=0;CH=null}
   function showRes(n){RS[hNum]=n;rsSave(RS);try{sessionStorage.removeItem("for.hip")}catch(_){}try{const nx=READY[READY.indexOf(hNum)+1];if(nx&&tunFor(nx)){tPre(nx);setTimeout(warmAll,900)}else if(NXT&&NXT.nx===nx)setTimeout(warmAll,900)}catch(e){}   // v251: terén ďalšej jamky pre prelet podchodom vopred
     SCA=READY.map(h=>RS[h]??null);
-    if(ONE){const d=n-PAR,nxt=READY[READY.indexOf(hNum)+1];
+    // v727 (Martin 30.12.: „ak dohráme akadémiu či 18tku, nedávať zopakovať jamku, radšej daj začať nové kolo“): po poslednej jamke (na TV aj keď sú dohrané všetky) = Nové kolo od 1. jamky
+    if(ONE){const d=n-PAR,nxt=window.__tvFin&&window.__tvFin()?null:READY[READY.indexOf(hNum)+1];
       $("p-res").innerHTML=`<h2>Jamka ${hNum} dohraná</h2><div>${n} ${n===1?"úder":n<5?"údery":"úderov"} · ${d===0?"na par":d>0?"+"+d+" nad par":d+" pod par"}</div>
-      ${nxt?`<a class="go" href="?${CQ}h=${nxt}&t=${tIdx}&play=1&one=1${OVQ}">Ďalšia jamka ${nxt} ›</a>`:`<a class="go" href="?${CQ}h=${hNum}&t=${tIdx}&play=1&one=1${OVQ}">Zopakovať jamku</a>`}${nxt?`<a class="go alt" href="?${CQ}h=${hNum}&t=${tIdx}&play=1&one=1${OVQ}">Zopakovať jamku</a>`:""}
+      ${nxt?`<a class="go" href="?${CQ}h=${nxt}&t=${tIdx}&play=1&one=1${OVQ}">Ďalšia jamka ${nxt} ›</a>`:`<a class="go" data-newr href="?${CQ}h=${READY[0]}&t=${tIdx}&play=1${OVQ}">⛳ Nové kolo</a>`}${nxt?`<a class="go alt" href="?${CQ}h=${hNum}&t=${tIdx}&play=1&one=1${OVQ}">Zopakovať jamku</a>`:""}
       <a class="go alt" href="${CARTH()}">🚗 Vozíkom na inú jamku</a><a class="go alt" href="#" data-scard>📋 Zobraziť scorekartu</a><a class="go alt" href="${OVH}">Späť na prehľad</a>`;$("p-res").hidden=false;return}
     const all=SCA,tot=all.reduce((a,b)=>a+(b||0),0),par=all.reduce((a,x,i)=>x==null?a:a+(PARS[READY[i]-1]||3),0),dd=tot-par;
     const last=hNum===LASTH;

@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV=725;
+const CTLV=727;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -159,6 +159,12 @@ setInterval(() => {
 // v411 (Martin 14.12.: „chcem, aby sme začínali od clubhousu“): ▶ Štart = nová hra → zabudnúť vozíky z minulej hry (polohy, sklo, súčty)
 // a ísť na prehľad ihriska: každý hráč dostane vozík pri klubovni a k jamke dôjde sám (v hre jamky sa už pri odpalisku vozík nepristavuje)
 function newGame() { TVC = {}; try { sessionStorage.removeItem("fl.tvcarts"); sessionStorage.removeItem("fl.tvsum"); sessionStorage.removeItem("fl.tvsc"); sessionStorage.removeItem("fl.tvhon"); sessionStorage.removeItem("fl.tvrng"); sessionStorage.removeItem("for.glass") } catch (e) {} window.__tvNew = true; NEWG = true }
+// v727 (Martin 30.12.: „ak dohráme akadémiu či 18tku, nedávať zopakovať jamku, radšej daj začať nové kolo“): po poslednej jamke alebo keď sú dohrané všetky
+// jamky ihriska = Nové kolo: skóre a scorekarta od nuly, tokeny ostávajú, prvá jamka toho istého ihriska s vozíkmi pri odpalisku
+const roundFin = () => { const H = COURSES[crs].holes, r = $("p-res"); if (OVP || RNGP || hole !== H[H.length - 1] && !H.every(h => (jget("fl.tvsc", { h: [] }).h || []).some(x => x.k === crs + ":" + h))) return false; return !!(MP.res || r && !r.hidden) };
+window.__tvFin = roundFin;
+function newRound() { newGame(); go(crs, COURSES[crs].holes[0], qi) }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-newr]")) { e.preventDefault(); e.stopPropagation(); newRound() } }, true);
 function lobbyGo() { if (!LOBBY) return; for (let i = PL.length - 1; i >= 0; i--) if (!online(i) && PL.length > 1) dropPlayer(i); if (RNGP) { LOBBY = false; J.hidden = true; WT.hidden = true; last = ""; return } LOBBY = false; newGame(); if (!OVP) { RIDE0 = false; toast("⛳ Hra začína pri klubovni"); setTimeout(() => ovGo(1), 600); return } RIDE0 = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
 window.addEventListener("keydown", e => { if (LOBBY && e.code === "Enter" && PL.length) lobbyGo() });
 function waiting() {
@@ -385,7 +391,7 @@ function onCtl(m, who) {
     case "play": if (m.c !== crs || +m.h !== hole) leaveHole(); go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": leaveHole(); cartGo(); break;
-    case "hole": { leaveHole(); const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
+    case "hole": { if (m.v === 1 && roundFin()) { newRound(); break } leaveHole(); const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
     case "again": go(crs, hole, qi); break;
     case "quality": go(crs, hole, Number.isInteger(m.q) && m.q >= 0 && m.q < QUAL.length ? m.q : (qi + 1) % QUAL.length); break;   // v451: mobil posiela zvolenú kvalitu
     case "course": leaveHole(); go(crs === "akademia" ? "apex" : "akademia", 1, qi); break;
@@ -463,7 +469,7 @@ function poll() {
     if (done && !PHD) { PHD = 1; ss("fl.tvph", String((+ss("fl.tvph") || 0) + 1)) }   // v451: počet dohraných jamiek na tejto TV (menu mobilu: ďalšia/predošlá/odznova až po prvej)
     const lie = S.lie === g.SURF.sand ? "sand" : S.lie === g.SURF.rough ? "rough" : "fair";
     let q = 1; if (S.mode === "aim" && !done) { try { q = cl.a ? g.tgtL() / (cl.c * S.lie.m) : Math.max(.04, Math.min(1, S.pN / S.pV || q)) } catch (e) {} }
-    s = { t: "state", mode: done ? "done" : S.mode, crs: COURSES[crs].n, hole, club: cl.n, full: !!cl.a, carry: Math.round(cl.c * S.lie.m),
+    s = { t: "state", mode: done ? "done" : S.mode, fin: done && roundFin() ? 1 : 0, crs: COURSES[crs].n, hole, club: cl.n, full: !!cl.a, carry: Math.round(cl.c * S.lie.m),
       pin: Math.round(Math.hypot(g.PIN[0] - S.x, g.PIN[1] - S.y) * (cl.a ? 1 : 10)) / (cl.a ? 1 : 10), strokes: S.strokes, lie, q: Math.round(q * 1000) / 1000,
       msg: ($("p-msg") || {}).textContent || "", ql: QUAL[qi].n, mk: S.mk ? 1 : 0, ch: window.__cheer | 0, cg: !done && g.canMark && (S.mk || g.canMark()) ? 1 : 0, un: !done && g.canUnp && g.canUnp() ? 1 : 0 };   // v417: marker pre hráča na rade; v725: nehrateľná loptička
     const O = OPTS(); if (O.length) { s.opts = O.map(b => b.textContent.trim()); const pn = O[0].closest("#p-wch,.drn");
