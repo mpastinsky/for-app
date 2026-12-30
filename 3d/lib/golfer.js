@@ -63,10 +63,11 @@ export function makeGolfer(THREE, G, o = {}) {
   // Predtým boli vo svete a three.js ich pri prekreslení tieňov nestihol obnoviť – postava bola o snímku pozadu za vozíkom (hlava až o 14 cm).
   const obj = new THREE.Group(), rig = new THREE.Object3D(), N = G.bones.length, bones = [], inv = [];
   for (const [name, p, h] of G.bones) { const b = new THREE.Bone(); b.name = name; const q = p >= 0 ? G.bones[p][2] : [0, 0, 0]; b.position.set(h[0] - q[0], h[1] - q[1], h[2] - q[2]); if (p >= 0) bones[p].add(b); else rig.add(b); bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-h[0], -h[1], -h[2])) }
-  const sk = new THREE.Skeleton(bones, inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
+  const free = []; if (G.hang) for (const c of G.hang) for (let i = 0; i < c.p.length - 1; i++) { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; b.matrixWorld.makeTranslation(...c.p[i]); free.push(b); inv.push(new THREE.Matrix4().makeTranslation(-c.p[i][0], -c.p[i][1], -c.p[i][2])) }   // voľné vlasy (hair.js)
+  const sk = new THREE.Skeleton(bones.concat(free), inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
   const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = "detached"; s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
   const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat), acc = G.acc ? skin(G.acc, G.accmat) : null; body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
-  obj.scale.setScalar(G.scale); const tail = G.tail && tailSwing(THREE, G, obj, bones);
+  obj.scale.setScalar(G.scale); const tail = G.hang ? hairHang(THREE, G, obj, bones, free) : G.tail && tailSwing(THREE, G, obj, bones);
   const club = {};
   let cur = null, bl = 0, blT = 0; const Qa = new Float32Array((N + 1) * 4), Qf = new Float32Array((N + 1) * 4), Ta = new Float32Array(7), Tf = new Float32Array(7);
   // póza klipu v čase t (medzi snímkami slerp); po blend() sa z predošlej pózy plynulo prejde do novej
@@ -128,6 +129,25 @@ function tailSwing(THREE, G, obj, bones) {
     Mi.copy(M).invert(); for (let i = 0; i <= N; i++) Q[i].copy(P[i]).applyMatrix4(Mi); qi.invert();
     for (let i = 0; i < N; i++) { a.copy(D[i]).applyQuaternion(qp); b.subVectors(P[i + 1], P[i]).normalize().applyQuaternion(qi); qw.setFromUnitVectors(a, b).multiply(qp); B[i].quaternion.copy(q.copy(qp).invert()).multiply(qw); qp.copy(qw) }
     B[0].updateMatrixWorld(true) };
+}
+
+// voľné vlasy účesov z hair.js (v669, Martin 30.12.: „tie vrkoče jej nemôžu lietať“): každá reťaz visí v smere tiaže tvarom, aký má pri vzpriamenej hlave;
+// hlava, krk, hruď a plecia ju odtláčajú (najviac na vzdialenosť z pokojovej polohy). Bez kmitania – poloha závisí len od postoja, zmena sa dobehne za desatinu sekundy.
+function hairHang(THREE, G, obj, bones, free) {
+  const v3 = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ix = n => G.bones.findIndex(b => b[0] === n), hb = bones[ix("head")], h0 = v3().fromArray(G.bones[ix("head")][2]), w = 1 + ((G.girth || 1) - 1) * .7, sh = G.bones[ix("upperarm01.L")][2];
+  const balls = [["head", 0, 1.786, .044, .105], ["neck01", 0, 1.665, .01, .066], ["neck01", 0, 1.60, 0, .068], ["spine01", 0, 1.50, .005, .085 * w], ["spine01", 0, 1.40, .02, .135 * w], ["spine01", .08, 1.385, .02, .115 * w], ["spine01", -.08, 1.385, .02, .115 * w], ["spine01", 0, 1.26, .03, .15 * w], ["upperarm01.L", sh[0], sh[1] - .02, sh[2], .062 * w], ["upperarm01.R", -sh[0], sh[1] - .02, sh[2], .062 * w]]
+    .map(([n, x, y, z, r]) => { const c = v3().set(x, y, z); return { b: bones[ix(n)], c, o: c.clone().sub(v3().fromArray(G.bones[ix(n)][2])), r, w: v3() } });
+  let k0 = 0; const C = G.hang.map(c => { const p = c.p.map(q => v3().fromArray(q)), n = p.length - 1, q = { n, k: k0, p0: p[0].clone().sub(h0), D: [], L: [], S: [], R: p.map(a => balls.map(b => Math.min(b.r + c.pad, a.distanceTo(b.c) - .0005))) }; for (let i = 0; i < n; i++) { const d = p[i + 1].clone().sub(p[i]); q.L.push(d.length()); q.D.push(d.normalize()); q.S.push(v3()) } k0 += n; return q });
+  const qh = Q(), qi = Q(), U = Q(), W = Q(), hu = v3(), up = v3(), A = v3(), P = v3(), d = v3(), a = v3(), e = v3(), one = v3().set(1, 1, 1); let t0 = 0, on = false;
+  return () => {
+    const now = performance.now(), k = on ? 1 - Math.exp((t0 - now) / 100) : 1; t0 = now; on = true; obj.updateWorldMatrix(true, false);
+    qh.setFromRotationMatrix(hb.matrixWorld); up.set(0, 1, 0).applyQuaternion(obj.getWorldQuaternion(qi).invert()); U.setFromUnitVectors(hu.set(0, 1, 0).applyQuaternion(qh), up).multiply(qh); qi.copy(qh).invert();
+    for (const b of balls) b.w.copy(b.o).applyMatrix4(b.b.matrixWorld);
+    for (const c of C) { A.copy(c.p0).applyMatrix4(hb.matrixWorld); P.copy(A);
+      for (let i = 0; i < c.n; i++) { a.copy(c.D[i]).applyQuaternion(U); e.copy(A).addScaledVector(a, c.L[i]); const R = c.R[i + 1];
+        for (let m = 0; m < 5; m++) { let hit = 0; for (let j = 0; j < balls.length; j++) { d.subVectors(e, balls[j].w); const l = d.length(); if (l < R[j]) { e.addScaledVector(d, (R[j] - l) / (l || 1)); hit = 1 } } if (!hit) break; d.subVectors(e, A); e.copy(A).addScaledVector(d, c.L[i] / (d.length() || 1)) }
+        d.subVectors(e, A).normalize(); A.copy(e); const s = c.S[i]; if (k < 1) d.lerp(hu.copy(s).applyQuaternion(qh), 1 - k).normalize(); s.copy(d).applyQuaternion(qi);
+        W.setFromUnitVectors(a, d).multiply(U); free[c.k + i].matrixWorld.compose(P, W, one); P.addScaledVector(d, c.L[i]) } } };
 }
 
 // vodič vozíka: car = cartModel (dopredu −x, volant pri z = WHEEL_Z); vráti steer(st) – natočenie volantu podľa jazdy
