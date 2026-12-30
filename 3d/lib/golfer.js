@@ -47,7 +47,7 @@ export function loadGolfer(THREE, who = "m") {
 
 // noha (dve kosti) tak, aby bol členok v bode A2 a chodidlo malo natočenie qf; všetko v sústave postavy
 const HIPB = -.15;   // o koľko (m/rad) ustúpia boky dozadu pri predklone
-function legIK(THREE) {
+export function legIK(THREE) {
   const v = () => new THREE.Vector3(), Hp = v(), Kn = v(), An = v(), D1 = v(), D2 = v(), Bn = v(), K2 = v(), q1 = new THREE.Quaternion(), qW = new THREE.Quaternion(), w2 = new THREE.Quaternion(), qP = new THREE.Quaternion();
   const turn = (b, w) => { b.parent.getWorldQuaternion(qP); b.quaternion.copy(qP.invert()).multiply(w); b.updateMatrixWorld(true) };
   return ([a, b, c], A2, qf) => { Hp.setFromMatrixPosition(a.matrixWorld); Kn.setFromMatrixPosition(b.matrixWorld); An.setFromMatrixPosition(c.matrixWorld);
@@ -141,6 +141,7 @@ export function seatDriver(THREE, G, car) {
 // hráč pri loptičke. o: { scene, camera, sun (smer k slnku), g(x,y) výška zeme, lo }
 // tick(dt, st): st = { x, y, aim, club: kľúč palice z lib/clubs.js (D, 3d, H, 5ž … SW, P), clip, mode, pull (0..1 alebo null) }; hit(p, cb): švih, cb() presne pri náraze palice do loptičky
 export function makePlayer(THREE, G, o) {
+  if (G.play) G = G.play;   // v667: tučná postava má pri údere stiahnuté brucho
   const P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), BL = G.ball, TOP = 1.62; P.obj.visible = false; o.scene.add(P.obj);
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), O = new THREE.Vector3(), V = new THREE.Vector3();
   const EYE = new THREE.Vector3(), HB = P.bones.find(b => b.name === "head"); let clip = "svih", ph = "addr", t = 0, k = 0, kT = 0, cb = null, wait = 0, key = "", first = true;
