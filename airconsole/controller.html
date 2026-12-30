@@ -198,7 +198,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=713;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=715;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -428,7 +428,7 @@ $("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.s
 const tokW=n=>n+(n===1?" token":n>1&&n<5?" tokeny":" tokenov");
 function shopUI(k){$("shn").textContent="🛒 Máš 🎟️ "+tokW(k.n);for(const b of document.querySelectorAll("#shop [data-d]")){const d=b.dataset.d,p=+b.dataset.p,dr=!/nitro|kolesa/.test(d),own=d==="kolesa"&&k.wh||d==="nitro"&&k.nt>0;
   b.disabled=!!(own||k.n<p||dr&&(!k.d||k.on));b.lastElementChild.textContent=own?"✓ máš":"🎟️ "+p;
-  b.querySelector("small").textContent=dr?(k.on?"Práve piješ, na zdravie!":!k.d?"Kúpiš, keď čakáš alebo jazdíš":d==="liter"?"Poctivý krígeľ na tri razy":d==="pivo"?"Malé osvieženie":"Bez alkoholu"):d==="nitro"?(own?"Ostáva "+k.nt+" %, tlačidlo je pri jazde":"2× rýchlejší vozík, 15 sekúnd držania"):(own?"Sú na tvojom vozíku":"Vozík ľahšie prejde cez piesok")}}
+  b.querySelector("small").textContent=dr?(k.on?"Práve piješ, na zdravie!":!k.d?"Kúpiš, keď čakáš alebo jazdíš":d==="liter"?"Poctivý krígeľ na tri razy":d==="pivo"?"Malé osvieženie":"Bez alkoholu"):d==="nitro"?(own?"Ostáva "+k.nt+" %, tlačidlo je pri jazde":"2× rýchlejší vozík, 15 sekúnd držania"):(own?"Na tvojom vozíku do konca jamky":"Ľahšie cez piesok, do konca jamky")}}
 for(const b of document.querySelectorAll(".shb"))b.onclick=()=>{if(st&&st.shp){shopUI(st.shp);$("shop").hidden=false}};$("shx").onclick=()=>$("shop").hidden=true;$("shop").onclick=e=>{if(e.target===$("shop"))$("shop").hidden=true};
 for(const b of document.querySelectorAll("#shop [data-d]"))b.onclick=()=>{NET.send({t:"buy",k:b.dataset.d});vib(20);$("shop").hidden=true};
 for(const b of document.querySelectorAll(".scb"))b.onclick=()=>{NET.send({t:"sc",v:st.sc?0:1});vib(20)};

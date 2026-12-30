@@ -384,7 +384,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
         d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1, dead: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1, dead: 1 }) }; ui.appendChild(d) } }
     // v709 (Martin 30.12.): nitro (za tokeny) – kým sa drží tlačidlo, vozík ide sám plným plynom a dvojnásobne rýchlo, zásoba sa míňa; hrubšie kolesá = piesok ho skoro nebrzdí. Stav hráča drží tvbridge.js (__tvGar)
     const GR = window.__tvGar && o.slot != null ? window.__tvGar.get(o.slot) : null, fat = !!(GR && GR.wh); fatWheels(THREE, car, fat);
-    const nit = !!(key.nt && GR && GR.nt > 0 && !dead && !inp.b && !key.sp); if (nit) { inp.f = 1; window.__tvGar.use(o.slot, dt); flameT = now }
+    const nit = !!(key.nt && GR && GR.nt > 0 && !dead && !inp.b && !key.sp); if (nit) { inp.f = 1; window.__tvGar.use(o.slot, dt); flameT = now } if (GR && window.SFX && SFX.nitro) SFX.nitro(SID, nit);
     const burn = !!(inp.f && inp.b), thr = burn ? 0 : (inp.f ? 1 : 0) - (inp.b ? 1 : 0);   // v388: plyn + brzda naraz = brzda drží vozík, kolesá sa pretáčajú
     if (thr) lastThr = thr;
     const ax = joy ? joy[1] : axL != null ? axL : !o.split && typeof window.__cartAx === "number" ? window.__cartAx : null, steer = ax != null ? -Math.sign(ax) * Math.pow(Math.abs(ax), 1.5) : (inp.l ? 1 : 0) - (inp.r ? 1 : 0);   /* v481 (Martin: volant príliš citlivý): progresívna krivka joysticku – jemné pohyby zatáčajú menej */
