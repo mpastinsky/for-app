@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v668 (Martin 30.12., obrázky „sprav to takto“): účesy zo samostatných prameňov a strih do stratena, pravá ruka v postoji voľne pri tele, rovnejšie nohavice muža
 // v667: postava – preč ryha na brade, užšie ramená muža, bez šiltovky, účesy, figúry (chudá, svalnatá, tučná, obézna), postoj s palicou vo výbere (3d/lib/hair.js, stance.js)
 // v666: krajšie tváre hráčov podľa predlôh – nový tvar a textúra tváre muža a ženy, zuby a úsmev priamo v modeli, platí pre všetky podoby aj vlastnú postavu
 // v665: vlastná postava – tlačidlo 👕 Postava v prehľade (pred výberom jamky a vozíka), v hre aj na mobile pri TV: tričko, nohavice, topánky, okuliare, hodinky, rukavica, tvár, vlasy, šiltovka (3d/lib/wardrobe.js, looks.js)
@@ -332,7 +333,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v667";
+const CACHE = "for-v668";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

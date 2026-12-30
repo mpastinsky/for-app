@@ -3,7 +3,7 @@
 // Všetky podoby zdieľajú model z golfer.bin / golferka.bin, vlastná je len textúra, jemne iný tvar tváre a doplnky (okuliare, náušnice). NOVÁ PODOBA: pridaj riadok.
 // Farby: shirt tričko, trim lem trička, leg nohavice/sukňa, cap šiltovka, txt nápis na nej, shoe bočný diel topánok, hair vlasy, skin násobok farby pleti, iris oči, lip pery (žena), beard [farba, sila, 1 = celá brada / 0 = len fúzy a bradka]
 // tvar: jaw, nose, chin = zmena šírky čeľuste, nosa a dĺžky brady (m na okraji); acc: shades = športové so svetlými priehľadnými sklami (Martin 29.12.: „miesto tmavých okuliarov daj svetlé“), specs = dioptrické, hoops = kruhové náušnice, studs = perly
-import { HAIRS, FIGS, hairMesh, girth, figure, reNormal, isCap, isTail, isOldHair, isBand } from "./hair.js";
+import { HAIRS, FIGS, hairMesh, girth, figure, reNormal, isCap, isTail, isOldHair, isBand, TILE, scalpUV, scalpC, density } from "./hair.js";
 const LOOKS = {
   m1: { shirt: "#b3262e", leg: "#283047", cap: "#1b1d22", txt: "#f4f4f4", shoe: "#8d1c23", hair: "#a98350", iris: "#4d86b8", skin: [1.06, 1.04, 1.02], jaw: -.004, nose: -.002, chin: .003, acc: { shades: "#e4e8ec" } },
   m2: { shirt: "#1d8456", leg: "#e4dccb", cap: "#145c3c", txt: "#f4f4f4", shoe: "#145c3c", hair: "#14100d", iris: "#4a2c17", skin: [.56, .5, .47], beard: ["#1f1713", .68, 1], jaw: .005, nose: .004, chin: -.001 },
@@ -82,6 +82,7 @@ function paint(G, L) {
   const strip = (n, col) => { x.fillStyle = col; x.fillRect((616 + n * 32) * k, 411 * k, 32 * k, 98 * k) }; if (f) { if (L.leg) strip(0, L.leg); if (L.shirt) strip(1, L.shirt) } else if (HR) area(512, 1156, 508, 370, (a, i) => hdye(a, i, 44));   // v666: vlasy muža majú vlastné pramene v textúre
   if (L.iris) area(512, 411, 98, 98, (a, i) => { if (a[i] - a[i + 2] > 26 && lum(a, i) < 150) { const I = rgb(L.iris), q = Math.min(1.3, lum(a, i) / 52); for (let j = 0; j < 3; j++) a[i + j] = (I[j] * .85 + 14) * q } });
   if (HR && f) area(514, 1156, 504, 368, (a, i) => hdye(a, i, 52)); if (!f && L.skin) area(768, 1024, 248, 126, (a, i) => { for (let j = 0; j < 3; j++) a[i + j] = Math.min(255, a[i + j] * SK[j]) });   // v667: vlasy účesov ženy, pleť vyholenej hlavy
+  if (L.nocap || L.hs) hairPaint(G, L, area, SK);
   if (HR) brows(G, HR, SK, area, lum);
   // pleť a vlasy: pleť sa násobí, tmavé vlasy pri okraji tváre sa prefarbia
   const skin = (a, i, h) => { const o = lum(a, i); for (let j = 0; j < 3; j++) { const s = Math.min(255, a[i + j] * SK[j]); a[i + j] = s * (1 - h) + (HR ? Math.min(255, HR[j] * (.55 + o / 90)) : a[i + j]) * h } };
@@ -102,9 +103,21 @@ function beard(G, L, area) {
   for (const Y0 of [0, 1024]) { const M = posMap(G, 0, Y0, 512, 512); area(0, Y0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y); if (!(Q[1] > 1.58 && Q[1] < 1.8)) return; const m = w(Q[0], Q[1], Q[2]); if (m < .01) return;
     s = s * 16807 % 2147483647; const r = s / 2147483647, z = Math.min(1, m * L.beard[1] * (.82 + r * .36)); for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - z) + (L.shave ? V[j] * (.97 + r * .06) : C[j] * (.5 + r)) * z }) }
 }
+// v668: pramene vlasov, spodná vrstva a koža hlavy (strih do stratena) pre účesy z lib/hair.js
+function hairPaint(G, L, area, SK) {
+  const f = G.who === "f", C = L.hair ? rgb(L.hair) : f ? [84, 52, 34] : [58, 44, 32], hi = f && L.hs === 7 && !L.hair ? [150, 104, 68] : C.map(v => Math.min(255, v * 1.12 + 6)); let s = 5; const rn = () => (s = s * 16807 % 2147483647) / 2147483647, [X0, Y0, W, H, N] = TILE.lock;
+  const lt = (C[0] * .3 + C[1] * .59 + C[2] * .11) / 255, WM = [.8, 1, 1.12], WC = [1, 1 - .15 * lt, 1 + .12 * lt], dk = .42 + .2 * lt, S = Array.from({ length: N * W }, () => rn()), S2 = S.map((v, i) => (v + S[(i + 1) % S.length] * .6 + S[(i + S.length - 1) % S.length] * .6) / 2.2), V = Array.from({ length: N }, () => .86 + .28 * rn());
+  area(X0, Y0, W * N, H, (a, i, X, Y) => { const n = Math.min(N - 1, X / W | 0), x = X - n * W, u = Math.abs(x / W * 2 - 1), v = Y / H, bend = 2.2 * Math.sin(v * 5 + n), q = S2[(n * W + ((x + bend + W) % W | 0)) % S2.length], e = dk + (1 - dk) * (1 - ss(.55, 1, u)), r = .5 + .5 * ss(0, .3, v), g = 1 + .22 * Math.exp(-(((v - .42) / .16) ** 2)); const m = V[n] * e * r * g * (.62 + .76 * q), t = ss(.35, .9, v); const o = C.map((c, j) => (c * (1 - t) + hi[j] * t) * Math.pow(m, WM[j]) * WC[j] + 30 * (1 - lt) * (g - 1) / .22 * e * q * [.9, .95, 1.05][j]), z = Math.min(1, 246 / Math.max(...o)); for (let j = 0; j < 3; j++) a[i + j] = o[j] * z });
+  const [UX, UY, UW, UH] = TILE.under; area(UX - 2, UY - 2, UW + 4, UH + 4, (a, i, X) => { const q = (!f && L.hs === 1 ? rn() * .5 + .3 : S2[(X * 1.6 | 0) % S2.length]) * (.42 + .2 * lt) + .2; for (let j = 0; j < 3; j++) a[i + j] = C[j] * Math.pow(q, WM[j]) * WC[j] });
+  if (f) return;
+  const [hx, hy, hw] = TILE.scalp, c = [0, 0, 0], D = C.map((v, j) => v * (.5 - .16 * lt * j) + 4); let n = 0, Z = 99; area(780, 1034, 220, 100, (a, i) => { for (let j = 0; j < 3; j++) c[j] += a[i + j]; n++ });
+  const st = (a, i, d) => { if (d <= 0) return; const r = .75 + .5 * rn(), m = Math.min(.94, d * (.55 + .4 * d) * (d > .9 ? 1 : r)); for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + D[j] * (.75 + .5 * rn()) * m };
+  area(hx, hy, hw, hw, (a, i, X, Y) => { const x = (X + .5) / hw * 2 - 1, z = (Y + .5) / hw * 2 - 1, q = Math.min(2.15, Math.hypot(x, z) * 2.2), t = Math.atan2(x, z); for (let j = 0; j < 3; j++) a[i + j] = c[j] / n * SK[j]; st(a, i, density(L.hs, t, scalpC[1] + Math.cos(q) * .095)) });
+  for (const Q0 of [0, 1024]) { const M = posMap(G, 0, Q0, 512, 512); area(0, Q0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y); if (!(Q[1] > 1.66) || Math.abs(Q[0]) > .0835) return; st(a, i, density(L.hs, Math.atan2(Q[0], Q[2] - scalpC[2]), Q[1])) }) }
+}
 // obočie sa mierne prispôsobí farbe vlasov
 function brows(G, HR, SK, area, lum) {
-  const e = E[G.who], M = posMap(G, 0, 1024, 512, 512), T = HR.map((v, j) => Math.min(200, (v * [.62, .54, .5][j] + 12) / SK[j]));
+  const e = E[G.who], M = posMap(G, 0, 1024, 512, 512), T = HR.map((v, j) => Math.min(200, (v * [.62, .51, .44][j] + 12) / SK[j]));
   area(0, 1024, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y), x = Math.abs(Q[0]), d = Q[1] - e.ey; if (!(x > .009 && x < .058 && d > (G.who === "f" ? .014 : .0065) && d < (G.who === "f" ? .036 : .03) && Q[2] > .1)) return; const l = lum(a, i), m = (1 - ss(75, 130, l)) * .75; if (m > 0) mixTo(a, i, T, .6 + .4 * l / 60, m) });
 }
 
@@ -205,12 +218,12 @@ function shape(THREE, G, L, play) {
 }
 // v667: účes a hlava bez šiltovky – nepotrebné trojuholníky (šiltovka, cop) vypadnú, nové vlasy sa pripoja na koniec siete
 function hairdo(THREE, G, L, O) {
-  const h = L.hs === 1 && G.who === "m" ? null : hairMesh(G, L.hs, !L.nocap), A = O.body.attributes, n0 = A.position.count, n = h ? h.bw.length : 0, tl = G.tail, bald = G.who === "m" && (L.nocap || L.hs === 1), off = i => L.nocap && isCap(G, i) || (L.hs > 0 ? isTail(G, i) || isBand(G, i) : isTail(G, i) && !(tl && A.skinIndex.getX(i) >= tl[0]));
+  const h = hairMesh(G, L.hs, !L.nocap), A = O.body.attributes, n0 = A.position.count, n = h ? h.bw.length : 0, tl = G.tail, bald = G.who === "m", off = i => L.nocap && isCap(G, i) || (L.hs > 0 ? isTail(G, i) || isBand(G, i) : isTail(G, i) && !(tl && A.skinIndex.getX(i) >= tl[0]));
   const grow = (a, k, T, fill) => { const o = new T((n0 + n) * k); o.set(a.array); fill(o); return new THREE.BufferAttribute(o, k, a.normalized) }, nk = G.bones.findIndex(b => b[0] === "neck01"), w = y => Math.round(255 * Math.max(0, Math.min(.5, (1.66 - y) * 4)));
   const B = { position: grow(A.position, 3, Float32Array, o => h && o.set(h.pos, n0 * 3)), normal: grow(A.normal, 3, Int8Array, o => { if (h) for (let i = 0; i < n * 3; i++) o[n0 * 3 + i] = Math.round(h.nor[i] * 127) }),
-    uv: grow(A.uv, 2, Uint16Array, o => { if (h) for (let i = 0; i < n * 2; i++) o[n0 * 2 + i] = Math.round(h.uv[i] * 65535); if (bald) for (let i = 0; i < n0; i++) if (isOldHair(G, i)) { const P = G.body.attributes.position; o[i * 2] = Math.round((892 + P.getX(i) * 900) / 1024 * 65535); o[i * 2 + 1] = Math.round((1087 + (P.getY(i) - 1.77) * 420) / 1536 * 65535) } }),
+    uv: grow(A.uv, 2, Uint16Array, o => { if (h) for (let i = 0; i < n * 2; i++) o[n0 * 2 + i] = Math.round(h.uv[i] * 65535); if (bald) for (let i = 0; i < n0; i++) if (isOldHair(G, i)) { const P = G.body.attributes.position, q = scalpUV(P.getX(i), P.getY(i), P.getZ(i), scalpC); o[i * 2] = Math.round(q[0] * 65535); o[i * 2 + 1] = Math.round(q[1] * 65535) } }),
     skinIndex: grow(A.skinIndex, 4, Uint8Array, o => { for (let i = 0; i < n; i++) { o[(n0 + i) * 4] = h.hd; o[(n0 + i) * 4 + 1] = nk } }), skinWeight: grow(A.skinWeight, 4, Uint8Array, o => { for (let i = 0; i < n; i++) { const q = w(h.bw[i]); o[(n0 + i) * 4] = 255 - q; o[(n0 + i) * 4 + 1] = q } }) };
-  for (const g of [O.body, O.lo]) { const I = g.index.array, out = []; for (let i = 0; i < I.length; i += 3) if (!off(I[i])) out.push(I[i], I[i + 1], I[i + 2]); if (h) for (const i of h.idx) out.push(i + n0); for (const k in B) g.setAttribute(k, B[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(out), 1)) }
+  for (const g of [O.body, O.lo]) { const I = g.index.array, out = []; for (let i = 0; i < I.length; i += 3) if (!off(I[i])) out.push(I[i], I[i + 1], I[i + 2]); if (h) for (const i of g === O.lo ? h.lo : h.idx) out.push(i + n0); for (const k in B) g.setAttribute(k, B[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(out), 1)) }
 }
 
 // okuliare a náušnice: jedna sieť pevne na kosti hlavy
