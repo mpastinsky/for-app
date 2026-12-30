@@ -190,7 +190,7 @@ export function buildSteelShed(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g
   // tabuľa na stĺpiku vľavo, modrá tabuľa ležiaca na zemi
   {const X=-2.65,Z=fz+1.1,a1=bx(mW,.36,1.6,.05,X,gy(X)+.9,Z,.5),a2=bx(mMr,.32,.5,.055,X,gy(X)+1.2,Z,.5);a1.userData.pad=.2;brkTag(THREE,g,[a1,a2],"tabuľu","wood",[1,6]);const b=bx(mBl,1.1,.03,.6,X-.9,gy(X-.9)+.04,Z+.7,.5);b.rotation.y=.35;b.userData.noColl=1}
   g.rotation.y=R;g.position.copy(io.W(x,y,z0));g.name="steelshed";return g}
-// v699 (Martin 30.12., „nemám fotku“): omietnutá kôlňa pri jazere (jamky 9/18). Z leteckej snímky je známy len pôdorys a svetlá plechová strecha,
+// v700 (Martin 30.12., „nemám fotku“): omietnutá kôlňa pri jazere (jamky 9/18). Z leteckej snímky je známy len pôdorys a svetlá plechová strecha,
 // omietka, dvere (na sever, z juhu sú kríky), okno a mriežky v štítoch sú odhad – pri fotke od Martina treba upraviť. Platí pre hut bez open/wood s L > 4.
 export function buildPlasterShed(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g=new THREE.Group(),L=O.L,Wd=O.W,H=O.h||2.4,rh=O.rh||Math.min(1.6,Wd*.3);
   const lit=(k,c,e)=>{const m=tm(THREE,k,c);m.emissive.set(c);m.emissiveMap=m.map;m.emissiveIntensity=e;return m},L3=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));   // steny v tieni trochu svietia vlastnou farbou, inak sú sivé
