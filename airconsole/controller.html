@@ -176,7 +176,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=671;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=672;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
