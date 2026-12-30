@@ -43,6 +43,8 @@ export function makeRange(o) {
   const mk = (x, y, c) => { const b = { x, y, z: g(x, y) + rad(x, y), vx: 0, vy: 0, vz: 0, i: B.length, k: null }; if (B.length >= MAX) { const a = B[nx % MAX]; out(a); AW.delete(a); b.i = a.i } B[b.i] = b; if (o.multi) im.setColorAt(b.i, c || WHITE), im.instanceColor.needsUpdate = true; b.r = rad(x, y); nx++; put(b); show(b); im.count = B.length; return b };
   let nx = 0; const load = () => { if (B) return; B = []; try { const a = JSON.parse(localStorage.getItem(KB) || "[]"); for (let i = 0; i + 1 < a.length; i += 2) mk(a[i] / 100, a[i + 1] / 100) } catch (e) { } };
   const keep = () => { dirty = false; const a = [], n0 = B.length < MAX ? 0 : nx % MAX; for (let i = 0; i < B.length; i++) { const b = B[(n0 + i) % B.length]; a.push(Math.round(b.x * 100), Math.round(b.y * 100)) } try { localStorage.setItem(KB, JSON.stringify(a)) } catch (e) { } };
+  // v712: loptičky z miesta dočasného greenu sa pozbierajú
+  const sweep = (x, y, r) => { load(); const L = B.filter(b => Math.hypot(b.x - x, b.y - y) > r).map(b => { const c = new THREE.Color(0xffffff); if (im.instanceColor) im.getColorAt(b.i, c); return [b.x, b.y, c] }); if (L.length === B.length) return; B = []; nx = 0; GR.clear(); AW.clear(); im.count = 0; for (const q of L) mk(...q); dirty = true };
   const wipe = () => { B = []; nx = 0; GR.clear(); AW.clear(); im.count = 0; keep(); BK.clear() };
   // zrážka dvoch rovnako ťažkých guľôčok: a letí z (ox,oy,oz) do a.x,a.y,a.z (stredy), b leží alebo sa kotúľa; e = pružnosť
   const E = .78;
@@ -105,5 +107,5 @@ export function makeRange(o) {
     let sure = 0; ov.addEventListener("click", e => { e.stopPropagation(); if (e.target === ov) return close(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") close(); else if (b.dataset.a === "q") o.quit(); else if (b.dataset.a === "l") { wipe(); b.textContent = "Pozbierané ✓" }
       else if (!sure) { sure = 1; b.textContent = "Naozaj?" } else { D = {}; last = null; n = 0; save(); mark.visible = false; o.onReset(); table() } });
     document.body.appendChild(ov) }
-  return { basket: BK, basketFor, room, leave(x, y, c) { load(); mk(x, y, c); dirty = true }, cart, spill, fix, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
+  return { basket: BK, basketFor, room, sweep, leave(x, y, c) { load(); mk(x, y, c); dirty = true }, cart, spill, fix, add, hit, tick, get balls() { return B }, mk, head, table, close, showMark, get open() { return !!ov }, get data() { return D } };
 }

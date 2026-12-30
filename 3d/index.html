@@ -1604,7 +1604,7 @@ const mkTex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColo
 const flagTex=HQ?mkTex(ggFlag(0)):(()=>{const W=384,H=256,sl=W*.1,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle="#d8262a";x.fillRect(0,0,W,H);
   x.fillStyle="rgba(255,255,255,.12)";x.fillRect(0,0,sl,H);
   const cx=sl+(W-sl)/2;x.fillStyle="#fff";x.textAlign="center";x.textBaseline="alphabetic";
-  x.font="900 168px system-ui,sans-serif";x.save();x.translate(cx,H*.68);x.scale(Math.min(1,(W-sl)*.86/x.measureText(String(hNum)).width),1);x.fillText(String(hNum),0,0);x.restore();
+  x.font="900 168px system-ui,sans-serif";x.save();x.translate(cx,H*.68);const ft=RNG?"🎯":String(hNum);x.scale(Math.min(1,(W-sl)*.86/x.measureText(ft).width),1);x.fillText(ft,0,0);x.restore();
   x.font="800 40px system-ui,sans-serif";x.save();x.translate(cx,H*.9);x.scale(Math.min(1,(W-sl)*.7/x.measureText(CLUBN).width),1);x.fillText(CLUBN,0,0);x.restore();
   return mkTex(cv)})();
 const flagTexB=HQ?mkTex(ggFlag(1)):flagTex;   // akadémia: skutočná vlajka Golden Golf Tour, zozadu zlatý monogram
@@ -2417,7 +2417,9 @@ function startPlay(){
   function hardAt(x,y,lift){for(const H of HARD){const b=H.b;if(x<b[0]||x>b[1]||y<b[2]||y>b[3])continue;
       if(H.P){if(!lift&&inPoly([x,y],H.P))return H.sf;continue}if(lift&&!H.lift)continue;const[[ax,ay],[bx,by]]=H.s,vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l));
       if(Math.hypot(ax+vx*t-x,ay+vy*t-y)<H.h)return H.sf}return null}
-  function surf(x,y){if(TUNG.length){const T=tunAt(x,y);if(T)return tunUp(T)?SURF.road:SURF.tun}
+  let RHO=null;const RHOLE=()=>RHO;   // v712: dočasná jamka na range (lib/rangepin.js)
+  function surf(x,y){if(RHO){const q=(x-RHO.x)**2+(y-RHO.y)**2;if(q<400){const d=sdist(x,y,RHO.P);if(d<0)return SURF.green;if(d<1.5)return SURF.collar;if(d<3.2)return SURF.cut}}
+    if(TUNG.length){const T=tunAt(x,y);if(T)return tunUp(T)?SURF.road:SURF.tun}
     for(const B of allBunkL)if(inPoly([x,y],B))return SURF.sand;
     const sd=sdist(x,y,green);if(sd<0)return SURF.green;{const hs=hardAt(x,y);if(hs)return hs}if(sd<1.5)return SURF.collar;if(sd<4)return SURF.cut;
     for(const O of OGRN){const b=O.b;if(x>b[0]&&x<b[1]&&y>b[2]&&y<b[3]&&inPoly([x,y],O.P))return SURF.ogreen}
@@ -2758,7 +2760,7 @@ function startPlay(){
     // v450: moduly načítané vopred → delená TV vznikne hneď (synchrónne), nie dve naraz
     try{if(SPM)RUN(SPM);else spLoad().then(RUN).catch(FAIL)}catch(e){FAIL(e)}
     function RUN([M,M2,SL]){   // v448: až 4 vozíky (4 okná)
-      const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;
+      const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;bonkLd();
       const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];
       const dv=SL.divider(Math.min(4,RL.length));document.body.classList.add("split2");
       // polovica bez vozíka = hra (hlavná kamera); ak hrá len jeden vozík a hra stojí (čaká sa naň), vozík je na celú TV
@@ -3011,6 +3013,13 @@ function startPlay(){
       const x=S.x,y=S.y,z=S.z;S.x=b.x;S.y=b.y;S.z=b.z;const H=cartOut(P.e,P.n,P.th,P.hL+.17,P.hW+.06);S.x=x;S.y=y;S.z=z;if(!H)continue;
       const c=Math.cos(P.th),s=Math.sin(P.th),vx=P.v*c-P.w*(b.y-P.n),vy=P.v*s+P.w*(b.x-P.e),vn=vx*H.Nx+vy*H.Ny;if(vn<=.2)continue;const k=Math.min(12,vn*1.55),t=-vx*H.Ny+vy*H.Nx;
       M.cartKnock(b.i,k*H.Nx-t*.25*H.Ny,k*H.Ny+t*.25*H.Nx);if(d.toast)d.toast("⚪ Koleso odrazilo loptičku")}}}
+  // v711 (Martin 30.12.: „ak som na vozíku … a trafí ma loptička môže hráč zareagovať takto“): loptička trafí vodiča (odrazí sa od neho) alebo jeho vozík → vodič zagestikuluje, mobil mu zavibruje
+  let BONK=null;const bonkLd=()=>{if(!BONK){BONK={};import("./lib/bonk.js").then(m=>BONK=m).catch(e=>{BONK=null;console.warn(e)})}};
+  function drvReact(DD,z,ox,oy){const SP=window.__split,k=SP&&SP.d?SP.d.indexOf(DD):-1,M=window.__mp,by=S.prev||[ox,oy];if(!BONK||!BONK.makeReact||!DD.bonk||!DD.bonk(BONK.makeReact,z,by))return;
+    if(DD.toast)DD.toast(z==="v"?"💥 Loptička trafila tvoj vozík":"💥 Trafila ťa loptička");if(k>=0&&SP.pl[k]&&M&&M.vib)M.vib(SP.pl[k].slot,[90,60,90])}
+  // to = [x,y,z] kam loptička doletí (miesto nárazu do vozíka alebo koniec kroku); true = odrazila sa od vodiča
+  function drvHit(DD,ox,oy,oz,to){if(!BONK||!BONK.strike||!DD.driver||S.mode!=="fly")return false;const P=DD.driver();if(!P)return false;const q=Object.assign({},S,{x:to[0],y:to[1],z:to[2]}),h=BONK.strike(THREE,P,q,ox,oy,oz,R);if(!h)return false;
+    for(const k of["x","y","z","vx","vy","vz","side"])S[k]=q[k];S.crt=1;if(h.v>1.2){if(window.SFX)try{SFX.knock(Math.min(12,h.v*.5))}catch(_){}drvReact(DD,h.z,ox,oy);const SP=window.__split,k=SP&&SP.d?SP.d.indexOf(DD):-1,t="🎯 Zásah: "+(k>=0&&SP.pl[k]&&SP.pl[k].n||"vodič vozíka")+"!";msg(t);setTimeout(()=>{if($("p-msg").textContent===t)msg("")},2200)}return true}
   let CABT=0;
   function cartHit(ox,oy,oz){if(S.z-gS(S.x,S.y)-R>2.2)return;   // zaparkovaný vozík: odraz loptičky po údere (v393: aj vozíky ostatných hráčov)
     const L=[];if(CARTP&&CARTP.visible&&CARTPOSE)L.push([CARTPOSE,CARTP,GL,!GLMP]);for(const m of CARTX)if(m.visible&&m.userData.pose)L.push([m.userData.pose,m,m.userData.pose.gl,false]);
@@ -3018,12 +3027,12 @@ function startPlay(){
     {const SP=window.__split;if(SP&&SP.on&&SP.d)for(const d of SP.d)if(d){const z=d.state();if(!z.out)L.push([[z.e,z.n,z.th],null,null,false,z,d])}}
     for(const[P,M,GLL,sv,DZ0,DD]of L){let c=Math.cos(P[2]),s=Math.sin(P[2]);const g0=DZ0&&DZ0.y!=null?DZ0.y:gS(P[0],P[1]),P0=DD&&DD.bp0||P;if(DD)DD.bp0=P;if(Math.hypot(S.x-P[0],S.y-P[1])>2.5&&Math.hypot(ox-P[0],oy-P[1])>2.5&&Math.hypot(S.x-ox,S.y-oy)<3)continue;
       const lc=(x,y,z,Q=P)=>{const c=Math.cos(Q[2]),s=Math.sin(Q[2]),dx=x-Q[0],dy=y-Q[1];return[dx*c+dy*s,-dx*s+dy*c,z-g0]},o=lc(ox,oy,oz,P0),n=lc(S.x,S.y,S.z);
-      const H=cartSweep(o,n);
+      const H=cartSweep(o,n);if(DD){if(drvHit(DD,ox,oy,oz,H?[P[0]+H.p[0]*c-H.p[1]*s,P[1]+H.p[0]*s+H.p[1]*c,H.p[2]+g0]:[S.x,S.y,S.z]))return}
       if(!H){if(Math.abs(o[1])>=.58&&Math.abs(n[1])<.58&&n[0]>-.6&&n[0]<.57&&n[2]>(n[0]>0?.45:.98)&&n[2]<1.93&&performance.now()-CABT>3000){CABT=performance.now();   // otvorený bok: preletí kabínou
           msg("🕳️ Loptička preletela cez vozík");setTimeout(()=>{if($("p-msg").textContent.startsWith("🕳️"))msg("")},1600)}continue}
       const[na,nb,nh]=H.N,Nx=na*c-nb*s,Ny=na*s+nb*c,Nz=nh,ux=DZ0?DZ0.v*c-DZ0.w*(S.y-P[1]):0,uy=DZ0?DZ0.v*s+DZ0.w*(S.x-P[0]):0,vn=-((S.vx-ux)*Nx+(S.vy-uy)*Ny+(S.vz||0)*Nz);
       const p=H.p.map((v,k)=>v+H.N[k]*.004);S.x=P[0]+p[0]*c-p[1]*s;S.y=P[1]+p[0]*s+p[1]*c;S.z=p[2]+g0;
-      if(vn<=0)return;S.crt=1;
+      if(vn<=0)return;S.crt=1;if(DD&&vn>4)drvReact(DD,"v",ox,oy);
       let e=H.B?H.B[6]:.5,mu=H.B?H.B[7]:.2,t="🚗 Odraz od vozíka";
       if(H.glass){if(vn>9&&GLL&&GLL.length<8){const uv=CMOD&&CMOD.glassUV(THREE,M,-p[0],p[2],p[1]);   // prasklina – sklo pohltí časť energie
           if(uv){GLL.push([+uv[0].toFixed(3),+uv[1].toFixed(3),Math.min(1,(vn-9)/25+.3),(Math.random()*1e9)|0]);CMOD.glassCracks(THREE,M,GLL);if(sv)CMOD.saveGlass(GLL)}
@@ -3287,7 +3296,7 @@ function startPlay(){
       if(d>1e-5&&d<20){rotAx.set(-dy/d,0,-dx/d);ball.rotateOnWorldAxis(rotAx,Math.min(d/rb,.6)*(S.mode==="fly"?.35:1))}}
     lastBX=S.x;lastBY=S.y}
   // v648: na TV má každý hráč svoju podložku a odpaľuje nezávisle; run = na chvíľu prepne S, palice a teečko na hráča p
-  if(RNG&&TVM)Promise.all([import("./lib/rangemulti.js"),import("./lib/golfer.js"),import("./lib/teepeg.js")]).then(([M,GM,PM])=>{
+  if(RNG&&TVM)Promise.all([import("./lib/rangemulti.js"),import("./lib/golfer.js"),import("./lib/teepeg.js"),import("./lib/rangepin.js")]).then(([M,GM,PM,PN])=>{let RPN=null;
     const KEEPC=CLUBS.map(c=>c.c),sw=(p,st)=>{for(const k in S)if(!(k in st))S[k]=undefined;Object.assign(S,st);CLUBS.forEach((c,i)=>c.c=p?p.C[i]:KEEPC[i])};
     const run=(p,f)=>{if(RMPC)return f(S);const b={...S},pg=PEG;try{RMPC=p;sw(p,p.st);PEG=p.peg;PEGM=PM;return f(S)}finally{p.st={...S};sw(null,b);PEG=pg;RMPC=null}};
     const xs=RMATS.map((m,i)=>i).sort((a,b)=>Math.abs(a-1.1)-Math.abs(b-1.1));
@@ -3297,7 +3306,11 @@ function startPlay(){
       golfer:w=>GM.loadGolfer(THREE,w).then(G=>GM.makePlayer(THREE,G,{scene,camera:{position:new THREE.Vector3(0,9999,0)},ownVis:true,g:gS,gv:gV,lo:TVL,sun:new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize()})),
       gv:gV,lo:TVL,sun:()=>new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize(),
       fx:dt=>{fxTick(dt);RGG.tick(dt);RGG.basket.tick(dt,true)},
-      hide:()=>{for(const m of[ball,bShadow,arcM,aimL,ring,puttM,rollL,rollD,pin,flag])if(m)m.visible=false;if(PEG)PEG.up.visible=false;if(GLF)GLF.hide();bmkUpd()}})}).catch(e=>gameErr(e));
+      hide:()=>{for(const m of[ball,bShadow,arcM,aimL,ring,puttM,rollL,rollD,pin,flag])if(m)m.visible=false;if(RHO)pin.visible=flag.visible=true;if(PEG)PEG.up.visible=false;if(GLF)GLF.hide();bmkUpd()},
+      pinVis,hole(on){RHO=null;if(!RPN)RPN=PN.makePin({THREE,scene,h:hL,TURF,detail:greenDetail,cup:mkCup,mats:RMATS,trees:()=>[...OBST,...TRUNKS.map(t=>({x:t[0],y:t[1],r:t[2]}))],ok:(x,y)=>x>PX0+15&&x<PX1-15&&y>PY0+15&&y<PY1-15&&!hardAt(x,y,1)&&!hardAt(x,y)&&surf(x,y)!==SURF.sand&&!waterL.some(P=>sdist(x,y,P)<4),
+          things:()=>{const Q=[],v=new THREE.Vector3();if(SIGNG)SIGNG.traverse(m=>{if(m.isMesh){m.getWorldPosition(v);Q.push([v.x,-v.z])}});return Q}});
+        for(const m of[SFC,GRC,VFC])m.clear();clearMarks();PINW.on=0;PINW.x=PINW.y=PINW.vx=PINW.vy=0;pin.rotation.set(0,0,0);if(!on){RPN.hide();scene.userData.cupPos=null;return null}
+        const H=RPN.show(Array.isArray(on)?on:null);if(!H)return null;RHO=H;PIN[0]=H.x;PIN[1]=H.y;scene.userData.cupPos=new THREE.Vector3(H.x,H.top,-H.y);pin.position.set(H.x,H.top-.1+.002+1.088,-H.y);flag.position.set(H.x,pin.position.y+.8,-H.y);PINB.copy(pin.position);FLAGB.copy(flag.position);RGG.sweep(H.x,H.y,11);return H}})}).catch(e=>gameErr(e));
   let rs=Date.now()%100000+11;const rr=()=>((rs=(rs*16807)%2147483647)/2147483647)*2-1;
   // v278 obtiažnosť (audit 30.11.: bez rozptylu padal hole-in-one v 20–70 % perfektných úderov na akadémii). Aj perfektný úder má malý prirodzený rozptyl:
   // Ľahká = žiadny (ako doteraz), Normálna = dĺžka ±2,5 %, smer ±1,2° (1 sigma), Ťažká = dvojnásobok. Uložené v telefóne (for.diff), prepína sa čipom pri odpaliskách.
@@ -3364,7 +3377,7 @@ function startPlay(){
     setTimeout(()=>{o.classList.add("out");setTimeout(()=>o.remove(),450);
       const P0=S.prev||PIN,dx=P0[0]-C.x,dy=P0[1]-C.y,l=Math.hypot(dx,dy)||1;S.oc=null;S.cd=null;S.x=C.x+dx/l*.6;S.y=C.y+dy/l*.6;S.z=gS(S.x,S.y)+R;S.vx=S.vy=S.vz=0;S.sink=0;S.mode="wait";
       shotInfo();REC.G.end(S.x,S.y,toPin(),"iná jamka "+C.h);setTimeout(()=>{if(S.mode==="wait")prepare()},300)},4200)}
-  function holed(){if(S.oc){wrongHole();return}S.mode="in";clearMarks();REC.G.end(PIN[0],PIN[1],0,"v jamke");REC.G.holed(hNum,S.strokes);$("p-shot").hidden=true;$("p-tgt").hidden=true;document.body.classList.add("done");$("h-s").textContent="Jamka dohraná";const n=S.strokes,d=n-PAR;
+  function holed(){if(RMPC){S.mode="in";RMP.holed();return}if(S.oc){wrongHole();return}S.mode="in";clearMarks();REC.G.end(PIN[0],PIN[1],0,"v jamke");REC.G.holed(hNum,S.strokes);$("p-shot").hidden=true;$("p-tgt").hidden=true;document.body.classList.add("done");$("h-s").textContent="Jamka dohraná";const n=S.strokes,d=n-PAR;
     const nm=n===1?"Hole in one!":{"-3":"Albatros!","-2":"Eagle!","-1":"Birdie!","0":"Par","1":"Bogey","2":"Double bogey"}[d]||(d>0?"+"+d:String(d));   // v278: par jamky (predtým natvrdo 3 → zlé hlásenie na par 4/5)
     const mpH=()=>!!(window.__mp&&window.__mp.holed&&window.__mp.holed(n));   // v378: pri hre viacerých hráčov na TV pokračuje ďalší hráč, výsledok až keď dohrajú všetci
     cupFlash();/* v469 (Martin: škrípanie hneď po nahrávke jamky = syntetický potlesk SFX.clap) – po jamke ticho */if(n===1){holeInOne();msg("");setTimeout(()=>{if(!mpH())cheer(()=>showRes(n))},4200)}
@@ -3477,7 +3490,7 @@ function startPlay(){
       setTimeout(()=>{if(S.strokes!==st+1)return;el.className="mini";el.style.display="flex";el.innerHTML="";const u=document.createElement("button");u.textContent="↩ Zmeniť voľbu dropu";u.style.cssText="font:inherit;padding:6px 10px;font-size:12px;border:0;border-radius:10px;background:#fff;color:#14211a";
         u.onclick=e=>{e.stopPropagation();if(S.mode!=="aim"||S.strokes!==st+1)return;S.strokes=st;if(SHOTS.length<SN&&LS)SHOTS.push(LS);waterChoice(D,1)};el.appendChild(u)},950)})}
   function penalty(t,D){if(RNG){rngEnd("Mimo driving range – neráta sa");return}S.wPend=0;REC.G.end(S.x,S.y,toPin(),t,1);S.trk=0;S.sink=0;S.sinkF=0;S.strokes++;SHOTS.pop();S.x=D?D[0]:S.prev[0];S.y=D?D[1]:S.prev[1];S.z=gS(S.x,S.y)+R;msg(t);setTimeout(()=>{if(S.mode!=="in")prepare()},900);S.mode="wait"}
-  function stopBall(){if(Math.hypot(S.x-PIN[0],S.y-PIN[1])<CUP+.006){S.mode="drop";S.t=0;S.sink=0;return}S.vx=S.vy=0;if(RNG){rngStop();return}S.mode="wait";const sf=surf(S.x,S.y);
+  function stopBall(){if((!RNG||RHO)&&Math.hypot(S.x-PIN[0],S.y-PIN[1])<CUP+.006){S.mode="drop";S.t=0;S.sink=0;return}S.vx=S.vy=0;if(RNG){rngStop();return}S.mode="wait";const sf=surf(S.x,S.y);
     if(sf===SURF.sand&&!S.sinkF&&BTR){const T=BTR.hit(S.x,S.y);if(T){const d=Math.hypot(T.x-S.x,T.y-S.y);S.pl={t:0,x:S.x,y:S.y,dx:d?(T.x-S.x)/d:0,dy:d?(T.y-S.y)/d:0,d,f:T.f};S.trk=1;S.trkO=T.owner;S.mode="plug";return}}   /* dokotúľala sa k stope → skĺzne do nej */
     if(sf===SURF.sand&&!S.sinkF)S.sinkF=.12;shotInfo();REC.G.end(S.x,S.y,toPin(),sf.n);
     msg(sf===SURF.green?"Na greene":sf===SURF.sand?(S.trk?btTxt():"V bunkri"):sf===SURF.rough?"V roughu":sf===SURF.collar?"Na lemu greenu":sf.at||"Na "+sf.n);
@@ -3495,7 +3508,7 @@ function startPlay(){
     capV=b=>b<CUP?1.6*Math.sqrt(1-(b/CUP)**2)+.15:.12*Math.max(0,1-(b-CUP)/(CAP-CUP)),
     lipOut=(vx,vy,ox,oy,b,sp)=>{const sg=Math.sign((PIN[0]-ox)*vy-(PIN[1]-oy)*vx)||1,cv=capV(b),slow=Math.max(.15,Math.min(1,1.7-sp/(cv*2.2+.4))),ang=-sg*(.25+1.2*Math.min(1,b/CAP))*slow,
       c=Math.cos(ang),s2=Math.sin(ang),k=.62+.25*(1-slow);return[(vx*c-vy*s2)*k,(vx*s2+vy*c)*k]};
-  function cupHit(ox,oy){if(RNG)return false;const dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy;let t=L2>0?((PIN[0]-ox)*dx+(PIN[1]-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));
+  function cupHit(ox,oy){if(RNG&&!RHO)return false;const dx=S.x-ox,dy=S.y-oy,L2=dx*dx+dy*dy;let t=L2>0?((PIN[0]-ox)*dx+(PIN[1]-oy)*dy)/L2:1;t=Math.max(0,Math.min(1,t));
     const cx=ox+dx*t-PIN[0],cy=oy+dy*t-PIN[1],b=Math.hypot(cx,cy);if(b>=CAP){S.inCup=0;return false}
     const sp=Math.hypot(S.vx,S.vy),bi=impB(ox,oy,S.vx,S.vy);   // bi = ako ďaleko od stredu jamky loptička mieri (nie len kraj úseku)
     if(sp<capV(bi)||bi<CUP&&S.mode!=="roll"){S.mode="drop";S.t=0;S.sink=0;return true}
@@ -4103,7 +4116,7 @@ function startPlay(){
      tunnelIn(F,P,Tg,()=>{camP.copy(camera.position);camT.copy(Tg);if(S.mode==="aim")$("p-hit").disabled=false})}}
   window.__liveTick=liveTick;
   if(Q.has("dbg"))window.__g={THREE,RGG,get RMP(){return RMP},PAR,nearLine,nearRing,get BTR(){return BTR},mark:o=>mark(o),canMark:()=>canMark(),BMKR,cartHit:(a,b,c)=>cartHit(a,b,c),bldHit:(a,b,c,r)=>bldHit(a,b,c,r),cartP:()=>({CARTP,CARTPOSE,GL,CMOD}),TEE:{N:TEE_N,i:tIdx,K:TEE_K,D:TEE_DIST,W:WOM,pads:(DATA.pads[hNum]||[]).map(loc)},startRide:()=>startRide(),rideStart:p=>rideStart(p),toENU:(x,y,th)=>{const[E,N]=enu(x,y),c=Math.cos(th),s=Math.sin(th);return[E,N,Math.atan2(c*rt[1]+s*u[1],c*rt[0]+s*u[0])]},
-    fromENU:(E,N,H)=>{const[x,y]=loc([E,N]);if(!(x>WX0+4&&x<WX1-4&&y>WY0+4&&y<WY1-4)||waterL.some(P=>inPoly([x,y],P)))return null;const c=Math.cos(H),s=Math.sin(H);return[x,y,Math.atan2(c*u[0]+s*u[1],c*rt[0]+s*rt[1])]},win:[WX0,WX1,WY0,WY1],pin,camera,renderer,scene,get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF};
+    fromENU:(E,N,H)=>{const[x,y]=loc([E,N]);if(!(x>WX0+4&&x<WX1-4&&y>WY0+4&&y<WY1-4)||waterL.some(P=>inPoly([x,y],P)))return null;const c=Math.cos(H),s=Math.sin(H);return[x,y,Math.atan2(c*u[0]+s*u[1],c*rt[0]+s*rt[1])]},win:[WX0,WX1,WY0,WY1],pin,camera,renderer,scene,get PINBRK(){return PINBRK},stkHit,stkSeg,waterL,waterDrop,get DZ(){return DZ},tgtHit,TG,rollD,showRes,scoreCard,WIND,flySim,vFor,MARKS,addMark,clearMarks,turnSet:v=>{turn=v},upd:dt=>game.update(dt),sandBurst,cupHit,putSim,puttLine,putNeed,drawAim,info,S,step,ring,setTarget,tgtL,prepare,shoot,PIN,camUpd,CLUBS,setAim,surf,grad,gS,R,ball,camera,renderer,scene,leafBurst,OBST,TRUNKS,BLD,bldHit,splash,pinHit,pin,PINW,OCUPS,HARD,OGRN,SURF,PIN,surf,hole:RHOLE};
 }
 
 // iOS Safari ignoruje user-scalable=no: zablokuj priblíženie stránky (pinch a dvojťuk); 3D kamera používa vlastné dotyky na canvase
