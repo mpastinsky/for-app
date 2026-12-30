@@ -119,3 +119,11 @@ export function shirtMat(THREE, G, mat, type, col, base, SH) {
   if (vMapUv.x > .5 && vMapUv.y < .2656 && vRest.y > .5) { float li = dot(pow(diffuseColor.rgb, vec3(.4545)), vec3(.3, .59, .11)); vec3 rq = vRest; float ax = abs(rq.x), pw = 0., sm = 1., ml = 1., w = .5 * length(fwidth(rq)) + 1e-5; vec2 av = vec2(ax - ${F(a[0])}, rq.y - ${F(a[1])}); float al = dot(av, vec2(${F(dx)}, ${F(dy)})), pd = dot(av, vec2(${F(dy)}, ${F(-dx)})), sw = ax - mix(${F(xa)}, ${F(sx)}, smoothstep(1.36, 1.5, rq.y)); bool arm = sw > 0.; if (abs(sw) < .06 && rq.y < 1.46) { float k9 = min(1., ${F(base * 1.25 + .02)} / max(li, .02)); diffuseColor.rgb *= pow(k9, 2.2); li *= k9; } ${SB}
     diffuseColor.rgb = mix(diffuseColor.rgb, sCol * ml * pow(clamp(.35 + .65 * li / ${F(Math.max(.05, base))}, .7, 1.12), 2.2), pw); diffuseColor.rgb *= 1. - .34 * (1. - smoothstep(.0004, .0010 + w, sm)); }`) };
   const key = pk + "|sh" + type + G.who + base.toFixed(4); mat.customProgramCacheKey = () => key; return mat }
+// v719 (Martin 30.12.: „prečo má čierne fľaky pod pazuchou?“): plochy trička otočené nadol (pazucha, vnútro rukáva) osvetľovala len tmavozelená zem, preto boli takmer čierne. Dostanú aspoň časť jemného svetla oblohy
+export function softShade(mat, all) {
+  const prev = Object.hasOwn(mat, "onBeforeCompile") ? mat.onBeforeCompile : null, pk = Object.hasOwn(mat, "customProgramCacheKey") ? mat.customProgramCacheKey() : "";
+  mat.onBeforeCompile = (sh, rn) => { if (prev) prev(sh, rn); sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
+  #if NUM_HEMI_LIGHTS > 0
+  ${all ? "" : "if (vMapUv.x > .5 && vMapUv.y < .2656) "}{ vec3 fl = vec3(dot(hemisphereLights[0].skyColor, vec3(.3, .59, .11))) * .34, df = irradiance - fl; irradiance = fl + .5 * (df + sqrt(df * df + .012)); }
+  #endif`) };
+  const key = pk + "|ss" + (all ? 1 : 0); mat.customProgramCacheKey = () => key; return mat }

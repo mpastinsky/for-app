@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v719 (Martin 30.12.): tričko: pazucha a vnútro rukáva už nie sú takmer čierne (softShade), vzor nejde na vnútornú stranu rukáva a lem
 // v718: oprava zoznamu súborov (aktualizácia sa od v716 nenainštalovala)
 // v717 (Martin 30.12.): driving range na TV – 🔍 na mobile prepína pohľad: za hráčom → na jamku / dopad → zhora; pri mierení už nie je čiarkovaná čiara letu
 // v716 (Martin 30.12.): TV – vozíkom sa dá z akadémie (aj z každej jamky) ísť ďalej po celom areáli, hra ostatných sa nepreruší
@@ -384,7 +385,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v718";
+const CACHE = "for-v719";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

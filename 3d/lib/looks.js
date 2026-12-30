@@ -6,7 +6,7 @@
 import { EYE, FRAMES, LENSES, eyewear } from "./eyewear.js";
 import { HATS, HATCOL, hat, hatSkull } from "./hats.js";
 import { FACES, faceGeo, faceMat, calmNormals } from "./face.js";
-import { SHIRTS, SDEF, shirtMat, standCut, sleeveFit } from "./shirts.js";
+import { SHIRTS, SDEF, shirtMat, softShade, standCut, sleeveFit } from "./shirts.js";
 import { muscleMat } from "./muscle.js";
 import { TROUSERS, TCOL, slimLegs, waistUp, trousersMat } from "./trousers.js";
 import { patternMat, restAttr } from "./pattern.js";
@@ -344,8 +344,8 @@ export function dress(THREE, G, key) {
   if (G.who === "m") { const nb = G.bones.length + (R.hang || []).reduce((a, c) => a + c.p.length - 1, 0), h = lo => beardHair(THREE, G, SH.body, L.bs || 0, L.bcol ? Object.assign(rgb(L.bcol), { own: 1 }) : L.hair && rgb(L.hair), lo, nb); R.beard = h(0); if (R.beard) { if (R.beard.userData.hang) R.hang = [...(R.hang || []), ...R.beard.userData.hang]; let q = null; Object.defineProperty(R, "beardlo", { enumerable: true, get: () => q || (q = h(1)) }); R.beardmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0, side: THREE.DoubleSide }) } }
   if (L.pat) { const c = rgb(L.shirt || ORIG[G.who].shirt); mat.userData.undyed = !L.shirt; patternMat(THREE, G, mat, L.pat, L.shirt2, L.shirt ? (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255 : (G.who === "f" ? 124 : 69) / 255, L.txt2 ? L.txt2.length : 4) }   // vzor trička počíta grafika (pattern.js)
   if (L.st) { const c = rgb(L.shirt); shirtMat(THREE, G, mat, L.st, L.s2, (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255, SH) }
-  { const n = L.tr || (G.who === "m" ? [0, 7, 0, 6, 5][L.legs] || 0 : 0), mu = muscles(G.who, L.fig || 0) * (G.who === "f" ? .5 : 1); if (n) trousersMat(THREE, G, mat, n, L.leg || L.legO); if (mu) muscleMat(THREE, G, mat, mu); faceMat(THREE, G, mat, L.face || FACES[0], E[G.who]) }   // v686: aj šortky a káro sú ostré
-  polo(THREE, G, L, R); R.trimmat = [Object.assign(mat.clone(), { vertexColors: true, transparent: true }), new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .3, metalness: .02 }), new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, depthWrite: false })];
+  { const n = L.tr || (G.who === "m" ? [0, 7, 0, 6, 5][L.legs] || 0 : 0), mu = muscles(G.who, L.fig || 0) * (G.who === "f" ? .5 : 1); if (n) trousersMat(THREE, G, mat, n, L.leg || L.legO); if (mu) muscleMat(THREE, G, mat, mu); faceMat(THREE, G, mat, L.face || FACES[0], E[G.who]); softShade(mat) }   // v686: aj šortky a káro sú ostré
+  polo(THREE, G, L, R); R.trimmat = [softShade(Object.assign(mat.clone(), { vertexColors: true, transparent: true }), 1), new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .3, metalness: .02 }), new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, depthWrite: false })];
   if (L.hat >= 0) { const q = rgb(L.capc), dk = q[0] * .3 + q[1] * .59 + q[2] * .11 < 140; R.hat = hat(THREE, G, { type: L.hat, col: L.capc, txt: L.txt2 || CLUBN, tcol: L.txt && L.cap ? L.txt : dk ? "#f4f4f4" : G.who === "f" && L.hat < 2 ? "#4c72bd" : L.hat === 3 ? "#4a4c50" : "#1a2340" }) }   // v685: pokrývky hlavy majú vlastnú sieť (hats.js)
   let lt = null; if (L.txt2 || L.logo && L.logo !== "#eef0f2") { lt = tex(logoTex(G, L)); R.amat = G.amat.clone(); R.amat.map = lt }
   let h = null; if (hp) { h = tex(paintHand(G, L)); R.hmat = G.hmat.clone(); R.hmat.map = h } { const g = W ? handGeo(THREE, G.handAll || G.hand, W !== "none") : G.hand, o = R.hand = new THREE.BufferGeometry(), a = g.attributes.position; for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(g.index); o.boundingSphere = g.boundingSphere; const q = new THREE.BufferAttribute(new Float32Array(a.count * 3), 3); for (let i = 0; i < a.count; i++) q.setXYZ(i, a.getX(i), a.getY(i), a.getZ(i)); o.setAttribute("position", wrists(G, q, L.fig || 0)) }
