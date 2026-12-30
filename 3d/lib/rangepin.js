@@ -4,13 +4,15 @@ const N = 24, ST = .5, CUT = 3.2;   // sieť greenu: N m × N m, bod každých S
 // o = {THREE, scene, h(x,y) výška terénu, TURF, detail(mat), cup(x,y,top) → postaví jamku a vráti jej stred, mats, ok(x,y) môže tu byť green, trees() [{x,y,r}], things() [[x,y]…]}
 export function makePin(o) {
   const { THREE, scene, h } = o; let M = null, CUP = null;
-  // miesto: 60–125 m od podložiek; najprv rovné a z podložiek dobre viditeľné, potom sa podmienky povolia
-  function place() { const mx = o.mats.reduce((a, m) => a + m[0], 0) / o.mats.length, my = o.mats.reduce((a, m) => a + m[1], 0) / o.mats.length, T = o.trees(), Q = o.things();
-    for (let i = 0; i < 1200; i++) { const d = 60 + Math.random() * 65, a = (Math.random() - .5) * .62, x = mx + Math.sin(a) * d, y = my + Math.cos(a) * d; if (T.some(t => Math.hypot(t.x - x, t.y - y) < t.r + 12) || Q.some(q => Math.hypot(q[0] - x, q[1] - y) < 11)) continue;
+  // v720 (Martin 30.12.: „tá jamka sa mení? daj ju tak náhodne raz bližšie, raz ďalej“): striedavo blízko (40–75 m) a ďaleko (100–130 m), presné miesto je náhodné.
+  // Blízko je lúka zvlnená, preto tam smie byť green vlnitejší (predtým skoro vždy vyšla vzdialená rovina). Najprv rovné a z podložiek dobre viditeľné, potom sa podmienky povolia
+  let far = Math.random() < .5;
+  function place() { far = !far; const smax = far ? .035 : .05, dmax = far ? .22 : .5; const mx = o.mats.reduce((a, m) => a + m[0], 0) / o.mats.length, my = o.mats.reduce((a, m) => a + m[1], 0) / o.mats.length, T = o.trees(), Q = o.things();
+    for (let i = 0; i < 1200; i++) { const d = far ? 100 + Math.random() * 30 : 40 + Math.random() * 35, a = (Math.random() - .5) * .62, x = mx + Math.sin(a) * d, y = my + Math.cos(a) * d; if (T.some(t => Math.hypot(t.x - x, t.y - y) < t.r + 12) || Q.some(q => Math.hypot(q[0] - x, q[1] - y) < 11)) continue;
       // stromy ani v priamom lete od žiadnej podložky
       if (o.mats.some(m => { const vx = x - m[0], vy = y - m[1], L = vx * vx + vy * vy; return T.some(t => { const k = ((t.x - m[0]) * vx + (t.y - m[1]) * vy) / L; return k > 0 && k < 1 && Math.hypot(m[0] + vx * k - t.x, m[1] + vy * k - t.y) < t.r + 2 }) })) continue;
       const P = [[0, 0]]; for (let k = 0; k < 16; k++) for (const r of [4, 8, 11]) P.push([Math.cos(k * Math.PI / 8) * r, Math.sin(k * Math.PI / 8) * r]); if (P.some(p => !o.ok(x + p[0], y + p[1]))) continue;
-      const lim = i < 700 ? 1 : 2, h0 = h(x, y), gx = (h(x + 6, y) - h(x - 6, y)) / 12, gy = (h(x, y + 6) - h(x, y - 6)) / 12; if (Math.hypot(gx, gy) > .035 * lim || P.some(p => Math.abs(h(x + p[0], y + p[1]) - h0 - gx * p[0] - gy * p[1]) > .22 * lim)) continue; if (i < 900) { const e = h(mx, my) + 2.2, D = Math.hypot(x - mx, y - my), t0 = (h(x, y) + .1 - e) / D; let v = true; for (let q = 5; q < D - 3; q += 2) if ((h(mx + (x - mx) * q / D, my + (y - my) * q / D) + .05 - e) / q > t0) { v = false; break } if (!v) continue }
+      const lim = i < 700 ? 1 : 2, h0 = h(x, y), gx = (h(x + 6, y) - h(x - 6, y)) / 12, gy = (h(x, y + 6) - h(x, y - 6)) / 12; if (Math.hypot(gx, gy) > smax * lim || P.some(p => Math.abs(h(x + p[0], y + p[1]) - h0 - gx * p[0] - gy * p[1]) > dmax * lim)) continue; if (i < 900) { const e = h(mx, my) + 2.2, D = Math.hypot(x - mx, y - my), t0 = (h(x, y) + .1 - e) / D; let v = true; for (let q = 5; q < D - 3; q += 2) if ((h(mx + (x - mx) * q / D, my + (y - my) * q / D) + .05 - e) / q > t0) { v = false; break } if (!v) continue }
       return [x, y] }
     return null }
   // obrys greenu: mierne nepravidelný kruh; jamka nie je v strede
