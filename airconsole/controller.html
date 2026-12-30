@@ -198,7 +198,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=713;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=715;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -263,7 +263,7 @@ function render(pm){const m=st;
   {const inG=!!m.mode&&!/^(lobby|ov|load)$/.test(m.mode)||m.mode==="ride";for(const b of document.querySelectorAll("#mv .ph1"))b.hidden=!(m.ph>0||m.hb);$("mback").hidden=!(inG&&(m.ph>0||m.rg));$("mrg").hidden=!!m.rg||m.mode==="load";$("mcrs").hidden=!m.rg;for(const b of document.querySelectorAll("#mv .ovb"))b.hidden=!!m.rg;$("zm").hidden=!!m.rg;for(const b of document.querySelectorAll(".ctb")){const on=m.ct&&!m.ct.w,h=b.dataset.v==="2",s="s"in b.dataset;b.hidden=!m.rg||m.mode==="load"||on&&h;b.textContent=on?"✕ Ukončiť súťaž":h?s?"🎯 K jamke":"🎯 Bližšie k jamke: 3 loptičky":s?"🏆 Najďalej":"🏆 Najdlhší úder: 5 loptičiek"}$("mrnb").hidden=m.mode!=="ov"}
   $("lgo").hidden=$("lrg").hidden=$("lwd").hidden=m.mode!=="lobby";for(const b of document.querySelectorAll(".scb")){b.hidden=m.mode==="lobby"||!!m.rg;b.textContent=m.sc?"✕ Skryť scorekartu na TV":"📋 Zobraziť scorekartu na TV"}   // v475: správca – scorekarta skupiny na TV
   {const P=mp&&m.pl[m.me];$("drv").hidden=!(P&&P.cr&&m.mode!=="done"&&m.mode!=="load")}   // v453 (Martin 17.12.: „ak hráč odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“)
-  {const k=m.sp,ok=k&&m.mode!=="load"&&!(m.mode==="aim"&&!m.pre&&m.cur===m.me);for(const e of document.querySelectorAll(".shb")){e.hidden=!ok;if(ok)e.textContent=e.closest("#rv")?"🛒 🎟️ "+k.n:"🛒 Obchod · 🎟️ "+k.n}   // v709: obchod – keď čakáš, jazdíš alebo je jamka dohraná
+  {const k=m.shp,ok=k&&m.mode!=="load"&&!(m.mode==="aim"&&!m.pre&&m.cur===m.me);for(const e of document.querySelectorAll(".shb")){e.hidden=!ok;if(ok)e.textContent=e.closest("#rv")?"🛒 🎟️ "+k.n:"🛒 Obchod · 🎟️ "+k.n}   // v709: obchod – keď čakáš, jazdíš alebo je jamka dohraná
    if(!k)$("shop").hidden=true;else if(!$("shop").hidden)shopUI(k);
    const N=$("nitro");N.hidden=!(k&&k.nt>0);if(!N.hidden){N.firstChild.style.transform="scaleX("+k.nt/100+")";const t="🚀 NITRO – drž · "+k.nt+" %";if(N.lastChild.textContent!==t)N.lastChild.textContent=t}}
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
@@ -277,7 +277,7 @@ function render(pm){const m=st;
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
       $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?(m.ct.h?"🎯 Jamka "+m.hd+" m":"🏆 Súťaž")+" · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
     show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?(m.ct&&m.ct.w&&/^Remíza/.test(m.ct.w.t)?"🤝 Podávajú si ruky":"🎉 Víťaz oslavuje"):m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":m.mode==="chw"&&m.ct&&m.ct.w?m.ct.w.t+" · "+m.ct.w.ds+(m.ct.w.tok?"\n🎟️ "+(m.ct.w.tok>1?"+2 tokeny":"každý +1 token"):""):"";return}
-  if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
+  if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=m.pl[m.me]&&m.pl[m.me].d?"✅ Dohral si jamku":((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
     show("ov");$("ot").textContent=m.ot||"Vyber";const k=JSON.stringify(m.opts);if($("ob").dataset.k!==k){$("ob").dataset.k=k;$("ob").innerHTML="";
@@ -429,7 +429,7 @@ const tokW=n=>n+(n===1?" token":n>1&&n<5?" tokeny":" tokenov");
 function shopUI(k){$("shn").textContent="🛒 Máš 🎟️ "+tokW(k.n);for(const b of document.querySelectorAll("#shop [data-d]")){const d=b.dataset.d,p=+b.dataset.p,dr=!/nitro|kolesa/.test(d),own=d==="kolesa"&&k.wh||d==="nitro"&&k.nt>0;
   b.disabled=!!(own||k.n<p||dr&&(!k.d||k.on));b.lastElementChild.textContent=own?"✓ máš":"🎟️ "+p;
   b.querySelector("small").textContent=dr?(k.on?"Práve piješ, na zdravie!":!k.d?"Kúpiš, keď čakáš alebo jazdíš":d==="liter"?"Poctivý krígeľ na tri razy":d==="pivo"?"Malé osvieženie":"Bez alkoholu"):d==="nitro"?(own?"Ostáva "+k.nt+" %, tlačidlo je pri jazde":"2× rýchlejší vozík, 15 sekúnd držania"):(own?"Na tvojom vozíku do konca jamky":"Ľahšie cez piesok, do konca jamky")}}
-for(const b of document.querySelectorAll(".shb"))b.onclick=()=>{if(st&&st.sp){shopUI(st.sp);$("shop").hidden=false}};$("shx").onclick=()=>$("shop").hidden=true;$("shop").onclick=e=>{if(e.target===$("shop"))$("shop").hidden=true};
+for(const b of document.querySelectorAll(".shb"))b.onclick=()=>{if(st&&st.shp){shopUI(st.shp);$("shop").hidden=false}};$("shx").onclick=()=>$("shop").hidden=true;$("shop").onclick=e=>{if(e.target===$("shop"))$("shop").hidden=true};
 for(const b of document.querySelectorAll("#shop [data-d]"))b.onclick=()=>{NET.send({t:"buy",k:b.dataset.d});vib(20);$("shop").hidden=true};
 for(const b of document.querySelectorAll(".scb"))b.onclick=()=>{NET.send({t:"sc",v:st.sc?0:1});vib(20)};
 $("madm").onclick=()=>{menu=0;NET.send({t:"adm"});render()};for(const b of document.querySelectorAll(".wdb"))b.onclick=ward;$("pwk").onclick=()=>{PWS=0;render()};$("mprof").onclick=()=>{menu=0;PED=1;render()};
