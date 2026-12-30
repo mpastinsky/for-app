@@ -13,7 +13,7 @@ import { patternMat, restAttr } from "./pattern.js";
 import { belt, oldBuckle, BELTS, BCOL as BELTC } from "./belts.js";
 import { shoes, cutShoes } from "./shoes.js";
 import { teethPaint } from "./teeth.js";
-import { HAIRS, FIGS, FIGO, muscles, lineM, skull, girth, figure, wrists, reNormal, isCap, isTail, isOldHair, isBand, scalpC, density, earM } from "./hair.js";
+import { HAIRS, FIGS, FIGO, muscles, lineM, skull, girth, figure, wrists, reNormal, isCap, isTail, isOldHair, isBand, scalpC, density, earM, pitNormals, pitRest } from "./hair.js";
 import { hairWoman, hairMat, lineF } from "./hairf.js";
 import { poloPaint, poloTrim } from "./polo.js";
 import { BEARDS, paintBeard, beardHair } from "./beard.js";
@@ -276,11 +276,11 @@ function shape(THREE, G, L, play) {
   if (L.tr && G.who === "m") slimLegs(G, p.array);
   if (!L.fig) { const Q = G.body.attributes.position.array, H = Q.slice(); for (let i = 0; i < H.length; i += 3) if (Q[i + 1] > 1.58 && Math.abs(Q[i]) < .11) for (let j = 0; j < 3; j++) H[i + j] = p.array[i + j]; const n = new THREE.BufferAttribute(reNormal(G.body, Q, H, (O.body.attributes.normal || G.body.attributes.normal).array), 3, true); for (const g of [O.body, O.lo, O.nohead]) g.setAttribute("normal", n) }   // v688: svetlo na novom tvare tváre
   if (L.fig) { const P0 = p.array, P = figure(G, G.body, P0, L.fig, play), a = new THREE.BufferAttribute(P, 3), n = new THREE.BufferAttribute(reNormal(G.body, G.body.attributes.position.array, P, (O.body.attributes.normal || G.body.attributes.normal).array), 3, true); for (const g of [O.body, O.lo, O.nohead]) { g.setAttribute("position", a); g.setAttribute("normal", n) } O.alpha.setAttribute("position", new THREE.BufferAttribute(figure(G, G.alpha, O.alpha.attributes.position.array, L.fig, play), 3)) }
-  calmNormals(G, O.body.attributes.normal.array, !man);
+  calmNormals(G, O.body.attributes.normal.array, !man); pitNormals(G.body, O.body.attributes.normal.array);
   if (L.st === 2 || L.st === 3) { const cut = L.st === 2 ? standCut(G).drop : sleeveFit(THREE, G, O.body, L); for (const g of [O.body, O.lo, O.nohead]) { const I = g.index.array, o = []; for (let i = 0; i < I.length; i += 3) if (!cut(I[i], I[i + 1], I[i + 2])) o.push(I[i], I[i + 1], I[i + 2]); g.setIndex(o) } }   // v687: stojačik, dlhý rukáv
   if (G.who === "m") { const ob = oldBuckle(G); for (const g of [O.body, O.lo, O.nohead]) { const I = g.index.array, o = []; for (let i = 0; i < I.length; i += 3) if (!ob(I[i])) o.push(I[i], I[i + 1], I[i + 2]); g.setIndex(o) } }   // v687: opasky majú vlastnú pracku
   for (const g of [O.body, O.lo, O.nohead]) g.setIndex(new THREE.BufferAttribute(new Uint16Array(cutShoes(G, g)), 1));
-  hairdo(THREE, G, L, O); restAttr(THREE, G, [O.body, O.lo, O.nohead]); if (wr) { const A = O.body.attributes.rest.array; for (const [i, q] of wr) A.set(q, i * 3) }
+  hairdo(THREE, G, L, O); restAttr(THREE, G, [O.body, O.lo, O.nohead]); pitRest(G.body, O.body.attributes.rest.array); if (wr) { const A = O.body.attributes.rest.array; for (const [i, q] of wr) A.set(q, i * 3) }
   return O;
 }
 // v667: účes a hlava bez šiltovky – nepotrebné trojuholníky (šiltovka, cop) vypadnú, nové vlasy sa pripoja na koniec siete
