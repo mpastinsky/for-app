@@ -23,6 +23,7 @@ const CSS = `#wdr{position:fixed;inset:0;z-index:900;display:flex;flex-direction
 #wdr .rw .c{width:42px;height:42px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.35);position:relative}#wdr .rw .c.on{box-shadow:0 0 0 3px #101e2b,0 0 0 6px #fff}#wdr .rw .t{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.12);font-size:.95rem;font-weight:600}#wdr .rw .t.on{background:#fff;color:#0d1a26}
 #wdr .ok{flex:0 0 auto;margin:10px 16px 0!important;min-height:56px;border-radius:20px;background:#fff;color:#0d1a26!important;font-size:1.1rem;font-weight:800}#wdr button:focus-visible{outline:3px solid #ffb52e;outline-offset:2px}
 @media (max-height:700px){#wdr .op{height:168px}}
+@media (max-aspect-ratio:1/1){#wdr .op.ln{height:228px}#wdr .op.ln p{margin:4px 0 2px}#wdr .op.ln .rw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 2px;padding:5px 16px}#wdr .op.ln .rw::-webkit-scrollbar{display:none}#wdr .op.ln .rw>*{flex:0 0 auto}}
 @media (min-aspect-ratio:1/1){#wdr{flex-direction:row}#wdr .pn{width:min(46vw,440px);border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-right:env(safe-area-inset-right,0px)}#wdr .tb{flex-wrap:wrap;overflow:visible}#wdr .op{height:auto;flex:1 1 auto;min-height:0}}
 @media (min-aspect-ratio:1/1) and (max-height:520px){#wdr .tb{flex-wrap:nowrap;overflow-x:auto}}`;
 let open = false;
@@ -71,11 +72,12 @@ export function openWardrobe(THREE, o = {}) {
   $(".zi").onclick = () => zoom(zT * 1.5); $(".zo").onclick = () => zoom(zT / 1.5);
   // --- možnosti
   const look = t => { if (t !== tab) flat(); tab = t; zoom(zT); const a = VIEW[t][2]; rotT = -a + Math.round((rotT + a) / (2 * Math.PI)) * 2 * Math.PI };
-  function options() { const M = menu(w), m = M.find(q => q.id === tab) || M[0], v = V[w]; op.textContent = "";
+  let ltab = ""; function options() { const M = menu(w), m = M.find(q => q.id === tab) || M[0], v = V[w]; const sl = tab === ltab ? [...op.querySelectorAll(".rw")].map(d => d.scrollLeft) : 0; ltab = tab; op.textContent = ""; op.classList.toggle("ln", tab === "shoe");   /* topánky: obe farby naraz na obrazovke */
     for (const r of m.rows) { if (r.on && !r.on(v)) continue; const p = document.createElement("p"), d = document.createElement("div"); d.className = "rw"; p.textContent = r.n; op.append(p, d);
       if (r.k === "txt") { textRow(r, v, p, d); continue }
       r.o.forEach((q, n) => { const i = q.v ?? n, b = document.createElement("button"), on = v[r.k] === i; b.className = (q.c ? "c" : "t") + (on ? " on" : ""); b.setAttribute("aria-pressed", on); if (q.c) { b.style.background = q.c; b.title = q.n; b.setAttribute("aria-label", r.n + ": " + q.n) } else b.textContent = q.n;
-        b.onclick = () => { v[r.k] = i; const y = op.scrollTop; options(); op.scrollTop = y; wear() }; d.appendChild(b) }) } }
+        b.onclick = () => { v[r.k] = i; const y = op.scrollTop; options(); op.scrollTop = y; wear() }; d.appendChild(b) }) }
+    op.querySelectorAll(".rw").forEach((d, i) => { const o = d.querySelector(".on"); d.scrollLeft = sl ? sl[i] || 0 : o ? o.getBoundingClientRect().left - d.getBoundingClientRect().left - d.clientWidth / 2 + 21 : 0 }) }
   // vlastný nápis: rovnaký pre muža aj ženu, prekreslí sa chvíľu po dopísaní
   let txT = 0; function textRow(r, v, p, d) { const i = document.createElement("input"), b = document.createElement("button"), m = document.createElement("p"), hint = () => { const bad = badTxt(i.value); i.classList.toggle("er", bad); m.textContent = bad ? "Bez vulgarizmov, prosím. Uprav nápis." : `Najviac ${r.max} znakov, na tričku a šiltovke. Prázdne pole = ${CLUBN}.` }; d.className = "tx"; m.className = "nt"; i.type = "text"; i.maxLength = r.max; i.value = v.txt || ""; i.placeholder = CLUBN; i.setAttribute("aria-label", r.n); i.autocomplete = "off"; i.spellcheck = false; i.enterKeyHint = "done"; b.className = "t"; b.textContent = "Vymazať";
     const put = () => { const t = cleanTxt(i.value, 1), ok = badTxt(t) ? "" : t; hint(); if (V.m.txt === ok && V.f.txt === ok) return; V.m.txt = V.f.txt = ok; clearTimeout(txT); txT = setTimeout(() => open && wear(), 450) };
@@ -83,7 +85,7 @@ export function openWardrobe(THREE, o = {}) {
   function tabs() { const M = menu(w); tb.textContent = ""; for (const m of M) { const b = document.createElement("button"); b.textContent = m.n; b.className = m.id === tab || tab === "all" && m === M[0] ? "on" : ""; b.onclick = () => { look(m.id); tabs(); options(); op.scrollTop = 0 }; tb.appendChild(b); if (m.id === tab) requestAnimationFrame(() => tb.scrollTo({ left: b.offsetLeft - tb.clientWidth / 2 + b.offsetWidth / 2, behavior: "smooth" })) }
     D.querySelectorAll("[data-w]").forEach(b => { b.classList.toggle("on", b.dataset.w === w); b.setAttribute("aria-pressed", b.dataset.w === w) }) }
   D.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { if (w === b.dataset.w) return; w = b.dataset.w; look("all"); tabs(); options(); wear() });
-  $(".rd").onclick = () => { const v = V[w], r = n => Math.random() * n | 0; for (const m of menu(w)) for (const q of m.rows) if (["shirt", "pattern", "shirt2", "legs", "legc", "cap", "shoe", "shoeb", "glove", "watch", "glass", "frame"].includes(q.k)) { const n = r(q.o.length); v[q.k] = q.o[n].v ?? n } if (r(3)) v.shoeb = r(3); if (r(3)) v.glass = 0; if (r(2)) v.pattern = 0; if (r(2)) v.glove = r(3); look("all"); tabs(); options(); wear() };
+  $(".rd").onclick = () => { const v = V[w], r = n => Math.random() * n | 0; for (const m of menu(w)) for (const q of m.rows) if (["shirt", "pattern", "shirt2", "legs", "legc", "cap", "shoe", "shoeb", "shoet", "glove", "watch", "glass", "frame"].includes(q.k)) { const n = r(q.o.length); v[q.k] = q.o[n].v ?? n } if (r(3)) v.shoeb = r(3); if (r(3)) v.glass = 0; if (r(2)) v.pattern = 0; if (r(2)) v.glove = r(3); look("all"); tabs(); options(); wear() };
   $(".rs").onclick = () => { V[w] = unpack(""); V.m.txt = V.f.txt = ""; look("all"); tabs(); options(); wear() };
   function close(save) { if (!open) return; open = false; clearTimeout(txT); cancelAnimationFrame(raf); for (const t of ["keydown", "keyup"]) removeEventListener(t, kd, true); LS("for.look.seen", "1");
     if (save) { LS("for.golfer", w); LS("for.look.m", pack(V.m)); LS("for.look.f", pack(V.f)) }
