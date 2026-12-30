@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 693;
+const CTLV = 694;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -257,7 +257,7 @@ function abandon(i) { const p = MP.P[i], g = G(); if (!p || p.done) return; p.do
   if (MP.P.every(q => q && q.done)) { finish(); const ok = MP.P.filter(q => q.n !== 99); try { g && g.showRes(ok.length ? ok[0].n : 0) } catch (e) {} setTimeout(patchRes, 0) }
   else if (g && i === MP.cur && g.S.mode === "aim") try { g.prepare() } catch (e) {}
   last = ""; mpHud() }   // v449: hráč s nedohranou loptičkou vypadne až po 5 min   // starý slot z predošlej stránky: 20 s; hráč, ktorý tu už hral (napr. uzamknutý mobil): 60 s – medzitým sa jeho ťah preskočí
-// v693: hráč sa vrátil s novým id → tokeny, súčty aj scorekarta idú s ním
+// v694: hráč sa vrátil s novým id → tokeny, súčty aj scorekarta idú s ním
 function recid(a, b) { for (const k of ["fl.tvtok", "fl.tvsum"]) { const o = jget(k, {}); if (o[a]) { o[b] = o[a]; delete o[a]; ss(k, JSON.stringify(o)) } }
   const sc = jget("fl.tvsc", null); if (sc && sc.s[a]) { sc.s[b] = sc.s[a]; delete sc.s[a]; ss("fl.tvsc", JSON.stringify(sc)) }
   const H = jget("fl.tvhon", []), j = H.indexOf(a); if (j >= 0) { H[j] = b; ss("fl.tvhon", JSON.stringify(H)) } }
@@ -395,7 +395,7 @@ function driveNow(i) { if (!canDrive(i)) return; const p = MP.P[i], s = p.s, c =
   const r = { slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice(), gl: s.cart[2] || (s.cart[2] = []) };
   const S = window.__split; if (S.add(r)) { s.rideDone = 0; if (S.lay) S.lay(); carts(); last = "" } }
 // v688 (Martin 30.12.: „ak hráč čaká na súpera, môže si okrem jazdenia kúpiť pivo, stojí 1 token, ktorý získa, keď vyhrá jamku“, „daj na výber pivo a vodu s citrónom“):
-// fl.tvtok = { cid: [získané, minuté] }; token dáva finish() jedinému víťazovi jamky, 3 tokeny za celé kolo (v693), 1 za súťaž na range (__tvRange.won); ▶ Štart ich nemaže. Pije sa vo vlastnom okne delenej TV (window.__drink v 3d/index.html). Hra na pijúceho nečaká:
+// fl.tvtok = { cid: [získané, minuté] }; token dáva finish() jedinému víťazovi jamky, 3 tokeny za celé kolo (v694), 1 za súťaž na range (__tvRange.won); ▶ Štart ich nemaže. Pije sa vo vlastnom okne delenej TV (window.__drink v 3d/index.html). Hra na pijúceho nečaká:
 // kto príde na rad skôr, než sa stihol napiť (3 s), dostane token späť.
 const DRPR = 1, DRKN = { pivo: "🍺 pivo", voda: "🍋 vodu s citrónom" };
 const tokOf = i => { const o = jget("fl.tvtok", {})[PL[i]] || [0, 0]; return Math.max(0, o[0] - o[1]) };
@@ -662,7 +662,7 @@ const unfin = () => holeBusy() ? MP.P.map((q, i) => q && !q.done ? pname(i) : ""
 function leaveHole() { const g = G(); if (OVP || !g || !holeBusy()) return; const L = [];
   MP.P.forEach((p, i) => { if (!p || p.done) return; const st = i === MP.cur ? g.S.strokes : ((p.s && p.s.strokes) || 0) + (p.wc ? 1 : 0); p.done = true; p.ab = 1; p.n = Math.max((g.PAR || 4) + 2, st + 1); L.push(pname(i) + " " + p.n) });
   finish(); ss("fl.tvnf", "Jamka " + (crs === "akademia" ? "A" : "") + hole + " nedohraná, zapísané: " + L.join(", ") + (MP.gw ? " · " + MP.gw : "")) }
-// v693 (Martin 30.12.: „keď niekto vyhrá hru či jamku, zbierajú sa mu tokeny“): kolo = odohrané všetky jamky ihriska (v ľubovoľnom poradí, sc.g = jamky od posledného vyhodnotenia);
+// v694 (Martin 30.12.: „keď niekto vyhrá hru či jamku, zbierajú sa mu tokeny“): kolo = odohrané všetky jamky ihriska (v ľubovoľnom poradí, sc.g = jamky od posledného vyhodnotenia);
 // vyhráva najmenší súčet spomedzi tých, čo dohrali všetky jamky. Vráti null (kolo ešte beží), { c: null } pri remíze alebo { c: cid, t: údery }.
 const GAMETOK = 3;
 function gameWon(sc, k) {
