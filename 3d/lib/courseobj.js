@@ -190,10 +190,46 @@ export function buildSteelShed(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g
   // tabuľa na stĺpiku vľavo, modrá tabuľa ležiaca na zemi
   {const X=-2.65,Z=fz+1.1,a1=bx(mW,.36,1.6,.05,X,gy(X)+.9,Z,.5),a2=bx(mMr,.32,.5,.055,X,gy(X)+1.2,Z,.5);a1.userData.pad=.2;brkTag(THREE,g,[a1,a2],"tabuľu","wood",[1,6]);const b=bx(mBl,1.1,.03,.6,X-.9,gy(X-.9)+.04,Z+.7,.5);b.rotation.y=.35;b.userData.noColl=1}
   g.rotation.y=R;g.position.copy(io.W(x,y,z0));g.name="steelshed";return g}
+// v700 (Martin 30.12., „nemám fotku“): omietnutá kôlňa pri jazere (jamky 9/18). Z leteckej snímky je známy len pôdorys a svetlá plechová strecha,
+// omietka, dvere (na sever, z juhu sú kríky), okno a mriežky v štítoch sú odhad – pri fotke od Martina treba upraviť. Platí pre hut bez open/wood s L > 4.
+export function buildPlasterShed(THREE,O,io){const{x,y,z0,R,hr}=pose(THREE,O,io),g=new THREE.Group(),L=O.L,Wd=O.W,H=O.h||2.4,rh=O.rh||Math.min(1.6,Wd*.3);
+  const lit=(k,c,e)=>{const m=tm(THREE,k,c);m.emissive.set(c);m.emissiveMap=m.map;m.emissiveIntensity=e;return m},L3=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));   // steny v tieni trochu svietia vlastnou farbou, inak sú sivé
+  const mP=lit("plaster",0xf0dcb0,.2),mS=lit("plaster",0xa39a8c,.12),mC=new THREE.MeshLambertMaterial({map:hwTex(THREE,"corr"),color:0xffffff,emissive:0xffffff,emissiveMap:hwTex(THREE,"corr"),emissiveIntensity:.12,side:THREE.DoubleSide}),
+    mD=lit("wood",0xffffff,.15),mF=L3(0x5a4028,{emissive:0x5a4028,emissiveIntensity:.15}),mZ=L3(0xa9afb2),mK=L3(0x23262a),mG=L3(0x6f8fa3,{emissive:0x33454f,emissiveIntensity:.5}),mV=tm(THREE,"vent");mG.userData.glass=1;
+  let lo=1e9,hi=-1e9;for(const X of[-L/2,0,L/2])for(const Z of[-Wd/2,0,Wd/2]){const q=hr(X,Z);lo=Math.min(lo,q);hi=Math.max(hi,q)}
+  const yb=lo-.2,D=-1,fz=D*Wd/2;   // D = strana dverí (−z = sever)
+  const bx=(m,w,h,d,X,Y,Z,s=1,rot)=>{const me=new THREE.Mesh(hwUV(THREE,new THREE.BoxGeometry(w,h,d),s,rot),m);me.position.set(X,Y,Z);me.castShadow=me.receiveShadow=true;g.add(me);return me};
+  const dx=-1.1,fl=Math.max(hr(dx-.8,fz),hr(dx+.8,fz))+.06,top=Math.max(H,fl+2.35);   // podlaha pri dverách nad terénom
+  bx(mP,L,top-yb,Wd,0,(top+yb)/2,0,2);
+  {const pl=Math.min(fl,hi)+.12;for(const s of[-1,1]){bx(mS,L+.08,pl-yb,.04,0,(pl+yb)/2,s*(Wd/2+.02));bx(mS,.04,pl-yb,Wd,s*(L/2+.02),(pl+yb)/2,0)}}
+  {const p=[],u=[];for(const s of[-1,1]){const X=s*L/2;for(const[Y,Z]of s>0?[[top,Wd/2],[top,-Wd/2],[top+rh,0]]:[[top,-Wd/2],[top,Wd/2],[top+rh,0]]){p.push(X,Y,Z);u.push(Z/2,Y/2)}}   // štíty
+    const ge=new THREE.BufferGeometry();ge.setAttribute("position",new THREE.Float32BufferAttribute(p,3));ge.setAttribute("uv",new THREE.Float32BufferAttribute(u,2));ge.computeVertexNormals();const me=new THREE.Mesh(ge,mP);me.castShadow=me.receiveShadow=true;g.add(me)}
+  // strecha: vlnitý plech, hrebeň, štítové a odkvapové dosky, žľaby
+  {const ov=.35,Lr=L+.6,k=rh/(Wd/2),hw=Wd/2+ov,sl=Math.hypot(hw,k*hw),an=Math.atan(k);
+    for(const s of[-1,1]){const ge=new THREE.PlaneGeometry(Lr,sl),U=ge.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*Lr/.6,U.getY(i)*sl/1.5);
+      ge.rotateX(-Math.PI/2+s*an);const me=new THREE.Mesh(ge,mC);me.position.set(0,top+rh-k*hw/2+.05,s*hw/2);me.castShadow=me.receiveShadow=true;g.add(me);
+      for(const e of[-1,1]){const b=bx(mF,.05,.16,sl,e*(Lr/2-.03),top+rh-k*hw/2-.04,s*hw/2);b.rotation.x=s*an;b.userData.noColl=1}
+      const Y=top-k*ov;bx(mF,Lr-.04,.14,.04,0,Y-.04,s*(hw-.05)).userData.noColl=1;
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,Lr,8),mZ);c.rotation.z=Math.PI/2;c.position.set(0,Y-.03,s*(hw+.04));c.castShadow=true;c.userData.noColl=1;g.add(c);
+      const X=L/2-.12,yg=hr(X,s*Wd/2)+.1,d=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,Y-.1-yg,8),mZ);d.position.set(X,(Y-.1+yg)/2,s*(Wd/2+.1));d.castShadow=true;d.userData.noColl=1;g.add(d);
+      const q=bx(mZ,.06,.06,ov,X,Y-.1,s*(Wd/2+ov/2+.04));q.userData.noColl=1}
+    bx(mZ,Lr,.05,.2,0,top+rh+.06,0).userData.noColl=1}
+  // dvojkrídlové doskové dvere s pántmi
+  {const w=1.6,h=2.05,Z=fz+D*.03,y0=fl;for(const s of[-1,1]){bx(mD,w/2-.01,h,.05,dx+s*w/4,y0+h/2,Z,.5);for(const v of[.3,h-.3])bx(mK,.5,.05,.02,dx+s*(w/2-.27),y0+v,Z+D*.035)}
+    bx(mK,.03,.16,.05,dx+.08,y0+1.02,Z+D*.05);for(const s of[-1,1])bx(mF,.09,h+.09,.08,dx+s*(w/2+.045),y0+h/2+.045,Z);bx(mF,w+.18,.09,.08,dx,y0+h+.045,Z);
+    bx(mS,w+.4,.5,.7,dx,y0-.27,fz+D*.35);   // prah
+    openAt(THREE,g,dx,0,fz,Math.PI,{n:"dvere",k:"wood",w:w+.2,h:h+.1,y:y0,d:[-.02,.12],hole:{w:w-.04,h:h-.02,y:y0+.01,z:.02}})}
+  // okno vedľa dverí a okno vo východnom štíte
+  const win=(X,Z,ry,yc)=>{const q=new THREE.Group(),w=.9,h=.8,b=(m,W2,H2,D2,a,c,z)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(W2,H2,D2),m);me.position.set(a,c,z);me.castShadow=true;q.add(me)};
+    b(mG,w,h,.015,0,yc,.02);for(const s of[-1,1]){b(mF,.07,h+.14,.07,s*(w/2+.035),yc,.03);b(mF,w,.07,.07,0,yc+s*(h/2+.035),.03)}b(mF,.045,h,.05,0,yc,.03);b(mF,w,.035,.045,0,yc,.03);b(mS,w+.3,.05,.16,0,yc-h/2-.1,.08);
+    q.position.set(X,0,Z);q.rotation.y=ry;g.add(q);openAt(THREE,g,X,0,Z,ry,{n:"okno",k:"glass",w:w+.16,h:h+.16,y:yc-h/2-.08,d:[-.02,.075],hole:{w,h,y:yc-h/2,z:.012}})};
+  const yw=Math.min(top-.65,fl+1.55);win(1.6,fz,Math.PI,yw);win(L/2,0,Math.PI/2,yw);
+  for(const s of[-1,1])bx(mV,.03,.32,.42,s*(L/2+.015),top+rh*.45,0,.42).userData.noColl=1;   // vetracie mriežky v štítoch
+  g.rotation.y=R;g.position.copy(io.W(x,y,z0));g.name="plastershed";return g}
 export function buildObjects(THREE,DATA,{loc,W,hL}){const out=[];
 // objekty z leteckých záberov (DATA.objects: [{t:"shade",p:[e,n],r}] – slnečník/prístrešok pri odpalisku)
 // hut: {t:"hut",p,L,W,a(° os L od východu),h(odkvap),rh(výška hrebeňa nad odkvapom),roof:"light"|"dark"|"red",wall:"wood",open:1 = len stĺpy} – kôlňa/prístrešok (jamka 9), drevená chatka s červenou strechou (jamka 15)
-for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),z=hL(x,y)-.1,L=O.L,Wd=O.W,H=O.h||2.4,rh=O.rh||Math.min(1.6,Wd*.3),g=new THREE.Group();
+for(const O of (DATA.objects||[])){if(O.t!=="hut")continue;if(!O.open&&O.wall!=="wood"&&O.L>4){out.push(buildPlasterShed(THREE,O,{loc,W,hL}));continue}const[x,y]=loc(O.p),ar=O.a*Math.PI/180,[x2,y2]=loc([O.p[0]+Math.cos(ar),O.p[1]+Math.sin(ar)]),R=Math.atan2(y2-y,x2-x),z=hL(x,y)-.1,L=O.L,Wd=O.W,H=O.h||2.4,rh=O.rh||Math.min(1.6,Wd*.3),g=new THREE.Group();
   const mW=new THREE.MeshLambertMaterial({color:O.open||O.wall==="wood"?0x7a6048:0xe8e2d2}),mR=new THREE.MeshLambertMaterial({color:O.roof==="dark"?0x4b4f55:O.roof==="red"?0xa5432f:0xdfe2e2,side:THREE.DoubleSide,flatShading:true});
   if(O.open){for(const sx of[-1,0,1])for(const sz of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,H,6),mW);c.position.set(sx*(L/2-.3),H/2,sz*(Wd/2-.3));c.castShadow=true;g.add(c)}
     const b=new THREE.Mesh(new THREE.BoxGeometry(L*.6,.45,.4),mW);b.position.set(0,.23,-Wd/4);g.add(b);brkTag(THREE,g,[b],"lavicu","wood",[2,5])}
