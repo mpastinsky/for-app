@@ -4,7 +4,7 @@
 // do vody sa dá vojsť, ďalej od brehu sa vozík utopí → „Utopený vozík“ a späť na prehľad. Počas jazdy sú skryté biele čiary jamiek.
 // Ovládanie: mobil = tlačidlá ◀ ▶ (zatáčanie) a Plyn / Brzda-cúvanie, počítač = WASD alebo šípky (+ medzerník brzda).
 // Kamera ide za vozíkom; ťahom po obrazovke sa dá rozhliadnuť (po pustení sa vráti za vozík). Nič sa neukladá.
-import { cartModel, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
+import { cartModel, fatWheels, glassCracks, loadGlass, saveGlass } from "./clubhouse.js";
 import { brkOf } from "./breakall.js";
 import { WHEEL_Z } from "./steerwheel.js";
 import { loadGolfer, seatDriver, lookOf } from "./golfer.js";
@@ -39,7 +39,7 @@ export function startCart(o) {
       const l = Math.hypot(a, b), k = .3 / l, h1 = hG(pe, pn), h0 = hG(pe - (c * a - s * b) * k, pn - (s * a + c * b) * k); if (h1 - h0 > FL_STEP && (yS == null || h1 - yS > FL_STEP)) return true }
     return false };
   const tunWall = (x, y) => { for (const T of TUN) { const [a, b] = tunLoc(T, x, y); if (Math.abs(a) < T.Lt / 2 + .3 && Math.abs(b) > T.w / 2 - .05 && Math.abs(b) < T.ts && (tunLow || (yS ?? -1e9) < T.road - .6)) return true } return false };
-  const V_PATH = 90 / 3.6, V_GRASS = 68 / 3.6, V_SAND = 27 / 3.6, V_WATER = 18 / 3.6, V_REV = 30 / 3.6,   // v316 (Martin): ďalších 1,5× (v310: 60/45/18/12)
+  const V_PATH = 90 / 3.6, V_GRASS = 68 / 3.6, V_SAND = 27 / 3.6, V_SANDF = 58 / 3.6, V_WATER = 18 / 3.6, V_REV = 30 / 3.6,   // v316 (Martin): ďalších 1,5× (v310: 60/45/18/12)
       // v308: ešte rýchlejší, bunker povolený (pomalší)
     WB = 1.5, HL = 1.15, HW = .58;
   // ---------- prekážky ----------
@@ -130,6 +130,9 @@ export function startCart(o) {
     return null };
   // ---------- vozík ----------
   const car = cartModel(THREE, { rental: true, steer: true }); scene.add(car);
+  // plameň nitra: dva svietiace kužele za zadnou nápravou, blikajú; po pustení zhasnú
+  let flameT = -1e9, FLM = null; const flame = (now, on, dt) => { if (!FLM) { if (!on) return; FLM = new THREE.Group(); for (const [c, r, l, op] of [[0xff7a1a, .1, .95, .55], [0xffe27a, .06, .6, .8], [0x9fd4ff, .035, .3, .9]]) for (const z of [-.3, .3]) { const g = new THREE.ConeGeometry(r, l, 12, 1, true).rotateZ(-Math.PI / 2).translate(l / 2, 0, 0), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.position.set(1.3, .36, z); m.userData.noColl = 1; m.renderOrder = 6; FLM.add(m) } FLM.userData.k = 0; car.add(FLM) }
+    const k = FLM.userData.k += ((on ? 1 : 0) - FLM.userData.k) * Math.min(1, dt * 12); FLM.visible = k > .03; if (FLM.visible) for (const m of FLM.children) m.scale.set(k * (.75 + Math.random() * .5), k * (.9 + Math.random() * .2), k * (.9 + Math.random() * .2)); if (on && Math.random() < .5) smoke(e - Math.cos(th) * 1.9, n - Math.sin(th) * 1.9, -Math.cos(th) * 2, -Math.sin(th) * 2, .3) };
   let DRV = null, drvW = ""; const seat = () => { const w = lookOf(o.slot); if (w === drvW) return; drvW = w; loadGolfer(THREE, w).then(G => { if (!car.parent || drvW !== w) return; if (DRV) { car.remove(DRV.obj); DRV.dispose() } DRV = seatDriver(THREE, G, car) }).catch(e => console.warn(e)) }; seat();   // v603: vodič = postava hráča (o.slot), pri zmene výberu alebo profilu sa vymení   // v587 (Martin 26.12.: „daj ho do hry aj za golfový vozík“): golfista za volantom, ruky idú s volantom
   const GLS = o.glass || loadGlass(); glassCracks(THREE, car, GLS);   // v408: prasknuté čelné sklo (od loptičky) ostáva, kým nedostaneš nový vozík
   let wSpin = 0, inBush = null, leafT = 0, e = o.start.e, n = o.start.n, th = o.start.th, v = 0, st = 0, yS = null, camYaw = 0, sink = 0, drownT = 0, lastMark = null, greenWarn = false,
@@ -227,7 +230,7 @@ export function startCart(o) {
   const q = new THREE.Quaternion(), mB = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), F = new THREE.Vector3();
   const near0 = camera.near, far0 = camera.far, fov0 = camera.fov; camera.near = .3; camera.far = Math.min(far0, 4000); camera.updateProjectionMatrix();
   // ---------- ovládanie ----------
-  const key = { f: 0, b: 0, l: 0, r: 0, sp: 0 }, ptr = new Map();
+  const key = { f: 0, b: 0, l: 0, r: 0, sp: 0, nt: 0 }, ptr = new Map();
   const css = document.createElement("style"); css.textContent = `${o.hideCss || ""}body.cartmode .hole,body.cartmode .akl,body.cartmode .clubl,body.cartmode .rngl,body.cartmode .rp18,body.cartmode #fab18,body.cartmode #rec18,body.cartmode #rec3b,body.cartmode #me3b,body.cartmode #me3p,body.cartmode #rnd18,body.cartmode #pop18,body.cartmode #tees,body.cartmode #bar,body.cartmode #nav3,body.cartmode #top,body.cartmode #note{display:none!important}
 #cartui{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cartui button{pointer-events:auto;touch-action:none;border:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -289,9 +292,13 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   ui.querySelector(".hop").addEventListener("pointerdown", ev => { ev.preventDefault(); hop() });   // pointerdown: druhý prst na iPhone nedostane click, kým prvý drží plyn
   // v651 (Martin 29.12.): zamávať hráčovi – vodič vystrie ľavú ruku do strany a usmeje sa (lib/wave.js); aj počas jazdy
   // v702 (Martin 30.12.): pivo / voda s citrónom vo vozíku; fin(t) = koľko s stihol piť (koniec, vystúpenie). Pri prezlečení vodiča sa pitie ukončí.
+  // smer k súperovi voči vozíku: kto je na rade (jeho kamera, window.__oppCam v hre), inak najbližší iný vozík
+  const lookAt = () => { let P = window.__oppCam && o.slot != null ? window.__oppCam(o.slot) : null; if (!P) { const S = window.__split; let b = 1e9; if (S && S.on && S.d) S.d.forEach((d, k) => { if (!d || !d.state || d.car === car) return; const q = d.state(), l = Math.hypot(q.e - e, q.n - n); if (l < b) { b = l; P = [q.e, q.n] } }) }
+    return P ? Math.atan2(P[1] - n, P[0] - e) - th : null };
   let DK = null; const drink = (kind, fin) => { if (DK || lost() || stopped || !DRV) return false; DRV.drink(kind); DK = { d: DRV, t: 0, fin }; return true }, drinkEnd = () => { const q = DK; DK = null; if (q) try { q.fin(q.t) } catch (e) { console.warn(e) } },
     drinkTick = () => { if (!DK) return; const x = DK.d === DRV && DRV && DRV.drinking(); if (x) DK.t = Math.max(DK.t, x.t); if (!x) drinkEnd() };
-  const wave = at => { if (!lost() && !stopped && DRV) DRV.wave(at) }; ui.querySelector(".wav").addEventListener("pointerdown", ev => { ev.preventDefault(); wave(ev.timeStamp) });
+  const wave = at => { if (!lost() && !stopped && DRV) DRV.wave(at) }; const bonk = (react, z, from) => !!DRV && !lost() && !stopped && DRV.bonk(react, z, from, () => Math.abs(v) < 1.5);   // v711: vodiča (alebo jeho vozík) trafila loptička; v jazde ostane pravá ruka na volante
+  ui.querySelector(".wav").addEventListener("pointerdown", ev => { ev.preventDefault(); wave(ev.timeStamp) });
   const KM0 = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", Space: "sp" }, KM = o.keyMap || KM0;
   // v391 (delená TV): o.keyMap = vlastné klávesy tohto vozíka (hráč 1 WASD, hráč 2 šípky); "cam"/"exit" v mape = pohľad/vystúpiť
   const kd = ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; const k = KM[ev.code];
@@ -375,37 +382,41 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     if (dead) { inp.f = inp.b = 0; if (now - dead > 1300 && !ui.querySelector(".drn")) { const d = document.createElement("div"); d.className = "drn"; d.style.pointerEvents = "auto";
         d.innerHTML = `💥 Zničený vozík<small>${o.deadNote || "Nový vozík ťa čaká na začiatku jamky."}</small><div class="fb"><button class="pr" data-a>${o.flipNew || "🚗 Nový vozík"}</button><button data-w>${o.flipWalk || "🚶 Hrať pešo"}</button></div>`;
         d.querySelector("[data-a]").onclick = () => stop({ flip: 1, again: 1, dead: 1 }); d.querySelector("[data-w]").onclick = () => { if (o.onWalk) { stopped = true; o.onWalk(e, n) } else stop({ flip: 1, dead: 1 }) }; ui.appendChild(d) } }
+    // v709 (Martin 30.12.): nitro (za tokeny) – kým sa drží tlačidlo, vozík ide sám plným plynom a dvojnásobne rýchlo, zásoba sa míňa; hrubšie kolesá = piesok ho skoro nebrzdí. Stav hráča drží tvbridge.js (__tvGar)
+    const GR = window.__tvGar && o.slot != null ? window.__tvGar.get(o.slot) : null, fat = !!(GR && GR.wh); fatWheels(THREE, car, fat);
+    const nit = !!(key.nt && GR && GR.nt > 0 && !dead && !inp.b && !key.sp); if (nit) { inp.f = 1; window.__tvGar.use(o.slot, dt); flameT = now }
     const burn = !!(inp.f && inp.b), thr = burn ? 0 : (inp.f ? 1 : 0) - (inp.b ? 1 : 0);   // v388: plyn + brzda naraz = brzda drží vozík, kolesá sa pretáčajú
     if (thr) lastThr = thr;
     const ax = joy ? joy[1] : axL != null ? axL : !o.split && typeof window.__cartAx === "number" ? window.__cartAx : null, steer = ax != null ? -Math.sign(ax) * Math.pow(Math.abs(ax), 1.5) : (inp.l ? 1 : 0) - (inp.r ? 1 : 0);   /* v481 (Martin: volant príliš citlivý): progresívna krivka joysticku – jemné pohyby zatáčajú menej */
-    const lift = onPath0(e, n), wz = inZ(WZ, e, n), sz = !wz && inZ(SZ, e, n), wd = wz ? edgeD(wz.P, e, n) : 0, vmax = wz ? V_WATER : sz ? V_SAND : lift ? V_PATH : V_GRASS;
+    const lift = onPath0(e, n), wz = inZ(WZ, e, n), sz = !wz && inZ(SZ, e, n), wd = wz ? edgeD(wz.P, e, n) : 0, vmax = (wz ? V_WATER : sz ? (fat ? V_SANDF : V_SAND) : lift ? V_PATH : V_GRASS) * (nit ? 2 : 1);
     // sklon pozdĺž vozíka (gravitácia spomaľuje do kopca, zrýchľuje z kopca)
     const c = Math.cos(th), s = Math.sin(th), grade = (hG(e + c * HL, n + s * HL) - hG(e - c * HL, n - s * HL)) / (2 * HL);
     let a = -9.81 * grade * .55;
     if (air) a = 0;
     if (air) a -= v * .02;
     else if (key.sp || burn) a += -Math.sign(v) * 15;
-    else if (thr > 0) a += v < -.1 ? 14 : 11.5 * Math.max(0, 1 - v / vmax);
+    else if (thr > 0) a += v < -.1 ? 14 : (nit ? 26 : 11.5) * Math.max(0, 1 - v / vmax);
     else if (thr < 0) a += v > .1 ? -14 : -3.9 * Math.max(0, 1 + v / V_REV);
     else a += -Math.sign(v) * 1.6;   // motorová brzda
     if (wz) a -= v * .9;   // voda brzdí
-    if (sz) a -= v * .7;   // piesok brzdí
+    if (sz) a -= v * (fat ? .12 : .7) * (nit ? .5 : 1);   // piesok brzdí
     const bz = air ? null : softAt(e, n, th, (B, q) => leanHit(B, q, now));   // v385: krík – odpor prútov úmerný veľkosti kríka a hĺbke v ňom (~rýchlosť²), nikdy nezastaví úplne pri plyne
     if (bz) { if (bz[5] && Math.abs(v) > .3 && window.SFX) SFX.rustle(v, bz[4]);   /* v626: šuchot, kým sa vozík trie o tuje */
       const k = (.25 + .35 * Math.min(1, bz[3] / SOFT_H)) * bz[4]; a -= v * k * (1 + Math.abs(v) * .08);
       if (Math.abs(v) > 1.5 && bz !== null && (!inBush || inBush[0] !== bz[0] || inBush[1] !== bz[1])) { inBush = bz; if (now - leafT > 350) { leafT = now; leafBurst(bz[0], bz[1], hG(bz[0], bz[1]) + bz[3] * .7, Math.min(24, 6 + Math.abs(v) * 1.5)); if (Math.abs(v) > 4) toast(bz[5] ? "🌿 Cez tuje" : "🌿 Cez krík") } } }
     else inBush = null;
     const pv = o.pave ? o.pave(e, n) : null; /* v518: dlažba / betón pod vozíkom (areal.js paveLookup) */ if (window.SFX) SFX.cart(SID, v, thr || burn, !!dead, air ? "air" : wz ? "water" : sz ? "sand" : pv ? pv : lift ? "hard" : inZ(GZ, e, n) ? "green" : inZ(TZ, e, n) ? "tee" : "grass", grade);   /* v424: zvuk podľa povrchu */ const v0 = v; v += a * dt; if (!thr && Math.sign(v) !== Math.sign(v0) && v0 !== 0) v = 0; if ((key.sp || burn) && Math.sign(v) !== Math.sign(v0)) v = 0;
-    if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : 4) * dt); if (v < -V_REV) v = -V_REV;
+    if (v > vmax) v = Math.max(vmax, v - (wz || sz ? 9 : v > V_PATH ? 12 : 4) * dt); if (v < -V_REV) v = -V_REV;
     if (!air && !thr && Math.abs(v) < .05 && Math.abs(grade) < .06) v = 0;
     // zatáčanie (bicyklový model), menší uhol vo vyššej rýchlosti
-    const smax = .46 * (1 - .75 * Math.min(1, Math.abs(v) / V_PATH)); st += (steer * smax - st) * Math.min(1, dt * 3.8);   /* v481: menší max. uhol (.55→.46) a pomalšie natáčanie (6→3.8) */   // v rýchlosti menší uhol (ovládateľnosť)
+    const smax = .46 * (1 - .75 * Math.min(1, Math.abs(v) / V_PATH)) * Math.min(1, V_PATH * V_PATH / (v * v + 1e-6));   /* v709: pri nitre menší uhol, inak by sa prevrátil */ st += (steer * smax - st) * Math.min(1, dt * 3.8);   /* v481: menší max. uhol (.55→.46) a pomalšie natáčanie (6→3.8) */   // v rýchlosti menší uhol (ovládateľnosť)
     const dth = air ? 0 : v * Math.tan(st) / WB * dt, nth = th + dth, ne = e + Math.cos(nth) * v * dt, nn = n + Math.sin(nth) * v * dt;
     airH = air && JMP ? Math.max(0, yS - hG(e, n) - onPath(e, n)) : 0;
     if (v !== 0 || dth !== 0) {
       let h = hitAt(ne, nn, nth);
       // v353: tenké objekty (tabule vzdialeností ~10 cm) – pri rýchlej jazde krok snímky (až ~1 m) by ich preskočil → medzikroky
       if (!h) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .25); for (let k = 1; k < ns; k++) { const f = k / ns, H = coHit(e + (ne - e) * f, n + (nn - n) * f, th + dth * f, CO).filter(C => !ghost.has(C)); if (H.length) { hitCO = H; h = "🏠 Prekážka"; break } } }
+      if (!h && Math.abs(v) > V_PATH) { const ns = Math.ceil(Math.hypot(ne - e, nn - n) / .6); for (let k = 1; k < ns && !h; k++) h = hitAt(e + (ne - e) * k / ns, n + (nn - n) * k / ns, th + dth * k / ns) }   // v709: nitro nesmie preskočiť strom
       // v472 (Martin: vozík sa zasekáva pri tribúne a chatke Halfway): šikmý náraz do budovy/stola = vozík sa po nej zošmykne (natočí pozdĺž), nezastane ako pri čelnom náraze
       let slid = false;
       if (h && air && JMP && JMP.slow && !h.startsWith("🗺️")) { const low = vY > 0 && (h.startsWith("🧱 Vysoký") || h.startsWith("🏠") && hitCO && hitCO.every(C => C.wb.max.y - 2.5 - hG(e, n) < 1.35)); if (!low) v = 0; slid = true; h = null }   // v547: skok z miesta – nízke preskočí, pred vysokým len poskočí
@@ -490,7 +501,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       if (now - skMsg > 4000) { skMsg = now; toast("🔥 Šmyk – kolesá sa pretáčajú") } }
     // bunker: kolesá sa pretáčajú (pri plyne lieta piesok dozadu, vozík sa trasie)
     if (onS && thr && !air && Math.random() < .9) { const dir = thr > 0 ? -1 : 1, spin = Math.max(.4, 1.4 - Math.abs(v) / V_SAND);
-      for (const b2 of [.55, -.55]) sandKick(e - c2 * .85 - s2 * b2, n - s2 * .85 + c2 * b2, c2 * dir * 2 * spin, s2 * dir * 2 * spin, 2) }
+      if (!fat || Math.random() < .3) for (const b2 of [.55, -.55]) sandKick(e - c2 * .85 - s2 * b2, n - s2 * .85 + c2 * b2, c2 * dir * 2 * spin, s2 * dir * 2 * spin, 2) }
     const fw = W(Math.cos(th), Math.sin(th), 0).sub(W(0, 0, 0)).normalize();   // smer jazdy vo svete
     F.copy(fw).multiplyScalar(1.5).setY((hFL + hFR - hRL - hRR) / 2);   // dopredu so sklonom
     const lf = W(-Math.sin(th), Math.cos(th), 0).sub(W(0, 0, 0)).normalize(); Z.copy(lf).multiplyScalar(1.1).setY((hFL + hRL - hFR - hRR) / 2);   // doľava so sklonom
@@ -507,12 +518,12 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     // HUD
     if (o.act && !dead && ++actK % 10 === 1) { const A = o.act(e, n, th); actF = A && A.f; actB.hidden = !A; if (A && actB.textContent !== A.t) actB.textContent = A.t }   // tlačidlo akcie (napr. „Vyskúšať jamku“ pri odpalisku)
     if (o.exitHot) retB.classList.toggle("hot", !!o.exitHot(e, n));
-    const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${v < -.05 ? " ⟲" : ""}${dmg >= 1 ? " · 💥 " + Math.min(100, Math.round(dmg * 10)) + " %" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
+    const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${GR && GR.nt > 0 ? " · 🚀 " + Math.ceil(GR.nt) + " s" : ""}${v < -.05 ? " ⟲" : ""}${dmg >= 1 ? " · 💥 " + Math.min(100, Math.round(dmg * 10)) + " %" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
     if (tst.style.opacity === "1" && now - msgT > 2200) tst.style.opacity = "0";
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
     if (!drag && now - lastDrag > 1200 && Math.abs(v) > .3) camYaw *= Math.pow(.2, dt);
     if (car.userData.wheel) car.userData.wheel.rotation.z = st / .46 * .803;   /* v596 (Martin 26.12.: „volant by mal držať“): volant sa točí presne o toľko ako ruky (46°), takže ho stále zvierajú */     // v455 (Martin: točil sa opačne); v362: volant sa točí so zatáčaním
-    seat(); if (DRV) { DRV.steer(st / .46); } drinkTick();   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
+    flame(now, nit, dt); seat(); if (DRV) { DRV.steer(st / .46, DK ? lookAt() : null); } drinkTick();   // v594 (Martin 26.12.: „zobraz časti ruky, ako sa hýbu počas točenia“): z pohľadu od volantu vidno ruky a nohy vodiča, len hlava je skrytá (kamera je v očiach)
     if (camMode === 2) {   // v362: od volantu – oči vodiča (sedadlo pri volante), kamera pevne s vozíkom (sklon, náklon, pruženie); ťahom sa vodič rozhliadne; v594: pohľad nižšie, aby boli ruky na volante nad tlačidlami
       camYaw = Math.max(-HEAD, Math.min(HEAD, Math.atan2(Math.sin(camYaw), Math.cos(camYaw))));
       car.updateMatrixWorld(); const ca = Math.cos(camYaw), sa = Math.sin(camYaw), d0 = camera.aspect < 1 ? .32 : .25, dn = Math.tan(d0 + (.14 - d0) * Math.abs(camYaw) / HEAD);   // dopredu pohľad nižšie (ruky na volante), do strany skôr na ihrisko
@@ -520,7 +531,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
       cp.copy(ct); lookS.copy(lookT); camera.position.copy(cp); camera.lookAt(lookS); return }
     const camFar = camMode === 1;
     if (inPark && (Math.abs(v) > .4 || Math.hypot(e - o.start.e, n - o.start.n) > .6)) { inPark = false; tStart = now - 600 }   /* v488 (Martin): kamera spredu, kým sa vozík nezačne hýbať */   // v486: vyšiel z prístrešku → kamera plynulo za vozík
-    const dkF = DK && Math.abs(v) < .3 && !drag && now - lastDrag > 1200, sp = Math.min(1, Math.abs(v) / V_PATH), D = (dkF ? 3.9 : camFar ? 15 : 6.5) + sp * 2.5, Hc = (dkF ? 1.55 : camFar ? 7 : 2.7) + sp * .8, cy = inPark || dkF ? th + Math.PI + (dkF ? .5 : .35) : th + camYaw   /* v702: stojí a pije → kamera spredu, nech je pohár vidno */, ce = e - Math.cos(cy) * D, cn = n - Math.sin(cy) * D;
+    const dkF = DK && Math.abs(v) < .3 && !drag && now - lastDrag > 1200, sp = Math.min(1, Math.abs(v) / V_PATH), D = (dkF ? 3.9 : camFar ? 15 : 6.5) + sp * 2.5, Hc = (dkF ? 1.55 : camFar ? 7 : 2.7) + sp * .8, cy = inPark || dkF ? th + Math.PI + (dkF ? (y => .25 + y * .7)(DK.d.drinking().yaw || 0) : .35) : th + camYaw   /* v702: stojí a pije → kamera spredu, nech je pohár vidno */, ce = e - Math.cos(cy) * D, cn = n - Math.sin(cy) * D;
     ct.copy(W(ce, cn, Math.max(yS + Hc, hG(ce, cn) + 1.2)));
     lookT.copy(dkF ? W(e, n, yS + 1.3) : inPark ? W(e, n, yS + .9) : W(e + Math.cos(cy) * 4, n + Math.sin(cy) * 4, yS + 1.2));
     // budova / prístrešok medzi vozíkom a kamerou → kamera bližšie k vozíku (vozík vždy vidno)
@@ -549,7 +560,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
   }
   edgeOK = true;
   // v391: rozhranie pre delenú obrazovku (2 vozíky): vstup z mobilu, stav a náraz
-  const press = (code, down, at) => { const k = KM0[code]; if (k) key[k] = down ? 1 : 0; else if (down && code === "KeyC") nextCam(); else if (down && code === "KeyH") hop(); else if (down && code === "KeyM") wave(at); else if (down && code === "Escape" && !lost()) stop({ ret: 1 }) };
+  const press = (code, down, at) => { const k = KM0[code]; if (code === "KeyN") key.nt = down ? 1 : 0; else if (k) key[k] = down ? 1 : 0; else if (down && code === "KeyC") nextCam(); else if (down && code === "KeyH") hop(); else if (down && code === "KeyM") wave(at); else if (down && code === "Escape" && !lost()) stop({ ret: 1 }) };
   const state = () => ({ e, n, th, v, w: air ? wy : v * Math.tan(st) / WB + wy, ex, ey, air, out: stopped || !!drownT || !!flipT, y: yS, hl: HL, hw: HW });
   // v412: spoločné poškodenie (vozík–vozík aj pevné prekážky); J = zmena rýchlosti m/s; front = tvrdý čelný náraz → môže prasknúť čelné sklo
   let hurtT = 0;
@@ -575,5 +586,5 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     let tm = J > 5 ? "💥 Tvrdý náraz!" : "💥 Náraz do vozíka";
     const hm = hurt(J, df, lon < -6.5 && df >= .5); if (hm) tm = hm;
     if (J > .8 && now - hitMsg > 900 && (!dead || dead === now)) { hitMsg = now; toast(tm) } return J };
-  return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, hop, wave, drink, drinking: () => !!DK, info: () => ({ wav: DRV ? DRV.waving() : 0, hop: HOP && { ...HOP }, key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, dmg, dead: !!dead, gl: GLS.length, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c), hit: (a, b, c) => { const h = hitAt(a, b, c); return h && hitCO ? h + hitCO.map(C => { const p = new THREE.Vector3(); C.wb.getCenter(p); return ' [' + C.m.geometry.type + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' sz ' + C.wb.getSize(new THREE.Vector3()).toArray().map(x => x.toFixed(1)) + ']' }).join('') : h }, fl: (x, y) => hFl(x, y), trs: () => [...TG.values()].flat(), cos: () => CO, srf: (x, y) => inZ(WZ, x, y) ? "w" : inZ(SZ, x, y) ? "s" : onPath0(x, y) ? "p" : inZ(GZ, x, y) ? "g" : inZ(TZ, x, y) ? "t" : "." };
+  return { tick, stop, toast, press, state, kick, free: (pe, pn, pt) => !hitAt(pe, pn, pt) && !inZ(WZ, pe, pn), car, ui, cam: () => camMode, steer: a => { axL = typeof a === "number" ? Math.max(-1, Math.min(1, a)) : null }, bushes: () => [...SG.values()].flat(), flip: s => flip(s || 1), hg: (x, y) => [o.hG(x, y), hG(x, y), onPath(x, y), tunLow], tun: TUN, hop, wave, bonk, driver: () => DRV && DRV.P, drink, drinking: () => !!DK, info: () => ({ wav: DRV ? DRV.waving() : 0, hop: HOP && { ...HOP }, key: { ...key }, st, e, n, th, v, sink, air, tip, vY, sq, flip: !!flipT, y: yS, drown: !!drownT, cam: camera.position.toArray(), camMode, car: car.position.toArray(), colliders: CO.length, soft: [...SG.values()].reduce((a, L) => a + L.length, 0), bush: inBush, ghost: ghost.size, msg: lastMsg, dmg, dead: !!dead, gl: GLS.length, mk: mkMesh.count, mkIn: !!mkMesh.parent }), set: (a, b, c) => tp(a, b, c), hit: (a, b, c) => { const h = hitAt(a, b, c); return h && hitCO ? h + hitCO.map(C => { const p = new THREE.Vector3(); C.wb.getCenter(p); return ' [' + C.m.geometry.type + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' sz ' + C.wb.getSize(new THREE.Vector3()).toArray().map(x => x.toFixed(1)) + ']' }).join('') : h }, fl: (x, y) => hFl(x, y), trs: () => [...TG.values()].flat(), cos: () => CO, srf: (x, y) => inZ(WZ, x, y) ? "w" : inZ(SZ, x, y) ? "s" : onPath0(x, y) ? "p" : inZ(GZ, x, y) ? "g" : inZ(TZ, x, y) ? "t" : "." };
 }

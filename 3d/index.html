@@ -2417,7 +2417,7 @@ function startPlay(){
   function hardAt(x,y,lift){for(const H of HARD){const b=H.b;if(x<b[0]||x>b[1]||y<b[2]||y>b[3])continue;
       if(H.P){if(!lift&&inPoly([x,y],H.P))return H.sf;continue}if(lift&&!H.lift)continue;const[[ax,ay],[bx,by]]=H.s,vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l));
       if(Math.hypot(ax+vx*t-x,ay+vy*t-y)<H.h)return H.sf}return null}
-  let RHO=null;const RHOLE=()=>RHO;   // v709: dočasná jamka na range (lib/rangepin.js)
+  let RHO=null;const RHOLE=()=>RHO;   // v712: dočasná jamka na range (lib/rangepin.js)
   function surf(x,y){if(RHO){const q=(x-RHO.x)**2+(y-RHO.y)**2;if(q<400){const d=sdist(x,y,RHO.P);if(d<0)return SURF.green;if(d<1.5)return SURF.collar;if(d<3.2)return SURF.cut}}
     if(TUNG.length){const T=tunAt(x,y);if(T)return tunUp(T)?SURF.road:SURF.tun}
     for(const B of allBunkL)if(inPoly([x,y],B))return SURF.sand;
@@ -2694,13 +2694,13 @@ function startPlay(){
   let CARTX=[];
   // v408 (Martin 14.12.): prasknuté čelné sklo vlastného vozíka – zásahy [u,v,veľkosť,seed]; sessionStorage for.glass (v TV hre každý hráč svoje, cez __cartMP)
   let GL=(()=>{try{const a=JSON.parse(sessionStorage.getItem("for.glass")||"[]");return Array.isArray(a)?a:[]}catch(_){return[]}})(),GLMP=0;
-  window.__cartMP={get:()=>[CARTPOSE&&CARTPOSE.slice(),CART0&&CART0.slice(),GL],set:v=>{CARTPOSE=v&&v[0]?v[0].slice():null;CART0=v&&v[1]?v[1].slice():null;GLMP=1;GL=v?(v[2]||(v[2]=[])):[];if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false},
+  window.__cartMP={fat:()=>{if(CARTP&&CARTP.visible)cartPark()},get:()=>[CARTPOSE&&CARTPOSE.slice(),CART0&&CART0.slice(),GL],set:v=>{CARTPOSE=v&&v[0]?v[0].slice():null;CART0=v&&v[1]?v[1].slice():null;GLMP=1;GL=v?(v[2]||(v[2]=[])):[];if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false},
    others:L=>{L=(L||[]).filter(Boolean);if(!CMOD)return;while(CARTX.length<L.length){const m=CMOD.cartModel(THREE,{rental:true});scene.add(m);CARTX.push(m)}
-    CARTX.forEach((m,i)=>{const P=L[i];m.visible=!!P;if(P){m.position.copy(W(P[0],P[1],gS(P[0],P[1])));m.rotation.set(0,P[2]+Math.PI,0);m.userData.pose=P;CMOD.glassCracks(THREE,m,P.gl||[])}})}};
+    CARTX.forEach((m,i)=>{const P=L[i];m.visible=!!P;if(P){m.position.copy(W(P[0],P[1],gS(P[0],P[1])));m.rotation.set(0,P[2]+Math.PI,0);m.userData.pose=P;CMOD.glassCracks(THREE,m,P.gl||[]);CMOD.fatWheels(THREE,m,P.fw)}})}};
   // v474: hráč na rade práve šoféruje vo svojom okne delenej TV → jeho zaparkovaný vozík sa neukazuje (inak 2 vozíky jedného hráča)
   // v586 (Martin 26.12.: „po Vyskúšať jamku 17 ďalší transparentný vozík“): RIDE1 = jazda na celej obrazovke – ak sa model vozíka dočíta až počas jazdy, zaparkovaný sa neukáže
   let RIDE1=false;const curRides=()=>{if(RIDE1)return true;const SP=window.__split,M=window.__mp;return !!(SP&&SP.on&&SP.add&&M&&M.on&&SP.pl.some((p,k)=>p&&p.slot===M.idx&&SP.d[k]))};
-  const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,pkG(x,y,th)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=!curRides();CMOD.glassCracks(THREE,CARTP,GL)};
+  const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,pkG(x,y,th)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=!curRides();CMOD.glassCracks(THREE,CARTP,GL);{const A=window.__tvGar,M=window.__mp;CMOD.fatWheels(THREE,CARTP,!!(A&&M&&M.on&&A.get(M.idx).wh))}};
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
   // v349 (Martin 11.12.: „pri akadémii sa s vozíkom neviem dostať ďalej, sprístupni vždy celé ihrisko“): na okraji okna jamky
   // vozík plynulo pokračuje v prehľade celého areálu (ihrisko.html) na tom istom mieste a v tom istom smere (cp = e,n,smer v ENU 18-ky)
@@ -2760,7 +2760,7 @@ function startPlay(){
     // v450: moduly načítané vopred → delená TV vznikne hneď (synchrónne), nie dve naraz
     try{if(SPM)RUN(SPM);else spLoad().then(RUN).catch(FAIL)}catch(e){FAIL(e)}
     function RUN([M,M2,SL]){   // v448: až 4 vozíky (4 okná)
-      const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;
+      const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;bonkLd();
       const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];
       const dv=SL.divider(Math.min(4,RL.length));document.body.classList.add("split2");
       // polovica bez vozíka = hra (hlavná kamera); ak hrá len jeden vozík a hra stojí (čaká sa naň), vozík je na celú TV
@@ -2783,7 +2783,7 @@ function startPlay(){
         for(const s in PLB)if(!SP2.V.some(v=>(v.prep??v.drk)===+s)){PLB[s].remove();delete PLB[s]}glUpd();
         SL.divider(sl.length);controls.enabled=run?ctl0:false};
       // v450 (Martin: „na zdieľanej obrazovke daj niekde malým, o koho obrazovku ide“): štítok okna s hrou – kto hrá, vzdialenosť, úder
-      let GLB=null;const PLB={};const glUpd=()=>{for(const s in PLB){const M=window.__mp,P=M.pinfo(+s),dk=DRK[s]&&DRK[s].D,q=dk||M.prepInfo(+s);if(!q)continue;const t=dk?`${P.e} ${P.n} · ${dk.kind==="pivo"?"🍺 dáva si pivo":"🍋 pije vodu s citrónom"}`:`${P.e} ${P.n} · pripravuje úder · ${q.club}${q.full?" "+q.L+" m":""}`,e=PLB[s];if(e.textContent!==t)e.textContent=t;e.style.background=P.c;e.style.color=P.lt?"#1d2a44":"#fff";e.style.textShadow=P.lt?"none":""}
+      let GLB=null;const PLB={};const glUpd=()=>{for(const s in PLB){const M=window.__mp,P=M.pinfo(+s),dk=DRK[s]&&DRK[s].D,q=dk||M.prepInfo(+s);if(!q)continue;const t=dk?`${P.e} ${P.n} · ${dk.kind==="liter"?"🍺 dáva si liter piva":dk.kind==="pivo"?"🍺 dáva si pivo":"🍋 pije vodu s citrónom"}`:`${P.e} ${P.n} · pripravuje úder · ${q.club}${q.full?" "+q.L+" m":""}`,e=PLB[s];if(e.textContent!==t)e.textContent=t;e.style.background=P.c;e.style.color=P.lt?"#1d2a44":"#fff";e.style.textShadow=P.lt?"none":""}
         if(!GLB||GLB.style.display==="none")return;const M=window.__mp,i=M&&M.on?M.idx:0,P=M&&M.pinfo?M.pinfo(i):{n:"Hráč",c:"#2f80ff",e:"⚪"},cl=CLUBS[S.club];
         const t=`${P.e} ${P.n} · ${S.wPend?"vyberá miesto po vode":/^(aim|swing|ride)$/.test(S.mode)?"na rade":"odpálil"} · ${cl&&cl.a?Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y))+" m":(Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y)*10)/10+" m").replace(".",",")} · úder ${/^(aim|swing|ride)$/.test(S.mode)||S.wPend?S.strokes+1:S.strokes}${S.mode==="aim"&&cl?" · "+cl.n+(cl.a?" "+Math.round(tgtL())+" m":""):""}`;if(GLB.textContent!==t)GLB.textContent=t;GLB.style.background=P.c;GLB.style.color=P.lt?"#1d2a44":"#fff";GLB.style.textShadow=P.lt?"none":""};
       SP2.glT=setInterval(glUpd,400);
@@ -3013,6 +3013,13 @@ function startPlay(){
       const x=S.x,y=S.y,z=S.z;S.x=b.x;S.y=b.y;S.z=b.z;const H=cartOut(P.e,P.n,P.th,P.hL+.17,P.hW+.06);S.x=x;S.y=y;S.z=z;if(!H)continue;
       const c=Math.cos(P.th),s=Math.sin(P.th),vx=P.v*c-P.w*(b.y-P.n),vy=P.v*s+P.w*(b.x-P.e),vn=vx*H.Nx+vy*H.Ny;if(vn<=.2)continue;const k=Math.min(12,vn*1.55),t=-vx*H.Ny+vy*H.Nx;
       M.cartKnock(b.i,k*H.Nx-t*.25*H.Ny,k*H.Ny+t*.25*H.Nx);if(d.toast)d.toast("⚪ Koleso odrazilo loptičku")}}}
+  // v711 (Martin 30.12.: „ak som na vozíku … a trafí ma loptička môže hráč zareagovať takto“): loptička trafí vodiča (odrazí sa od neho) alebo jeho vozík → vodič zagestikuluje, mobil mu zavibruje
+  let BONK=null;const bonkLd=()=>{if(!BONK){BONK={};import("./lib/bonk.js").then(m=>BONK=m).catch(e=>{BONK=null;console.warn(e)})}};
+  function drvReact(DD,z,ox,oy){const SP=window.__split,k=SP&&SP.d?SP.d.indexOf(DD):-1,M=window.__mp,by=S.prev||[ox,oy];if(!BONK||!BONK.makeReact||!DD.bonk||!DD.bonk(BONK.makeReact,z,by))return;
+    if(DD.toast)DD.toast(z==="v"?"💥 Loptička trafila tvoj vozík":"💥 Trafila ťa loptička");if(k>=0&&SP.pl[k]&&M&&M.vib)M.vib(SP.pl[k].slot,[90,60,90])}
+  // to = [x,y,z] kam loptička doletí (miesto nárazu do vozíka alebo koniec kroku); true = odrazila sa od vodiča
+  function drvHit(DD,ox,oy,oz,to){if(!BONK||!BONK.strike||!DD.driver||S.mode!=="fly")return false;const P=DD.driver();if(!P)return false;const q=Object.assign({},S,{x:to[0],y:to[1],z:to[2]}),h=BONK.strike(THREE,P,q,ox,oy,oz,R);if(!h)return false;
+    for(const k of["x","y","z","vx","vy","vz","side"])S[k]=q[k];S.crt=1;if(h.v>1.2){if(window.SFX)try{SFX.knock(Math.min(12,h.v*.5))}catch(_){}drvReact(DD,h.z,ox,oy);const SP=window.__split,k=SP&&SP.d?SP.d.indexOf(DD):-1,t="🎯 Zásah: "+(k>=0&&SP.pl[k]&&SP.pl[k].n||"vodič vozíka")+"!";msg(t);setTimeout(()=>{if($("p-msg").textContent===t)msg("")},2200)}return true}
   let CABT=0;
   function cartHit(ox,oy,oz){if(S.z-gS(S.x,S.y)-R>2.2)return;   // zaparkovaný vozík: odraz loptičky po údere (v393: aj vozíky ostatných hráčov)
     const L=[];if(CARTP&&CARTP.visible&&CARTPOSE)L.push([CARTPOSE,CARTP,GL,!GLMP]);for(const m of CARTX)if(m.visible&&m.userData.pose)L.push([m.userData.pose,m,m.userData.pose.gl,false]);
@@ -3020,12 +3027,12 @@ function startPlay(){
     {const SP=window.__split;if(SP&&SP.on&&SP.d)for(const d of SP.d)if(d){const z=d.state();if(!z.out)L.push([[z.e,z.n,z.th],null,null,false,z,d])}}
     for(const[P,M,GLL,sv,DZ0,DD]of L){let c=Math.cos(P[2]),s=Math.sin(P[2]);const g0=DZ0&&DZ0.y!=null?DZ0.y:gS(P[0],P[1]),P0=DD&&DD.bp0||P;if(DD)DD.bp0=P;if(Math.hypot(S.x-P[0],S.y-P[1])>2.5&&Math.hypot(ox-P[0],oy-P[1])>2.5&&Math.hypot(S.x-ox,S.y-oy)<3)continue;
       const lc=(x,y,z,Q=P)=>{const c=Math.cos(Q[2]),s=Math.sin(Q[2]),dx=x-Q[0],dy=y-Q[1];return[dx*c+dy*s,-dx*s+dy*c,z-g0]},o=lc(ox,oy,oz,P0),n=lc(S.x,S.y,S.z);
-      const H=cartSweep(o,n);
+      const H=cartSweep(o,n);if(DD){if(drvHit(DD,ox,oy,oz,H?[P[0]+H.p[0]*c-H.p[1]*s,P[1]+H.p[0]*s+H.p[1]*c,H.p[2]+g0]:[S.x,S.y,S.z]))return}
       if(!H){if(Math.abs(o[1])>=.58&&Math.abs(n[1])<.58&&n[0]>-.6&&n[0]<.57&&n[2]>(n[0]>0?.45:.98)&&n[2]<1.93&&performance.now()-CABT>3000){CABT=performance.now();   // otvorený bok: preletí kabínou
           msg("🕳️ Loptička preletela cez vozík");setTimeout(()=>{if($("p-msg").textContent.startsWith("🕳️"))msg("")},1600)}continue}
       const[na,nb,nh]=H.N,Nx=na*c-nb*s,Ny=na*s+nb*c,Nz=nh,ux=DZ0?DZ0.v*c-DZ0.w*(S.y-P[1]):0,uy=DZ0?DZ0.v*s+DZ0.w*(S.x-P[0]):0,vn=-((S.vx-ux)*Nx+(S.vy-uy)*Ny+(S.vz||0)*Nz);
       const p=H.p.map((v,k)=>v+H.N[k]*.004);S.x=P[0]+p[0]*c-p[1]*s;S.y=P[1]+p[0]*s+p[1]*c;S.z=p[2]+g0;
-      if(vn<=0)return;S.crt=1;
+      if(vn<=0)return;S.crt=1;if(DD&&vn>4)drvReact(DD,"v",ox,oy);
       let e=H.B?H.B[6]:.5,mu=H.B?H.B[7]:.2,t="🚗 Odraz od vozíka";
       if(H.glass){if(vn>9&&GLL&&GLL.length<8){const uv=CMOD&&CMOD.glassUV(THREE,M,-p[0],p[2],p[1]);   // prasklina – sklo pohltí časť energie
           if(uv){GLL.push([+uv[0].toFixed(3),+uv[1].toFixed(3),Math.min(1,(vn-9)/25+.3),(Math.random()*1e9)|0]);CMOD.glassCracks(THREE,M,GLL);if(sv)CMOD.saveGlass(GLL)}
@@ -3212,6 +3219,8 @@ function startPlay(){
   const drinkCR=()=>[...CARTX.filter(c=>c.visible&&c.userData.pose).map(c=>c.userData.pose),...(CARTP&&CARTP.visible&&CARTPOSE?[CARTPOSE]:[])];
   const drinkCams=i=>{const SP=window.__split,L=[];if(SP&&SP.on&&SP.V)for(const v of SP.V){const c=v.game?camera:v.k!=null&&SP.pl[v.k]&&SP.pl[v.k].slot!==i&&SP.d[v.k]?SP.cams[v.k]:v.prep!=null&&v.prep!==i?SP.pcam(v.prep):null;if(c)L.push({c,o:v.game?0:v.prep!=null?1:2,a:v.r[2]*innerWidth/(v.r[3]*innerHeight)})}return L.sort((a,b)=>a.o-b.o)};
   const drV=new THREE.Vector3(),drF=new THREE.Vector3(),drIn=(c,a,x,y,z)=>{drV.copy(W(x,y,z)).applyMatrix4(c.matrixWorldInverse);if(drV.z>-.5)return null;const t=Math.tan(c.fov*Math.PI/360);return[-drV.x/drV.z/t/a,-drV.y/drV.z/t,-drV.z]};
+  // v709 (Martin 30.12.: „keď pije, nech je otočený vždy k súperovi“): kam sa pozerá pijúci = kamera súperovho okna (pri vozíku samotný vozík)
+  window.__oppCam=i=>{const SP=window.__split,L=drinkCams(i);if(!L.length)return null;const c=L[0].c;if(L[0].o===2){const k=SP.cams.indexOf(c),d=SP.d[k];if(d){const q=d.state();return[q.e,q.n]}}return[c.position.x,-c.position.z]};
   function drinkSpot(i,s,sv){let B=null;const CR=drinkCR(),bad=(x,y,w)=>{let z=0;const u=surf(x,y);if(u===SURF.water||u===SURF.sand)z+=w*4;for(const t of TRUNKS)if(Math.abs(t[0]-x)<1.6&&Math.abs(t[1]-y)<1.6)z+=w*2;for(const c of CR)if(Math.hypot(c[0]-x,c[1]-y)<2.2)z+=w*2;return z};
     for(const{c,o,a}of drinkCams(i)){c.updateMatrixWorld();c.getWorldDirection(drF);const fl=Math.hypot(drF.x,drF.z);if(fl<.25)continue;const fx=drF.x/fl,fy=-drF.z/fl,px=c.position.x,py=-c.position.z,tn=Math.tan(c.fov*Math.PI/360)*a;
       const P=o===1?(()=>{const q=window.__mp.prepAt&&window.__split.V.find(v=>v.prep!=null&&v.prep!==i),r=q&&window.__mp.prepAt(q.prep);return r?r.s:S})():S,ax=PIN[0]-P.x,ay=PIN[1]-P.y,al=Math.hypot(ax,ay)||1;let b=null;
@@ -3227,7 +3236,7 @@ function startPlay(){
         if(!B||z<B.z)B={z,at:[x,y],dir:[dx,dy]}}}
     return B}
   // súperov záber sa zmenil (dopadla loptička, chystá ďalší úder) a pijúceho už nevidí → raz-dva razy sa postaví nanovo k nemu
-  function drinkFollow(i,q,dt){const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||q.mv>1||D.t>8)return q.out=0;const[x,y,h]=D.at,f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
+  function drinkFollow(i,q,dt){{const o=window.__oppCam(i);if(o)q.D.face(o[0],o[1],dt)}const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||q.mv>1||D.t>8&&D.kind!=="liter")return q.out=0;const[x,y,h]=D.at,f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
     if(f&&Math.abs(f[0])<.95&&Math.abs(f[1])<.98&&f[2]<22)return q.out=0;if((q.out+=dt)<.7)return;q.out=0;q.mv++;const B=drinkSpot(i,q.s,sunV());if(B.o===0)D.move(B.at,B.dir)}
   function drinkStart(i,look,kind,s,fin){if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin,s,mv:0,out:0};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();
     import("./lib/drinks.js").then(async m=>{const sv=sunV(),B=drinkSpot(i,s,sv);
@@ -3336,6 +3345,7 @@ function startPlay(){
       if(bk)a+=sd(rr()*acc*(trk?2:1)*Math.PI/180*(.5+p*.5));   // náhodný rozptyl z bunkra
       a+=e*6*cf*Math.PI/180;S.side=e*1.6*cf*p;
       if(!bk&&DF&&e)a+=sd(gs()*DSD[DF][1]*Math.PI/180);   // v278: prirodzený rozptyl smeru podľa obtiažnosti; v583: v zelenom strede žiadny (ide rovno)
+      if(!bk&&DF)a+=Math.sign(u)*(.25*Math.random()+.6*Math.min(1,Math.abs(u)/ZP))*DSD[DF][1]*Math.PI/180;   // v709 (Martin 30.12.: „často triafam hole in one“): aj v zelenom strede malá odchýlka podľa ručičky (stred ≤ 0,3°, kraj zelenej do ~1°), vždy na jej stranu; nulová odchýlka z v583 dávala na par 3 až ~30 % hole in one
       dist=cl.c*S.lie.m*p*(1-(bk?.5:.25)*e*e)*(bk?1+rr()*.1:1)*(bk?(1-.6*(S.plugF||0))*(trk?.85:1):1)*(!bk&&DF?Math.max(.85,1+gs()*DSD[DF][0]):1);   // zaborená loptička: kratší úder   // z bunkra: väčšia strata dĺžky mimo stredu a ±10 % rozptyl
       const th=liftTh(cl,a),v=vFor(dist,th,a);
       S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.w=0;S.stn=0;S.mode="fly"}

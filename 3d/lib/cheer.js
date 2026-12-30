@@ -2,7 +2,7 @@
 // oslava víťaza. Pohyb sa počíta (bez klipov): boky, trup, hlava, členky a zápästia majú ciele v sústave postavy (čelom +z, vľavo +x), kĺby dorátajú leg a arm.
 // Každá oslava = radosť na začiatku + krátky tanec + rozlúčka, zakaždým iná kombinácia. P = makeGolfer(...), G = model hráča.
 import { loadGolfer, makeGolfer } from "./golfer.js";
-import { fistQ } from "./wave.js";
+import { fistQ, pinchQ } from "./wave.js";
 export const CHEER_T = 7.4;
 export const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }, PI2 = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
 
@@ -85,7 +85,7 @@ export function makeCheer(THREE, G, P, o = {}) {
   const pos = (b, v) => v.setFromMatrixPosition(b.matrixWorld), turn = (b, w) => { b.parent.getWorldQuaternion(qP); b.quaternion.copy(qP.invert()).multiply(w); b.updateMatrixWorld(true) };
   const basis = (d, n, q) => { x.copy(d).normalize(); z.copy(n).addScaledVector(x, -n.dot(x)).normalize(); y.crossVectors(z, x); return q.setFromRotationMatrix(M.makeBasis(x, y, z)) };
   const AR = {}; for (const s of ["L", "R"]) { const hk = H["finger3-1." + s].clone().sub(H["wrist." + s]), pn = V().crossVectors(H["finger5-1." + s].clone().sub(H["finger2-1." + s]), hk).multiplyScalar(s === "L" ? 1 : -1); AR[s] = { a: bn["upperarm01." + s], e: bn["lowerarm01." + s], e2: bn["lowerarm02." + s], w: bn["wrist." + s], inv: basis(hk, pn, Q()).invert(), l1: H["lowerarm01." + s].distanceTo(H["upperarm01." + s]), l2: H["wrist." + s].distanceTo(H["lowerarm01." + s]) } }
-  const S = V(), T = V(), d = V(), p = V(), K = V(), K1 = V(), W1 = V(), kd = V(), qC = Q(), qI = Q(), Z180 = Q().set(0, 0, 1, 0), HL = n => H[n].clone(), FI = fistQ(THREE, HL), PT = fistQ(THREE, HL, "2");   // päsť a ukazovák z wave.js; pravá ruka = zrkadlo ľavej
+  const S = V(), T = V(), d = V(), p = V(), K = V(), K1 = V(), W1 = V(), kd = V(), qC = Q(), qI = Q(), Z180 = Q().set(0, 0, 1, 0), HL = n => H[n].clone(), FI = fistQ(THREE, HL), PT = fistQ(THREE, HL, "2"), PN = o.pinch && pinchQ(THREE, HL);   // päsť a ukazovák z wave.js; pravá ruka = zrkadlo ľavej
   // pretočenie predlaktia nesmie preskočiť o celú otáčku (medzi +180° a −180°)
   const near = (A, a) => { if (A.tw != null) { const b = a + PI2 * Math.round((A.tw - a) / PI2); if (Math.abs(b) < 4.2) a = b } return A.tw = a };
   const z4 = Q(), wrist = (h, m) => { const u = hq(h); if (m > 0) wq.copy(u); else wq.set(u.x, -u.y, -u.z, u.w).multiply(Z180); wq.premultiply(qC) };
@@ -93,10 +93,11 @@ export function makeCheer(THREE, G, P, o = {}) {
   function arm(s, h) { const A = AR[s], m = s === "L" ? 1 : -1, v = (a, t) => t.set(a[0] * m, a[1], a[2]).applyQuaternion(qC); pos(A.a, S); const low = h.p[1] < -.1 ? ss((-.1 - h.p[1]) / .25) : 0; p.set((h.p[0] + wide * .34 * low) * m, h.p[1], h.p[2] + wide * .22 * low).applyQuaternion(qC); T.copy(S).add(p); wrist(h, m);
     if (h.m && o.lip) { p.copy(o.mouth).applyMatrix4(bn.head.matrixWorld).sub(kd.copy(o.lip).applyQuaternion(z4.copy(wq).multiply(A.inv))); T.lerp(p, h.m); p.copy(T).sub(S) }   // drinks.js: okraj pohára presne pri ústach
     if (h.g && o.grip && s === "R") { T.lerp(p.fromArray(o.grip.p), h.g); wq.slerp(basis(K.fromArray(o.grip.k), K1.fromArray(o.grip.n), z4), h.g); p.copy(T).sub(S) }   // handshake.js: podaná ruka v spoločnom bode
+    if (h.at) { T.copy(h.at); p.copy(T).sub(S); wq.copy(h.wq) }   // vodič vozíka: ruka ostáva na volante, aj keď sa trup otočí
     d.copy(p); const L = Math.min(d.length(), (A.l1 + A.l2) * .992); d.normalize(); v(h.e, p); p.addScaledVector(d, -p.dot(d)).normalize(); const c = (A.l1 * A.l1 + L * L - A.l2 * A.l2) / (2 * A.l1 * L); K.copy(S).addScaledVector(d, A.l1 * c).addScaledVector(p, A.l1 * Math.sqrt(Math.max(0, 1 - c * c))); T.copy(S).addScaledVector(d, L);
     A.a.getWorldQuaternion(qW); turn(A.a, q1.setFromUnitVectors(pos(A.e, K1).sub(S).normalize(), W1.copy(K).sub(S).normalize()).multiply(qW)); pos(A.e, K1); A.e.getWorldQuaternion(qW); turn(A.e, q1.setFromUnitVectors(pos(A.w, W1).sub(K1).normalize(), kd.copy(T).sub(K1).normalize()).multiply(qW));
     wq.multiply(A.inv); A.e.getWorldQuaternion(qW); const ax = pos(A.w, W1).sub(pos(A.e, K1)).normalize(); q2.copy(wq).multiply(q1.copy(qW).invert()); const tw0 = 2 * Math.atan2(kd.set(q2.x, q2.y, q2.z).dot(ax), q2.w), tw = near(A, tw0 > Math.PI ? tw0 - PI2 : tw0 < -Math.PI ? tw0 + PI2 : tw0);
-    turn(A.e2, q1.setFromAxisAngle(ax, tw * .6).multiply(qW)); turn(A.w, wq); const F = h.c > 1.5 ? PT : FI, k = Math.min(1, h.c); for (const n in F) bn[`finger${n[0]}-${n[1]}.${s}`].quaternion.identity().slerp(s === "L" ? F[n] : qI.set(F[n].x, -F[n].y, -F[n].z, F[n].w), k) }
+    turn(A.e2, q1.setFromAxisAngle(ax, tw * .6).multiply(qW)); turn(A.w, wq); const F = h.c > 2.5 && PN ? PN : h.c > 1.5 ? PT : FI, k = Math.min(1, h.c); for (const n in F) bn[`finger${n[0]}-${n[1]}.${s}`].quaternion.identity().slerp(s === "L" ? F[n] : qI.set(F[n].x, -F[n].y, -F[n].z, F[n].w), k) }
   // noha: členok v bode T, koleno vždy dopredu v smere špičky
   function leg([a, b, c], qf, yaw) { pos(a, S); pos(b, K1); pos(c, W1); const l1 = K1.distanceTo(S), l2 = W1.distanceTo(K1); d.copy(T).sub(S); const L = Math.min(d.length(), (l1 + l2) * .998); d.normalize(); p.set(Math.sin(yaw * .8), 0, Math.cos(yaw * .8)); p.addScaledVector(d, -p.dot(d)).normalize(); const k = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); K.copy(S).addScaledVector(d, l1 * k).addScaledVector(p, l1 * Math.sqrt(Math.max(0, 1 - k * k))); T.copy(S).addScaledVector(d, L);
     a.getWorldQuaternion(qW); turn(a, qI.setFromUnitVectors(K1.sub(S).normalize(), W1.copy(K).sub(S).normalize()).multiply(qW)); pos(b, K1); b.getWorldQuaternion(qW); turn(b, qI.setFromUnitVectors(pos(c, W1).sub(K1).normalize(), kd.copy(T).sub(K1).normalize()).multiply(qW)); turn(c, qf) }
@@ -117,7 +118,11 @@ export function makeCheer(THREE, G, P, o = {}) {
   let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(o.smile ? o.smile(t) : Math.min(1, ss(t / .4))) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
     dispose() { if (own) { smile(0); P.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } } };
   // cartDrink (drinks.js): len pravá ruka nad inou pózou (vodič vozíka); trup je natočený ako v tej póze
-  api.reachR = h => { bn.spine01.getWorldQuaternion(qC); arm("R", h) };
+  api.reachR = (h, yaw = 0) => { bn.spine01.getWorldQuaternion(qC).premultiply(q1.setFromAxisAngle(d.set(0, 1, 0), yaw)); arm("R", h) };
+  const FL = P.bones.filter(b => /^finger.*\.L$/.test(b.name)), AL = ["a", "e", "e2", "w"].map(k => AR.L[k]);
+  // otoč(fn): fn pootočí trup, ľavá dlaň ostane presne tam, kde bola; k = váha dorátanej ruky (0 = póza z klipu)
+  api.keepL = (fn, k) => { const at = pos(AR.L.w, V()), w = AR.L.w.getWorldQuaternion(Q()).multiply(AR.L.inv.clone().invert()), f = FL.map(b => b.quaternion.clone()), a = AL.map(b => b.quaternion.clone()); fn(); bn.spine01.getWorldQuaternion(qC); arm("L", { p: [0, 0, 0], e: [.7, -.9, -.3], k: [0, -1, 0], n: [-1, 0, 0], c: 1, at, wq: w }); FL.forEach((b, i) => b.quaternion.copy(f[i])); if (k < 1) AL.forEach((b, i) => b.quaternion.copy(a[i].slerp(b.quaternion, k))); AR.L.a.updateMatrixWorld(true) };
+  api.reach = (s, h) => { bn.spine01.getWorldQuaternion(qC); arm(s, h) }; api.apply = apply; api.smile = smile;
   return api;
 }
 

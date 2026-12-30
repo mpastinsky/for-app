@@ -6,7 +6,7 @@
 // v661 (Martin 29.12.: „úplne zmizol ukazovateľ, kam asi pôjde loptička, to vráť“; vadila mu len plná čiara, ktorá vyzerala ako stopa už odpálenej loptičky):
 // pri mierení je žltý čiarkovaný oblúk ako na jamke a nad miestom dopadu trojuholník vo farbe hráča. Plná čiara vo farbe loptičky = len skutočná stopa letu.
 // v657 (Martin 29.12.): mieriť sa dá dookola a loptička sa odrazí aj od hráčov (lib/bonk.js)
-// v709 (Martin 30.12.: „hra kto trafí bližšie k jamke s troma loptičkami“): druhá súťaž (ct.h) – dočasná jamka na náhodnom mieste (lib/rangepin.js, o.hole), každý BALLS_H loptičky.
+// v712 (Martin 30.12.: „hra kto trafí bližšie k jamke s troma loptičkami“): druhá súťaž (ct.h) – dočasná jamka na náhodnom mieste (lib/rangepin.js, o.hole), každý BALLS_H loptičky.
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
 import { ballAt } from "./rangegame.js";
 import { rects, divider, render } from "./splitlay.js";
@@ -80,11 +80,11 @@ export function makeMulti(o) {
     if (ct && !ct.w) ctCheck() }
 
   // v695: kto v súťaži minul všetky loptičky a súper ešte hrá, netrpezlivo čaká (lib/impatient.js) – natočený k najbližšiemu súperovi, vo vlastnom okne ho vidno spredu
-  const unwait = p => { if (p.wt) { p.wt.dispose(); p.wt = null; p.cS = 1; p.glf.hide() } };
+  const unwait = p => { if (p.wt) { calm(p); p.wt.dispose(); p.wt = null; p.cS = 1; p.glf.hide() } };
   function waiting(p, dt) { const s = p.st; if (!ctOut(p) || ct.w && !p.wt || s.mode !== "aim" || !p.glf || p.glf.busy || p.glf.key !== p.w) { unwait(p); return false }
     // v708: stále sleduje najbližšieho súpera, ktorý ešte hrá (telom aj hlavou)
     const f = p.glf.P.obj.position, dist = q => Math.abs(q.mat[0] - p.mat[0]), q = PS.filter(q => q !== p && q.on !== false && !q.wt).sort((a, b) => dist(a) - dist(b))[0] || PS.find(q => q !== p), e = q && q.glf ? q.glf.P.obj.position : null, dir = e ? [e.x - f.x, f.z - e.z] : q ? [q.mat[0] - p.mat[0], 0] : [1, 0]; const S = dir[0] < 0 ? -1 : 1;
-    if (!p.wt) { p.wS = S; p.wt = makeWait(THREE, p.glf.G, p.glf.P, { at: [f.x, -f.z], dir, g, gv: o.gv, sun: o.sun(), i: PS.indexOf(p) }) } else { p.wt.look(...dir); p.wS += (S - p.wS) * (1 - Math.exp(-dt * 3)) }
+    if (!p.wt) { calm(p); p.wS = S; p.wt = makeWait(THREE, p.glf.G, p.glf.P, { at: [f.x, -f.z], dir, g, gv: o.gv, sun: o.sun(), i: PS.indexOf(p) }) } else { p.wt.look(...dir); p.wS += (S - p.wS) * (1 - Math.exp(-dt * 3)) }
     if (p.re) p.re.undo(); p.wt.tick(dt); if (p.re) p.re.pose(dt, true); p.glf.P.obj.visible = p.vis = true; p.wt.shadow(); if (p.re && !p.re.marks()) calm(p); return true }
 
   // ---------- úder ----------
@@ -101,7 +101,7 @@ export function makeMulti(o) {
   // loptička hráča p letí okolo postáv: odraz a reakcia trafeného. Vlastná postava sa ráta až po chvíli (loptička odrazená späť)
   function bodies(p, S, ox, oy, oz) { if (S.mode !== "fly" && S.mode !== "roll") return; for (const q of PS) { if (!q.glf || !q.vis || q === p && p.fT < .4) continue; const h = strike(THREE, q.glf.P, S, ox, oy, oz, .03); if (!h) continue;
       if (h.v < 1.2) return; const me = q === p; if (window.SFX) try { SFX.knock(Math.min(12, h.v * .5)) } catch (e) { }
-      if (!p.vic) { p.vic = q; p.hold = 1.5 } if (!q.re) { q.re = makeReact(THREE, scene, q.glf.P, h.z, p.mat, me); if (!me) q.msg2 = ["💥 Zásah od: " + p.n0, performance.now() + 4000]; const T = window.__tvRange; if (T && T.vib) T.vib(q.cid, [90, 60, 90]) } return } }
+      if (!p.vic) { p.vic = q; p.hold = 1.5 } if (!q.re) { q.re = makeReact(THREE, scene, q.glf.P, h.z, p.mat, me, { G: q.glf.G, laid: !!q.wt }); if (!me) q.msg2 = ["💥 Zásah od: " + p.n0, performance.now() + 4000]; const T = window.__tvRange; if (T && T.vib) T.vib(q.cid, [90, 60, 90]) } return } }
   const api = {
     stop() { const p = cur(), S = o.S, X = S.x - S.prev[0], Y = S.y - S.prev[1], t = S.knk ? "Zásah do košíka 🧺💥" : p.vic ? (p.vic === p ? "Zásah do seba 😅" : "🎯 " + p.vic.n0 + "!") : Math.hypot(X, Y) > 3 && Math.abs(Math.atan2(X, Y)) > MEADOW ? "Mimo lúky – neráta sa" : ""; const h = H(); p.lay = 1; done(p, S, t ? null : Math.hypot(X, Y), t, h && !ct.w && p.ct === ct.id ? Math.max(.01, Math.hypot(S.x - h.x, S.y - h.y)) : null); p.lay = 0 },
     holed() { const p = cur(), S = o.S, h = H(); p.inC = 1; const z = S.z; done(p, S, Math.hypot(S.x - S.prev[0], S.y - S.prev[1]), "", h && !ct.w && p.ct === ct.id ? 0 : null); S.z = z; p.wait = 4 },

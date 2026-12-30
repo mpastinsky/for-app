@@ -1,4 +1,4 @@
-// v709 (Martin 30.12.: „pridaj na driving range aj hru kto trafí bližšie k jamke s troma loptičkami – vznikne teda dočasná nová jamka náhodne na driving range“):
+// v712 (Martin 30.12.: „pridaj na driving range aj hru kto trafí bližšie k jamke s troma loptičkami – vznikne teda dočasná nová jamka náhodne na driving range“):
 // dočasný green so skutočnou jamkou a vlajkou na náhodnom mieste lúky. Miesto musí byť rovné, bez stromov, vody, ciest a tabúľ; fyzika greenu, tyčky a jamky je tá istá ako na ihrisku.
 const N = 24, ST = .5, CUT = 3.2;   // sieť greenu: N m × N m, bod každých ST m (jamka je vždy presne v bode siete)
 // o = {THREE, scene, h(x,y) výška terénu, TURF, detail(mat), cup(x,y,top) → postaví jamku a vráti jej stred, mats, ok(x,y) môže tu byť green, trees() [{x,y,r}], things() [[x,y]…]}
