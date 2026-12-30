@@ -182,11 +182,12 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=693;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=695;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
   if(m.t==="watch"){show("wv");$("wt").textContent="Hrá iný hráč";$("ws").textContent="Na TV už hrajú 4 hráči (maximum).";return}
+  if(m.t==="rkg"){rkGeo(m);return}
   if(m.t!=="state")return;if(m.cv>CTLV&&!SW&&m.mode!=="ride"&&upNew(m.cv))return;if(m.nx)NX=m.nx;const pm=st.mode;if(m.mode!==pm&&(m.mode==="load"||m.mode==="done"))menu=0;st=m;render(pm)}
 const MPD=["🔵","🔴","🟡","🟣","🟠"];let PCUR=-1;
 // v413 (Martin 14.12.: „pred hrou daj na výber z 5 loptičiek“): každý hráč má svoju loptičku (farbu) – rovnakú nemôžu mať dvaja
@@ -276,27 +277,42 @@ function render(pm){const m=st;
 
 // ---------- v533: hrabanie bunkra ----------
 // Piesok so šľapajami; hrable (prst) kreslia ryhy a zahládzajú stopy. v650 (Martin 29.12.: „stačí keď pohrabkáme naše stopy a loptičku, netreba celý bunker“):
-// počítajú sa len body na šľapajach a v jamke (RK.t, podiely šírky a výšky plátna), 90 % = hotovo a zvyšok sa dohladí sám; priebeh ide na TV, kde stopa mizne.
-const RK={on:0,id:0,my:false,end:0,c:null,t:[],l:null,p:0,ts:0};
+// počítajú sa len body na šľapajach a v jamke (RK.t), 90 % = hotovo a zvyšok sa zahladí sám.
+// v695 (Martin 30.12.: „ako pohrabkám bunker, tak má aj vyzerať“): TV pošle skutočný výrez bunkra (tvar, šľapaje, jama; msg rkg), mobil posiela ťahy v cm výrezu
+// a TV ich nakreslí do piesku tým istým kódom (3d/lib/rakepaint.js).
+let RP=null;const rkLib=()=>RP?Promise.resolve(RP):import("../3d/lib/rakepaint.js").then(M=>RP=M);
+const RK={on:0,id:0,my:false,end:0,g:null,b:null,S:[],n:0,q:[],l:null,p:0,ts:0,tm:0};
 const rkMine=m=>!!(m.pl&&m.pl.length>1&&(m.mode==="aim"&&m.pc===m.me||m.mode==="ride"&&m.cur===m.me));   // viac hráčov: ostatní čakajú práve na mňa
-function rkOpen(){if(!st.rk)return;const nw=RK.id!==st.rk;RK.on=1;RK.end=0;RK.l=null;RK.id=st.rk;RK.my=rkMine(st);render("");if(nw||!RK.c){RK.c=new Set();RK.p=0;rkDraw()}$("kt").textContent="Pohrab stopy a jamku po loptičke"}
-function rkDraw(){const c=$("kc"),w=c.clientWidth,h=c.clientHeight,k=Math.min(2,devicePixelRatio||1);c.width=w*k;c.height=h*k;const x=c.getContext("2d");x.scale(k,k);x.fillStyle="#e6d3a0";x.fillRect(0,0,w,h);
-  for(let i=0;i<w*h/90;i++){x.fillStyle=Math.random()<.5?"rgba(255,250,230,.5)":"rgba(150,120,70,.28)";x.fillRect(Math.random()*w,Math.random()*h,1.6,1.6)}
-  RK.t=[];const T=(X,Y,q)=>RK.t.push([X/w,Y/h,q/w]);
-  const s=Math.min(w/9,h/13),foot=(X,Y,a)=>{for(const q of[-.8,-.1,.72])T(X-Math.sin(a)*s*q,Y+Math.cos(a)*s*q,s*.55);x.save();x.translate(X,Y);x.rotate(a);for(const[f,g]of[["rgba(255,248,226,.8)",1.18],["rgba(120,92,52,.6)",1]]){x.fillStyle=f;x.beginPath();x.ellipse(0,-s*.45,s*.4*g,s*.72*g,0,0,7);x.ellipse(0,s*.72,s*.32*g,s*.42*g,0,0,7);x.fill()}x.restore()};
-  for(let i=0;i<7;i++)foot(w*(.2+.075*i)+(i%2?s*.6:-s*.6),h*(.93-.105*i),.3);foot(w*.5,h*.2,1.2);foot(w*.56,h*.31,1.2);
-  const g=x.createRadialGradient(w*.78,h*.17,0,w*.78,h*.17,s*1.7);g.addColorStop(0,"rgba(110,84,46,.8)");g.addColorStop(.6,"rgba(130,100,58,.6)");g.addColorStop(.78,"rgba(255,248,226,.8)");g.addColorStop(1,"rgba(255,248,226,0)");x.fillStyle=g;x.fillRect(0,0,w,h);
-  T(w*.78,h*.17,s*.9);for(let i=0;i<6;i++)T(w*.78+Math.cos(i*Math.PI/3)*s*.95,h*.17+Math.sin(i*Math.PI/3)*s*.95,s*.9)}
-// jeden ťah hrablí šírky W: hladký piesok a ryhy
-function rkLine(x,x0,y0,x1,y1,W){const d=Math.hypot(x1-x0,y1-y0)||1,ux=-(y1-y0)/d,uy=(x1-x0)/d,n=Math.max(3,Math.round(W/13));x.lineCap="butt";x.strokeStyle="#e6d3a0";x.lineWidth=W;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();
-  for(let i=0;i<n;i++){const o=(i/(n-1)-.5)*W*.92;for(const[s,q]of[["rgba(140,108,62,.55)",0],["rgba(255,250,232,.8)",2.5]]){x.strokeStyle=s;x.lineWidth=2.5;x.beginPath();x.moveTo(x0+ux*(o+q),y0+uy*(o+q));x.lineTo(x1+ux*(o+q),y1+uy*(o+q));x.stroke()}}}
-function rkMove(e){const c=$("kc"),r=c.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top,l=RK.l;if(!l){RK.l=[X,Y];return}const dx=X-l[0],dy=Y-l[1],d=Math.hypot(dx,dy);if(d<5)return;RK.l=[X,Y];
-  const x=c.getContext("2d"),w=r.width,W=Math.min(150,w*.36);rkLine(x,l[0],l[1],X,Y,W);
-  RK.t.forEach((t,i)=>{const px=t[0]*w-l[0],py=t[1]*r.height-l[1],u=(px*dx+py*dy)/d;if(u>-6&&u<d+6&&Math.abs(px*dy-py*dx)/d<W*.5)RK.c.add(i)});
-  const p=Math.min(1,RK.c.size/(RK.t.length*.9)),now=Date.now();if(p>RK.p&&(p>=1||now-RK.ts>120)){RK.p=p;RK.ts=now;NET.send({t:"rake",k:RK.id,p})}
-  if(p>=1&&!RK.end){RK.end=1;RK.t.forEach((t,i)=>{if(!RK.c.has(i)){const X=t[0]*w,Y=t[1]*r.height,q=t[2]*w;rkLine(x,X,Y+q,X,Y-q,q*2)}});$("kt").textContent="Pohrabané ✓";vib([20,40,20]);setTimeout(()=>{if(RK.end){RK.end=0;RK.on=0;render("")}},700)}}
-{const c=$("kc");let id=null;c.addEventListener("pointerdown",e=>{if(RK.end||id!=null)return;e.preventDefault();id=e.pointerId;RK.l=null;try{c.setPointerCapture(id)}catch(_){}rkMove(e)});c.addEventListener("pointermove",e=>{if(e.pointerId===id&&RK.on&&!RK.end)rkMove(e)});
-  for(const ev of["pointerup","pointercancel"])c.addEventListener(ev,e=>{if(e.pointerId===id){id=null;RK.l=null}})}
+function rkOpen(){if(!st.rk)return;RK.on=1;RK.end=0;RK.l=null;RK.id=st.rk;RK.g=null;RK.q=[];RK.my=rkMine(st);render("");const c=$("kc");c.width=c.width;$("kt").textContent="Pohrab stopy a jamku po loptičke";rkLib().catch(()=>{});rkAsk(0)}
+// výrez od TV; keď odpoveď nepríde, spýta sa znova
+function rkAsk(n){const c=$("kc");if(!RK.on||RK.g||n>5)return;NET.send({t:"rake",k:RK.id,a:c.clientHeight/Math.max(1,c.clientWidth),w:c.clientWidth});setTimeout(()=>rkAsk(n+1),1200)}
+function rkGeo(m){if(!RK.on||RK.g||m.k!==RK.id)return;rkLib().then(()=>{if(!RK.on||RK.g||m.k!==RK.id)return;RK.g=m;RK.p=0;RK.n=0;RK.q=[];
+  RK.t=m.m.flatMap(q=>RP.targets([q[0],q[1]/100,q[2]/100,q[3],q[4]]).map(p=>({x:p[0],y:p[1],ok:0})));RK.S=m.s.map(a=>{const s=RP.stroke(a[0]);for(let i=1;i<a.length;i+=2)rkHit(s,RP.addPt(s,a[i]/100,a[i+1]/100));return s});rkDraw()}).catch(()=>{})}
+const rkHit=(s,i)=>{for(const t of RK.t)if(!t.ok&&RP.covers(s,i,t.x,t.y))t.ok=1};
+const rkPoly=(x,B)=>{x.beginPath();B.forEach((p,i)=>i?x.lineTo(p[0]/100,p[1]/100):x.moveTo(p[0]/100,p[1]/100));x.closePath()};
+// podklad = tráva a hladký piesok (RK.b), na ňom šľapaje a jama, navrchu ťahy hrablí; všetko v metroch výrezu
+function rkDraw(){const g=RK.g;if(!g)return;const c=$("kc"),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w||!h)return;c.width=w*d;c.height=h*d;const z=RK.z=Math.min(w/g.w,h/g.h);RK.ox=(w-g.w*z)/2;RK.oy=(h-g.h*z)/2;
+  const b=RK.b=document.createElement("canvas");b.width=c.width;b.height=c.height;let x=b.getContext("2d");x.fillStyle="#4d8a3c";x.fillRect(0,0,b.width,b.height);rkCtx(x,d);
+  rkPoly(x,g.B);x.lineJoin="round";x.strokeStyle="#3a6d2d";x.lineWidth=.22;x.stroke();x.fillStyle="#e6d3a0";x.fill();x.clip();x.setTransform(d,0,0,d,0,0);for(let i=0;i<w*h/90;i++){x.fillStyle=Math.random()<.5?"rgba(255,250,230,.5)":"rgba(150,120,70,.28)";x.fillRect(Math.random()*w,Math.random()*h,1.6,1.6)}
+  x=c.getContext("2d");x.drawImage(b,0,0);x.save();rkCtx(x,d);rkPoly(x,g.B);x.clip();
+  if(!RK.end)for(const[k,X,Y,ux,uy]of g.m){x.save();x.translate(X/100,Y/100);x.rotate(Math.atan2(ux,-uy));
+    if(k){x.scale(.17,.3);const q=x.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,"rgba(110,84,46,.85)");q.addColorStop(.6,"rgba(130,100,58,.6)");q.addColorStop(.78,"rgba(255,248,226,.8)");q.addColorStop(1,"rgba(255,248,226,0)");x.fillStyle=q;x.fillRect(-1,-1,2,2)}
+    else for(const[f,e]of[["rgba(255,248,226,.8)",.014],["rgba(120,92,52,.65)",0]]){x.fillStyle=f;x.beginPath();x.ellipse(0,-.055,.045+e,.095+e,0,0,7);x.fill();x.beginPath();x.ellipse(0,.1,.036+e,.05+e,0,0,7);x.fill()}
+    x.restore()}
+  x.restore();for(const s of RK.S)for(let i=1;i<s.p.length;i++)rkSeg(s,i)}
+const rkCtx=(x,d)=>x.setTransform(RK.z*d,0,0,RK.z*d,RK.ox*d,RK.oy*d);
+function rkSeg(s,i){const c=$("kc"),x=c.getContext("2d"),d=Math.min(2,devicePixelRatio||1);x.save();rkCtx(x,d);rkPoly(x,RK.g.B);x.clip();
+  RP.drawSeg(x,s,i,x=>{x.save();x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(RK.b,0,0);x.restore()},1/(RK.z*d));x.restore()}
+function rkFlush(){clearTimeout(RK.tm);RK.tm=0;const s=RK.q.filter(q=>q.length>2);if(!s.length&&RK.p<1)return;RK.q=[];RK.ts=Date.now();NET.send({t:"rake",k:RK.id,p:RK.p,s})}
+function rkMove(e){if(!RK.g)return;const r=$("kc").getBoundingClientRect(),X=Math.round((e.clientX-r.left-RK.ox)/RK.z*100),Y=Math.round((e.clientY-r.top-RK.oy)/RK.z*100),l=RK.l;
+  if(!l){const s=RP.stroke(RK.g.W);RP.addPt(s,X/100,Y/100);RK.S.push(s);RK.l={s,X,Y,n:RK.n++};RK.q.push([RK.l.n,X,Y]);return}
+  if(Math.hypot(X-l.X,Y-l.Y)*RK.z<500)return;l.X=X;l.Y=Y;const i=RP.addPt(l.s,X/100,Y/100);rkSeg(l.s,i);rkHit(l.s,i);
+  let q=RK.q[RK.q.length-1];if(!q||q[0]!==l.n)RK.q.push(q=[l.n]);q.push(X,Y);RK.p=RK.end?1:Math.min(1,RK.t.filter(t=>t.ok).length/(RK.t.length*.9));
+  if(RK.p>=1&&!RK.end){RK.end=1;rkFlush();rkDraw();$("kt").textContent="Pohrabané ✓";vib([20,40,20])}
+  else if(Date.now()-RK.ts>120)rkFlush();else if(!RK.tm)RK.tm=setTimeout(rkFlush,130)}
+function rkShut(){setTimeout(()=>{if(RK.end){RK.end=0;RK.on=0;RK.g=null;render("")}},900)}   // začatý ťah sa dá dokončiť, zavrie sa až po zdvihnutí prsta
+{const c=$("kc");let id=null;c.addEventListener("pointerdown",e=>{if(RK.end||id!=null||!RK.g)return;e.preventDefault();id=e.pointerId;RK.l=null;try{c.setPointerCapture(id)}catch(_){}rkMove(e)});c.addEventListener("pointermove",e=>{if(e.pointerId===id&&RK.on)rkMove(e)});
+  for(const ev of["pointerup","pointercancel"])c.addEventListener(ev,e=>{if(e.pointerId===id){id=null;RK.l=null;if(RK.g){rkFlush();if(RK.end)rkShut()}}});addEventListener("resize",()=>{if(RK.on&&RK.g)rkDraw()})}
 for(const b of document.querySelectorAll(".rkb"))b.onclick=()=>{rkOpen();vib(20)};$("kx").onclick=()=>{RK.on=0;RK.end=0;render("")};
 
 // ---------- úder: ťah loptičky dole (sila) + kyvadlo presnosti – rovnaký kód ako v hre (3d/index.html swDown/swTick/pullDraw/zones, v385) ----------

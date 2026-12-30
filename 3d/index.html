@@ -3581,7 +3581,7 @@ function startPlay(){
   // v533 (Martin 23.12.: „podme do pohrabania bunkru“): po údere z bunkra ostane stopa (lib/bunkertrace.js). Loptička, ktorá v nej skončí, leží hlbšie (S.trk):
   // úder je kratší a menej presný. Stopu pohrabe jej hráč – v appke ťuknutím na 🧹, pri TV potieraním na mobile (airconsole).
   if(RAK)RAK.setG((x,y)=>gS(x,y));   // v544: odraz loptičky od hrablí ráta s tým istým povrchom, na ktorom loptička leží
-  let BTR=null;import("./lib/bunkertrace.js").then(M=>{BTR=M.makeTraces({THREE,scene,gS,bunkers:allBunkL})}).catch(e=>console.warn(e));
+  let BTR=null;import("./lib/bunkertrace.js").then(M=>{BTR=M.makeTraces({THREE,scene,gS,meshes:GMESH,bunkers:allBunkL})}).catch(e=>console.warn(e));
   const btWho=()=>window.__mp&&window.__mp.who?window.__mp.who():"";
   const btTxt=()=>{const n=S.trkO!==btWho()&&window.__mp&&window.__mp.nameOf?window.__mp.nameOf(S.trkO):"";return n?"👣 V nepohrabanej stope · nechal ju tam "+n:"👣 V nepohrabanej stope"};
   function btVis(){const b=$("p-rk");if(b)b.hidden=!(BTR&&S.mode!=="in"&&BTR.open(btWho()))}
