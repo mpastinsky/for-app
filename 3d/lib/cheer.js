@@ -4,13 +4,13 @@
 import { loadGolfer, makeGolfer } from "./golfer.js";
 import { fistQ } from "./wave.js";
 export const CHEER_T = 7.4;
-const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }, PI2 = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
+export const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }, PI2 = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
 
 // póza: b = posun bokov [x, y, z], by/br/bp = otočenie / náklon do strany / predklon bokov, sy/sr/sp = to isté pre trup, hy/hr/hp = hlava,
 // f = chodidlá [x, z, výška, špička von, päta hore], h = ruky { p: zápästie voči ramenu [von, hore, dopredu] v m, e: smer lakťa, k: smer prstov, n: smer dlane, c: 0 otvorená – 1 päsť, 2 = ukazovák }
-const base = () => ({ b: [0, -.02, 0], by: 0, br: 0, bp: 0, sy: 0, sr: 0, sp: 0, hy: 0, hr: 0, hp: 0, fL: [.14, 0, 0, .25, 0], fR: [.14, 0, 0, .25, 0],
+export const base = () => ({ b: [0, -.02, 0], by: 0, br: 0, bp: 0, sy: 0, sr: 0, sp: 0, hy: 0, hr: 0, hp: 0, fL: [.14, 0, 0, .25, 0], fR: [.14, 0, 0, .25, 0],
   L: { p: [.13, -.47, .06], e: [.4, 0, -1], k: [.05, -1, .15], n: [-1, 0, 0], c: .35 }, R: { p: [.13, -.47, .06], e: [.4, 0, -1], k: [.05, -1, .15], n: [-1, 0, 0], c: .35 } });
-const hand = (p, e, k, n, c) => ({ p, e, k, n, c });
+export const hand = (p, e, k, n, c) => ({ p, e, k, n, c });
 // --- radosť ---
 const JOY = {
   // päsť: podrep s nápriahom lakťa, dva prudké údery päsťou, druhá ruka v boku
@@ -49,7 +49,7 @@ const J = ["fist", "jump", "yes"], D = ["step", "disco", "twist", "roof"], Y = [
 const lerpQ = (a, b, k) => { if (k <= 0) return a; if (k >= 1) return b; const o = {}; for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[n] ?? 0, y = b[n] ?? 0; o[n] = Array.isArray(y) ? y.map((v, i) => mix((x || y)[i], v, k)) : typeof y === "object" ? lerpH(x, y, k) : mix(x, y, k) } return o };
 // natočenie dlane (smer prstov k, normála dlane n) ako kvaternión: prechod medzi pózami je tak vždy plynulý
 let T3 = null; const hq = h => { if (h.q) return h.q; const x = new T3.Vector3(...h.k).normalize(), z = new T3.Vector3(...h.n); z.addScaledVector(x, -z.dot(x)).normalize(); return h.q = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x, new T3.Vector3().crossVectors(z, x), z)) };
-const lerpH = (a, b, k) => ({ p: a.p.map((v, i) => mix(v, b.p[i], k)), e: a.e.map((v, i) => mix(v, b.e[i], k)), q: hq(a).clone().slerp(hq(b), k), c: a.c > 1.5 || b.c > 1.5 ? (k < .5 ? a.c : b.c) : mix(a.c, b.c, k) });
+const lerpH = (a, b, k) => ({ p: a.p.map((v, i) => mix(v, b.p[i], k)), e: a.e.map((v, i) => mix(v, b.e[i], k)), q: hq(a).clone().slerp(hq(b), k), m: mix(a.m || 0, b.m || 0, k), c: a.c > 1.5 || b.c > 1.5 ? (k < .5 ? a.c : b.c) : mix(a.c, b.c, k) });
 
 export function makeCheer(THREE, G, P, o = {}) {
   T3 = THREE;
@@ -62,11 +62,13 @@ export function makeCheer(THREE, G, P, o = {}) {
   const S = V(), T = V(), d = V(), p = V(), K = V(), K1 = V(), W1 = V(), kd = V(), qC = Q(), qI = Q(), Z180 = Q().set(0, 0, 1, 0), HL = n => H[n].clone(), FI = fistQ(THREE, HL), PT = fistQ(THREE, HL, "2");   // päsť a ukazovák z wave.js; pravá ruka = zrkadlo ľavej
   // pretočenie predlaktia nesmie preskočiť o celú otáčku (medzi +180° a −180°)
   const near = (A, a) => { if (A.tw != null) { const b = a + PI2 * Math.round((A.tw - a) / PI2); if (Math.abs(b) < 4.2) a = b } return A.tw = a };
+  const z4 = Q(), wrist = (h, m) => { const u = hq(h); if (m > 0) wq.copy(u); else wq.set(u.x, -u.y, -u.z, u.w).multiply(Z180); wq.premultiply(qC) };
   // ruka do bodu voči ramenu; ciele sa otáčajú s hrudníkom (qC)
-  function arm(s, h) { const A = AR[s], m = s === "L" ? 1 : -1, v = (a, t) => t.set(a[0] * m, a[1], a[2]).applyQuaternion(qC); pos(A.a, S); const low = h.p[1] < -.1 ? ss((-.1 - h.p[1]) / .25) : 0; p.set((h.p[0] + wide * .34 * low) * m, h.p[1], h.p[2] + wide * .22 * low).applyQuaternion(qC); T.copy(S).add(p);
+  function arm(s, h) { const A = AR[s], m = s === "L" ? 1 : -1, v = (a, t) => t.set(a[0] * m, a[1], a[2]).applyQuaternion(qC); pos(A.a, S); const low = h.p[1] < -.1 ? ss((-.1 - h.p[1]) / .25) : 0; p.set((h.p[0] + wide * .34 * low) * m, h.p[1], h.p[2] + wide * .22 * low).applyQuaternion(qC); T.copy(S).add(p); wrist(h, m);
+    if (h.m && o.lip) { p.copy(o.mouth).applyMatrix4(bn.head.matrixWorld).sub(kd.copy(o.lip).applyQuaternion(z4.copy(wq).multiply(A.inv))); T.lerp(p, h.m); p.copy(T).sub(S) }   // drinks.js: okraj pohára presne pri ústach
     d.copy(p); const L = Math.min(d.length(), (A.l1 + A.l2) * .992); d.normalize(); v(h.e, p); p.addScaledVector(d, -p.dot(d)).normalize(); const c = (A.l1 * A.l1 + L * L - A.l2 * A.l2) / (2 * A.l1 * L); K.copy(S).addScaledVector(d, A.l1 * c).addScaledVector(p, A.l1 * Math.sqrt(Math.max(0, 1 - c * c))); T.copy(S).addScaledVector(d, L);
     A.a.getWorldQuaternion(qW); turn(A.a, q1.setFromUnitVectors(pos(A.e, K1).sub(S).normalize(), W1.copy(K).sub(S).normalize()).multiply(qW)); pos(A.e, K1); A.e.getWorldQuaternion(qW); turn(A.e, q1.setFromUnitVectors(pos(A.w, W1).sub(K1).normalize(), kd.copy(T).sub(K1).normalize()).multiply(qW));
-    { const u = hq(h); if (m > 0) wq.copy(u); else wq.set(u.x, -u.y, -u.z, u.w).multiply(Z180); wq.premultiply(qC).multiply(A.inv) } A.e.getWorldQuaternion(qW); const ax = pos(A.w, W1).sub(pos(A.e, K1)).normalize(); q2.copy(wq).multiply(q1.copy(qW).invert()); const tw0 = 2 * Math.atan2(kd.set(q2.x, q2.y, q2.z).dot(ax), q2.w), tw = near(A, tw0 > Math.PI ? tw0 - PI2 : tw0 < -Math.PI ? tw0 + PI2 : tw0);
+    wq.multiply(A.inv); A.e.getWorldQuaternion(qW); const ax = pos(A.w, W1).sub(pos(A.e, K1)).normalize(); q2.copy(wq).multiply(q1.copy(qW).invert()); const tw0 = 2 * Math.atan2(kd.set(q2.x, q2.y, q2.z).dot(ax), q2.w), tw = near(A, tw0 > Math.PI ? tw0 - PI2 : tw0 < -Math.PI ? tw0 + PI2 : tw0);
     turn(A.e2, q1.setFromAxisAngle(ax, tw * .6).multiply(qW)); turn(A.w, wq); const F = h.c > 1.5 ? PT : FI, k = Math.min(1, h.c); for (const n in F) bn[`finger${n[0]}-${n[1]}.${s}`].quaternion.identity().slerp(s === "L" ? F[n] : qI.set(F[n].x, -F[n].y, -F[n].z, F[n].w), k) }
   // noha: členok v bode T, koleno vždy dopredu v smere špičky
   function leg([a, b, c], qf, yaw) { pos(a, S); pos(b, K1); pos(c, W1); const l1 = K1.distanceTo(S), l2 = W1.distanceTo(K1); d.copy(T).sub(S); const L = Math.min(d.length(), (l1 + l2) * .998); d.normalize(); p.set(Math.sin(yaw * .8), 0, Math.cos(yaw * .8)); p.addScaledVector(d, -p.dot(d)).normalize(); const k = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); K.copy(S).addScaledVector(d, l1 * k).addScaledVector(p, l1 * Math.sqrt(Math.max(0, 1 - k * k))); T.copy(S).addScaledVector(d, L);
@@ -80,12 +82,12 @@ export function makeCheer(THREE, G, P, o = {}) {
     bn.spine01.getWorldQuaternion(qC); arm("L", q.L); arm("R", q.R); soft(dt); root.parent.updateMatrixWorld(true); if (P.tail) P.tail() }
   // časovanie: 2,3 s radosť, 3,2 s tanec, zvyšok rozlúčka; medzi nimi plynulý prechod
   const t1 = 2.3, t2 = 5.6, X = .3, run = (F, t) => { const q = base(); F(q, Math.max(0, t)); return q };
-  function at(t) { if (t > CHEER_T) { const q = base(), s = Math.sin(t * 1.9); q.b[1] += .003 * s; q.sp = .012 * s; q.sr = .01 * Math.sin(t * .8); q.hy = .12 * Math.sin(t * .5); return lerpQ(at(CHEER_T), q, ss((t - CHEER_T) / .6)) }
+  function at(t) { if (o.at) return o.at(t); if (t > CHEER_T) { const q = base(), s = Math.sin(t * 1.9); q.b[1] += .003 * s; q.sp = .012 * s; q.sr = .01 * Math.sin(t * .8); q.hy = .12 * Math.sin(t * .5); return lerpQ(at(CHEER_T), q, ss((t - CHEER_T) / .6)) }
     if (t < t1 + X) { let q = lerpQ(base(), run(JOY[kind[0]], t), ss(t / .22)); if (t > t1) q = lerpQ(q, run(DANCE[kind[1]], t - t1), ss((t - t1) / X)); return q } let q = run(DANCE[kind[1]], t - t1); if (t > t2) q = lerpQ(q, run(BYE[kind[2]], t - t2), ss((t - t2) / X)); return q }
   // úsmev: vlastná kópia polôh vrcholov (ako v wave.js)
   let own = null, src = null, sk = 0; const smile = k => { if (k === sk || !G.smile) return; if (P.beardSmile) P.beardSmile(k); if (!own) { src = P.body.geometry; own = new THREE.BufferGeometry(); for (const n in src.attributes) own.setAttribute(n, src.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(src.attributes.position.array.slice(), 3)); own.setIndex(src.index); own.boundingSphere = src.boundingSphere; P.face(own) }
     sk = k; const A = own.attributes.position, a = A.array, b = src.attributes.position.array, I = G.smile.id, D = G.smile.dv; for (let i = 0; i < I.length; i++) for (let j = 0; j < 3; j++) a[I[i] * 3 + j] = b[I[i] * 3 + j] + D[i * 3 + j] * 1e-6 * k; A.needsUpdate = true };
-  let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(Math.min(1, ss(t / .4))) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
+  let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(o.smile ? o.smile(t) : Math.min(1, ss(t / .4))) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
     dispose() { if (own) { smile(0); P.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } } };
   return api;
 }
