@@ -182,7 +182,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=694;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=695;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -220,9 +220,9 @@ function ballPic(col){if(BPIC[col])return BPIC[col];const{N,P}=ballGeo(),cv=docu
 let PENK=0,PENT=0;
 // v473: tabuľka skóre (od TV: m.sb) – údery na jamke, súčet za hru voči paru, 🏆 vedie, ▶ na rade
 const esc=t=>String(t==null?"":t).replace(/[<&]/g,c=>c==="<"?"&lt;":"&amp;"),tpar=d=>d==null?"":d===0?"E":(d>0?"+":"−")+Math.abs(d);
-function sbH(m){if(m.rg){const v=!!m.ct;return"<table><tr><th></th><th>Hráč</th><th>Najdlhší</th><th>"+(v?"Loptičky":"Posledný")+"</th></tr>"+(m.rb||[]).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${r.b?i+1:""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}</td><td><b>${r.b?r.b+" m":"–"}</b></td><td>${v?r.s:r.l==null?"–":r.l+" m"}</td></tr>`).join("")+"</table>"}   // v648: driving range
+function sbH(m){if(m.rg){const v=!!m.ct,tk=(m.rb||[]).length>1;return"<table><tr><th></th><th>Hráč</th><th>Najdlhší</th><th>"+(v?"Loptičky":"Posledný")+"</th>"+(tk?"<th>🎟️</th>":"")+"</tr>"+(m.rb||[]).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${r.b?i+1:""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}</td><td><b>${r.b?r.b+" m":"–"}</b></td><td>${v?r.s:r.l==null?"–":r.l+" m"}</td>${tk?"<td>"+(r.tk||0)+"</td>":""}</tr>`).join("")+"</table>"}   // v648: driving range
   const B=m.sb;if(!B||B.length<2&&!B.some(r=>r.ho))return"";const cu=m.mode==="ov"||m.mode==="ride"&&m.ov?-1:m.cur;
-  return"<table><tr><th></th><th>Hráč</th><th>Jamka</th><th>Spolu</th></tr>"+B.map(r=>{const c=r.i===cu&&!r.d;return`<tr class="${c?"cur":""}${r.on?"":" off"}${r.i===m.me?" me":""}"><td>${c?"▶":""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}${r.ld===1?" 🏆":r.ld===2?" 🤝":""}${r.i===m.adm&&B.length>1?" 👑":""}${r.on?"":" 📵"}</td><td>${r.h==null?"–":(r.d?"✓ ":"")+r.h}</td><td>${r.ho?r.t+(r.dp!=null?" <small>("+tpar(r.dp)+")</small>":""):"–"}</td></tr>`}).join("")+"</table>"+(B.some(r=>r.ld)?"<p style=\"font-size:13px;opacity:.7;margin:4px 0 0\">🏆 vedie · E = par · (+/−) voči paru</p>":"")}
+  return"<table><tr><th></th><th>Hráč</th><th>Jamka</th><th>Spolu</th><th>🎟️</th></tr>"+B.map(r=>{const c=r.i===cu&&!r.d;return`<tr class="${c?"cur":""}${r.on?"":" off"}${r.i===m.me?" me":""}"><td>${c?"▶":""}</td><td><i style="background:${r.c}"></i>${esc(r.n)}${r.ld===1?" 🏆":r.ld===2?" 🤝":""}${r.i===m.adm&&B.length>1?" 👑":""}${r.on?"":" 📵"}</td><td>${r.h==null?"–":(r.d?"✓ ":"")+r.h}</td><td>${r.ho?r.t+(r.dp!=null?" <small>("+tpar(r.dp)+")</small>":""):"–"}</td><td>${r.tk||0}</td></tr>`}).join("")+"</table>"+(B.some(r=>r.ld)?"<p style=\"font-size:13px;opacity:.7;margin:4px 0 0\">🏆 vedie · E = par · (+/−) voči paru</p>":"")}
 function render(pm){const m=st;
   {const ad=!(m.adm>=0)||m.adm===m.me;document.body.classList.toggle("nadm",!ad);const an="👑 Hru ovláda správca: "+(m.an||"–");for(const e of document.querySelectorAll(".admn"))e.textContent=an;
    $("madm").hidden=!(m.pl&&m.pl.filter(p=>p.on).length>1);$("ornb").classList.toggle("adm",!m.sj);
@@ -232,7 +232,7 @@ function render(pm){const m=st;
   $("wm").hidden=!m.mode||m.mode==="lobby";if(m.mode)$("kf").hidden=true;   /* v534: od v473 bol tento riadok omylom súčasťou komentára – pri čakaní chýbalo ☰ Menu; v lobby menu nemá čo ponúknuť */
   // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);const nm=!!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n),hl=!!(m.hole&&m.mode&&m.mode!=="lobby"&&m.mode!=="ov"&&!(m.mode==="ride"&&m.ov));$("me").hidden=!(nm||hl);document.body.classList.toggle("nm",!$("me").hidden);
-  if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(!m.rg&&m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
+  if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(mp&&P.tk!=null?"🎟️ "+P.tk+" · ":"")+(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(!m.rg&&m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&!m.pre&&!m.wc&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
@@ -246,7 +246,7 @@ function render(pm){const m=st;
   $("lgo").hidden=$("lrg").hidden=$("lwd").hidden=m.mode!=="lobby";for(const b of document.querySelectorAll(".scb")){b.hidden=m.mode==="lobby"||!!m.rg;b.textContent=m.sc?"✕ Skryť scorekartu na TV":"📋 Zobraziť scorekartu na TV"}   // v475: správca – scorekarta skupiny na TV
   {const P=mp&&m.pl[m.me];$("drv").hidden=!(P&&P.cr&&m.mode!=="done"&&m.mode!=="load")}   // v453 (Martin 17.12.: „ak hráč odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“)
   for(const e of document.querySelectorAll(".dkb")){const k=m.dk;e.hidden=!k||m.mode==="done"||m.mode==="load"||!!e.closest("#av")&&!m.pre;if(e.hidden)continue;   // v688: čakáš na súpera → pivo alebo voda s citrónom za token
-    e.firstChild.textContent=k.on?"Na zdravie! Pozri sa na TV":k.n?"Nápoj za 1 token · máš "+k.n+(k.n===1?" token":k.n<5?" tokeny":" tokenov"):"Nápoj stojí 1 token, získaš ho za vyhratú jamku";for(const b of e.querySelectorAll("button"))b.disabled=!!k.on||!k.n}
+    e.firstChild.textContent=k.on?"Na zdravie! Pozri sa na TV":k.n?"Nápoj za 1 token · máš "+k.n+(k.n===1?" token":k.n<5?" tokeny":" tokenov"):"Nápoj stojí 1 token, získaš ho za výhru aj remízu";for(const b of e.querySelectorAll("button"))b.disabled=!!k.on||!k.n}
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
   if(m.mode==="lobby"){show("wv");$("wt").textContent="Čakáme na hráčov";$("ws").style.whiteSpace="pre-line";$("ws").textContent="Pripojení:\n"+(m.pl||[]).map((p,i)=>p.on?"• "+p.n+(i===m.adm?" 👑":""):"").filter(Boolean).join("\n")+"\n\n"+(m.adm>=0&&m.adm!==m.me?"Hru spustí správca "+(m.an||"")+".":"Keď sú všetci pripojení, stlač Štart.");return}
@@ -257,7 +257,7 @@ function render(pm){const m=st;
   if(m.rg&&m.mode!=="load"){   // v648: driving range – vlastná loptička, nečaká sa na nikoho
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
       $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?"🏆 Súťaž · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
-    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?"🎉 Víťaz oslavuje":m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":m.mode==="chw"&&m.ct&&m.ct.w?m.ct.w.t+" · "+Math.round(m.ct.w.d)+" m"+(m.ct.w.tok?"\n🎟️ +1 token na občerstvenie":""):"";return}
+    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?"🎉 Víťaz oslavuje":m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":m.mode==="chw"&&m.ct&&m.ct.w?m.ct.w.t+" · "+Math.round(m.ct.w.d)+" m"+(m.ct.w.tok?"\n🎟️ "+(m.ct.w.tok>1?"+2 tokeny":"každý +1 token"):""):"";return}
   if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
