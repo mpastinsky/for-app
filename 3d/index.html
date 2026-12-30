@@ -3406,7 +3406,7 @@ function startPlay(){
   const CARTH=()=>{const P=CARTPOSE&&toOV(CARTPOSE[0],CARTPOSE[1],CARTPOSE[2]);return OVU+"t="+(CRS==="apex"?tIdx:OVQ?OVV:2)+"&cart=1"+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3)+"&ck=1":"&from="+(CRS==="apex"?"":"A")+hNum)};
   // v676 (Martin 30.12.: „po ukončení každej jamky zobraz víťaza, ako sa teší, krátko tancuje“): hra viacerých – pri jamke oslavuje víťaz (pri remíze všetci s najmenej údermi), potom výsledok
   let CH=null;
-  function cheer(next){for(const i in DRK)drinkStop(+i);const M=window.__mp,L=M&&M.on&&M.winners?M.winners():[];if(!L.length||L.length>4){next();return}let go=1;const fin=()=>{if(go){go=0;next()}},late=setTimeout(fin,6000);window.__cheer=1;
+  function cheer(next){for(const i in DRK)drinkStop(+i);const M=window.__mp,L=M&&M.on&&M.winners?M.winners():[];if(!L.length||L.length>4){next();return}let go=1;const fin=()=>{if(go){go=0;next()}},late=setTimeout(fin,6000);window.__cheer=L.length>1?2:1;
     import("./lib/cheer.js").then(async m=>{const sv=new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize();
       // miesto na greene vedľa jamky: rovná zem, kamera tiež nad greenom, slnko skôr za kamerou
       let B=null;for(let k=0;k<24;k++){const a=k*Math.PI/12,dx=Math.sin(a),dy=Math.cos(a),x=PIN[0]+dy*1.05-dx*.5,y=PIN[1]-dx*1.05-dy*.5;let q=(dx*sv.x-dy*sv.z)*-.8;for(const[u,w,z]of[[0,0,3],[.4*L.length,0,2],[-.4*L.length,0,2],[0,2.3,1],[0,4.6,1]]){const X=x+dy*u+dx*w,Y=y-dx*u+dy*w;if(surf(X,Y)!==SURF.green)q+=z;q+=Math.abs(gS(X,Y)-gS(x,y))*3}if(!B||q<B.q)B={q,at:[x,y],dir:[dx,dy]}}

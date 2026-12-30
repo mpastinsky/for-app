@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 698;
+const CTLV = 699;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -438,7 +438,7 @@ function poll() {
     let q = 1; if (S.mode === "aim" && !done) { try { q = cl.a ? g.tgtL() / (cl.c * S.lie.m) : Math.max(.04, Math.min(1, S.pN / S.pV || q)) } catch (e) {} }
     s = { t: "state", mode: done ? "done" : S.mode, crs: COURSES[crs].n, hole, club: cl.n, full: !!cl.a, carry: Math.round(cl.c * S.lie.m),
       pin: Math.round(Math.hypot(g.PIN[0] - S.x, g.PIN[1] - S.y) * (cl.a ? 1 : 10)) / (cl.a ? 1 : 10), strokes: S.strokes, lie, q: Math.round(q * 1000) / 1000,
-      msg: ($("p-msg") || {}).textContent || "", ql: QUAL[qi].n, mk: S.mk ? 1 : 0, ch: window.__cheer ? 1 : 0, cg: !done && g.canMark && (S.mk || g.canMark()) ? 1 : 0 };   // v417: marker pre hráča na rade
+      msg: ($("p-msg") || {}).textContent || "", ql: QUAL[qi].n, mk: S.mk ? 1 : 0, ch: window.__cheer | 0, cg: !done && g.canMark && (S.mk || g.canMark()) ? 1 : 0 };   // v417: marker pre hráča na rade
     const O = OPTS(); if (O.length) { s.opts = O.map(b => b.textContent.trim()); const pn = O[0].closest("#p-wch,.drn");
       s.ot = pn && pn.firstChild && pn.firstChild.nodeType === 3 ? pn.firstChild.textContent.trim() : (pn && pn.firstElementChild && pn.firstElementChild.tagName === "DIV" ? pn.firstElementChild.textContent.trim() : "") }
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"), ab = u.querySelector(".act"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")); s.act = ab && !ab.hidden ? ab.textContent : "" } }   // v406: „Vyskúšať jamku M“ aj z hry jamky
