@@ -3,8 +3,8 @@
 // Pohyb = pózy pre makeCheer (cheer.js). Pohár drží pravá ruka; pri pití IK dá okraj pohára presne k perám. Hladina je stále vodorovná a tekutiny je najviac toľko,
 // koľko sa pri danom náklone v pohári udrží – pije sa teda samotným nakláňaním. Tokeny a ponuka na mobile: airconsole/tvbridge.js, controller.html.
 import { loadGolfer, makeGolfer } from "./golfer.js";
-import { makeCheer, base, hand, ss } from "./cheer.js";
-export const DRINK_T = 10.4, KINDS = ["pivo", "voda"];
+import { makeCheer, base, hand, ss, lerpQ } from "./cheer.js";
+export const DRINK_T = 11.9, SIP_T = 3.1, KINDS = ["pivo", "voda"];
 const mix = (a, b, k) => a + (b - a) * k, SEG = 20, RING = [.35, .7, 1];
 
 // stĺpec tekutiny v pohári s polomerom r: spodok a vrch sú ľubovoľné funkcie (x, z) → y
@@ -51,9 +51,10 @@ export function makeGlass(THREE, kind) {
 }
 
 // pohyb: pripiť smerom ku kamere → napiť sa → vydýchnuť → dopiť → spokojne ukázať prázdny pohár
-const D1 = [2.1, 4.5], D2 = [6.2, 8.7], up = (t, a, b, x = .45) => ss((t - a) / x) * (1 - ss((t - b) / x));
+// v702 (Martin 30.12.: „nech to trvá o nejakú sekundu dlhšie“): dlhšie pripitie smerom k súperovi a dlhší záver
+const D1 = [3.2, 5.6], D2 = [7.3, 9.8], up = (t, a, b, x = .45) => ss((t - a) / x) * (1 - ss((t - b) / x));
 export function drinkPose(t) {
-  const q = base(), s = Math.sin(t * 1.9), w1 = up(t, D1[0] - .45, D1[1]), w2 = up(t, D2[0] - .45, D2[1]), w = Math.max(w1, w2), toast = up(t, .55, 1.35, .4), end = ss((t - 9.1) / .5), ah = up(t, 5.0, 5.6, .35);
+  const q = base(), s = Math.sin(t * 1.9), w1 = up(t, D1[0] - .45, D1[1]), w2 = up(t, D2[0] - .45, D2[1]), w = Math.max(w1, w2), toast = up(t, .55, 2.45, .4), end = ss((t - 10.2) / .5), ah = up(t, 6.1, 6.7, .35);
   const p1 = Math.max(0, Math.min(1, (t - D1[0]) / (D1[1] - D1[0]))), p2 = Math.max(0, Math.min(1, (t - D2[0]) / (D2[1] - D2[0] - .3))), a = (w1 >= w2 ? mix(.25, 1.12, ss(p1)) : mix(.95, 1.72, ss(p2))) * w;   // náklon pohára (rad)
   q.b[1] += .003 * s; q.b[0] = .025; q.br = -.025; q.sr = .02; q.fL = [.13, .03, 0, .3, 0]; q.fR = [.15, -.02, 0, .3, 0]; q.sp = .01 * s - .09 * w * Math.min(1, a); q.hp = -.42 * Math.max(0, a - .35) * w + .05 * toast - .05 * ah; q.hy = .1 * Math.sin(t * .5) * (1 - w); q.hr = .06 * ah + .05 * end;
   const P = [mix(mix(-.03, .03, toast), .05, end), mix(mix(-.24, .0, toast), -.06, end), mix(mix(.27, .42, toast), .36, end)], tl = a + .12 * toast + .1 * end;
@@ -73,14 +74,29 @@ export function holdGlass(THREE, G, P, kind) {
   return { gl, mouth: m, lip: gl.lip.clone().applyMatrix4(loc), tick() { gl.g.matrix.multiplyMatrices(wr.matrixWorld, loc); gl.g.matrixWorldNeedsUpdate = true; const e = gl.g.matrix.elements; gl.update(u.set(e[1], e[5], e[9]).normalize()) }, dispose() { P.obj.remove(gl.g); gl.dispose() } };
 }
 
-// hráč s nápojom na ihrisku; o = { scene, look, kind, at: [x, y], dir: [dx, dy] ku kamere, g, gv, sun, lo, layer (vidno ho len v jeho okne) }
+// v702 (Martin 30.12.: „umožni dať si pivo či limonádu aj vo vozíku, aby to súper mohol vidieť“): vodič g (golfer.js seatDriver) pije pravou rukou, ľavá drží volant.
+// Pohár berie z držiaka vedľa sedadla a na konci ho tam vráti. tick() volať hneď po póze na volante; false = dopil.
+export function cartDrink(THREE, G, g, kind) {
+  const T = holdGlass(THREE, G, g, kind), C = makeCheer(THREE, G, g, { lip: T.lip, mouth: T.mouth }), B = n => g.bones.find(b => b.name === n), nk = B("neck01"), hd = B("head"), R = g.bones.filter(b => /^(upperarm01|lowerarm0[12]|wrist|finger.*)\.R$/.test(b.name)), Q0 = R.map(() => new THREE.Quaternion()), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+  const IN = .55, END = IN + DRINK_T, HOLD = hand([-.1, -.42, .27], [1, -.2, -.6], [-.1, -.1, 1], [-1, 0, 0], 1); let t = 0, l = 0; T.gl.g.visible = false;
+  return { kind, get t() { return Math.max(0, t - IN) }, get vol() { return T.gl.vol },
+    tick() { const now = performance.now(); t += l ? Math.min(.1, (now - l) / 1000) : 0; l = now; if (t >= END + IN * 2) { T.gl.g.visible = false; return false }
+      const p = drinkPose(Math.max(0, Math.min(DRINK_T, t - IN))), k = Math.min(ss(t / IN), 1 - ss((t - END - IN) / IN)), a = Math.min(ss((t - IN) / IN), 1 - ss((t - END) / IN));   // k: volant → držiak, a: držiak → pitie
+      nk.quaternion.multiply(q.setFromAxisAngle(X, p.hp * .4 * a)); hd.quaternion.multiply(q.setFromAxisAngle(X, p.hp * .6 * a)); nk.updateMatrixWorld(true); R.forEach((b, i) => Q0[i].copy(b.quaternion));
+      const w0 = 1 - p.R.m, h = lerpQ({ R: HOLD }, { R: Object.assign({}, p.R, { m: 0, p: [p.R.p[0], p.R.p[1] + .13 * w0, p.R.p[2] + .03 * w0] }) }, a).R; h.m = p.R.m * a; C.reachR(h); if (k < 1) R.forEach((b, i) => b.quaternion.copy(q.copy(Q0[i]).slerp(b.quaternion, k))); B("upperarm01.R").updateMatrixWorld(true);
+      T.gl.g.visible = t > IN && t < END + IN; T.tick(); return true },
+    dispose() { T.dispose(); C.dispose() } };
+}
+
+// hráč s nápojom na ihrisku; o = { scene, look, kind, at: [x, y], dir: [dx, dy] ku kamere, g, gv, sun, lo, }; move(at, dir) = postaviť sa inam
 export async function drink(THREE, o) {
-  const G = await loadGolfer(THREE, o.look), P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), [cx, cy] = o.at, l = Math.hypot(...o.dir) || 1, dx = o.dir[0] / l, dy = o.dir[1] / l, rx = -dy, ry = dx, gv = o.gv || o.g, h = gv(cx, cy), a = Math.atan2(dx, -dy), ca = Math.cos(a), sa = Math.sin(a), sc = G.scale;
-  P.obj.position.set(cx, h, -cy); P.obj.rotation.y = a; const N = new THREE.Vector3(-(o.g(cx + .4, cy) - o.g(cx - .4, cy)) / .8, 1, (o.g(cx, cy + .4) - o.g(cx, cy - .4)) / .8).normalize(), O = new THREE.Vector3(cx, h, -cy).addScaledVector(N, .025);
+  const G = await loadGolfer(THREE, o.look), P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), gv = o.gv || o.g, sc = G.scale, N = new THREE.Vector3(), O = new THREE.Vector3(); let cx, cy, dx, dy, rx, ry, h, ca, sa;
+  const move = (at, dir) => { [cx, cy] = at; const l = Math.hypot(...dir) || 1, a = Math.atan2(dir[0], -dir[1]); dx = dir[0] / l; dy = dir[1] / l; rx = -dy; ry = dx; h = gv(cx, cy); ca = Math.cos(a); sa = Math.sin(a);
+    P.obj.position.set(cx, h, -cy); P.obj.rotation.y = a; N.set(-(o.g(cx + .4, cy) - o.g(cx - .4, cy)) / .8, 1, (o.g(cx, cy + .4) - o.g(cx, cy - .4)) / .8).normalize(); O.set(cx, h, -cy).addScaledVector(N, .025) }; move(o.at, o.dir);
   const T = holdGlass(THREE, G, P, o.kind), C = makeCheer(THREE, G, P, { at: drinkPose, smile: smileAt, lip: T.lip, mouth: T.mouth, gnd: (u, w) => Math.max(-.15, Math.min(.15, gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
-  const old = new Set(o.scene.children); o.scene.add(P.obj); if (o.layer) { P.obj.traverse(e => e.layers.set(o.layer)); P.shadow(true, o.sun, N, O); for (const e of o.scene.children) if (e.isMesh && (!old.has(e) || e.isSkinnedMesh && e.skeleton === P.sk || e.renderOrder === 30 && e.geometry === G.hand)) e.layers.set(o.layer) }
-  const cam = new THREE.PerspectiveCamera(34, 1, .3, o.far || 1500); if (o.layer) cam.layers.enable(o.layer);
-  return { cam, kind: o.kind, get t() { return C.t }, get vol() { return T.gl.vol }, done: () => C.t >= DRINK_T,
+  o.scene.add(P.obj);
+  const cam = new THREE.PerspectiveCamera(34, 1, .3, o.far || 1500);
+  return { cam, kind: o.kind, move, get at() { return [cx, cy, h] }, get t() { return C.t }, get vol() { return T.gl.vol }, done: () => C.t >= DRINK_T,
     tick(dt) { C.set(C.t + dt, dt); T.tick(); P.shadow(!!o.sun, o.sun, N, O);
       const D = 2.75, b = -.42 + .5 * ss(C.t / DRINK_T), X = dx * Math.cos(b) + rx * Math.sin(b), Y = dy * Math.cos(b) + ry * Math.sin(b), x = cx + X * D, y = cy + Y * D; cam.position.set(x, Math.max(h + 1.5, o.g(x, y) + .5), -y); cam.lookAt(cx, h + 1.36, -cy); cam.updateMatrixWorld() },
     dispose() { T.dispose(); C.dispose(); P.shadow(false); P.unshadow(); o.scene.remove(P.obj); P.sk.dispose() } };

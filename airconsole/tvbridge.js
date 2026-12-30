@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 701;
+const CTLV = 702;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -405,11 +405,17 @@ const TOKW = 2, TOKT = 1, DRPR = 1, DRKN = { pivo: "🍺 pivo", voda: "🍋 vodu
 const tokOf = i => { const o = jget("fl.tvtok", {})[PL[i]] || [0, 0]; return Math.max(0, o[0] - o[1]) };
 const tokT = n => n + (n === 1 ? " token" : n > 1 && n < 5 ? " tokeny" : " tokenov");
 function tokAdd(c, won, spent) { const T = jget("fl.tvtok", {}), o = T[c] || [0, 0]; T[c] = [o[0] + won, o[1] + spent]; ss("fl.tvtok", JSON.stringify(T)); last = "" }
-function canDrink(i) { const g = G(), p = MP.P[i], S = window.__split, r = $("p-res"); return !!(g && window.__drink && !OVP && !LOBBY && !RNGP && MP.on && !MP.res && p && p.s && p.s.x != null && !p.wc && online(i) && !riding(i) && (i !== MP.cur || MP.idle && g.S.mode === "ride") && S && S.on && S.lay && !(r && !r.hidden)) }
-function buy(i, k) { if (!DRKN[k] || !canDrink(i) || window.__drink.on(i)) return; if (tokOf(i) < DRPR) { last = ""; return }
-  const g = G(), c = PL[i], n = pname(i), p = MP.P[i], s = p.done ? { x: g.PIN[0], y: g.PIN[1], r: [9, 12, 15] } : { x: p.s.x, y: p.s.y, r: [1.6, 3, 5] };
+// v702 (Martin 30.12.: „umožni dať si pivo či limonádu aj vo vozíku“): vozík hráča, ktorý vie piť (lib/cart.js drink) – na jamke aj v prehľade ihriska
+const drCart = i => { const k = splitK(i), S = window.__split, d = k >= 0 && !LOBBY && !RNGP && S.d ? S.d[k] : null; return d && d.drink ? d : null };
+const drOn = i => { const c = drCart(i); return !!(c && c.drinking() || window.__drink && window.__drink.on(i)) };
+const SIP = 3.1;   // s: pred prvým dúškom sa token vracia
+function canDrink(i) { if (drCart(i)) return online(i) && !(MP.idle && MP.wf === i) && !(MP.on && MP.res) && !document.body.classList.contains("done"); const g = G(), p = MP.P[i], S = window.__split, r = $("p-res"); return !!(g && window.__drink && !OVP && !LOBBY && !RNGP && MP.on && !MP.res && p && p.s && p.s.x != null && !p.wc && online(i) && !riding(i) && (i !== MP.cur || MP.idle && g.S.mode === "ride") && S && S.on && S.lay && !(r && !r.hidden)) }
+function buy(i, k) { if (!DRKN[k] || !canDrink(i) || drOn(i)) return; if (tokOf(i) < DRPR) { last = ""; return }
+  const g = G(), c = PL[i], n = pname(i), p = MP.P[i], V = drCart(i), s = V ? null : p.done ? { x: g.PIN[0], y: g.PIN[1], r: [9, 12, 15] } : { x: p.s.x, y: p.s.y, r: [1.6, 3, 5] };
+  const fin = t => { if (t < SIP) { tokAdd(c, 0, -DRPR); toast("🎟️ " + n + " – token vrátený, nestihol sa napiť".replace("nestihol", (prof(PL.indexOf(c)) || {}).g === "f" ? "nestihla" : "nestihol")) } last = "" };
+  if (V && !V.drink(k, fin)) return;
   tokAdd(c, 0, DRPR); toast(dot(i) + " " + n + " si kúpil" + ((prof(i) || {}).g === "f" ? "a " : " ") + DRKN[k]);
-  window.__drink.start(i, lookNow(i), k, s, t => { if (t < 3) { tokAdd(c, 0, -DRPR); toast("🎟️ " + n + " – token vrátený, nestihol sa napiť".replace("nestihol", (prof(PL.indexOf(c)) || {}).g === "f" ? "nestihla" : "nestihol")) } last = "" }) }
+  if (!V) window.__drink.start(i, lookNow(i), k, s, fin) }
 // v452 (Martin: „ani sme nezačali jamku, chcel som prehľad ihriska a dalo mi oznámenie…“): jamka prebieha = niekto už odpálil (alebo dohral) a niekto ešte nedohral
 function holeBusy() { const g = G(); if (!g || !MP.on || !MP.P.some(q => q && !q.done)) return false;
   return MP.P.some((q, i) => q && (q.done || (i === MP.cur ? g.S.strokes > 0 : q.s && q.s.strokes > 0))) }
@@ -456,7 +462,7 @@ function poll() {
     if (MP.on && prepOk(i)) { Object.assign(d, prepInfo(i), { mode: "aim", pre: 1, msg: "", cg: 0, mk: 0 }); delete d.opts; delete d.ot }   // v649
     { const w = MP.on && MP.P[i] && !MP.P[i].done && MP.P[i].wc; if (w) { d.mode = "wait"; d.wc = 1; d.opts = w.map(o => o.l); d.ot = "Voda · trestná rana – kde budeš hrať?"; delete d.hud; delete d.act } }   // v681
     if (!OVP && MP.on && MP.idle && MP.wt && MP.wf === i) { if (d.mode === "ride") { d.hot = 1; d.hud = "⏳ Si na rade · vystúpiš automaticky o " + wLeft() + " s" } else if (d.wc) d.ot += " (" + wLeft() + " s)" }   // v701
-    if (!s.rg && canDrink(i)) d.dk = { n: tokOf(i), on: window.__drink.on(i) ? 1 : 0 };   // v688
+    if (!s.rg && canDrink(i)) d.dk = { n: tokOf(i), on: drOn(i) ? 1 : 0 };   // v688
     d.cv = CTLV; const k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
 const LASTS = {};
