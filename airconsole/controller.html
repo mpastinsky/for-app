@@ -278,6 +278,7 @@ function render(pm){const m=st;
   for(const b of document.querySelectorAll(".rkb"))b.hidden=!m.rk||m.mode==="done"||m.mode==="load";
   {const my=rkMine(m),op=m.opts&&m.opts.length&&(!mp||m.wc||m.cur===m.me);if(RK.on&&!RK.end&&(m.rk!==RK.id||op||menu||m.mode==="done"||m.mode==="load"||my&&!RK.my)){RK.on=0;pm=""}RK.my=my;   // prišiel som na rad → hrabanie sa zavrie (dá sa dokončiť tlačidlom), nech ostatní nečakajú
    if(RK.on){show("kv");return}}
+  for(const b of document.querySelectorAll('[data-h="1"]'))b.textContent=m.fin?"⛳ Nové kolo":"Ďalšia jamka ›";   // v727: po dohratí ihriska nové kolo
   if(menu){show("mv");$("ms").textContent=m.mode==="ov"||m.mode==="ride"&&m.ov?"Prehľad ihriska":(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(!m.rg&&m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
   if(m.rg&&m.mode!=="load"){   // v648: driving range – vlastná loptička, nečaká sa na nikoho
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
