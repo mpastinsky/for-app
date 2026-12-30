@@ -27,6 +27,9 @@ button:active,button.on{background:#3f8a5d}
 #p-hit .bl{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background-size:100% 100%}
 #p-ht{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px;font-size:.78rem}
 body.swing #p-hit{opacity:0}body.pre #p-hit::before,body.pre #p-hit .bl{opacity:.35;animation:none}body.pre #p-ht{white-space:normal;width:min(74vw,300px);text-align:center;border-radius:12px;font-size:1rem}body.pre #zm{visibility:hidden}
+/* v722: otáčanie kamery okolo vlastnej osi (rohy plochy s loptičkou), nehrateľná loptička */
+#pull .lk{position:absolute;top:10px;width:54px;height:54px;padding:0;border-radius:50%;background:rgba(0,0,0,.3);font-size:26px;line-height:54px;text-align:center;z-index:2}#kl{left:10px}#kr{right:10px}body.swing #pull .lk{display:none}
+#unp{padding:8px 12px;font-size:14px;align-self:center;opacity:.9}#unp.ask{background:#c0392b!important;opacity:1}
 #p-pull{position:absolute;inset:0;pointer-events:none}#p-pull[hidden]{display:none}
 #p-rg{position:absolute;box-sizing:border-box;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;border:3px solid rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.12);animation:rgIn .2s ease-out}@keyframes rgIn{from{opacity:0;transform:scale(.7)}}
 #p-rg .brk{position:absolute;box-sizing:border-box;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:4px solid rgba(255,255,255,.5);border-top-color:transparent;border-bottom-color:transparent;transition:border-color .12s}
@@ -116,6 +119,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
   <div id="top"><button data-c="-1">‹</button><div id="club">–<small></small></div><button data-c="1">›</button></div>
   <div id="info"></div>
   <div id="pull">
+    <button id="kl" class="lk" aria-label="Otočiť kameru doľava">↶</button><button id="kr" class="lk" aria-label="Otočiť kameru doprava">↷</button>
     <div id="p-hit"><i class="bl"></i><b id="p-ht">Potiahni loptičku dole</b></div>
     <div id="p-pull" hidden><div id="p-rg"><i class="brk"></i></div><div id="p-tr"></div><div id="p-pb"><b></b><i></i></div><div id="p-pv"></div></div>
     <div id="p-meter" class="pre"><svg viewBox="0 0 240 132"><path class="trk" d="M20 120A100 100 0 0 1 220 120"/><g id="pm-acc"></g><path id="pm-top" d="M120 6l-6 -9h12z"/>
@@ -123,6 +127,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
   </div>
   <div class="row"><button id="tl">◀</button><button id="tf" style="flex:.7">▲ ďalej</button><button id="tn" style="flex:.7">▼ bližšie</button><button id="tr">▶</button></div>
   <button class="rkb" hidden>🧹 Pohrabať bunker</button>
+  <button id="unp" hidden>🚫 Nehrateľná loptička</button>
   <button class="shb" hidden></button>
   <div class="row"><button id="zm">🔍</button><button class="adm ctb" data-v="1" data-s hidden style="flex:3;font-size:16px;white-space:nowrap;padding-left:4px;padding-right:4px"></button><button class="adm ctb" data-v="2" data-s hidden style="flex:3;font-size:16px;white-space:nowrap;padding-left:4px;padding-right:4px"></button><button id="drv2" hidden style="flex:1;font-size:.8rem">🚗 Jazdiť vozíkom</button><button id="mkb" hidden style="flex:1;font-size:.8rem;opacity:.8">🪙 Marker</button><button class="mn">☰</button></div>
 </div>
@@ -198,7 +203,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=719;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=722;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -266,6 +271,7 @@ function render(pm){const m=st;
   {const k=m.shp,ok=k&&m.mode!=="load"&&!(m.mode==="aim"&&!m.pre&&m.cur===m.me);for(const e of document.querySelectorAll(".shb")){e.hidden=!ok;if(ok)e.textContent=e.closest("#rv")?"🛒 🎟️ "+k.n:"🛒 Obchod · 🎟️ "+k.n}   // v709: obchod – keď čakáš, jazdíš alebo je jamka dohraná
    if(!k)$("shop").hidden=true;else if(!$("shop").hidden)shopUI(k);
    const N=$("nitro");N.hidden=!(k&&k.nt>0);if(!N.hidden){N.firstChild.style.transform="scaleX("+k.nt/100+")";const t="🚀 NITRO – drž · "+k.nt+" %";if(N.lastChild.textContent!==t)N.lastChild.textContent=t}}
+  if($("unp").hidden===!!m.un){$("unp").hidden=!m.un;UNT=0;unUI();if(m.mode==="aim"&&pm==="aim")setTimeout(layout,0)}for(const e of document.querySelectorAll(".lk"))e.hidden=!!m.rg;
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
   if(m.mode==="lobby"){show("wv");$("wt").textContent="Čakáme na hráčov";$("ws").style.whiteSpace="pre-line";$("ws").textContent="Pripojení:\n"+(m.pl||[]).map((p,i)=>p.on?"• "+p.n+(i===m.adm?" 👑":""):"").filter(Boolean).join("\n")+"\n\n"+(m.adm>=0&&m.adm!==m.me?"Hru spustí správca "+(m.an||"")+".":"Keď sú všetci pripojení, stlač Štart.");return}
@@ -400,6 +406,9 @@ function hold(el,down,up){el.addEventListener("pointerdown",e=>{e.preventDefault
   for(const ev of["pointerup","pointercancel","lostpointercapture"])el.addEventListener(ev,()=>{if(el.classList.contains("on")){el.classList.remove("on");up()}})}
 hold($("tl"),()=>NET.send({t:"turn",v:-1}),()=>NET.send({t:"turn",v:0}));
 hold($("tr"),()=>NET.send({t:"turn",v:1}),()=>NET.send({t:"turn",v:0}));
+for(const[id,v]of[["kl",-1],["kr",1]]){$(id).addEventListener("pointerdown",e=>e.stopPropagation());hold($(id),()=>NET.send({t:"look",v}),()=>NET.send({t:"look",v:0}))}
+let UNT=0;function unUI(){const b=$("unp"),on=Date.now()-UNT<4000;b.textContent=on?"Potvrď: +2 rany a drop 2 palice ďalej od jamky":"🚫 Nehrateľná loptička";b.classList.toggle("ask",on)}
+$("unp").onclick=()=>{vib(20);if(Date.now()-UNT<4000){UNT=0;NET.send({t:"unpl"})}else{UNT=Date.now();setTimeout(unUI,4050)}unUI()};
 hold($("tf"),()=>NET.send({t:"dist",v:1}),()=>NET.send({t:"dist",v:0}));hold($("tn"),()=>NET.send({t:"dist",v:-1}),()=>NET.send({t:"dist",v:0}));   // v389: kruh dopadu ďalej / bližšie
 for(const b of document.querySelectorAll("[data-c]"))b.onclick=()=>NET.send({t:"club",v:+b.dataset.c});
 $("zm").onclick=()=>NET.send({t:"zoom"});
