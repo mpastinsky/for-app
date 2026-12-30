@@ -139,7 +139,7 @@ export function startCart(o) {
     camMode = 0, lastDrag = 0, lastMsg = "", msgT = 0,
     air = false, vY = 0, vYg = 0, airP = 0, tip = 0, bumpT = 0, roll = 0, flipT = 0, flipS = 0, flipW = 0, flipA = 0, flipA0 = 0, flipK = 0;   // v316: skok a prevrátenie
   curPose = () => [e, n, th];
-  // (Martin 30.12.: „neumožni vozíkom prejsť alebo zraziť súpera, ak triafa do loptičky … prirodzene uhni s vozíkom bez zastavenia“): o.people() = [[e, n, polomer]] postáv na ihrisku.
+  // v724 (Martin 30.12.: „neumožni vozíkom prejsť alebo zraziť súpera, ak triafa do loptičky … prirodzene uhni s vozíkom bez zastavenia“): o.people() = [[e, n, polomer]] postáv na ihrisku.
   // Vozík mieriaci na postavu sa včas sám stočí na bližšiu voľnú stranu (čím ďalej, tým jemnejšie), rýchlosť ostáva; kruh okolo postavy je nepriechodný a vozík po ňom len skĺzne.
   let AVS = 0, AVN = 0; const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), sideFree = (x, y) => !(o.out ? o.out(x, y) : x < B0[0] || x > B0[1] || y < B0[2] || y > B0[3]) && !hitAt(x, y, th) && !inZ(WZ, x, y);
   const avoidW = (PP, w, now) => { const V = Math.abs(v); if (V < .2) return w; const tr = th + (v < 0 ? Math.PI : 0); let B = null;
