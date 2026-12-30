@@ -2692,13 +2692,13 @@ function startPlay(){
   let CARTX=[];
   // v408 (Martin 14.12.): prasknuté čelné sklo vlastného vozíka – zásahy [u,v,veľkosť,seed]; sessionStorage for.glass (v TV hre každý hráč svoje, cez __cartMP)
   let GL=(()=>{try{const a=JSON.parse(sessionStorage.getItem("for.glass")||"[]");return Array.isArray(a)?a:[]}catch(_){return[]}})(),GLMP=0;
-  window.__cartMP={get:()=>[CARTPOSE&&CARTPOSE.slice(),CART0&&CART0.slice(),GL],set:v=>{CARTPOSE=v&&v[0]?v[0].slice():null;CART0=v&&v[1]?v[1].slice():null;GLMP=1;GL=v?(v[2]||(v[2]=[])):[];if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false},
+  window.__cartMP={fat:()=>{if(CARTP&&CARTP.visible)cartPark()},get:()=>[CARTPOSE&&CARTPOSE.slice(),CART0&&CART0.slice(),GL],set:v=>{CARTPOSE=v&&v[0]?v[0].slice():null;CART0=v&&v[1]?v[1].slice():null;GLMP=1;GL=v?(v[2]||(v[2]=[])):[];if(CARTPOSE)cartPark();else if(CARTP)CARTP.visible=false},
    others:L=>{L=(L||[]).filter(Boolean);if(!CMOD)return;while(CARTX.length<L.length){const m=CMOD.cartModel(THREE,{rental:true});scene.add(m);CARTX.push(m)}
-    CARTX.forEach((m,i)=>{const P=L[i];m.visible=!!P;if(P){m.position.copy(W(P[0],P[1],gS(P[0],P[1])));m.rotation.set(0,P[2]+Math.PI,0);m.userData.pose=P;CMOD.glassCracks(THREE,m,P.gl||[])}})}};
+    CARTX.forEach((m,i)=>{const P=L[i];m.visible=!!P;if(P){m.position.copy(W(P[0],P[1],gS(P[0],P[1])));m.rotation.set(0,P[2]+Math.PI,0);m.userData.pose=P;CMOD.glassCracks(THREE,m,P.gl||[]);CMOD.fatWheels(THREE,m,P.fw)}})}};
   // v474: hráč na rade práve šoféruje vo svojom okne delenej TV → jeho zaparkovaný vozík sa neukazuje (inak 2 vozíky jedného hráča)
   // v586 (Martin 26.12.: „po Vyskúšať jamku 17 ďalší transparentný vozík“): RIDE1 = jazda na celej obrazovke – ak sa model vozíka dočíta až počas jazdy, zaparkovaný sa neukáže
   let RIDE1=false;const curRides=()=>{if(RIDE1)return true;const SP=window.__split,M=window.__mp;return !!(SP&&SP.on&&SP.add&&M&&M.on&&SP.pl.some((p,k)=>p&&p.slot===M.idx&&SP.d[k]))};
-  const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,pkG(x,y,th)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=!curRides();CMOD.glassCracks(THREE,CARTP,GL)};
+  const cartPark=()=>{if(!CMOD||!CARTPOSE)return;if(!CARTP){CARTP=CMOD.cartModel(THREE,{rental:true});scene.add(CARTP)}const[x,y,th]=CARTPOSE;CARTP.position.copy(W(x,y,pkG(x,y,th)));CARTP.rotation.set(0,th+Math.PI,0);CARTP.visible=!curRides();CMOD.glassCracks(THREE,CARTP,GL);{const A=window.__tvGar,M=window.__mp;CMOD.fatWheels(THREE,CARTP,!!(A&&M&&M.on&&A.get(M.idx).wh))}};
   if(CARTON)import("./lib/clubhouse.js").then(m=>{CMOD=m;cartPark()}).catch(e=>console.warn(e));
   // v349 (Martin 11.12.: „pri akadémii sa s vozíkom neviem dostať ďalej, sprístupni vždy celé ihrisko“): na okraji okna jamky
   // vozík plynulo pokračuje v prehľade celého areálu (ihrisko.html) na tom istom mieste a v tom istom smere (cp = e,n,smer v ENU 18-ky)
@@ -2781,7 +2781,7 @@ function startPlay(){
         for(const s in PLB)if(!SP2.V.some(v=>(v.prep??v.drk)===+s)){PLB[s].remove();delete PLB[s]}glUpd();
         SL.divider(sl.length);controls.enabled=run?ctl0:false};
       // v450 (Martin: „na zdieľanej obrazovke daj niekde malým, o koho obrazovku ide“): štítok okna s hrou – kto hrá, vzdialenosť, úder
-      let GLB=null;const PLB={};const glUpd=()=>{for(const s in PLB){const M=window.__mp,P=M.pinfo(+s),dk=DRK[s]&&DRK[s].D,q=dk||M.prepInfo(+s);if(!q)continue;const t=dk?`${P.e} ${P.n} · ${dk.kind==="pivo"?"🍺 dáva si pivo":"🍋 pije vodu s citrónom"}`:`${P.e} ${P.n} · pripravuje úder · ${q.club}${q.full?" "+q.L+" m":""}`,e=PLB[s];if(e.textContent!==t)e.textContent=t;e.style.background=P.c;e.style.color=P.lt?"#1d2a44":"#fff";e.style.textShadow=P.lt?"none":""}
+      let GLB=null;const PLB={};const glUpd=()=>{for(const s in PLB){const M=window.__mp,P=M.pinfo(+s),dk=DRK[s]&&DRK[s].D,q=dk||M.prepInfo(+s);if(!q)continue;const t=dk?`${P.e} ${P.n} · ${dk.kind==="liter"?"🍺 dáva si liter piva":dk.kind==="pivo"?"🍺 dáva si pivo":"🍋 pije vodu s citrónom"}`:`${P.e} ${P.n} · pripravuje úder · ${q.club}${q.full?" "+q.L+" m":""}`,e=PLB[s];if(e.textContent!==t)e.textContent=t;e.style.background=P.c;e.style.color=P.lt?"#1d2a44":"#fff";e.style.textShadow=P.lt?"none":""}
         if(!GLB||GLB.style.display==="none")return;const M=window.__mp,i=M&&M.on?M.idx:0,P=M&&M.pinfo?M.pinfo(i):{n:"Hráč",c:"#2f80ff",e:"⚪"},cl=CLUBS[S.club];
         const t=`${P.e} ${P.n} · ${S.wPend?"vyberá miesto po vode":/^(aim|swing|ride)$/.test(S.mode)?"na rade":"odpálil"} · ${cl&&cl.a?Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y))+" m":(Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y)*10)/10+" m").replace(".",",")} · úder ${/^(aim|swing|ride)$/.test(S.mode)||S.wPend?S.strokes+1:S.strokes}${S.mode==="aim"&&cl?" · "+cl.n+(cl.a?" "+Math.round(tgtL())+" m":""):""}`;if(GLB.textContent!==t)GLB.textContent=t;GLB.style.background=P.c;GLB.style.color=P.lt?"#1d2a44":"#fff";GLB.style.textShadow=P.lt?"none":""};
       SP2.glT=setInterval(glUpd,400);
@@ -3210,6 +3210,8 @@ function startPlay(){
   const drinkCR=()=>[...CARTX.filter(c=>c.visible&&c.userData.pose).map(c=>c.userData.pose),...(CARTP&&CARTP.visible&&CARTPOSE?[CARTPOSE]:[])];
   const drinkCams=i=>{const SP=window.__split,L=[];if(SP&&SP.on&&SP.V)for(const v of SP.V){const c=v.game?camera:v.k!=null&&SP.pl[v.k]&&SP.pl[v.k].slot!==i&&SP.d[v.k]?SP.cams[v.k]:v.prep!=null&&v.prep!==i?SP.pcam(v.prep):null;if(c)L.push({c,o:v.game?0:v.prep!=null?1:2,a:v.r[2]*innerWidth/(v.r[3]*innerHeight)})}return L.sort((a,b)=>a.o-b.o)};
   const drV=new THREE.Vector3(),drF=new THREE.Vector3(),drIn=(c,a,x,y,z)=>{drV.copy(W(x,y,z)).applyMatrix4(c.matrixWorldInverse);if(drV.z>-.5)return null;const t=Math.tan(c.fov*Math.PI/360);return[-drV.x/drV.z/t/a,-drV.y/drV.z/t,-drV.z]};
+  // v709 (Martin 30.12.: „keď pije, nech je otočený vždy k súperovi“): kam sa pozerá pijúci = kamera súperovho okna (pri vozíku samotný vozík)
+  window.__oppCam=i=>{const SP=window.__split,L=drinkCams(i);if(!L.length)return null;const c=L[0].c;if(L[0].o===2){const k=SP.cams.indexOf(c),d=SP.d[k];if(d){const q=d.state();return[q.e,q.n]}}return[c.position.x,-c.position.z]};
   function drinkSpot(i,s,sv){let B=null;const CR=drinkCR(),bad=(x,y,w)=>{let z=0;const u=surf(x,y);if(u===SURF.water||u===SURF.sand)z+=w*4;for(const t of TRUNKS)if(Math.abs(t[0]-x)<1.6&&Math.abs(t[1]-y)<1.6)z+=w*2;for(const c of CR)if(Math.hypot(c[0]-x,c[1]-y)<2.2)z+=w*2;return z};
     for(const{c,o,a}of drinkCams(i)){c.updateMatrixWorld();c.getWorldDirection(drF);const fl=Math.hypot(drF.x,drF.z);if(fl<.25)continue;const fx=drF.x/fl,fy=-drF.z/fl,px=c.position.x,py=-c.position.z,tn=Math.tan(c.fov*Math.PI/360)*a;
       const P=o===1?(()=>{const q=window.__mp.prepAt&&window.__split.V.find(v=>v.prep!=null&&v.prep!==i),r=q&&window.__mp.prepAt(q.prep);return r?r.s:S})():S,ax=PIN[0]-P.x,ay=PIN[1]-P.y,al=Math.hypot(ax,ay)||1;let b=null;
@@ -3225,7 +3227,7 @@ function startPlay(){
         if(!B||z<B.z)B={z,at:[x,y],dir:[dx,dy]}}}
     return B}
   // súperov záber sa zmenil (dopadla loptička, chystá ďalší úder) a pijúceho už nevidí → raz-dva razy sa postaví nanovo k nemu
-  function drinkFollow(i,q,dt){const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||q.mv>1||D.t>8)return q.out=0;const[x,y,h]=D.at,f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
+  function drinkFollow(i,q,dt){{const o=window.__oppCam(i);if(o)q.D.face(o[0],o[1],dt)}const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||q.mv>1||D.t>8&&D.kind!=="liter")return q.out=0;const[x,y,h]=D.at,f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
     if(f&&Math.abs(f[0])<.95&&Math.abs(f[1])<.98&&f[2]<22)return q.out=0;if((q.out+=dt)<.7)return;q.out=0;q.mv++;const B=drinkSpot(i,q.s,sunV());if(B.o===0)D.move(B.at,B.dir)}
   function drinkStart(i,look,kind,s,fin){if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin,s,mv:0,out:0};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();
     import("./lib/drinks.js").then(async m=>{const sv=sunV(),B=drinkSpot(i,s,sv);

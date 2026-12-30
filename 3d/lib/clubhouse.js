@@ -875,7 +875,7 @@ export function cartModel(THREE, o = {}) {
     const sp = new THREE.Group(); pv.add(sp); spins.push(sp);
     const sub = L.filter(w => Math.abs(w.z - z) < .01).map(w => { tmp.position.set(0, 0, w.z - z); tmp.rotation.set(Math.PI / 2, 0, 0); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); return { g: w.g, m: w.m, M: tmp.matrix.clone() } });
     for (const m of mergeParts(THREE, sub)) sp.add(m) }
-  c.userData.front = pivots; c.userData.spins = spins; c.userData.R = R;
+  c.userData.front = pivots; c.userData.spins = spins; c.userData.R = R; c.userData.WX = [WF, WR]; c.userData.tyre = K.tyre;
   // v362: volant vozíka, ktorý sa dá riadiť, je samostatný a otáča sa (vidno ho z pohľadu od volantu); os stĺpika = lokálna os Z prstenca
   if (o.steer) { const hub = new THREE.Group(); hub.position.set(-.36, 1.24, WHEEL_Z); hub.rotation.set(0, Math.PI / 2, 0); c.add(hub);   // v596: ramená volantu pri jazde rovno vodorovne, tenší veniec, aby ho ruky mohli zovrieť
    
@@ -887,6 +887,13 @@ export function cartModel(THREE, o = {}) {
 
 // v408 (Martin 14.12.): prasknuté čelné sklo – loptička trafí sklo spredu → pavučina trhlín na mieste dopadu (vidno ich aj od volantu).
 // Zásahy [u, v, veľkosť, seed] v súradniciach skla (PlaneGeometry UV); vlastný vozík si ich pamätá v sessionStorage for.glass (prehľad ↔ hra), nový vozík = čisté sklo.
+// v709 (Martin 30.12.: „za 2 tokeny dostanem na vozík lepšie, hrubšie kolesá, s ktorými ľahšie prekonávam piesok“): široká terénna pneumatika cez pôvodné koleso (disk ostáva vnútri vidno).
+let FATG = null; const fatGeo = THREE => { if (FATG) return FATG; const Ro = .286, w = .18, P = [[.165, -w * .8], [.2, -w], [.255, -w], [Ro, -w * .72], [Ro, w * .72], [.255, w], [.2, w], [.165, w * .8]].map(p => new THREE.Vector2(...p)), m = new THREE.MeshBasicMaterial(), I = new THREE.Matrix4(), parts = [{ g: new THREE.LatheGeometry(P, 28), m, M: I.clone().makeRotationX(Math.PI / 2) }], E = new THREE.Euler(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < 18; i++) for (const s of [-1, 1]) { const a = (i + (s > 0 ? .5 : 0)) / 18 * Math.PI * 2; parts.push({ g: new THREE.BoxGeometry(.03, .045, w * .95), m, M: new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * (Ro - .004), Math.sin(a) * (Ro - .004), s * w * .5), Q.setFromEuler(E.set(0, 0, a)), one) }) }
+  FATG = mergeParts(THREE, parts)[0].geometry; m.dispose(); return FATG };
+export function fatWheels(THREE, car, on) { const U = car && car.userData; if (!U || !U.WX || !!on === !!U.fat) return; U.fat = !!on; if (!U.fatL) { if (!on) return; U.fatL = []; const g = fatGeo(THREE), mk = (p, x, y, z, s) => { const m = new THREE.Mesh(g, U.tyre); m.position.set(x, y, z + s * .045); p.add(m); U.fatL.push(m) };
+    if (U.spins.length) U.spins.forEach((sp, i) => mk(sp, 0, 0, 0, i % 2 ? 1 : -1)); else for (const x of U.WX) for (const s of [-1, 1]) mk(car, x, U.R, s * .56, s) }
+  for (const m of U.fatL) m.visible = !!on }
 export const GLKEY = "for.glass";
 export function loadGlass() { try { const a = JSON.parse(sessionStorage.getItem(GLKEY) || "[]"); return Array.isArray(a) ? a : [] } catch (_) { return [] } }
 export function saveGlass(L) { try { if (L && L.length) sessionStorage.setItem(GLKEY, JSON.stringify(L)); else sessionStorage.removeItem(GLKEY) } catch (_) { } }
