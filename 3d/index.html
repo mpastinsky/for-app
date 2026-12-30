@@ -2781,7 +2781,7 @@ function startPlay(){
         for(const s in PLB)if(!SP2.V.some(v=>(v.prep??v.drk)===+s)){PLB[s].remove();delete PLB[s]}glUpd();
         SL.divider(sl.length);controls.enabled=run?ctl0:false};
       // v450 (Martin: „na zdieľanej obrazovke daj niekde malým, o koho obrazovku ide“): štítok okna s hrou – kto hrá, vzdialenosť, úder
-      let GLB=null;const PLB={};const glUpd=()=>{for(const s in PLB){const M=window.__mp,P=M.pinfo(+s),dk=DRK[s]&&DRK[s].D,q=dk||M.prepInfo(+s);if(!q)continue;const t=dk?`${P.e} ${P.n} · ${dk.kind==="liter"?"🍺 dáva si liter piva":dk.kind==="pivo"?"🍺 dáva si pivo":"🍋 pije vodu s citrónom"}`:`${P.e} ${P.n} · pripravuje úder · ${q.club}${q.full?" "+q.L+" m":""}`,e=PLB[s];if(e.textContent!==t)e.textContent=t;e.style.background=P.c;e.style.color=P.lt?"#1d2a44":"#fff";e.style.textShadow=P.lt?"none":""}
+      let GLB=null;const PLB={};const glUpd=()=>{for(const s in PLB){const M=window.__mp,P=M.pinfo(+s),dk=DRK[s]&&DRK[s].D,q=dk||M.prepInfo(+s);if(!q)continue;const t=dk?`${P.e} ${P.n} · ${dk.laughing?"😂":dk.watching?"👀 sleduje súperov pat":dk.kind==="liter"?"🍺 dáva si liter piva":dk.kind==="pivo"?"🍺 dáva si pivo":"🍋 pije vodu s citrónom"}`:`${P.e} ${P.n} · pripravuje úder · ${q.club}${q.full?" "+q.L+" m":""}`,e=PLB[s];if(e.textContent!==t)e.textContent=t;e.style.background=P.c;e.style.color=P.lt?"#1d2a44":"#fff";e.style.textShadow=P.lt?"none":""}
         if(!GLB||GLB.style.display==="none")return;const M=window.__mp,i=M&&M.on?M.idx:0,P=M&&M.pinfo?M.pinfo(i):{n:"Hráč",c:"#2f80ff",e:"⚪"},cl=CLUBS[S.club];
         const t=`${P.e} ${P.n} · ${S.wPend?"vyberá miesto po vode":/^(aim|swing|ride)$/.test(S.mode)?"na rade":"odpálil"} · ${cl&&cl.a?Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y))+" m":(Math.round(Math.hypot(PIN[0]-S.x,PIN[1]-S.y)*10)/10+" m").replace(".",",")} · úder ${/^(aim|swing|ride)$/.test(S.mode)||S.wPend?S.strokes+1:S.strokes}${S.mode==="aim"&&cl?" · "+cl.n+(cl.a?" "+Math.round(tgtL())+" m":""):""}`;if(GLB.textContent!==t)GLB.textContent=t;GLB.style.background=P.c;GLB.style.color=P.lt?"#1d2a44":"#fff";GLB.style.textShadow=P.lt?"none":""};
       SP2.glT=setInterval(glUpd,400);
@@ -3227,14 +3227,23 @@ function startPlay(){
         if(!B||z<B.z)B={z,at:[x,y],dir:[dx,dy]}}}
     return B}
   // súperov záber sa zmenil (dopadla loptička, chystá ďalší úder) a pijúceho už nevidí → raz-dva razy sa postaví nanovo k nemu
-  function drinkFollow(i,q,dt){{const o=window.__oppCam(i);if(o)q.D.face(o[0],o[1],dt)}const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||q.mv>1||D.t>8&&D.kind!=="liter")return q.out=0;const[x,y,h]=D.at,f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
-    if(f&&Math.abs(f[0])<.95&&Math.abs(f[1])<.98&&f[2]<22)return q.out=0;if((q.out+=dt)<.7)return;q.out=0;q.mv++;const B=drinkSpot(i,q.s,sunV());if(B.o===0)D.move(B.at,B.dir)}
-  function drinkStart(i,look,kind,s,fin){if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin,s,mv:0,out:0};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();
+  // pozorovateľ patu: 2,6–6 m od loptičky, mimo línie patu a hráča, najradšej v zábere hráča, ktorý patuje
+  function watchSpot(){const ax=PIN[0]-S.x,ay=PIN[1]-S.y,l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,gv=window.__split.V.find(v=>v.game),a=gv.r[2]*innerWidth/(gv.r[3]*innerHeight);let b=null;
+    for(const d of[2.6,3.4,4.4,6])for(let k=0;k<24;k++){const t=k*Math.PI/12,x=S.x+Math.cos(t)*d,y=S.y+Math.sin(t)*d,f=x-S.x,g=y-S.y,al=f*ux+g*uy,sd=Math.abs(f*uy-g*ux),u=surf(x,y);if(al>-1&&al<l+1.2&&sd<1.3||Math.hypot(x-PIN[0],y-PIN[1])<1.3||u===SURF.water||u===SURF.sand||TRUNKS.some(T=>Math.hypot(T[0]-x,T[1]-y)<1))continue;
+      const h=gS(x,y),p=drIn(camera,a,x,y,h+.9),q=drIn(camera,a,x,y,h+1.75);const z=(p&&q&&Math.abs(p[0])<.82&&p[1]>-.95&&q[1]<.95?0:4)+Math.abs(d-4)*.2+(al<0?1:0)+Math.abs(h-gS(S.x,S.y));if(!b||z<b.z)b={z,at:[x,y]}}
+    return b&&b.at}
+  function drinkFollow(i,q,dt){{const o=window.__oppCam(i);if(q.w){q.D.watch([S.x,S.y,S.z],o,dt);if(S.mode!=="aim"||q.D.laughing)return}else if(o)q.D.face(o[0],o[1],dt)}const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||!q.w&&(q.mv>1||D.t>8&&D.kind!=="liter")||q.w&&q.bx===S.x&&q.by===S.y&&q.mv>q.mw)return q.out=0;const[x,y,h]=D.at,near=q.w&&(()=>{const ax=PIN[0]-S.x,ay=PIN[1]-S.y,l=Math.hypot(ax,ay)||1,k=((x-S.x)*ax+(y-S.y)*ay)/l;return k>-.8&&k<l+1&&Math.abs((x-S.x)*ay-(y-S.y)*ax)/l<.9||Math.hypot(x-S.x,y-S.y)<2.2})(),f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
+    if(q.w&&(q.bx!==S.x||q.by!==S.y)){q.bx=S.x;q.by=S.y;q.mw=q.mv}if(!near&&f&&Math.abs(f[0])<.95&&Math.abs(f[1])<.98&&f[2]<22)return q.out=0;if((q.out+=dt)<.7)return;q.out=0;q.mv++;if(q.w){const A=watchSpot();if(A)D.move(A,[S.x-A[0],S.y-A[1]]);return}const B=drinkSpot(i,q.s,sunV());if(B.o===0)D.move(B.at,B.dir)}
+  // v711 (Martin 30.12.: „ak hráč dopije pri súperovom puttingu, nechaj ho tam dívať sa na jeho loptičku a ak súper netrafí jamku, nech sa zasmeje“): q.w = pozerá sa.
+  // Ostáva, kým súper patuje; končí, keď sám začne mieriť, sadne do vozíka, príde na rad alebo sa jamka skončí. drinkMiss volá stopBall().
+  const drinkPutt=i=>{const M=window.__mp;return!!(M&&M.on&&!M.idle&&M.idx!==i&&S.mode!=="ride"&&(S.mode==="in"||!CLUBS[S.club].a||surf(S.x,S.y)===SURF.green))};
+  function drinkMiss(){if(CLUBS[S.club].a)return 0;let n=0;for(const i in DRK){const q=DRK[i];if(q.w&&q.D&&q.D.laugh())n=1}return n}
+  function drinkStart(i,look,kind,s,fin){if(DRK[i]&&DRK[i].w)drinkStop(i);if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin,s,mv:0,out:0};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();
     import("./lib/drinks.js").then(async m=>{const sv=sunV(),B=drinkSpot(i,s,sv);
       const D=await m.drink(THREE,{scene,look,kind,at:B.at,dir:B.dir,g:gS,gv:gV,sun:sv,lo:TVL,far:camera.far});if(DRK[i]!==q){D.dispose();return}q.D=D;lay()}).catch(e=>{console.warn(e);drinkStop(i)})}
-  function drinkStop(i){const q=DRK[i];if(!q)return;delete DRK[i];const t=q.D?q.D.t:0,ok=!!(q.D&&q.D.done());if(q.D)q.D.dispose();try{q.fin(t,ok)}catch(e){console.warn(e)}const SP=window.__split;if(SP&&SP.on&&SP.lay)setTimeout(SP.lay,0)}
-  function drinkView(i){const q=DRK[i],now=performance.now(),dt=q.lt?Math.min(.1,(now-q.lt)/1000):0;q.lt=now;drinkFollow(i,q,dt);q.D.tick(dt);if(q.D.done()&&!q.end){q.end=1;setTimeout(()=>drinkStop(i),0)}return q.D.cam}
-  window.__drink={start:drinkStart,stop:drinkStop,on:i=>DRK[i]?DRK[i].D?2:1:0,raw:DRK};
+  function drinkStop(i){const q=DRK[i];if(!q)return;delete DRK[i];const t=q.D?q.D.t:0,ok=!!(q.D&&q.D.done());if(q.D)q.D.dispose();if(!q.w)try{q.fin(t,ok)}catch(e){console.warn(e)}const SP=window.__split;if(SP&&SP.on&&SP.lay)setTimeout(SP.lay,0)}
+  function drinkView(i){const q=DRK[i],now=performance.now(),dt=q.lt?Math.min(.1,(now-q.lt)/1000):0;q.lt=now;drinkFollow(i,q,dt);q.D.tick(dt);if(q.D.done()&&!q.end){if(drinkPutt(i)){q.no=0;if(!q.w){q.w=1;q.mw=q.mv;try{q.fin(q.D.t,true)}catch(e){console.warn(e)}}}else if(!q.w||!q.D.laughing&&(q.no+=dt)>1.2){q.end=1;setTimeout(()=>{if(DRK[i]===q)drinkStop(i)},0)}}return q.D.cam}
+  window.__drink={start:drinkStart,stop:drinkStop,on:i=>DRK[i]&&!DRK[i].w?DRK[i].D?2:1:0,raw:DRK};
   function prepView(i,s,p){let v=PVW[i];if(!v){const L=20+i,mat=new THREE.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:.85,depthWrite:false,alphaMap:DASH,alphaTest:.5});v=PVW[i]={cam:new THREE.PerspectiveCamera(55,1,1,camera.far),arc:new THREE.Mesh(new THREE.BufferGeometry(),mat),ring:new THREE.Mesh(ring.geometry,ring.material),k:"",t:0,ms:0,lt:0};
       v.arc.renderOrder=6;v.ring.renderOrder=ring.renderOrder;v.arc.frustumCulled=false;for(const o of [v.arc,v.ring]){o.layers.set(L);scene.add(o)}v.cam.layers.enable(L)}
     const now=performance.now(),dt=Math.min(.1,(now-v.lt)/1000),fresh=now-v.lt>1500;v.lt=now;const k=[s.x,s.y,p.aim,p.club,p.tl].map(q=>(+q||0).toFixed(4)).join()+S.lie.m;
@@ -3475,7 +3484,7 @@ function startPlay(){
     // úder z odpaliska, ktorý nedoletel za červené odpalisko
     {const rp=DATA.pads[hNum],red=rp&&loc(rp[rp.length-1]);if(S.strokes===1&&red&&S.y<red[1]-2){msg("Paráda, berieš kolo pre celý flight 🍻");setTimeout(()=>{if(S.mode==="wait")prepare()},2600);return}}
     {const m=$("p-msg").textContent;setTimeout(()=>{if($("p-msg").textContent===m)msg("")},2500)}   // v625: správa predtým ostala visieť a skryla nápis „Potiahni dole“
-    setTimeout(()=>{if(S.mode==="wait")prepare()},900)}
+    setTimeout(()=>{if(S.mode==="wait")prepare()},drinkMiss()?2900:900)}
   // jamka: polomer 54 mm, loptička 21 mm. Skúšame celý úsek pohybu (nie len bod), aby loptička „nepreskočila“ jamku medzi krokmi.
   // Padne, ak je dosť pomalá vzhľadom na to, ako blízko stredu ide (stred ~1,7 m/s, pri okraji menej); trochu rýchlejšia sa od okraja odrazí (lip-out),
   // rýchla preletí ponad jamku a stratí trochu rýchlosti. Zastavená na okraji (prevísa) spadne.
