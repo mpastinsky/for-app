@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
-// v696 (Martin 30.12.): výhra 2 tokeny, remíza každému 1; stav tokenov stále na TV aj na mobile
+// v697 (Martin 30.12.): výhra 2 tokeny, remíza každému 1; stav tokenov stále na TV aj na mobile
+// v696 (Martin 30.12.: „nie je možné jamku odohrať“): TV – na odpalisku odpaľuje, kto už vystúpil z vozíka; pri ďalších úderoch má čakajúci tlačidlo „Hrať hneď“
 // v695: súťaž na driving range (TV) – kto minul všetky loptičky, netrpezlivo čaká na súpera (3d/lib/impatient.js)
 // v694 (Martin 30.12.): tokeny aj za vyhraté celé kolo (3) a za súťaž 5 loptičiek na driving range (1); ostávajú aj do ďalšej hry
 // v693 (Martin 30.12.): bez dier v podpazuší pri rukách hore
@@ -362,7 +363,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v696";
+const CACHE = "for-v697";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
