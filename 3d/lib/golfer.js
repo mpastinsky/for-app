@@ -6,16 +6,19 @@
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
 import { WHEEL_Z } from "./steerwheel.js";
 import { makeWave } from "./wave.js";
-import { dress, LOOKN } from "./looks.js";
+import { dress, LOOKN, okCode, handGeo } from "./looks.js";
 import { perCamera } from "./percam.js";
 import { rebrand } from "./brand.js";
 import { CLUB, soleOf, clubGeo } from "./clubs.js";
 const LOAD = {}, KEY = "for.golfer";
 // pohlavie postavy hráča: hra viacerých na TV = profil z mobilu (slot), inak voľba uložená v zariadení
 export function golferOf(slot) { const M = window.__mp, g = M && M.gen ? M.gen(slot == null ? 0 : slot) : ""; if (g) return g; try { return localStorage.getItem(KEY) === "f" ? "f" : "m" } catch (e) { return "m" } }
+export const ownLook = w => { try { return okCode(localStorage.getItem("for.look." + w) || "") } catch (e) { return "" } };
 // v662: podoba hráča = pohlavie + koľký je v poradí medzi hráčmi toho istého pohlavia ("m", "m1", "f2" …), aby sa hráči v spoločnej hre odlišovali (lib/looks.js)
-export function lookOf(slot) { const w = golferOf(slot); let n = 0; for (let i = 0; i < (slot || 0); i++) if (golferOf(i) === w) n++; n %= LOOKN; return n ? w + n : w }
+// v665: vlastná postava z výberu (lib/wardrobe.js) má prednosť: na TV z profilu v mobile (__mp.look), inak uložená v zariadení (for.look.m / for.look.f)
+export function lookOf(slot) { const M = window.__mp; if (M && M.look) return M.look(slot || 0); const u = golferOf(slot), q = ownLook(u); if (q) return u + "~" + q; const w = golferOf(slot); let n = 0; for (let i = 0; i < (slot || 0); i++) if (golferOf(i) === w) n++; n %= LOOKN; return n ? w + n : w }
 export function loadGolfer(THREE, who = "m") {
+  if (who[1] === "~" && !LOAD[who]) { const C = Object.keys(LOAD).filter(k => k[1] === "~"); if (C.length > 5) delete LOAD[C[0]] }   // vlastné podoby: v pamäti len posledných 6
   if (who.length > 1) return LOAD[who] || (LOAD[who] = loadGolfer(THREE, who[0]).then(G => dress(THREE, G, who)).catch(e => { delete LOAD[who]; throw e }));
   return LOAD[who] || (LOAD[who] = (async () => {
     const r = await fetch(new URL(who === "f" ? "../models/golferka.bin" : "../models/golfer.bin", import.meta.url)); if (!r.ok) throw new Error("golfer " + who + " " + r.status);
@@ -35,7 +38,8 @@ export function loadGolfer(THREE, who = "m") {
     // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
     const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck|tail)/.test(b[0]) ? 1 : 0), out = [];
       const isH = v => { let s = 0; for (let j = 0; j < 4; j++) s += hd[J[v * 4 + j]] * w[v * 4 + j]; return s > 60 }; for (let i = 0; i < I.length; i += 3) if (!isH(I[i]) && !isH(I[i + 1]) && !isH(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); nohead.setIndex(out); nohead.boundingSphere = body.boundingSphere }
-    return { who, key: who, scale: H.scale || 1, tail: H.tail || null, tailc: H.tailc, free() { for (const t of [map, amap, hmap]) t.dispose(); for (const g of [body, lo, nohead]) g.dispose() }, bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), hand: geo(H.hand), clips, ball: H.ball,
+    const handAll = geo(H.hand);   // v665: golfistka má v modeli aj hodinky, nosí ich len keď si ich hráč vyberie
+    return { who, key: who, scale: H.scale || 1, tail: H.tail || null, tailc: H.tailc, free() { for (const t of [map, amap, hmap]) t.dispose(); for (const g of [body, lo, nohead]) g.dispose() }, bones: H.bones, body, lo, nohead, alpha: geo(H.alpha), handAll, hand: handGeo(THREE, handAll, who !== "f"), clips, ball: H.ball,
       mat: new THREE.MeshStandardMaterial({ map, roughness: .78, side: THREE.DoubleSide }), hmat: new THREE.MeshStandardMaterial({ map: hmap, roughness: .5 }),   // v600 (Martin 28.12.): detailná rukavica a hodinky bez značky na ľavej ruke, vlastná textúra 1024×592
       amat: new THREE.MeshStandardMaterial({ map: amap, roughness: .9, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
       cmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .15 }) } })().catch(e => { delete LOAD[who]; throw e }));
