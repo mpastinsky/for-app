@@ -117,7 +117,7 @@ export function startCart(o) {
   const RLS = CO.filter(isRail);
   let hitTree = null, edgeGo = false, edgeOK = false, hitCO = null;
   const hitAt = (e, n, th, CL = CO) => { hitCO = null;   // CL: užší zoznam objektov (odskok – len blízke okolie)
-    if (e < B0[0] || e > B0[1] || n < B0[2] || n > B0[3]) { if (o.onEdge && edgeOK && !edgeGo && !drownT && !flipT) { edgeGo = true; toast("🗺️ Pokračuješ po celom ihrisku…"); setTimeout(() => o.onEdge({ e, n, th }), 350) } return o.onEdge ? "🗺️ Celé ihrisko" : "🚧 Tu končí areál" }   // v349 (Martin): z jamky (napr. akadémia) ďalej po celom areáli – prechod do prehľadu s vozíkom
+    if (o.out ? o.out(e, n) : e < B0[0] || e > B0[1] || n < B0[2] || n > B0[3]) { if (o.onEdge && edgeOK && !edgeGo && !drownT && !flipT) { edgeGo = true; toast("🗺️ Pokračuješ po celom ihrisku…"); setTimeout(() => o.onEdge({ e, n, th }), 350) } return o.onEdge ? "🗺️ Celé ihrisko" : "🚧 Tu končí areál" }   // v349 (Martin): z jamky (napr. akadémia) ďalej po celom areáli – prechod do prehľadu s vozíkom
     const c = Math.cos(th), s = Math.sin(th);
     for (const k of [HL - .1, 0, -HL + .1]) { const x = e + c * k, y = n + s * k; for (const B of BL) if (x > B.b[0] && x < B.b[1] && y > B.b[2] && y < B.b[3] && pip(B.P, x, y)) return B.m }
     for (const k of [-.8, 0, .8]) { const x = e + c * k, y = n + s * k, i = Math.floor(x / TC), j = Math.floor(y / TC);
