@@ -77,6 +77,7 @@ export function menu(w) {
       ...(f ? [{ id: "ear", n: "Náušnice", rows: [{ k: "ear", n: "Typ náušníc", o: tx(EAR) }] }] : [])] } ];
 }
 // v677 (Martin 30.12.: „pridaj možnosť vlastného textu miesto loga Apex“): nápis je za kódom po pomlčke, každý znak = 4 znaky (číslo Unicode v sústave 36) – kľúč postavy tak ostane z [0-9a-z-]
+// v690: CODE_RE = najviac 32 položiek v ITEMS; TV (addProf v airconsole/tvbridge.js) pustí 64
 export const TXTN = 12, CODE_RE = /^[0-9a-z]{0,32}(-([0-9a-z]{4}){1,12})?$/;
 export const cleanTxt = (s, end) => { s = String(s || "").normalize("NFC").replace(/[^\p{L}\p{N} .&'’!?+\-#/]/gu, "").replace(/[^\u0020-\uffff]/g, "").replace(/ +/g, " ").replace(/^ /, "").slice(0, TXTN); return end ? s.trim() : s };
 export const badTxt = s => badWord(s);
