@@ -65,15 +65,49 @@ export function drinkPose(t, kind) {
   q.L = hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4); if (big) q.b[0] = .035, q.sr = .035;   /* ťažší krígeľ: jemný záklon do strany */ return q;
 }
 // v711 (Martin 30.12.: „ak hráč dopije pri súperovom puttingu pivo, nechaj ho tam dívať sa na jeho loptičku… a ak súper netrafí jamku, nech sa zasmeje“)
-export const LAUGH_T = 3.4;
+export const LAUGH_T = 3.9;   // v722 (Martin 30.12.: „po smiechu sa príliš rýchlo prestal usmievať, troška to spomaľ“): dlhší smiech a úsmev doznieva ešte pár sekúnd
 // L = { y, p: smer pohľadu na loptičku voči telu (rad, + jeho vľavo / + dole) }, u = čas smiechu (−1 = nesmeje sa)
-export function watchPose(t, L, u) {
-  const q = base(), s = Math.sin(t * 1.9), w = .5 + .5 * Math.sin(t * .55), k = u < 0 ? 0 : ss(u / .35) * (1 - ss((u - LAUGH_T + .7) / .7)), b = ss((u - 1.1) / .5) * (1 - ss((u - 2.3) / .5)), sh = Math.sin(u * 27) * k * (1 - .35 * ss((u - 1.8) / 1.2));
+export function watchPose(t, L, u, no) {
+  const q = base(), s = Math.sin(t * 1.9), w = .5 + .5 * Math.sin(t * .55), k = u < 0 ? 0 : ss(u / .35) * (1 - ss((u - LAUGH_T + 1.1) / 1.1)), b = ss((u - 1.1) / .5) * (1 - ss((u - 2.3) / .5)), sh = Math.sin(u * 27) * k * (1 - .35 * ss((u - 1.8) / 1.2));
   q.b[0] = .03 * (2 * w - 1); q.br = -.03 * (2 * w - 1); q.sr = .025 * (2 * w - 1); q.b[1] += .003 * s + .005 * sh - .012 * k; q.fL = [.13, .03, 0, .3, 0]; q.fR = [.15, -.02, 0, .3, 0];
   q.sp = .01 * s + k * (-.13 + .42 * b) + .028 * sh; q.hy = L.y * (1 - .35 * k); q.hp = L.p * (1 - k) + k * (-.24 + .3 * b) + .03 * sh; q.hr = .09 * k * Math.sin(u * 2.6);
   const l = o => lerpQ({ h: o[0] }, { h: o[1] }, k).h;
   q.R = Object.assign(l([hand([-.03, -.27, .25], [.75, -1, -.25], [-.12, Math.sin(.05), 1], [-1, 0, 0], 1), hand([.0, -.3 + .008 * sh, .29], [.8, -1, -.2], [-.12, .1, 1], [-1, 0, 0], 1)]), { m: 0 });
-  q.L = l([hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4), hand([-.09, -.31 + .006 * sh, .2 - .03 * b], [1, -.35, -.2], [-1, -.1, .12], [0, -.05, -1], .2)]); return q }
+  q.L = l([hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4), hand([-.09, -.31 + .006 * sh, .2 - .03 * b], [1, -.35, -.2], [-1, -.1, .12], [0, -.05, -1], .2)]); if (no) q.R = Object.assign(hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4), { m: 0 }); return q }
+
+// v722 (Martin 30.12.: „ak ho trafím do hlavy, trocha sa mu hlava odrazí dozadu, ak trafím pohár, tak sa rozbije, ak brucho, chytí sa za brucho, ak chrbát, chytí sa za chrbát, ak nohu, tak za nohu“)
+// H = { z: h hlava, y brucho, c hrudník, k chrbát, a ruka, l noha, g pohár; s: "L"/"R"; d: smer loptičky voči postave [x (+ vľavo), z (+ dopredu)], u: čas }
+export const HIT_T = { h: 2.8, y: 3.2, c: 2.8, k: 3.2, a: 2.8, l: 3.4, g: 3.6 };
+export function hitPose(H, no) {
+  const q = base(), u = H.u, T = HIT_T[H.z], g = ss(u / .3) * (1 - ss((u - T + .7) / .7)), j = Math.exp(-u * 5) * Math.sin(Math.min(u * 9, Math.PI)), [dx, dz] = H.d, F = H.z, s = Math.sin(u * 7) * g; H.g = ss((u - .12) / .3) * (1 - ss((u - T + .7) / .6));
+  const w = Math.exp(-u * 2.8) * Math.sin(Math.min(1, u / .09) * Math.PI / 2) * (u < .09 ? 1 : Math.cos((u - .09) * 6));   // hlava: prudko odskočí, dvakrát sa zhúpne
+  q.b[2] += .05 * dz * j; q.b[0] += .05 * dx * j; q.fL = [.14, .02, 0, .3, 0]; q.fR = [.15, -.02, 0, .3, 0]; q.sp = .16 * dz * j; q.sr = -.14 * dx * j;
+  q.R = no ? hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4) : hand([.04, -.27, .3], [.8, -1, -.2], [-.12, .08, 1], [-1, 0, 0], 1); q.L = hand([.15, -.4, .12], [.8, 0, -.8], [-.2, -.8, .5], [-.8, 0, -.5], .3);
+  if (F === "h") { q.hp = .75 * dz * w + .1 * g; q.hr = -.6 * dx * w + .05 * s; q.hy = .12 * s; q.sp += .22 * dz * w; q.L.e = [1, -.35, .1]; q.L.p = [0, .12, .2] }
+  else if (F === "y") { q.b[2] -= .07 * g; q.b[1] -= .05 * g; q.sp += .48 * g + .03 * s; q.hp = .05 * g - .12 * ss((u - 1) / .5) * g; q.hr = .05 * s; q.L.e = [1, -.3, -.3] }
+  else if (F === "c") { q.sp += .2 * g; q.hp = .14 * g; q.hy = .08 * s; q.L.e = [1, -.7, -.1] }
+  else if (F === "k") { q.b[2] += .06 * g; q.b[1] -= .02 * g; q.sp -= .24 * g; q.hp = -.16 * g; q.hy = .45 * ss((u - .8) / .5) * g; q.hr = .05 * s; q.L.e = [1, .1, -.9]; q.L.p = [.1, -.34, -.14] }
+  else if (F === "a") { q.sp += .1 * g; q.hp = .22 * g; if (H.s === "R") { q.hy = -.35 * g; q.L.e = [1, -.5, .5]; q.L.p = [.05, -.3, .3]; q.R.p = [.06, -.26, .38]; q.sy = -.12 * g } else { q.hy = .4 * g; const f = Math.sin(u * 24) * g; q.L = hand([.13, -.25 + .015 * f, .27], [.7, -.8, -.4], [-.1 + .25 * f, .1, 1], [-.2, -1, 0], .1); H.g = 0 } }
+  else if (F === "l") { const m = H.s === "L" ? 1 : -1, hop = Math.abs(Math.sin(u * 6.5)) * g * (u < 2.4 ? 1 : 0); q.b[0] = -.07 * m * g; q.b[1] += .035 * hop - .02 * g; q["f" + H.s] = [.1, .16 * g, .3 * g + .03 * hop, .15, .25 * g]; q["f" + (m > 0 ? "R" : "L")] = [.1 - .04 * g, 0, .035 * hop, .2, .15 * hop]; q.sp += .42 * g; q.sr += -.08 * m * g; q.sy = -.2 * (1 - m) / 2 * g; q.hp = .16 * g; q.L.e = [1, -.2, -.3] }
+  else { const a = ss((u - .5) / .4) * g, b = ss((u - 1.5) / .4) * g; q.sp += -.1 * (g - a) + .1 * a; q.hp = .3 * a - .1 * b; q.hy = -.18 * a * (1 - b) + .32 * b * Math.sin((u - 1.5) * 8); H.g = 0;   // pohár: strhne sa, pozrie na prázdnu ruku, rozhodí rukami a krúti hlavou
+    const o = c => lerpQ({ h: hand([.1, -.25, .28], [.7, -.9, -.3], [-.1, .1, 1], [c * -.3, 1, 0], .2) }, { h: hand([.27, -.24, .24], [.5, -1, -.4], [.5, .1, .8], [0, 1, -.1], .08) }, b).h; q.R = o(1); q.L = lerpQ({ h: q.L }, { h: o(1) }, a).h }
+  q.R.m = 0; return q }
+
+// rozbitý pohár: črepy a kvapky letia po zásahu, odrazia sa od zeme a zmiznú; m4 = poloha pohára vo svete, vel = rýchlosť [x, y, z] sveta, floor(x, z) = výška zeme
+function shatter(THREE, scene, m4, gl, kind, vel, floor) {
+  const beer = kind !== "voda", big = kind === "liter", nS = big ? 26 : 18, nD = Math.round(8 + 40 * gl.vol), nF = beer && gl.vol > .05 ? 12 : 0, tri = new THREE.BufferGeometry(), G = new THREE.Group(), L = [], O = new THREE.Object3D(), v = new THREE.Vector3(), r = () => Math.random() - .5;
+  tri.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, .017, 0, -.012, -.01, .002, .013, -.008, 0]), 3)); tri.computeVertexNormals(); const sph = new THREE.SphereGeometry(.0065, 6, 5);
+  const add = (geo, mat, n, s0, up) => { const M = new THREE.InstancedMesh(geo, mat, n); M.frustumCulled = false; M.userData.noSig = 1; M.raycast = () => { }; G.add(M); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, R = gl.R * (geo === tri ? 1 : Math.sqrt(Math.random())); v.set(Math.cos(a) * R, Math.random() * gl.H * (geo === tri ? 1 : Math.max(.2, gl.vol)), Math.sin(a) * R).applyMatrix4(m4); const k = .1 + Math.random() * .16;
+    L.push({ M, i, p: v.clone(), v: new THREE.Vector3(vel[0] * k + r() * 2.4, vel[1] * k * .5 + .5 + Math.random() * up, vel[2] * k + r() * 2.4), q: new THREE.Euler(a, a * 2, a * 3), w: geo === tri ? 6 + Math.random() * 14 : 0, s: s0 * (.6 + Math.random() * .9), l: 0 }) } return M };
+  add(tri, new THREE.MeshStandardMaterial({ color: 0xeaf6fb, transparent: true, opacity: .75, roughness: .05, metalness: .2, side: THREE.DoubleSide }), nS, 1.3, 1.6); if (gl.vol > .03) add(sph, new THREE.MeshStandardMaterial(beer ? { color: 0xe8900c, emissive: 0xb05a00, emissiveIntensity: .45, roughness: .25 } : { color: 0xd4eefa, transparent: true, opacity: .8, roughness: .05 }), nD, 1.2, 2.1); if (nF) add(sph, new THREE.MeshStandardMaterial({ color: 0xfffbee, roughness: .9 }), nF, 1.7, 1.8);
+  scene.add(G); let t = 0; const T = 5;
+  return { tick(dt) { t += dt; if (t > T) return false; for (let h = dt; h > 0; h -= .02) { const d = Math.min(h, .02); for (const e of L) { if (e.l > 2) continue; e.v.y -= 9.81 * d; e.p.addScaledVector(e.v, d); if (e.w) { e.q.x += e.w * d; e.q.y += e.w * .7 * d } const f = floor(e.p.x, e.p.z) + .006; if (e.p.y < f) { e.p.y = f; if (e.w && e.l < 2) { e.v.y *= -.32; e.v.x *= .5; e.v.z *= .5; e.w *= .4; e.l++ } else { e.l = 3; if (!e.w) e.flat = 1; else e.q.set(1.5, 0, e.q.z) } } } }
+      const o = 1 - ss((t - T + 1.2) / 1.2); for (const e of L) { O.position.copy(e.p); O.rotation.copy(e.q); O.scale.setScalar(e.s * o); if (e.flat) O.scale.y *= .3; O.updateMatrix(); e.M.setMatrixAt(e.i, O.matrix) } for (const M of G.children) M.instanceMatrix.needsUpdate = true; return true },
+    dispose() { scene.remove(G); for (const M of G.children) { M.material.dispose(); M.dispose() } tri.dispose(); sph.dispose() } };
+}
+// kde v kroku loptičky (o → t vo svete, r = polomer) sa dotkne pohára: 0–1 alebo −1
+function glassHit(THREE, T, P, o, e, r) { if (!T.gl.g.visible) return -1; P.obj.updateWorldMatrix(true, false); const M = new THREE.Matrix4().multiplyMatrices(P.obj.matrixWorld, T.gl.g.matrix), I = M.clone().invert(), a = o.clone().applyMatrix4(I), b = e.clone().applyMatrix4(I), n = Math.ceil(a.distanceTo(b) / .012) + 1, v = new THREE.Vector3(), R = T.gl.R + r + .012;
+  for (let i = 0; i <= n; i++) { v.lerpVectors(a, b, i / n); if (v.y > -r && v.y < T.gl.H + r && Math.hypot(v.x, v.z) < R) return i / n } return -1 }
 const smileAt = kind => t => ss(t / .5) * (1 - Math.max(...sips(kind).map(d => up(t, d[0] - .6, d[1], .35))));
 
 // pohár v pravej ruke postavy P; tick volať po každej póze
@@ -91,20 +125,21 @@ export function holdGlass(THREE, G, P, kind) {
 // Pohár berie z držiaka vedľa sedadla a na konci ho tam vráti. tick() volať hneď po póze na volante; false = dopil.
 export function cartDrink(THREE, G, g, kind) {
   const T = holdGlass(THREE, G, g, kind), C = makeCheer(THREE, G, g, { lip: T.lip, mouth: T.mouth }), B = n => g.bones.find(b => b.name === n), nk = B("neck01"), hd = B("head"), R = g.bones.filter(b => /^(upperarm01|lowerarm0[12]|wrist|finger.*)\.R$/.test(b.name)), Q0 = R.map(() => new THREE.Quaternion()), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
-  const IN = .55, T1 = drinkT(kind), END = IN + T1, HOLD = hand([-.1, -.42, .27], [1, -.2, -.6], [-.1, -.1, 1], [-1, 0, 0], 1); let t = 0, l = 0, yw = 0; T.gl.g.visible = false;
+  const IN = .55, T1 = drinkT(kind), END = IN + T1, HOLD = hand([-.1, -.42, .27], [1, -.2, -.6], [-.1, -.1, 1], [-1, 0, 0], 1); let t = 0, l = 0, yw = 0, sh = null, tb = -1; T.gl.g.visible = false;
   // v709 (Martin 30.12.: „keď pije hráč to pivo či limonádu, nech je otočený vždy k súperovi“): trup sa pootočí o tretinu, zvyšok krk a hlava; pohár ide za hlavou
   const YA = new THREE.Vector3(0, 1, 0), pq = new THREE.Quaternion(), S1 = B("spine02"), S2 = B("spine01"), turnY = (b, a) => { b.parent.getWorldQuaternion(pq); q.setFromAxisAngle(YA, a); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); b.updateMatrixWorld(true) };
-  return { kind, get t() { return Math.max(0, t - IN) }, get vol() { return T.gl.vol },
+  return { kind, get t() { return Math.max(0, (tb < 0 ? t : tb) - IN) }, glassHit: (o, e, r) => tb < 0 ? glassHit(THREE, T, g, o, e, r) : -1,
+    smash(vel) { if (tb >= 0) return; let s = g.obj; while (s.parent) s = s.parent; const y = g.obj.getWorldPosition(new THREE.Vector3()).y; sh = shatter(THREE, s, new THREE.Matrix4().multiplyMatrices(g.obj.matrixWorld, T.gl.g.matrix), T.gl, kind, vel, () => y); T.gl.g.visible = false; tb = t; t = Math.max(t, END + IN * .2) }, get vol() { return T.gl.vol },
     get yaw() { return yw },
     // look = uhol k súperovi voči smeru vozíka (rad, + vľavo) alebo null
-    tick(look) { const now = performance.now(), dt = l ? Math.min(.1, (now - l) / 1000) : 0; t += l ? Math.min(.1, (now - l) / 1000) : 0; l = now; if (t >= END + IN * 2) { T.gl.g.visible = false; return false }
+    tick(look) { const now = performance.now(), dt = l ? Math.min(.1, (now - l) / 1000) : 0; t += l ? Math.min(.1, (now - l) / 1000) : 0; l = now; if (sh && !sh.tick(dt)) { sh.dispose(); sh = null } if (t >= END + IN * 2) { T.gl.g.visible = false; return !!sh }
       const p = drinkPose(Math.max(0, Math.min(T1, t - IN)), kind), k = Math.min(ss(t / IN), 1 - ss((t - END - IN) / IN)), a = Math.min(ss((t - IN) / IN), 1 - ss((t - END) / IN));   // k: volant → držiak, a: držiak → pitie
       if (look != null) { let u = Math.atan2(Math.sin(look), Math.cos(look)); if (Math.abs(u) > 2.6 && yw) u = Math.abs(u) * Math.sign(yw); yw += (Math.max(-1.35, Math.min(1.35, u)) - yw) * (1 - Math.exp(-dt * 4)) }
       const Y = yw * k; if (Math.abs(Y) > .01) { C.keepL(() => { turnY(S1, Y * .17); turnY(S2, Y * .17) }, Math.min(1, Math.abs(Y) / .12)); turnY(nk, Y * .26); turnY(hd, Y * .4) }
       nk.quaternion.multiply(q.setFromAxisAngle(X, p.hp * .4 * a)); hd.quaternion.multiply(q.setFromAxisAngle(X, p.hp * .6 * a)); nk.updateMatrixWorld(true); R.forEach((b, i) => Q0[i].copy(b.quaternion));
       const w0 = 1 - p.R.m, h = lerpQ({ R: HOLD }, { R: Object.assign({}, p.R, { m: 0, p: [p.R.p[0], p.R.p[1] + .13 * w0, p.R.p[2] + .03 * w0] }) }, a).R; h.m = p.R.m * a; C.reachR(h, Y * (.2 + .46 * p.R.m) * a); if (k < 1) R.forEach((b, i) => b.quaternion.copy(q.copy(Q0[i]).slerp(b.quaternion, k))); B("upperarm01.R").updateMatrixWorld(true);
-      T.gl.g.visible = t > IN && t < END + IN; T.tick(); return true },
-    dispose() { T.dispose(); C.dispose() } };
+      T.gl.g.visible = tb < 0 && t > IN && t < END + IN; T.tick(); return true },
+    dispose() { if (sh) sh.dispose(); T.dispose(); C.dispose() } };
 }
 
 // hráč s nápojom na ihrisku; o = { scene, look, kind, at: [x, y], dir: [dx, dy] ku kamere, g, gv, sun, lo, }; move(at, dir) = postaviť sa inam
@@ -112,20 +147,29 @@ export async function drink(THREE, o) {
   const G = await loadGolfer(THREE, o.look), P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), gv = o.gv || o.g, sc = G.scale, N = new THREE.Vector3(), O = new THREE.Vector3(); let cx, cy, dx, dy, rx, ry, h, ca, sa;
   const move = (at, dir) => { [cx, cy] = at; const l = Math.hypot(...dir) || 1, a = Math.atan2(dir[0], -dir[1]); dx = dir[0] / l; dy = dir[1] / l; rx = -dy; ry = dx; h = gv(cx, cy); ca = Math.cos(a); sa = Math.sin(a);
     P.obj.position.set(cx, h, -cy); P.obj.rotation.y = a; N.set(-(o.g(cx + .4, cy) - o.g(cx - .4, cy)) / .8, 1, (o.g(cx, cy + .4) - o.g(cx, cy - .4)) / .8).normalize(); O.set(cx, h, -cy).addScaledVector(N, .025) }; move(o.at, o.dir);
-  const T = holdGlass(THREE, G, P, o.kind), DT = drinkT(o.kind), sm0 = smileAt(o.kind), C = makeCheer(THREE, G, P, { at: t => !W ? drinkPose(t, o.kind) : lerpQ(drinkPose(DT, o.kind), watchPose(t - W.t0, W, W.u < 0 ? -1 : t - W.u), ss((t - W.t0) / .7)), smile: t => { if (!W) return sm0(t); const u = W.u < 0 ? -1 : t - W.u; return Math.max(1 - ss((t - W.t0) / .8), u < 0 ? 0 : 1.12 * ss(u / .25) * (1 - ss((u - LAUGH_T + .4) / .9))) }, lip: T.lip, mouth: T.mouth, gnd: (u, w) => Math.max(-.15, Math.min(.15, gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
+  const T = holdGlass(THREE, G, P, o.kind), DT = drinkT(o.kind), sm0 = smileAt(o.kind), C = makeCheer(THREE, G, P, { at: t => { const q = !W ? drinkPose(t, o.kind) : lerpQ(drinkPose(DT, o.kind), watchPose(t - W.t0, W, W.u < 0 ? -1 : t - W.u, no), ss((t - W.t0) / .7)); if (!H) return q;
+      const e = HIT_T[H.z], a = lerpQ(q, hitPose(H, no), ss(H.u / .07) * (no && !W ? 1 : 1 - ss((H.u - e + .5) / .5))); if (H.g > .01 && H.b) { const m = hh.p; m.copy(H.lp).applyMatrix4(H.b.matrixWorld); hh.n.copy(H.ln).transformDirection(H.b.matrixWorld); if (H.z === "l") { m.setFromMatrixPosition(H.kn.matrixWorld); m.y += .02; m.z += .07; hh.n.set(H.s === "L" ? .5 : .1, .3, 1).normalize() } if (H.z === "a") { m.setFromMatrixPosition(H.el.matrixWorld).lerp(hh.s.setFromMatrixPosition(H.wr.matrixWorld), .42); m.y += .035; m.z += .02; hh.n.set(.1, .75, .65).normalize() }
+        const sx = hh.s.setFromMatrixPosition(P.bones.find(b => b.name === "lowerarm01.L").matrixWorld); hh.k.subVectors(m, sx).addScaledVector(hh.n, -hh.k.dot(hh.n)); if (hh.k.lengthSq() < .003) hh.k.set(-1, 0, 0).addScaledVector(hh.n, hh.n.x); hh.k.normalize(); hh.at.copy(m).addScaledVector(hh.n, .035).addScaledVector(hh.k, -.1); a.L.hold = { at: hh.at, k: hh.k, n: hh.m.copy(hh.n).negate(), w: H.g } } return a }, smile: t => { if (H) return -.45 * ss(H.u / .12) * (1 - ss((H.u - HIT_T[H.z] + .5) / .5)); if (!W) return no ? 0 : sm0(t); const u = W.l0 == null ? -1 : t - W.l0; return Math.max(1 - ss((t - W.t0) / .8), u < 0 ? 0 : 1.12 * ss(u / .25) * (1 - .4 * ss((u - LAUGH_T + .6) / 1.4)) * (1 - ss((u - LAUGH_T - 1.8) / 2.6))) }, lip: T.lip, mouth: T.mouth, gnd: (u, w) => Math.max(-.15, Math.min(.15, gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
+  let H = null, no = false, sh = null, mk = null; const hh = { p: new THREE.Vector3(), n: new THREE.Vector3(), m: new THREE.Vector3(), k: new THREE.Vector3(), s: new THREE.Vector3(), at: new THREE.Vector3() }, bone = n => P.bones.find(b => b.name === n);
+  const loc = v => { const x = v[0], z = -v[1], l = Math.hypot(x, z) || 1; return [(x * ca - z * sa) / l, (x * sa + z * ca) / l] }, react = (z, extra, marks) => { H = Object.assign({ z, u: 0, g: 0 }, extra); if (mk) mk.dispose(); mk = marks ? marks(THREE, o.scene, P, z === "g" && o.kind === "voda" ? "w" : z, z === "h", .32, HIT_T[z]) : null; if (mk) mk.hide(cam) };
+  // h = zásah z bonk.js strike(), vel = [vx, vy] loptičky pred nárazom (ihrisko); vráti miesto zásahu
+  const hit = (h, vel, marks) => { if (H && H.u < .7) return null; const p = h.p.clone().applyMatrix4(P.obj.matrixWorld.clone().invert()), n = h.n.join(), s = /\.L/.test(n) && !/\.R/.test(n) ? "L" : /\.R/.test(n) && !/\.L/.test(n) ? "R" : p.x > 0 ? "L" : "R", b = bone(h.n[0]) || P.bones[0], c = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), d = loc(vel);
+    const z = h.z === "h" ? "h" : /arm|wrist/.test(n) ? "a" : h.z === "l" ? "l" : /upperleg/.test(n) && !/upperleg.*upperleg/.test(n) ? "l" : p.z < c.z - .03 ? "k" : /neck|spine01/.test(h.n[0]) && p.y > c.y - .16 ? "c" : "y", nr = new THREE.Vector3(p.x - c.x, z === "h" ? .02 : 0, p.z - c.z); if (/arm/.test(n)) nr.set(-.4, .1, .9); if (z === "y" || z === "c") nr.set(nr.x * .5, 0, .16); if (z === "k") nr.set(nr.x * .4, 0, -.16); nr.normalize();
+    const I = b.matrixWorld.clone().invert(); react(z, { s, d, b, kn: bone("lowerleg01." + s), el: bone("lowerarm01.R"), wr: bone("wrist.R"), lp: p.clone().applyMatrix4(I), ln: nr.transformDirection(I) }, marks); return z };
+  const smash = (vel, marks) => { if (no) return; P.obj.updateWorldMatrix(true, false); sh = shatter(THREE, o.scene, new THREE.Matrix4().multiplyMatrices(P.obj.matrixWorld, T.gl.g.matrix), T.gl, o.kind, [vel[0], vel[2] || 0, -vel[1]], (x, z) => gv(x, -z)); no = true; T.gl.g.visible = false; react("g", { s: "R", d: loc(vel) }, marks) };
   o.scene.add(P.obj);
   const cam = new THREE.PerspectiveCamera(34, 1, .3, o.far || 1500);
   // plynule sa otáča za súperom (kamera jeho okna alebo jeho vozík)
   let W = null; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hv = new THREE.Vector3(), hb = P.bones.find(b => b.name === "head");
   // look = [x, y, z] loptičky: oči sú na nej hneď, hlava ich dobieha, telo sa pridá až pri veľkom uhle; pri smiechu sa otočí k súperovi (opp)
-  const watch = (b, opp, dt) => { if (!W) W = { t0: C.t, u: -1, y: 0, p: 0, turn: 0 }; const lg = W.u >= 0 && C.t - W.u < LAUGH_T; if (W.u >= 0 && !lg) W.u = -1;
+  const watch = (b, opp, dt) => { if (!W) W = { t0: C.t, u: -1, y: 0, p: 0, turn: 0 }; const lg = W.u >= 0 && C.t - W.u < LAUGH_T; if (H) { C.eyes(0, 0); return } if (W.u >= 0 && !lg) W.u = -1;
     const T = lg && opp ? opp : b; hv.setFromMatrixPosition(hb.matrixWorld).multiplyScalar(sc); const ex = cx + ca * hv.x + sa * hv.z, ey = cy + sa * hv.x - ca * hv.z, ez = h + hv.y + .06, rel = () => wrap(Math.atan2(T[0] - ex, -(T[1] - ey)) - Math.atan2(dx, -dy)); let r = rel();
     if (Math.abs(r) > .6) W.turn = 1; else if (Math.abs(r) < .2) W.turn = 0; if (W.turn) { face(T[0], T[1], dt * .6); r = rel() }
     const D = Math.hypot(T[0] - ex, T[1] - ey), pt = lg && opp ? 0 : Math.atan2(ez - b[2], Math.max(.4, D)), cl = (v, m) => Math.max(-m, Math.min(m, v)), k = 1 - Math.exp(-dt * 5); W.y += (cl(r * .8, 1.05) - W.y) * k; W.p += (cl(pt * .62, .6) - W.p) * k;
     const on = ss((C.t - W.t0) / .4); C.eyes(cl(r - W.y, .5) * on, (lg ? 0 : cl(pt - W.p, .42)) * on) };
   const face = (x, y, dt) => { const a0 = Math.atan2(dy, dx), l = Math.hypot(x - cx, y - cy); if (l < .5) return; let d = Math.atan2(y - cy, x - cx) - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .01) return; const a = a0 + d * (1 - Math.exp(-dt * 3.5)); move([cx, cy], [Math.cos(a), Math.sin(a)]) };
-  return { cam, kind: o.kind, move, face, watch, get watching() { return !!W }, laugh() { if (!W || W.u >= 0) return false; W.u = C.t + .25; return true }, get laughing() { return !!W && W.u >= 0 && C.t < W.u + LAUGH_T }, get at() { return [cx, cy, h] }, get dir() { return [dx, dy] }, get t() { return C.t }, get vol() { return T.gl.vol }, done: () => C.t >= drinkT(o.kind),
-    tick(dt) { C.set(C.t + dt, dt); T.tick(); P.shadow(!!o.sun, o.sun, N, O);
+  return { cam, kind: o.kind, move, face, watch, get watching() { return !!W }, laugh() { if (!W || W.u >= 0 || H) return false; W.l0 = W.u = C.t + .25; return true }, get laughing() { return !!W && W.u >= 0 && C.t < W.u + LAUGH_T }, get at() { return [cx, cy, h] }, get dir() { return [dx, dy] }, get t() { return C.t }, get vol() { return T.gl.vol }, P, hit, smash, glassHit: (a, b, r) => no ? -1 : glassHit(THREE, T, P, a, b, r), get reacting() { return H ? H.z : "" }, get broken() { return no }, done: () => !H && (no || C.t >= drinkT(o.kind)),
+    tick(dt) { if (sh && !sh.tick(dt)) { sh.dispose(); sh = null } if (H) { H.u += dt; if (H.u >= HIT_T[H.z]) { H = null; if (mk) mk.dispose(); mk = null } } C.set(H ? C.t : C.t + dt, dt); if (mk && H) mk.tick(H.u); T.tick(); P.shadow(!!o.sun, o.sun, N, O);
       const z = W ? ss((C.t - W.t0) / 1.5) : 0, D = 2.75 - .95 * z, b = -.42 + .5 * ss(C.t / drinkT(o.kind)), X = dx * Math.cos(b) + rx * Math.sin(b), Y = dy * Math.cos(b) + ry * Math.sin(b), x = cx + X * D, y = cy + Y * D; cam.position.set(x, Math.max(h + 1.5, o.g(x, y) + .5), -y); cam.lookAt(cx, h + 1.36 + .12 * z, -cy); cam.updateMatrixWorld() },
-    dispose() { T.dispose(); C.dispose(); P.shadow(false); P.unshadow(); o.scene.remove(P.obj); P.sk.dispose() } };
+    dispose() { if (sh) sh.dispose(); if (mk) mk.dispose(); T.dispose(); C.dispose(); P.shadow(false); P.unshadow(); o.scene.remove(P.obj); P.sk.dispose() } };
 }
