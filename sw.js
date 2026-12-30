@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v704 (Martin 30.12.): druhý víťazný tanec boogie podľa videa
 // v703 (Martin 30.12.): nový víťazný tanec shuffle podľa videa
 // v702 (Martin 30.12.): pivo alebo voda s citrónom aj vo vozíku (dá sa pri tom jazdiť); postojačky stojí hráč v zábere súpera a pitie trvá dlhšie
 // v701 (Martin 30.12.): TV – vždy hrá ten, kto je ďalej od jamky; ak je ešte vo vozíku, po odpočte (odpalisko 20 s, inak 45 s) vystúpi sám. „Hrať hneď“ zrušené
@@ -369,7 +370,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v703";
+const CACHE = "for-v704";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
