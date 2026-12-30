@@ -93,6 +93,7 @@ export function makeCheer(THREE, G, P, o = {}) {
   function arm(s, h) { const A = AR[s], m = s === "L" ? 1 : -1, v = (a, t) => t.set(a[0] * m, a[1], a[2]).applyQuaternion(qC); pos(A.a, S); const low = h.p[1] < -.1 ? ss((-.1 - h.p[1]) / .25) : 0; p.set((h.p[0] + wide * .34 * low) * m, h.p[1], h.p[2] + wide * .22 * low).applyQuaternion(qC); T.copy(S).add(p); wrist(h, m);
     if (h.m && o.lip) { p.copy(o.mouth).applyMatrix4(bn.head.matrixWorld).sub(kd.copy(o.lip).applyQuaternion(z4.copy(wq).multiply(A.inv))); T.lerp(p, h.m); p.copy(T).sub(S) }   // drinks.js: okraj pohára presne pri ústach
     if (h.g && o.grip && s === "R") { T.lerp(p.fromArray(o.grip.p), h.g); wq.slerp(basis(K.fromArray(o.grip.k), K1.fromArray(o.grip.n), z4), h.g); p.copy(T).sub(S) }   // handshake.js: podaná ruka v spoločnom bode
+    if (h.at) { T.copy(h.at); p.copy(T).sub(S); wq.copy(h.wq) }   // vodič vozíka: ruka ostáva na volante, aj keď sa trup otočí
     d.copy(p); const L = Math.min(d.length(), (A.l1 + A.l2) * .992); d.normalize(); v(h.e, p); p.addScaledVector(d, -p.dot(d)).normalize(); const c = (A.l1 * A.l1 + L * L - A.l2 * A.l2) / (2 * A.l1 * L); K.copy(S).addScaledVector(d, A.l1 * c).addScaledVector(p, A.l1 * Math.sqrt(Math.max(0, 1 - c * c))); T.copy(S).addScaledVector(d, L);
     A.a.getWorldQuaternion(qW); turn(A.a, q1.setFromUnitVectors(pos(A.e, K1).sub(S).normalize(), W1.copy(K).sub(S).normalize()).multiply(qW)); pos(A.e, K1); A.e.getWorldQuaternion(qW); turn(A.e, q1.setFromUnitVectors(pos(A.w, W1).sub(K1).normalize(), kd.copy(T).sub(K1).normalize()).multiply(qW));
     wq.multiply(A.inv); A.e.getWorldQuaternion(qW); const ax = pos(A.w, W1).sub(pos(A.e, K1)).normalize(); q2.copy(wq).multiply(q1.copy(qW).invert()); const tw0 = 2 * Math.atan2(kd.set(q2.x, q2.y, q2.z).dot(ax), q2.w), tw = near(A, tw0 > Math.PI ? tw0 - PI2 : tw0 < -Math.PI ? tw0 + PI2 : tw0);
@@ -117,7 +118,10 @@ export function makeCheer(THREE, G, P, o = {}) {
   let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(o.smile ? o.smile(t) : Math.min(1, ss(t / .4))) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
     dispose() { if (own) { smile(0); P.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } } };
   // cartDrink (drinks.js): len pravá ruka nad inou pózou (vodič vozíka); trup je natočený ako v tej póze
-  api.reachR = h => { bn.spine01.getWorldQuaternion(qC); arm("R", h) };
+  api.reachR = (h, yaw = 0) => { bn.spine01.getWorldQuaternion(qC).premultiply(q1.setFromAxisAngle(d.set(0, 1, 0), yaw)); arm("R", h) };
+  const FL = P.bones.filter(b => /^finger.*\.L$/.test(b.name)), AL = ["a", "e", "e2", "w"].map(k => AR.L[k]);
+  // otoč(fn): fn pootočí trup, ľavá dlaň ostane presne tam, kde bola; k = váha dorátanej ruky (0 = póza z klipu)
+  api.keepL = (fn, k) => { const at = pos(AR.L.w, V()), w = AR.L.w.getWorldQuaternion(Q()).multiply(AR.L.inv.clone().invert()), f = FL.map(b => b.quaternion.clone()), a = AL.map(b => b.quaternion.clone()); fn(); bn.spine01.getWorldQuaternion(qC); arm("L", { p: [0, 0, 0], e: [.7, -.9, -.3], k: [0, -1, 0], n: [-1, 0, 0], c: 1, at, wq: w }); FL.forEach((b, i) => b.quaternion.copy(f[i])); if (k < 1) AL.forEach((b, i) => b.quaternion.copy(a[i].slerp(b.quaternion, k))); AR.L.a.updateMatrixWorld(true) };
   return api;
 }
 
