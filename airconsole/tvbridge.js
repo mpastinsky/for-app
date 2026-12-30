@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV=713;
+const CTLV=715;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -480,7 +480,7 @@ function poll() {
     if (MP.on && prepOk(i)) { Object.assign(d, prepInfo(i), { mode: "aim", pre: 1, msg: "", cg: 0, mk: 0 }); delete d.opts; delete d.ot }   // v649
     { const w = MP.on && MP.P[i] && !MP.P[i].done && MP.P[i].wc; if (w) { d.mode = "wait"; d.wc = 1; d.opts = w.map(o => o.l); d.ot = "Voda · trestná rana – kde budeš hrať?"; delete d.hud; delete d.act } }   // v681
     if (!OVP && MP.on && MP.idle && MP.wt && MP.wf === i) { if (d.mode === "ride") { d.hot = 1; d.hud = "⏳ Si na rade · vystúpiš automaticky o " + wLeft() + " s" } else if (d.wc) d.ot += " (" + wLeft() + " s)" }   // v701
-    if (!s.rg && !LOBBY && PL.length > 1) { const q = garOf(i); d.sp = { n: tokOf(i), d: canDrink(i) ? 1 : 0, on: drOn(i) ? 1 : 0, nt: Math.ceil((q.nt || 0) / NITRO * 20) * 5, wh: q.wh ? 1 : 0 } }   // v688, v709: obchod
+    if (!s.rg && !LOBBY && PL.length > 1) { const q = garOf(i); d.shp = { n: tokOf(i), d: canDrink(i) ? 1 : 0, on: drOn(i) ? 1 : 0, nt: Math.ceil((q.nt || 0) / NITRO * 20) * 5, wh: q.wh ? 1 : 0 } }   // v688, v709: obchod
     d.cv = CTLV; const k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
 const LASTS = {};
@@ -931,7 +931,7 @@ let PEN = null; function penMsg(t) { PEN = { t, k: Date.now() }; toast(t); last 
 function toast(t) { TT.textContent = t; TT.hidden = false; clearTimeout(ttT); ttT = setTimeout(() => TT.hidden = true, 2200) }
 // v697 (Martin 30.12.: „ukáž stále, koľko tokenov hráči získali“): v tabuľke jamky je stĺpec 🎟️; keď tabuľka nie je (prehľad ihriska, výsledok jamky), malý panel vľavo dole; range má stĺpec vo svojej tabuľke
 const TK = document.createElement("div"); TK.id = "tvtk"; TK.hidden = true; document.body.append(TK);
-function tokHud() { const L = PL.map((_, i) => i).filter(online), on = !LOBBY && !RNGP && L.length > 1 && (OVP || document.body.classList.contains("done")); TK.hidden = !on; if (!on) return;
+function tokHud() { const L = PL.map((_, i) => i).filter(online), on = !LOBBY && !RNGP && L.length > 1 && (OVP || document.body.classList.contains("done") && !window.__cheer); TK.hidden = !on; if (!on) return;
   const H = L.map(i => `<div><i style="background:${PCOL[i]}"></i>${pname(i).replace(/</g, "&lt;")}<b>🎟️ ${tokOf(i)}</b></div>`).join(""); if (TK.__h !== H) TK.innerHTML = TK.__h = H }
 function mpHud() {
   balls(); curBan(); tokHud();

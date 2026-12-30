@@ -20,9 +20,9 @@
        Ak <audio> nejde spustiť, zvuk ide aj priamo (aspoň bez tichého režimu). Vypnúť: localStorage fl.sndm = "wa". */
     if (ROUTE) { try { MSD = ctx.createMediaStreamDestination(); out.connect(MSD); if (!MEL) { MEL = document.createElement("audio"); MEL.setAttribute("playsinline", ""); MEL.setAttribute("x-webkit-airplay", "deny"); MEL.autoplay = true } MEL.srcObject = MSD.stream; DIR = 0; return } catch (e) { MSD = null } }
     out.connect(ctx.destination); DIR = 1 }
-  function reset() { resets++; try { if (RL) RL.src.stop() } catch (e) {} RL = null; for (const k of Object.keys(CARS)) { try { cartOff(k) } catch (e) {} delete CARS[k] } mkOut() }
+  function reset() { resets++; try { if (RL) RL.src.stop() } catch (e) {} RL = null; for (const k of Object.keys(CARS)) { try { cartOff(k) } catch (e) {} delete CARS[k] } for (const k of Object.keys(NITS)) delete NITS[k]; mkOut() }
   /* iOS: po prerušení (iný zvuk, hovor, Siri, prepnutie aplikácie) býva kontext „running“, ale nehrá → pri najbližšom ťuknutí postaviť celý kontext nanovo (nahrávky ostanú) */
-  function rebuild() { rebuilds++; const old = ctx; ctx = null; out = null; mon = null; RL = null; for (const k of Object.keys(CARS)) delete CARS[k]; try { old.onstatechange = null; old.close() } catch (e) {} bad = 0; init() }
+  function rebuild() { rebuilds++; const old = ctx; ctx = null; out = null; mon = null; RL = null; for (const k of Object.keys(CARS)) delete CARS[k]; for (const k of Object.keys(NITS)) delete NITS[k]; try { old.onstatechange = null; old.close() } catch (e) {} bad = 0; init() }
   const fin = (x, d = 0) => (typeof x === "number" && isFinite(x)) ? x : d;
   const gates = {}, cl = (x, a, b) => Math.max(a, Math.min(b, x));
   const gate = (k, ms) => { const n = performance.now(); if (gates[k] && n - gates[k] < ms) return false; gates[k] = n; return true };
@@ -336,7 +336,22 @@
     if (!C.hs) { const s = ctx.createBufferSource(); s.buffer = NB; s.loop = true; const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2500; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); C.hs = { s, g } }
     const k = d >= 8.5 ? 1 : .55; C.hs.g.gain.cancelScheduledValues(t); C.hs.g.gain.setTargetAtTime(.03 * k, t, .15); C.hs.g.gain.setTargetAtTime(0, t + .4, .2);
     if (Math.random() < .06 * k) { const u = now(); nz(u, .015, "bandpass", 1800 + Math.random() * 2000, 2, .2 * k); tone(u, "square", 300 + Math.random() * 300, 200, .02, .03 * k) } }
-  function cartOff(id) { const C = CARS[id]; if (!C) return; delete CARS[id]; if (!ctx) return; const t = ctx.currentTime;
+  // v714 (Martin 30.12.: „k tomu turbu pridaj aj nejaký zvukový efekt“): nitro vo vozíku – zážih („buch“ + vzdych), kým sa drží, hukot plameňa s jemným roztáčaním turba,
+  // pri pustení odfuk a pár prasknutí. Šum je 8 s bez švu (cartNoise) a kolíše nepravidelne, žiadne zázneje ani pulzovanie. Volá sa každú snímku z cart.js: on = tryská.
+  const NITS = {};
+  function nitro(id, act) { let N = NITS[id]; if (!act) { if (N) nitroOff(id); return } if (!ok()) return; const t = ctx.currentTime, pn = performance.now();
+    if (!N) { const mk = (k, ty, f0, f1, q, T) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = cartNoise(k); s.loop = true; f.type = ty; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.setTargetAtTime(f1, t, T); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random() * 7); return { s, g } };
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(190, t); o.frequency.setTargetAtTime(560, t, .7); og.gain.value = 0; o.connect(og); og.connect(out); o.start();
+      N = NITS[id] = { L: [mk(.93, "bandpass", 260, 620, .5, .5), mk(0, "bandpass", 900, 2100, .7, .45), { s: o, g: og }], t0: pn, w: 1, wt: 1, n: 0 };
+      const u = now(), a = gate("nitro" + id, 500) ? 1 : .4; tone(u, "sine", 170, 60, .2, .5 * a); tone(u, "triangle", 340, 150, .1, .22 * a); nz(u, .05, "bandpass", 1300, 1, .4 * a, .001); nz(u + .01, .42, "bandpass", 500, .7, .3 * a, .07, 2600) }
+    N.t = pn; if (N.n++ % 3) return; if (Math.random() < .25) N.wt = 1 + (Math.random() - .5) * .4; N.w += (N.wt - N.w) * .2;
+    [[.34, .1], [.028, .15], [.008, .5]].forEach(([g, T], i) => { const p = N.L[i].g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(g * (i < 2 ? N.w : 1), t, T); p.setTargetAtTime(0, t + .5, .08) });
+    if (Math.random() < .05) nz(now(), .025, "bandpass", 700 + Math.random() * 700, 1.2, .1, .001) }
+  function nitroOff(id) { const N = NITS[id]; if (!N) return; delete NITS[id]; if (!ctx) return; const t = ctx.currentTime, h = cl((performance.now() - N.t0) / 900, .25, 1);
+    for (const x of N.L) { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, .05); try { x.s.stop(t + .5) } catch (e) {} } if (!ok()) return;
+    const u = now(); nz(u, .38 * h + .08, "bandpass", 3400, .8, .17 * h, .012, 900);
+    for (const d of [.16, .27, .41]) if (Math.random() < .8 * h) { const v = u + d + Math.random() * .05; nz(v, .035, "bandpass", 850 + Math.random() * 500, 1, .26 * h, .001); tone(v, "sine", 210, 90, .05, .2 * h) } }
+  function cartOff(id) { nitroOff(id); const C = CARS[id]; if (!C) return; delete CARS[id]; if (!ctx) return; const t = ctx.currentTime;
     if (C.mg) C.mg.gain.setTargetAtTime(0, t, .05); for (const x of [C.m1, C.m2, C.m3]) if (x) { x.g.gain.setTargetAtTime(0, t, .05); try { x.o.stop(t + .4) } catch (e) {} }
     if (C.hs) { C.hs.g.gain.setTargetAtTime(0, t, .05); try { C.hs.s.stop(t + .4) } catch (e) {} }
     if (C.tr) for (const L of [C.tr.lo, C.tr.hi, C.tr.pv]) if (L) { L.g.gain.setTargetAtTime(0, t, .05); try { L.s.stop(t + .4) } catch (e) {} }
@@ -389,11 +404,11 @@
 
   // upratovanie: valenie po 3 s ticha zastaviť (nech nič zbytočne nebeží)
   setInterval(() => { if (ctx && mon && ctx.state === "running") { try { mon.getFloatTimeDomainData(MB); for (let i = 0; i < MB.length; i++) if (!isFinite(MB[i])) { reset(); break } } catch (e) {} } }, 1000);
-  setInterval(() => { const n = performance.now(); if (RL && n - RL.t > 3000) { try { RL.src.stop() } catch (e) {} RL = null } for (const k of Object.keys(CARS)) if (n - (CARS[k].t || 0) > 4000) cartOff(k) }, 1500);   // v422: vozík, ktorý sa prestal hýbať v hre (bez stop), stíchne
+  setInterval(() => { const n = performance.now(); if (RL && n - RL.t > 3000) { try { RL.src.stop() } catch (e) {} RL = null } for (const k of Object.keys(CARS)) if (n - (CARS[k].t || 0) > 4000) cartOff(k); for (const k of Object.keys(NITS)) if (n - NITS[k].t > 1000) nitroOff(k) }, 1500);   // v422: vozík, ktorý sa prestal hýbať v hre (bez stop), stíchne
 
   // ---------- vypínač ----------
   function set(v) { on = !!v; try { localStorage.setItem("fl.snd", on ? "1" : "0") } catch (e) {} if (on) { unlock(); silPlay() } else silStop(); if (out) out.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .03);
-    if (!on) { for (const k of Object.keys(CARS)) cartOff(k) } for (const b of document.querySelectorAll(".sndb")) b.textContent = on ? "🔊" : "🔇" }
+    if (!on) { for (const k of Object.keys(NITS)) nitroOff(k); for (const k of Object.keys(CARS)) cartOff(k) } for (const b of document.querySelectorAll(".sndb")) b.textContent = on ? "🔊" : "🔇" }
   function button() {
     const top = document.getElementById("top"); if (!top || top.querySelector(".sndb")) return;
     const b = document.createElement("a"); b.className = "sndb"; b.href = "#"; b.setAttribute("aria-label", "Zvuk zapnúť / vypnúť"); b.textContent = on ? "🔊" : "🔇"; b.style.fontSize = "1.15rem";
@@ -405,5 +420,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, rustle, stone, knock, chair, chairBreak, rail, water, snap, cart, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, rustle, stone, knock, chair, chairBreak, rail, water, snap, cart, nitro, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
