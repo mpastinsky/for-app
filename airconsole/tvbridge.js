@@ -929,7 +929,7 @@ let PEN = null; function penMsg(t) { PEN = { t, k: Date.now() }; toast(t); last 
 function toast(t) { TT.textContent = t; TT.hidden = false; clearTimeout(ttT); ttT = setTimeout(() => TT.hidden = true, 2200) }
 // v697 (Martin 30.12.: „ukáž stále, koľko tokenov hráči získali“): v tabuľke jamky je stĺpec 🎟️; keď tabuľka nie je (prehľad ihriska, výsledok jamky), malý panel vľavo dole; range má stĺpec vo svojej tabuľke
 const TK = document.createElement("div"); TK.id = "tvtk"; TK.hidden = true; document.body.append(TK);
-function tokHud() { const L = PL.map((_, i) => i).filter(online), on = !LOBBY && !RNGP && L.length > 1 && (OVP || document.body.classList.contains("done")); TK.hidden = !on; if (!on) return;
+function tokHud() { const L = PL.map((_, i) => i).filter(online), on = !LOBBY && !RNGP && L.length > 1 && (OVP || document.body.classList.contains("done") && !window.__cheer); TK.hidden = !on; if (!on) return;
   const H = L.map(i => `<div><i style="background:${PCOL[i]}"></i>${pname(i).replace(/</g, "&lt;")}<b>🎟️ ${tokOf(i)}</b></div>`).join(""); if (TK.__h !== H) TK.innerHTML = TK.__h = H }
 function mpHud() {
   balls(); curBan(); tokHud();

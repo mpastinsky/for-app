@@ -1,5 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
-// v713 (Martin 30.12.): mobil hráča, ktorý nie je na rade, neukazuje patovanie toho druhého (od v709); loptička sa od vozíka odráža len tam, kde naozaj je (presné plochy modelu vrátane bagov, náklon na svahu)
+// v713 (Martin 30.12.): mobil hráča, ktorý nie je na rade, neukazuje patovanie toho druhého (od v710); víťazný tanec sa ukáže, aj keď uprostred jamky vyjde nová verzia; loptička sa od vozíka odráža len tam, kde naozaj je (presné plochy modelu vrátane bagov, náklon na svahu)
 // v712 (Martin 30.12.): driving range na TV – súťaž „kto bližšie k jamke“: dočasná jamka na náhodnom mieste, každý 3 loptičky (3d/lib/rangepin.js, rangemulti.js)
 // v711 (Martin 30.12.): trafený hráč zagestikuluje „čo to má byť?!“ – na range aj vo vozíku
 // v710 (Martin 30.12.): TV – obchod za tokeny (nitro, hrubé kolesá, litrové pivo); kto pije, je stále otočený k súperovi
