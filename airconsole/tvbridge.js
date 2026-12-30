@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 697;
+const CTLV = 698;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -384,8 +384,11 @@ function onCtl(m, who) {
 }
 
 // v533 (Martin 23.12.: pohrabať bunker po sebe): hráč hrabe svoju stopu potieraním na mobile, aj keď nie je na rade – hra naňho nečaká
-function rakeT(i, m) { const g = G(), B = g && g.BTR; if (!B || B.own(+m.k) !== PL[i] || !(m.p > 0)) return; if (window.SFX) SFX.rake();
-  if (B.rake(+m.k, m.p)) { toast("🧹 " + pname(i) + ": bunker pohrabaný"); last = "" } }
+function rakeT(i, m) { const g = G(), B = g && g.BTR; if (!B || B.own(+m.k) !== PL[i]) return;
+  if (m.a) {   // v697: mobil kreslí skutočný výrez bunkra so stopami a posiela ťahy hrablí v jeho súradniciach
+    const d = B.geo(+m.k, +m.a, +m.w); if (d) for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; if (slotOf(id) === i) NET.send(id, Object.assign({ t: "rkg" }, d)) } return }
+  if (!(m.p > 0) && !m.s) return; if (window.SFX) SFX.rake();
+  if (B.rake(+m.k, m.p, m.s)) { toast("🧹 " + pname(i) + ": bunker pohrabaný"); last = "" } }
 
 // ---------- hra → ovládač (len pri zmene) ----------
 let PHD = 0;
