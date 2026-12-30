@@ -230,6 +230,13 @@ function dropPlayer(i) {
   last = ""; mpHud();
 }
 // hra mohla prvý úder pripraviť skôr, ako sa tento skript načítal → zachytiť odpalisko teraz a znova pripraviť (odpalisko podľa pohlavia, hra viacerých)
+// v707 (Martin 30.12.: „dal som ďalšiu jamku, najprv zobrazilo ženu, potom hneď prekliklo na správneho muža“): po načítaní jamky sa mobily pripájajú postupne a hra dovtedy ukázala hráča v prvom slote
+// alebo toho, kto sa pripojil skôr. Hráči z predošlej jamky (PL zo sessionStorage) sa preto 20 s po spustení hry berú ako prítomní a hra viacerých sa zapne hneď.
+let G_T0 = 0; const ONP = {};
+const onl = i => { if (online(i)) { ONP[PL[i]] = 1; return true } return !LOBBY && !ONP[PL[i]] && (!G_T0 || Date.now() - G_T0 < 20000) };
+const teeRk = i => { const H = jget("fl.tvhon", []), r = H.indexOf(PL[i]), p = prof(i); return (p && p.g === "f" ? 1000 : 0) + (r < 0 ? 50 + i : r) };   // prvý úder jamky: muži pred ženami, medzi nimi česť
+const firstI = () => { let b = 0; for (let i = 1; i < PL.length; i++) if (teeRk(i) < teeRk(b)) b = i; return b };
+setInterval(() => { const g = G(); if (!g) return; if (!G_T0) G_T0 = Date.now(); if (RNGP || OVP || LOBBY || MP.on || PL.length < 2 || g.S.mode !== "aim" || g.S.strokes || !g.S.tee || g.S.wPend) return; try { g.prepare() } catch (e) {} }, 60);
 function ensureT0() { const g = G(); if (RNGP || !g || g.S.mode !== "aim" || g.S.wPend || LOBBY) return;
   if (!MP.T0) { if (g.S.strokes !== 0 || !g.S.tee) return; try { g.prepare() } catch (e) {} return }
   // v418: prvé prepare jamky prebehlo skôr, ako hra sprístupnila window.__g (next() vtedy hru viacerých nezapol) → 2+ pripojení hráči a stále hra jedného = zapnúť teraz
@@ -245,7 +252,7 @@ function upSplit() {
   RIDE0 = !g.S.strokes && g.S.tee; rb.click();
 }
 setInterval(() => { const now = Date.now(), gap = now - TICK; TICK = now; if (gap > 15000) { for (const c in SEEN) SEEN[c] += gap; for (const k in LASTM) LASTM[k] += gap } ensureT0(); upSplit(); ss("fl.tvseen", JSON.stringify(SEEN));
-  { const g = G(); if (g && MP.on && !online(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
+  { const g = G(); if (g && MP.on && !onl(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
   // v473 (Martin 20.12.: „neodpájaj hráča, ak minimalizuje hru“): v lobby ako predtým (starý slot 20 s, odišiel 60 s); počas hry ostáva hráč v hre
   // so svojím miestom, skóre aj poradím 30 min – po návrate sa mobil sám pripojí. Kým je preč, jeho ťah sa preskočí; ak je preč 5 min
   // a ešte nedohral jamku, jamka sa mu zapíše ako nedohraná (ostatní nemusia čakať), ale z hry nevypadne.
@@ -536,10 +543,10 @@ function force(i) {   // hráč na rade nevystúpil / nevybral si miesto po vode
 function order() {
   const g = G(), H = jget("fl.tvhon", []), rk = i => { const r = H.indexOf(PL[i]); return r < 0 ? 50 + i : r };
   let C = MP.P.map((p, i) => i).filter(i => MP.P[i] && !MP.P[i].done);
-  { const on = C.filter(online); if (on.length) C = on }   // v382: na rade len pripojený hráč (odpojený čaká, kým sa nepripojí alebo nevypadne)
+  { const on = C.filter(onl); if (on.length) C = on }   // v382: na rade len pripojený hráč (odpojený čaká, kým sa nepripojí alebo nevypadne)
   const st = i => MP.P[i].s.strokes || 0, d = i => { const s = MP.P[i].s; return Math.hypot(s.x - g.PIN[0], s.y - g.PIN[1]) };
   return C.sort((a, b) => !st(a) !== !st(b) ? (st(a) ? 1 : -1)   // v681: kto ešte neodpálil z odpaliska, ide vždy pred tými, čo už hrali (aj keď ich loptička leží ďalej – krátky úder alebo opakovanie po vode)
-    : !st(a) && !st(b) ? (Math.abs(d(a) - d(b)) > 5 ? d(b) - d(a) : rk(a) - rk(b))   // v701: obaja na odpalisku → najprv vzdialenejšie odpalisko, na rovnakom česť
+    : !st(a) && !st(b) ? teeRk(a) - teeRk(b)   // v707 (Martin 30.12.: „žena by vždy mala ísť za mužom“): na odpalisku muži, potom ženy; medzi nimi česť
     : Math.abs(d(a) - d(b)) > .5 ? d(b) - d(a) : st(a) !== st(b) ? st(a) - st(b) : rk(a) - rk(b));
 }
 function pick() {
@@ -553,7 +560,7 @@ function pick() {
   if (C[0] !== R[0]) {   // na rade je hráč, ktorý ešte jazdí → čakáme naňho
     // v701 (Martin 30.12.: „potrebujeme vždy dodržať postupku – ten, kto je ďalej od jamkoviska, ide“): nikto nehrá mimo poradia (tlačidlo „Hrať hneď“ z v696 je preč).
     // Aby hra nestála na hráčovi vo vozíku, po odpočte (wLim) ho hra sama vysadí (force) a je na rade on.
-    const now = Date.now(); if (!MP.wt || MP.wk !== C[0]) { MP.wt = now; MP.wk = C[0]; toast("⏳ Na rade je " + pname(C[0]) + (MP.P[C[0]].wc ? " – vyberá si miesto po vode" : whyT(C[0]) + " – čakáme, kým vystúpi")) }
+    const now = Date.now(); if (!MP.wt || MP.wk !== C[0]) { MP.wt = now; MP.wk = C[0] }
     const left = wLim(C[0]) - (now - MP.wt);
     if (left > -4000) { MP.wf = C[0]; clearTimeout(MP.wT); MP.wT = setTimeout(() => { const g = G(); if (!g || !MP.on || !MP.idle || g.S.mode !== "ride") return; try { if (MP.wf != null && Date.now() - MP.wt >= wLim(MP.wf)) force(MP.wf); if (MP.idle && g.S.mode === "ride") g.prepare() } catch (e) { console.warn(e) } }, left > 0 ? left + 50 : 1500); return null }
     toast("⏩ " + pname(C[0]) + " sa nedá vysadiť – hrá " + pname(R[0]));   // len poistka
@@ -622,9 +629,9 @@ window.__mp = {
   prepGet(S) { const p = MP.P[MP.cur], q = p && p.pre; return q && q.t && q.k === prepK(MP.cur, S) ? q : null },
   gen(i) { const p = prof(i); return p ? p.g || "" : "" },   // v603: postava hráča (golfista / golfistka) podľa profilu v mobile
   look(i) { return lookNow(i) },   // v665: podoba postavy (lookOf v 3d/lib/golfer.js)
-  who() { return PL[MP.on ? MP.cur : 0] || "" }, nameOf(c) { const i = PL.indexOf(c); return i < 0 ? "" : pname(i) },   // v533: kto nechal stopu v bunkri (cid) a jeho meno
+  who() { return PL[MP.on ? MP.cur : firstI()] || "" }, nameOf(c) { const i = PL.indexOf(c); return i < 0 ? "" : pname(i) },   // v533: kto nechal stopu v bunkri (cid) a jeho meno
   carts() { carts() },   // v474: hra po spustení jazdy v delenej TV prepočíta zaparkované vozíky (podľa hráča)
-  get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
+  get on() { return MP.on }, get idx() { return MP.on || LOBBY || PL.length < 2 ? MP.cur : firstI() }, get idle() { return MP.on && MP.idle },
   // v449 (Martin 17.12.: „obrazovka je už len rozdvojená, potom zas na 3 časti“): delená TV má počas jamky stále jedno okno na každého hráča
   slots() { return MP.on ? MP.P.map((p, i) => p ? i : -1).filter(i => i >= 0).slice(0, MAXP) : [] },
   pinfo(i) { const p = MP.P[i]; return { n: pname(i) || "Hráč " + (i + 1), c: PCOL[i], lt: (BALLS[BI[i]] || {}).lt ? 1 : 0, e: dot(i), done: !!(p && p.done), n2: p && p.done ? p.n : null, wc: !!(p && p.wc), on: online(i) } },
@@ -642,7 +649,7 @@ window.__mp = {
     const nx = pick(); MP.idle = nx == null; if (nx == null) { last = ""; return true }
     const ch = nx !== MP.cur; MP.cur = nx; if (MP.P[nx].mk) { MP.P[nx].mk = 0; setTimeout(() => toast(dot(nx) + " " + pname(nx) + " vrátil loptičku na miesto markera"), 2300) }   /* v416: na rade → loptička sa vráti na miesto markera */ put(S, MP.P[nx].s); clubsFor(nx); balls(); tint(g.ball, nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
-    ghosts(); mpHud(); if (ch) toast(dot(nx) + " Na rade " + pname(nx)); last = "";
+    ghosts(); mpHud(); last = "";   // v706 (Martin 30.12.: „2× sa zobrazuje, kto je na rade, stačí to hore“): hlásenie v strede zrušené, platí pás #tvcur
     return true;
   },
   // v396: kto potrebuje jazdu k loptičke (po odpale, loptička > 35 m od jeho vozíka) – pri 2+ jazdia všetci naraz na delenej TV
