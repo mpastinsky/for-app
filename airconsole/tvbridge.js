@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 675;
+const CTLV = 676;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -417,7 +417,7 @@ function poll() {
     let q = 1; if (S.mode === "aim" && !done) { try { q = cl.a ? g.tgtL() / (cl.c * S.lie.m) : Math.max(.04, Math.min(1, S.pN / S.pV || q)) } catch (e) {} }
     s = { t: "state", mode: done ? "done" : S.mode, crs: COURSES[crs].n, hole, club: cl.n, full: !!cl.a, carry: Math.round(cl.c * S.lie.m),
       pin: Math.round(Math.hypot(g.PIN[0] - S.x, g.PIN[1] - S.y) * (cl.a ? 1 : 10)) / (cl.a ? 1 : 10), strokes: S.strokes, lie, q: Math.round(q * 1000) / 1000,
-      msg: ($("p-msg") || {}).textContent || "", ql: QUAL[qi].n, mk: S.mk ? 1 : 0, cg: !done && g.canMark && (S.mk || g.canMark()) ? 1 : 0 };   // v417: marker pre hráča na rade
+      msg: ($("p-msg") || {}).textContent || "", ql: QUAL[qi].n, mk: S.mk ? 1 : 0, ch: window.__cheer ? 1 : 0, cg: !done && g.canMark && (S.mk || g.canMark()) ? 1 : 0 };   // v417: marker pre hráča na rade
     const O = OPTS(); if (O.length) { s.opts = O.map(b => b.textContent.trim()); const pn = O[0].closest("#p-wch,.drn");
       s.ot = pn && pn.firstChild && pn.firstChild.nodeType === 3 ? pn.firstChild.textContent.trim() : (pn && pn.firstElementChild && pn.firstElementChild.tagName === "DIV" ? pn.firstElementChild.textContent.trim() : "") }
     if (S.mode === "ride") { const u = $("cartui"); if (u) { const hd = u.querySelector(".hud"), rb = u.querySelector(".ret"), ab = u.querySelector(".act"); s.hud = hd ? hd.textContent : ""; s.hot = !!(rb && rb.classList.contains("hot")); s.act = ab && !ab.hidden ? ab.textContent : "" } }   // v406: „Vyskúšať jamku M“ aj z hry jamky
@@ -552,6 +552,8 @@ setInterval(() => {
   const on = MP.P.map((p, i) => prepOn(i) ? i : "").join(); if (on !== PON) { PON = on; last = ""; const S = window.__split; if (S && S.on && S.lay) S.lay() }
 }, 50);
 window.__mp = {
+  // v676: víťaz práve dohranej jamky (pri remíze všetci s najmenej údermi) – oslava pred výsledkom (3d/lib/cheer.js)
+  winners() { return (MP.W || []).map(i => ({ i, n: pname(i), c: PCOL[i], look: lookNow(i), s: MP.wn })) },
   // v650: ležiace loptičky ostatných, ktoré môže odraziť jazdiaci vozík (nie označené markerom, neodpálené na odpalisku ani tie, čo sa už kotúľajú)
   restBalls() { const n = Date.now(); return MP.P.map((p, i) => p && !p.done && !p.mk && !p.ret && i !== MP.cur && p.s && p.s.strokes && !(n - p.kn < 3000) && !ROLL.some(r => r.i === i) ? { i, x: p.s.x, y: p.s.y, z: p.s.z } : null).filter(Boolean) },
   cartKnock(i, vx, vy) { MP.P[i].kn = Date.now(); rollGhost(i, vx, vy); toast("🚗 Vozík odrazil loptičku: " + pname(i)) },
@@ -630,6 +632,7 @@ function finish() {
     N.forEach((n, i) => { const c = PL[i]; (sc.s[c] = sc.s[c] || {})[k] = n === 99 ? null : n }); ss("fl.tvsc", JSON.stringify(sc)) }
   ss("fl.tvhon", JSON.stringify(N.map((n, i) => [n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => PL[x[1]])));
   const sk = n => n + " " + (n === 1 ? "úder" : n < 5 ? "údery" : "úderov");
+  MP.W = W; MP.wn = best;
   MP.res = { w: W.length === 1 ? dot(W[0]) + " Jamku vyhral " + pname(W[0]) : "🤝 Remíza (" + W.map(pname).join(" a ") + ")",
     l: N.map((n, i) => dot(i) + " " + pname(i) + ": " + (n === 99 ? "nedohral" : sk(n))),
     t: PL.map((c, i) => { const o = sum[c] || [0, 0, 0]; return dot(i) + " " + o[0] + (o[2] > 1 ? " (" + o[2] + " j., vyhral " + o[1] + ")" : "") }).join(" · ") };
