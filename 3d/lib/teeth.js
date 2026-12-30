@@ -1,6 +1,7 @@
 // v679 (Martin 30.12.: „uprav tie zuby, má ich len hore a nejaké štrbavé“): súvislý horný aj dolný rad zubov.
 // Zuby v modeli = posledných 250 vrcholov tela (pack.py): predný pás 5 × 25 bodov, za ním tmavé pozadie. Pás sa predĺži nadol a dostane novú kresbu.
 const N = 250, C = 25, X0 = 512, Y0 = 1024, V0 = 1026, V1 = 1118, OCC = { m: .0124, f: .0113 }, LEN = { m: .0200, f: .0180 };   // OCC = kde sa rady stretnú, LEN = výška pásu (m od horného okraja)
+export const TEETH = { N, C, V0, V1, OCC, LEN };
 export function teethGeo(body, who, idx) {
   const P = body.attributes.position.array, U = body.attributes.uv.array, n = body.attributes.position.count - N, L = LEN[who];
   for (let i = 0; i < C; i++) { const a = (n + i) * 3, y = P[a + 1], z = P[a + 2]; for (let j = 0; j < 5; j++) { const p = (n + j * C + i) * 3; P[p + 1] = y - L * j / 4; P[p + 2] = z - .0008 * j / 4; U[(n + j * C + i) * 2 + 1] = Math.round((V0 + (V1 - V0) * j / 4) / 1536 * 65535) } }

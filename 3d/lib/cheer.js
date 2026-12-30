@@ -3,6 +3,7 @@
 // Každá oslava = radosť na začiatku + krátky tanec + rozlúčka, zakaždým iná kombinácia. P = makeGolfer(...), G = model hráča.
 import { loadGolfer, makeGolfer } from "./golfer.js";
 import { fistQ, pinchQ } from "./wave.js";
+import { mimic } from "./mimic.js";
 export const CHEER_T = 7.4;
 export const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }, PI2 = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
 
@@ -134,11 +135,11 @@ export function makeCheer(THREE, G, P, o = {}) {
     if (t < t1 + X) { let q = lerpQ(base(), run(JOY[kind[0]], t), ss(t / .22)); if (t > t1) q = lerpQ(q, run(DANCE[kind[1]], t - t1), ss((t - t1) / X)); return q } let q = run(DANCE[kind[1]], t - t1); if (t > t2) q = lerpQ(q, run(BYE[kind[2]], t - t2), ss((t - t2) / X)); return q }
   // zatrasenie brucha: vrcholy okolo stredu brucha (pás s opaskom a hruď stoja)
   let wk = 0, WB = null; const wob = k => { mine(); const b = src.attributes.position.array, A = own.attributes.position, a = A.array; if (!WB) { const c = tummy().mid; WB = []; for (let i = 0; i < b.length; i += 3) { const x = b[i], y = b[i + 1] - c.y, z = b[i + 2]; if (Math.abs(x) > .26 || z < 0) continue; const w = Math.exp(-((x / .15) ** 2)) * ss((z - c.z + .16) / .12) * (y > 0 ? 1 - ss(y / .16) : 1 - ss(-y / .10)); if (w > .02) WB.push(i, w) } } wk = k; for (let j = 0; j < WB.length; j += 2) { const i = WB[j], w = WB[j + 1] * k; a[i + 1] = b[i + 1] + w; a[i + 2] = b[i + 2] + w * .6 } A.needsUpdate = true };
-  // úsmev: vlastná kópia polôh vrcholov (ako v wave.js)
-  let own = null, src = null, sk = 0; const mine = () => { if (!own) { src = P.body.geometry; own = new THREE.BufferGeometry(); for (const n in src.attributes) own.setAttribute(n, src.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(src.attributes.position.array.slice(), 3)); own.setIndex(src.index); own.boundingSphere = src.boundingSphere; P.face(own) } }, smile = k => { if (k === sk || !G.smile) return; if (P.beardSmile) P.beardSmile(k); mine();
-    sk = k; const A = own.attributes.position, a = A.array, b = src.attributes.position.array, I = G.smile.id, D = G.smile.dv; for (let i = 0; i < I.length; i++) for (let j = 0; j < 3; j++) a[I[i] * 3 + j] = b[I[i] * 3 + j] + D[i * 3 + j] * 1e-6 * k; A.needsUpdate = true };
-  let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(o.smile ? o.smile(t) : Math.min(1, ss(t / .4))) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
-    dispose() { if (own) { smile(0); P.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } } };
+  let own = null, src = null; const mine = () => { if (!own) { src = P.body.geometry; own = new THREE.BufferGeometry(); for (const n in src.attributes) own.setAttribute(n, src.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(src.attributes.position.array.slice(), 3)); own.setIndex(src.index); own.boundingSphere = src.boundingSphere; P.face(own) } };
+  // tvár = úsmev k + nafúknuté líca c + otvorené ústa o (0–1; záporné = pery k sebe), mimic.js
+  let mk = null, mo = [0, 0, 0]; const smile = (k, c = 0, o = 0) => { if (!G.smile || k === mo[0] && c === mo[1] && o === mo[2]) return; mine(); mo = [k, c, o]; if (!mk) mk = mimic(THREE, G, src, own); mk.set(k, c, o); if (P.beardSmile) P.beardSmile(k, mk.at) };
+  let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(o.smile ? o.smile(t) : Math.min(1, ss(t / .4)), o.puff ? o.puff(t) : 0, o.open ? o.open(t) : 0) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
+    dispose() { if (own) { smile(0); P.face(null); for (const n in own.attributes) if (own.attributes[n] === src.attributes[n]) delete own.attributes[n]; own.index = null; own.dispose(); own = null } } };
   // cartDrink (drinks.js): len pravá ruka nad inou pózou (vodič vozíka); trup je natočený ako v tej póze
   // v711 (Martin 30.12.: „nech mu oči sledujú loptičku“): očné gule modelu (2 × 276 vrcholov) sa otočia okolo svojho stredu; y = do strany (+ jeho vľavo), p = dole, rad
   let ec = null, ey = 0, ep = 0; api.eyes = (y, p) => { if (!G.eyes || Math.abs(y - ey) + Math.abs(p - ep) < .004) return; mine(); ey = y; ep = p; const a = own.attributes.position.array, b = src.attributes.position.array;
