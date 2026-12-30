@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v673 (Martin 30.12., fotka): vikingská brada – dlhá plná brada s dvoma vrkôčikmi a bronzovými korálkami namiesto fúzov so strniskom (beard.js longBeard, plait)
 // v672 (Martin 30.12.): vikingské fúzy namiesto krátkej brady (beard.js viking(), visia na kostiach), golfistka má namiesto kučier vrkoč cez plece (hairf.js)
 // v671: nové súbory brady a vlasov (beard.js, hairf.js) sú aj v zozname na hranie bez signálu
 // v670 (Martin 30.12.): 8 brád a fúzov zo skutočných chĺpkov podľa obrázka (3d/lib/beard.js, hladká tvár muža), vlasy golfistky nanovo z jemných prameňov s leskom (3d/lib/hairf.js),
@@ -339,7 +340,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v672";
+const CACHE = "for-v673";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
