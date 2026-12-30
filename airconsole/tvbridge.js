@@ -553,7 +553,7 @@ function pick() {
   if (C[0] !== R[0]) {   // na rade je hráč, ktorý ešte jazdí → čakáme naňho
     // v701 (Martin 30.12.: „potrebujeme vždy dodržať postupku – ten, kto je ďalej od jamkoviska, ide“): nikto nehrá mimo poradia (tlačidlo „Hrať hneď“ z v696 je preč).
     // Aby hra nestála na hráčovi vo vozíku, po odpočte (wLim) ho hra sama vysadí (force) a je na rade on.
-    const now = Date.now(); if (!MP.wt || MP.wk !== C[0]) { MP.wt = now; MP.wk = C[0]; toast("⏳ Na rade je " + pname(C[0]) + (MP.P[C[0]].wc ? " – vyberá si miesto po vode" : whyT(C[0]) + " – čakáme, kým vystúpi")) }
+    const now = Date.now(); if (!MP.wt || MP.wk !== C[0]) { MP.wt = now; MP.wk = C[0] }
     const left = wLim(C[0]) - (now - MP.wt);
     if (left > -4000) { MP.wf = C[0]; clearTimeout(MP.wT); MP.wT = setTimeout(() => { const g = G(); if (!g || !MP.on || !MP.idle || g.S.mode !== "ride") return; try { if (MP.wf != null && Date.now() - MP.wt >= wLim(MP.wf)) force(MP.wf); if (MP.idle && g.S.mode === "ride") g.prepare() } catch (e) { console.warn(e) } }, left > 0 ? left + 50 : 1500); return null }
     toast("⏩ " + pname(C[0]) + " sa nedá vysadiť – hrá " + pname(R[0]));   // len poistka
@@ -642,7 +642,7 @@ window.__mp = {
     const nx = pick(); MP.idle = nx == null; if (nx == null) { last = ""; return true }
     const ch = nx !== MP.cur; MP.cur = nx; if (MP.P[nx].mk) { MP.P[nx].mk = 0; setTimeout(() => toast(dot(nx) + " " + pname(nx) + " vrátil loptičku na miesto markera"), 2300) }   /* v416: na rade → loptička sa vráti na miesto markera */ put(S, MP.P[nx].s); clubsFor(nx); balls(); tint(g.ball, nx);
     { const w = document.getElementById("p-wch"); if (ch && w && w.className === "mini") w.style.display = "none" }   // „Zmeniť voľbu dropu“ patrí predošlému hráčovi
-    ghosts(); mpHud(); if (ch) toast(dot(nx) + " Na rade " + pname(nx)); last = "";
+    ghosts(); mpHud(); last = "";   // v706 (Martin 30.12.: „2× sa zobrazuje, kto je na rade, stačí to hore“): hlásenie v strede zrušené, platí pás #tvcur
     return true;
   },
   // v396: kto potrebuje jazdu k loptičke (po odpale, loptička > 35 m od jeho vozíka) – pri 2+ jazdia všetci naraz na delenej TV
