@@ -145,26 +145,30 @@ function hairHang(THREE, G, obj, bones, free) {
   const v3 = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ix = n => G.bones.findIndex(b => b[0] === n), hb = bones[ix("head")], h0 = v3().fromArray(G.bones[ix("head")][2]), w = 1 + ((G.girth || 1) - 1) * .7, sh = G.bones[ix("upperarm01.L")][2];
   const balls = [["head", 0, 1.786, .044, .105], ["neck01", 0, 1.665, .01, .066], ["neck01", 0, 1.60, 0, .068], ["spine01", 0, 1.50, .005, .085 * w], ["spine01", 0, 1.40, .02, .135 * w], ["spine01", .08, 1.385, .02, .115 * w], ["spine01", -.08, 1.385, .02, .115 * w], ["spine01", 0, 1.26, .03, .15 * w], ["upperarm01.L", sh[0], sh[1] - .02, sh[2], .062 * w], ["upperarm01.R", -sh[0], sh[1] - .02, sh[2], .062 * w], ...(G.hang.some(c => c.chin) ? [["head", 0, 1.668, .072, .083]] : [])]   // brada: opora pre dlhé fúzy
     .map(([n, x, y, z, r]) => { const c = v3().set(x, y, z); return { b: bones[ix(n)], c, o: c.clone().sub(v3().fromArray(G.bones[ix(n)][2])), r, w: v3() } });
-  let k0 = 0; const C = G.hang.map(c => { const p = c.p.map(q => v3().fromArray(q)), n = p.length - 1, q = { n, k: k0, fall: c.fall, p0: p[0].clone().sub(h0), D: [], L: [], S: [], R: p.map(a => balls.map(b => Math.min(b.r + c.pad, a.distanceTo(b.c) - .0005))) }; for (let i = 0; i < n; i++) { const d = p[i + 1].clone().sub(p[i]); q.L.push(d.length()); q.D.push(d.normalize()); q.S.push(v3()) } k0 += n; return q });
-  const qh = Q(), qi = Q(), U = Q(), W = Q(), hu = v3(), up = v3(), A = v3(), P = v3(), d = v3(), a = v3(), e = v3(), one = v3().set(1, 1, 1); let t0 = 0, on = false;
+  let k0 = 0; const C = G.hang.map(c => { const p = c.p.map(q => v3().fromArray(q)), n = p.length - 1, q = { n, k: k0, fall: c.fall, p0: p[0].clone().sub(h0), D: [], L: [], S: [], S0: [], R: p.map(a => balls.map(b => Math.min(b.r + c.pad, a.distanceTo(b.c) - .0005))) }; for (let i = 0; i < n; i++) { const d = p[i + 1].clone().sub(p[i]); q.L.push(d.length()); q.D.push(d.normalize()); q.S.push(v3()); q.S0.push(v3()) } k0 += n; return q });
+  const qh = Q(), qi = Q(), U = Q(), W = Q(), hu = v3(), up = v3(), A = v3(), P = v3(), d = v3(), a = v3(), e = v3(), one = v3().set(1, 1, 1); let t0 = 0, tb = 0, on = false, n1 = false;
   return () => {
-    const now = performance.now(), k = on ? 1 - Math.exp((t0 - now) / 100) : 1; t0 = now; on = true; obj.updateWorldMatrix(true, false);
+    // druhé volanie v tej istej snímke (základná póza, potom gesto cez ňu) začína znova od predošlej snímky, inak by vlasy ostali podľa základnej pózy
+    const now = performance.now(), again = on && now - t0 < 5; if (!again) { tb = t0; for (const c of C) c.S.forEach((s, i) => c.S0[i].copy(s)) } const k = on && n1 ? 1 - Math.exp((tb - now) / 100) : 1; t0 = now; if (!again && on) n1 = true; on = true; obj.updateWorldMatrix(true, false);
     qh.setFromRotationMatrix(hb.matrixWorld); up.set(0, 1, 0).applyQuaternion(obj.getWorldQuaternion(qi).invert()); U.setFromUnitVectors(hu.set(0, 1, 0).applyQuaternion(qh), up).multiply(qh); const bow = Math.max(0, Math.min(1, (.95 - hu.dot(up)) / .3)); qi.copy(qh).invert();   // predklon: vrkoč cez plece visí rovno dolu; qi = z modelu do hlavy (v672–v704 bol tento príkaz omylom v poznámke a vrkoč sa v predklone krútil)
     for (const b of balls) b.w.copy(b.o).applyMatrix4(b.b.matrixWorld);
     for (const c of C) { A.copy(c.p0).applyMatrix4(hb.matrixWorld); P.copy(A);
       for (let i = 0; i < c.n; i++) { a.copy(c.D[i]).applyQuaternion(U); if (c.fall && bow) a.addScaledVector(up, -bow * 2).normalize(); e.copy(A).addScaledVector(a, c.L[i]); const R = c.R[i + 1];
         for (let m = 0; m < 5; m++) { let hit = 0; for (let j = 0; j < balls.length; j++) { d.subVectors(e, balls[j].w); const l = d.length(); if (l < R[j]) { e.addScaledVector(d, (R[j] - l) / (l || 1)); hit = 1 } } if (!hit) break; d.subVectors(e, A); e.copy(A).addScaledVector(d, c.L[i] / (d.length() || 1)) }
-        d.subVectors(e, A).normalize(); A.copy(e); const s = c.S[i]; if (k < 1) d.lerp(hu.copy(s).applyQuaternion(qh), 1 - k).normalize(); s.copy(d).applyQuaternion(qi);
+        d.subVectors(e, A).normalize(); A.copy(e); const s = c.S[i]; if (k < 1) d.lerp(hu.copy(c.S0[i]).applyQuaternion(qh), 1 - k).normalize(); s.copy(d).applyQuaternion(qi);
         W.setFromUnitVectors(a, d).multiply(U); free[c.k + i].matrixWorld.compose(P, W, one); P.addScaledVector(d, c.L[i]) } } };
 }
 
 // vodič vozíka: car = cartModel (dopredu −x, volant pri z = WHEEL_Z); vráti steer(st) – natočenie volantu podľa jazdy
 export function seatDriver(THREE, G, car) {
   const g = makeGolfer(THREE, G, { lo: true, cast: true }); g.obj.position.set(0, 0, WHEEL_Z); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
-  g.pose("vozik", 1); const wv = makeWave(THREE, G, g); let dr = null, dk = 0;   // v702: dr = nápoj v ruke (drinks.js cartDrink)
-  return { who: G.who, key: G.key, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, drinking: () => dr || dk, dispose() { if (dr) dr.dispose(); dr = null; dk = 0; wv.dispose(); g.sk.dispose() },
+  g.pose("vozik", 1); const wv = makeWave(THREE, G, g); let dr = null, dk = 0, rx = null, rl = 0;   // v702: dr = nápoj v ruke (drinks.js cartDrink); v711: rx = reakcia na zásah loptičkou (bonk.js)
+  const calm = () => { if (rx) { rx.dispose(); rx = null; l = 9 } };
+  return { who: G.who, key: G.key, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, drinking: () => dr || dk, dispose() { calm(); if (dr) dr.dispose(); dr = null; dk = 0; wv.dispose(); g.sk.dispose() },
     drink(kind) { if (dk) return; const id = dk = { t: 0 }; import("./drinks.js").then(m => { if (dk === id) dr = m.cartDrink(THREE, G, g, kind) }).catch(e => { console.warn(e); if (dk === id) dk = 0 }) },
-    steer(v, look) { s = Math.max(-1, Math.min(1, v)); if (wv.on || dr) { g.pose("vozik", 1 + s); l = wv.on && wv.tick() ? 9 : s; if (dr) { l = 9; if (!dr.tick(look)) { dr.dispose(); dr = null; dk = 0; g.pose("vozik", 1 + s) } } if (g.tail) g.tail() } else if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
+    // trafila ho loptička: react = makeReact z bonk.js, z = miesto zásahu, from = [x, y] odkiaľ letela, free() = môže pustiť volant
+    P: g, bonk(react, z, from, free) { if (rx) return false; let r = car; while (r.parent) r = r.parent; rl = performance.now(); rx = react(THREE, r, g, z, from, false, { G, seat: 1, free: () => !dk && free() }); return true }, reacting: () => rx ? rx.text : "",
+    steer(v, look) { s = Math.max(-1, Math.min(1, v)); if (wv.on || dr || rx) { g.pose("vozik", 1 + s); l = wv.on && wv.tick() ? 9 : s; if (dr) { l = 9; if (!dr.tick(look)) { dr.dispose(); dr = null; dk = 0; g.pose("vozik", 1 + s) } } if (rx) { const n = performance.now(); l = 9; rx.pose(Math.min(.1, (n - rl) / 1000), true); rl = n; if (!rx.marks()) { calm(); g.pose("vozik", 1 + s) } } if (g.tail) g.tail() } else if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
 }
 
 // hráč pri loptičke. o: { scene, camera, sun (smer k slnku), g(x,y) výška zeme, lo }

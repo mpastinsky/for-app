@@ -2758,7 +2758,7 @@ function startPlay(){
     // v450: moduly načítané vopred → delená TV vznikne hneď (synchrónne), nie dve naraz
     try{if(SPM)RUN(SPM);else spLoad().then(RUN).catch(FAIL)}catch(e){FAIL(e)}
     function RUN([M,M2,SL]){   // v448: až 4 vozíky (4 okná)
-      const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;
+      const SP2={on:true,d:[],cams:[],V:[],pl:RL.slice(0,4).map(r=>({slot:r.slot,n:r.n,c:r.c})),res:RL.slice(0,4).map(r=>({slot:r.slot,cart:r.cart,c0:r.c0})),solo:-1,game:-1};window.__split=SP2;bonkLd();
       const KMAP=[{KeyW:"f",KeyS:"b",KeyA:"l",KeyD:"r",Space:"sp",KeyC:"cam",KeyQ:"exit"},{ArrowUp:"f",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",Enter:"sp",ShiftRight:"cam",Backspace:"exit"},{KeyI:"f",KeyK:"b",KeyJ:"l",KeyL:"r",KeyH:"sp",KeyU:"cam",KeyO:"exit"},{Numpad8:"f",Numpad5:"b",Numpad4:"l",Numpad6:"r",Numpad0:"sp",Numpad7:"cam",Numpad9:"exit"}];
       const dv=SL.divider(Math.min(4,RL.length));document.body.classList.add("split2");
       // polovica bez vozíka = hra (hlavná kamera); ak hrá len jeden vozík a hra stojí (čaká sa naň), vozík je na celú TV
@@ -3011,6 +3011,13 @@ function startPlay(){
       const x=S.x,y=S.y,z=S.z;S.x=b.x;S.y=b.y;S.z=b.z;const H=cartOut(P.e,P.n,P.th,P.hL+.17,P.hW+.06);S.x=x;S.y=y;S.z=z;if(!H)continue;
       const c=Math.cos(P.th),s=Math.sin(P.th),vx=P.v*c-P.w*(b.y-P.n),vy=P.v*s+P.w*(b.x-P.e),vn=vx*H.Nx+vy*H.Ny;if(vn<=.2)continue;const k=Math.min(12,vn*1.55),t=-vx*H.Ny+vy*H.Nx;
       M.cartKnock(b.i,k*H.Nx-t*.25*H.Ny,k*H.Ny+t*.25*H.Nx);if(d.toast)d.toast("⚪ Koleso odrazilo loptičku")}}}
+  // v711 (Martin 30.12.: „ak som na vozíku … a trafí ma loptička môže hráč zareagovať takto“): loptička trafí vodiča (odrazí sa od neho) alebo jeho vozík → vodič zagestikuluje, mobil mu zavibruje
+  let BONK=null;const bonkLd=()=>{if(!BONK){BONK={};import("./lib/bonk.js").then(m=>BONK=m).catch(e=>{BONK=null;console.warn(e)})}};
+  function drvReact(DD,z,ox,oy){const SP=window.__split,k=SP&&SP.d?SP.d.indexOf(DD):-1,M=window.__mp,by=S.prev||[ox,oy];if(!BONK||!BONK.makeReact||!DD.bonk||!DD.bonk(BONK.makeReact,z,by))return;
+    if(DD.toast)DD.toast(z==="v"?"💥 Loptička trafila tvoj vozík":"💥 Trafila ťa loptička");if(k>=0&&SP.pl[k]&&M&&M.vib)M.vib(SP.pl[k].slot,[90,60,90])}
+  // to = [x,y,z] kam loptička doletí (miesto nárazu do vozíka alebo koniec kroku); true = odrazila sa od vodiča
+  function drvHit(DD,ox,oy,oz,to){if(!BONK||!BONK.strike||!DD.driver||S.mode!=="fly")return false;const P=DD.driver();if(!P)return false;const q=Object.assign({},S,{x:to[0],y:to[1],z:to[2]}),h=BONK.strike(THREE,P,q,ox,oy,oz,R);if(!h)return false;
+    for(const k of["x","y","z","vx","vy","vz","side"])S[k]=q[k];S.crt=1;if(h.v>1.2){if(window.SFX)try{SFX.knock(Math.min(12,h.v*.5))}catch(_){}drvReact(DD,h.z,ox,oy);const SP=window.__split,k=SP&&SP.d?SP.d.indexOf(DD):-1,t="🎯 Zásah: "+(k>=0&&SP.pl[k]&&SP.pl[k].n||"vodič vozíka")+"!";msg(t);setTimeout(()=>{if($("p-msg").textContent===t)msg("")},2200)}return true}
   let CABT=0;
   function cartHit(ox,oy,oz){if(S.z-gS(S.x,S.y)-R>2.2)return;   // zaparkovaný vozík: odraz loptičky po údere (v393: aj vozíky ostatných hráčov)
     const L=[];if(CARTP&&CARTP.visible&&CARTPOSE)L.push([CARTPOSE,CARTP,GL,!GLMP]);for(const m of CARTX)if(m.visible&&m.userData.pose)L.push([m.userData.pose,m,m.userData.pose.gl,false]);
@@ -3018,12 +3025,12 @@ function startPlay(){
     {const SP=window.__split;if(SP&&SP.on&&SP.d)for(const d of SP.d)if(d){const z=d.state();if(!z.out)L.push([[z.e,z.n,z.th],null,null,false,z,d])}}
     for(const[P,M,GLL,sv,DZ0,DD]of L){let c=Math.cos(P[2]),s=Math.sin(P[2]);const g0=DZ0&&DZ0.y!=null?DZ0.y:gS(P[0],P[1]),P0=DD&&DD.bp0||P;if(DD)DD.bp0=P;if(Math.hypot(S.x-P[0],S.y-P[1])>2.5&&Math.hypot(ox-P[0],oy-P[1])>2.5&&Math.hypot(S.x-ox,S.y-oy)<3)continue;
       const lc=(x,y,z,Q=P)=>{const c=Math.cos(Q[2]),s=Math.sin(Q[2]),dx=x-Q[0],dy=y-Q[1];return[dx*c+dy*s,-dx*s+dy*c,z-g0]},o=lc(ox,oy,oz,P0),n=lc(S.x,S.y,S.z);
-      const H=cartSweep(o,n);
+      const H=cartSweep(o,n);if(DD){if(drvHit(DD,ox,oy,oz,H?[P[0]+H.p[0]*c-H.p[1]*s,P[1]+H.p[0]*s+H.p[1]*c,H.p[2]+g0]:[S.x,S.y,S.z]))return}
       if(!H){if(Math.abs(o[1])>=.58&&Math.abs(n[1])<.58&&n[0]>-.6&&n[0]<.57&&n[2]>(n[0]>0?.45:.98)&&n[2]<1.93&&performance.now()-CABT>3000){CABT=performance.now();   // otvorený bok: preletí kabínou
           msg("🕳️ Loptička preletela cez vozík");setTimeout(()=>{if($("p-msg").textContent.startsWith("🕳️"))msg("")},1600)}continue}
       const[na,nb,nh]=H.N,Nx=na*c-nb*s,Ny=na*s+nb*c,Nz=nh,ux=DZ0?DZ0.v*c-DZ0.w*(S.y-P[1]):0,uy=DZ0?DZ0.v*s+DZ0.w*(S.x-P[0]):0,vn=-((S.vx-ux)*Nx+(S.vy-uy)*Ny+(S.vz||0)*Nz);
       const p=H.p.map((v,k)=>v+H.N[k]*.004);S.x=P[0]+p[0]*c-p[1]*s;S.y=P[1]+p[0]*s+p[1]*c;S.z=p[2]+g0;
-      if(vn<=0)return;S.crt=1;
+      if(vn<=0)return;S.crt=1;if(DD&&vn>4)drvReact(DD,"v",ox,oy);
       let e=H.B?H.B[6]:.5,mu=H.B?H.B[7]:.2,t="🚗 Odraz od vozíka";
       if(H.glass){if(vn>9&&GLL&&GLL.length<8){const uv=CMOD&&CMOD.glassUV(THREE,M,-p[0],p[2],p[1]);   // prasklina – sklo pohltí časť energie
           if(uv){GLL.push([+uv[0].toFixed(3),+uv[1].toFixed(3),Math.min(1,(vn-9)/25+.3),(Math.random()*1e9)|0]);CMOD.glassCracks(THREE,M,GLL);if(sv)CMOD.saveGlass(GLL)}
