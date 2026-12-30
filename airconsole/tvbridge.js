@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 695;
+const CTLV = 696;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -395,7 +395,7 @@ function driveNow(i) { if (!canDrive(i)) return; const p = MP.P[i], s = p.s, c =
   const r = { slot: i, n: pname(i), c: PCOL[i], ball: [s.x, s.y], cart: c.slice(), c0: s.cart[1] ? s.cart[1].slice() : c.slice(), gl: s.cart[2] || (s.cart[2] = []) };
   const S = window.__split; if (S.add(r)) { s.rideDone = 0; if (S.lay) S.lay(); carts(); last = "" } }
 // v688 (Martin 30.12.: „ak hráč čaká na súpera, môže si okrem jazdenia kúpiť pivo, stojí 1 token, ktorý získa, keď vyhrá jamku“, „daj na výber pivo a vodu s citrónom“):
-// fl.tvtok = { cid: [získané, minuté] }; v695 (Martin 30.12.: „ak je remíza, tak im daj aj tak 1 token, 2 tokeny získa ten, kto vyhrá“): víťaz TOKW, pri remíze každý z najlepších TOKT – jamka a celé kolo (finish()), súťaž na range (__tvRange.won); ▶ Štart ich nemaže. Pije sa vo vlastnom okne delenej TV (window.__drink v 3d/index.html). Hra na pijúceho nečaká:
+// fl.tvtok = { cid: [získané, minuté] }; v696 (Martin 30.12.: „ak je remíza, tak im daj aj tak 1 token, 2 tokeny získa ten, kto vyhrá“): víťaz TOKW, pri remíze každý z najlepších TOKT – jamka a celé kolo (finish()), súťaž na range (__tvRange.won); ▶ Štart ich nemaže. Pije sa vo vlastnom okne delenej TV (window.__drink v 3d/index.html). Hra na pijúceho nečaká:
 // kto príde na rad skôr, než sa stihol napiť (3 s), dostane token späť.
 const TOKW = 2, TOKT = 1, DRPR = 1, DRKN = { pivo: "🍺 pivo", voda: "🍋 vodu s citrónom" };
 const tokOf = i => { const o = jget("fl.tvtok", {})[PL[i]] || [0, 0]; return Math.max(0, o[0] - o[1]) };
@@ -890,7 +890,7 @@ function curBan() { const g = G(), i = turnI(), p = MP.P[i];
 let ttT = 0;
 let PEN = null; function penMsg(t) { PEN = { t, k: Date.now() }; toast(t); last = "" }   // v417: hláška o treste aj na mobile
 function toast(t) { TT.textContent = t; TT.hidden = false; clearTimeout(ttT); ttT = setTimeout(() => TT.hidden = true, 2200) }
-// v695 (Martin 30.12.: „ukáž stále, koľko tokenov hráči získali“): v tabuľke jamky je stĺpec 🎟️; keď tabuľka nie je (prehľad ihriska, výsledok jamky), malý panel vľavo dole; range má stĺpec vo svojej tabuľke
+// v696 (Martin 30.12.: „ukáž stále, koľko tokenov hráči získali“): v tabuľke jamky je stĺpec 🎟️; keď tabuľka nie je (prehľad ihriska, výsledok jamky), malý panel vľavo dole; range má stĺpec vo svojej tabuľke
 const TK = document.createElement("div"); TK.id = "tvtk"; TK.hidden = true; document.body.append(TK);
 function tokHud() { const L = PL.map((_, i) => i).filter(online), on = !LOBBY && !RNGP && L.length > 1 && (OVP || document.body.classList.contains("done")); TK.hidden = !on; if (!on) return;
   const H = L.map(i => `<div><i style="background:${PCOL[i]}"></i>${pname(i).replace(/</g, "&lt;")}<b>🎟️ ${tokOf(i)}</b></div>`).join(""); if (TK.__h !== H) TK.innerHTML = TK.__h = H }
