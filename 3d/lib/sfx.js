@@ -394,6 +394,14 @@
       if (sf === "sand") for (let i = 0; i < 10; i++) nz(t + Math.random() * .2, .01, "bandpass", 2500 + Math.random() * 3000, 2, k * .05);
       return }
   }
+  /* v727 (Martin 30.12.: „pridaj aj zvuk, keď niekto pije pivo, keď sa smeje a keď sa pohár roztriešti“): skutočné nahrávky s licenciou CC0 (3d/snd/README.md).
+     sip(0) = dúšok, sip(1) = spokojné „aaah“ po dopití; w = žena (hlas vyššie); laugh vráti funkciu na stíšenie (keď ho počas smiechu trafí loptička) */
+  const GULP = { url: "drink.wav", offs: [0, .42, .84, 1.26], len: .41, buf: null, st: 0, last: -1 }, SHAT = { url: "glass-shatter.wav", offs: [0], len: 1.34, buf: null, st: 0, last: -1 }, LAU = [{ url: "laugh-m.mp3", buf: null, st: 0 }, { url: "laugh-f.mp3", buf: null, st: 0 }];
+  function drinkLoad() { if (!ok()) return; loadS(GULP); loadS(SHAT); loadS(LAU[0]); loadS(LAU[1]) }
+  function play1(S, at, len, gain, rate) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = S.buf; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); g.connect(out); s.start(ctx.currentTime, at, len); return () => { try { const t = ctx.currentTime; g.gain.setValueAtTime(gain, t); g.gain.linearRampToValueAtTime(0, t + .09); s.stop(t + .1) } catch (_) { } } }
+  function sip(end, w) { if (!ok()) return; loadS(GULP); if (!GULP.buf) return; if (end) play1(GULP, 1.68, .41, .45, w ? 1.3 : 1); else sample(GULP, .85, (w ? 1.1 : .95) + Math.random() * .1, 0) }
+  function laugh(w) { if (!ok()) return null; const S = LAU[w ? 1 : 0]; loadS(S); return S.buf ? play1(S, 0, 4, w ? .62 : .6, .98 + Math.random() * .05) : null }
+  function shatter() { if (!ok()) { vib([20, 30, 20]); return } loadS(SHAT); if (!SHAT.buf) { glass(); return } if (!gate("glass", 300)) return; vib([20, 30, 20]); sample(SHAT, .42, .95 + Math.random() * .1, 0) }
   function glass() { vib([20, 30, 20]); if (!ok() || !gate("glass", 300)) return; const t = now();
     for (let i = 0; i < 9; i++) { const u = t + Math.random() * .25; nz(u, .012, "highpass", 4500, .7, .35); if (i < 4) tone(u, "sine", 3000 + Math.random() * 3000, 0, .1, .05) } }
 
@@ -420,5 +428,5 @@
 
   // v527: kovová brána – vŕzganie pántov (0) a cvaknutie na konci (1)
   function gateMove(end) { if (!ok()) return; const t = now(); if (end) { tone(t, "triangle", 310, 240, .16, .09); nz(t, .05, "bandpass", 1700, 3, .16) } else { tone(t, "sawtooth", 420, 520, .5, .012, .15); tone(t + .55, "sawtooth", 500, 380, .6, .012, .2); nz(t, 1.4, "bandpass", 900, 1.5, .02, .3) } }
-  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, rustle, stone, knock, chair, chairBreak, rail, water, snap, cart, nitro, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
+  window.SFX = { rake, gateMove, waterRoll, hit, land, roll, cup, cupIn, cupSwirl, clap, pin, trunk, leaves, rustle, stone, knock, chair, chairBreak, rail, water, snap, cart, nitro, smoke, cartOff, flipCart, bagRattle, crash, iron, postHit, ropeHit, plastic, glass, drinkLoad, sip, laugh, shatter, chirp, vib, set, get on() { return on }, get cars() { return Object.keys(CARS) }, get ctx() { return ctx }, get dbg() { return { resets, rebuilds, bad, out, route: ROUTE, dir: DIR, el: MEL ? (MEL.paused ? "paused" : "playing") : "-", st: ctx && ctx.state } } };
 })();
