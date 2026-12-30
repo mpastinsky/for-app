@@ -26,7 +26,7 @@ export function men(n, H) {
   const front = (N, am, f, L, h, o = {}) => { for (let i = 0; i < N; i++) { const a = mix(-am, am, (i + rnd()) / N), q = polar(a, line(a) + w0(-.0012, .008)), P = path(dirOf(a, q), f, L * w0(.6, 1.1), t => .0008 + h * w0(.9, 1.1) * Math.sin(Math.min(1, t * (o.r ?? .6)) * PI), 6); if (hid(P)) continue; strip(P, w0(.0016, .0034), { lay: w0(.6, 1), root: .85, tip: .2, v0: .1 }) } };
   const Y = v => v + DY, fr = d => ss(.15, .75, d[2]);
 
-  if (cap && n !== 6) { side(n === 5 ? 2600 : 3000, Y(1.676), Y(1.768), n === 5 ? .022 : .015, n === 5 ? .004 : .0020); return }
+  if (cap && n !== 6) { side(n === 5 ? 2600 : 3000, Y(1.676), Y(1.768), n === 5 ? .022 : .015, n === 5 ? .004 : .0020); if (cap !== 3) return }
 
   if (n === 0) { side(1300, Y(1.740), Y(1.804), .016, .004); base(a => polar(a, Math.max(line(a) + .004, Y(1.800))), () => .006);
     const mk = (d, j) => { const F = fr(d), s = [w0(-.5, 1.1), 0, w0(-.35, .5)], L = mix(.026, .036, F) * w0(.8, 1.25), hh = mix(.012, .036, F) * w0(.7, 1.25); return { d, s, L, hh } }, go = (c, d) => path(d, (e, t) => add3([.45 + c.s[0], 0, mix(.9, mix(-.25, .35, t), F0(d)) + c.s[2]], [0, 1, 0], .1), c.L, t => .001 + c.hh * Math.pow(Math.sin(Math.min(1, t * .62) * PI), .85), 8), F0 = d => fr(d);
