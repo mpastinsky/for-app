@@ -37,6 +37,19 @@ const B = .5, DANCE = {
   // ruky hore, dlane dopredu, poskakovanie do rytmu
   roof(q, t) { const u = t / B, p = Math.abs(Math.sin(u * Math.PI)), s = Math.sin(u * Math.PI / 2 + .4); q.b[1] -= .07 * (1 - p); q.b[0] = .05 * s; q.br = -.05 * s; q.sr = .09 * s; q.hp = -.12 - .1 * p; q.hr = .06 * s; for (const c of ["L", "R"]) { q["f" + c] = [.17, 0, .03 * p, .3, .35 * p]; q[c] = hand([.1, .37 + .09 * p, .12], [1, -.3, .1], [.12, 1, -.12 + .2 * p], [.1, .1, 1], .08) } }
 };
+// shuffle (Martin 30.12., podľa jeho videa): poskok s kolenom hore → dopad dozadu, druhá noha výkrok na pätu, strany sa striedajú po 0,467 s; na konci vysoký výkop s rukami nad hlavou.
+// kľúče [fáza 0 … 2, hodnoty …] jednej strany, druhá je posunutá o 1; medzi nimi hladká krivka
+const HB = .467, ST = 2.62, FOOT = [[0, .24, -.12, .36, -.55, .9], [.2, .27, -.16, .23, -.35, .8], [.42, .23, -.18, 0, .12, .4], [.68, .2, -.17, 0, .22, .28], [1, .05, -.02, 0, .2, 0], [1.2, .09, .07, .012, .2, -.05], [1.42, .2, .27, .015, .38, -.38], [1.66, .22, .31, 0, .42, -.46], [1.83, .18, .06, .15, .02, .25]],
+  ARM = [[0, .38, -.27, .03], [.45, .43, -.13, .02], [.72, .33, -.2, .2], [1, -.07, -.13, .3], [1.45, .02, -.03, .31], [1.75, .24, -.3, .2]],
+  curve = (K, p) => { const n = K.length; p = ((p % 2) + 2) % 2; let i = n - 1; while (i && K[i][0] > p) i--; const at = j => { const m = ((j % n) + n) % n, d = Math.floor(j / n) * 2; return [K[m][0] + d, K[m]] }, [t0, a] = at(i - 1), [t1, b] = at(i), [t2, c] = at(i + 1), [t3, e] = at(i + 2), h = t2 - t1, u = (p - t1) / h, u2 = u * u, u3 = u2 * u; return b.slice(1).map((v, j) => { const w = c[j + 1], m1 = (w - a[j + 1]) / (t2 - t0) * h, m2 = (e[j + 1] - v) / (t3 - t1) * h; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * w + (u3 - u2) * m2 }) };
+DANCE.shuffle = (q, t) => {
+  const p = .45 + Math.min(t, ST + .2) / HB, c = Math.cos(p * Math.PI), h = Math.cos(p * PI2); q.b[0] = .05 * c - .035 * Math.sin(p * Math.PI); q.b[1] += -.022 + .036 * h; q.b[2] = -.02 + .02 * h; q.sp = .05 + .05 * h; q.sy = -.24 * c; q.by = .14 * c; q.sr = .13 * c; q.br = -.07 * c; q.hr = -.07 * c; q.hy = .04 * c; q.hp = -.05 * h;
+  for (const [s, o] of [["R", 0], ["L", 1]]) { const f = curve(FOOT, p + o); f[2] = Math.max(0, f[2]); q["f" + s] = f; const k = .5 + .5 * Math.cos((p + o - .12) * Math.PI), a = lerpH(hand([0, 0, 0], [.75, -.4, -.7], [-.86, .3, .42], [-.25, -.85, -.45], .55), hand([0, 0, 0], [.5, .1, -1], [.8, -.55, .1], [-.5, -.75, -.3], .3), k); a.p = curve(ARM, p + o); q[s] = a }
+  // záver: znožmo s rukami pri hrudi → koleno hore → výkop, ruky vystreté hore → späť
+  const u = t - ST; if (u > -.12) { const e = base(), up = ss((u - .16) / .26), kk = ss((u - .34) / .24), dn = ss((u - .96) / .42), k = up * (1 - dn), v = kk * (1 - dn), sq = Math.sin(Math.PI * Math.max(0, Math.min(1, (u + .1) / .34))); e.b = [.035 * k, -.02 - .05 * sq + .012 * k, -.03 * v]; e.sp = .1 * sq - .12 * v; e.bp = -.15 * v; e.hp = .16 * v; e.sr = -.03 * k; e.by = .08 * k;
+    e.fR = [mix(.11, .1, k), mix(mix(.02, .2, k), .66, v), mix(.42 * k, .76, v), .12, mix(.55 * k, -.5, v)]; e.fL = [mix(.11, .05, k), 0, 0, .2, .12 * k]; const g = ss((u - .12) / .4), j = ss((u - 1) / .35);
+    for (const s of ["L", "R"]) { const in1 = hand([.05, -.2, .27], [.9, -.7, -.3], [-.2, .85, .5], [-.4, -.2, -.9], .8), mid = hand([.1, .14, .24], [1, .1, .1], [-.25, .9, .1], [-.2, .1, 1], .5), hi = hand([.05, .54, .03], [1, -.1, .1], [.03, 1, 0], [0, 0, 1], .35); e[s] = lerpH(lerpH(lerpH(in1, mid, ss(g / .5)), hi, ss((g - .4) / .6)), base()[s], j) }
+    Object.assign(q, lerpQ({ ...q }, e, ss((u + .12) / .22))) } };
 // --- rozlúčka ---
 export const BYE = {
   wave(q, t) { const s = Math.sin(t * PI2 * 1.7), w = ss(t / .3); q.b[0] = .03; q.sr = .05; q.hr = .06; q.hy = .06; q.R = hand([.2 + .07 * s, mix(-.2, .36, w), .16], [1, -.8, -.1], [.28 * s + .05, 1, .05], [0, .1, 1], .06) },
@@ -45,7 +58,7 @@ export const BYE = {
   // bozk do publika
   kiss(q, t) { const o = ss((t - .55) / .4), w = ss(t / .35); q.hp = -.08 * o; q.sr = -.03; q.b[0] = -.02; q.R = hand([mix(.1, mix(-.07, .22, o), w), mix(-.3, mix(.05, .1, o), w), mix(.2, mix(.23, .44, o), w)], [1, -.9, .1], [mix(-.7, .25, o), mix(.65, .7, o), mix(-.1, .6, o)], [mix(-.1, 0, o), mix(0, .6, o), mix(-1, .5, o)], .12) }
 };
-const J = ["fist", "jump", "yes"], D = ["step", "disco", "twist", "roof"], Y = ["wave", "bow", "kiss"], LAST = {}, pick = (n, L) => { const A = L.filter(x => x !== LAST[n]); return LAST[n] = A[Math.floor(Math.random() * A.length)] };
+const J = ["fist", "jump", "yes"], D = ["step", "disco", "twist", "roof", "shuffle"], Y = ["wave", "bow", "kiss"], LAST = {}, pick = (n, L) => { const A = L.filter(x => x !== LAST[n]); return LAST[n] = A[Math.floor(Math.random() * A.length)] };
 export const lerpQ = (a, b, k) => { if (k <= 0) return a; if (k >= 1) return b; const o = {}; for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[n] ?? 0, y = b[n] ?? 0; o[n] = Array.isArray(y) ? y.map((v, i) => mix((x || y)[i], v, k)) : typeof y === "object" ? lerpH(x || y, y, k) : mix(x, y, k) } return o };
 // natočenie dlane (smer prstov k, normála dlane n) ako kvaternión: prechod medzi pózami je tak vždy plynulý
 let T3 = null; const hq = h => { if (h.q) return h.q; const x = new T3.Vector3(...h.k).normalize(), z = new T3.Vector3(...h.n); z.addScaledVector(x, -z.dot(x)).normalize(); return h.q = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x, new T3.Vector3().crossVectors(z, x), z)) };
@@ -79,10 +92,10 @@ export function makeCheer(THREE, G, P, o = {}) {
   const rot = (b, px, yy, r) => b.quaternion.setFromEuler(E.set(px, yy, r, "YXZ"));
   function apply(q, dt = 0) { for (const b of P.bones) if (!/^tail/.test(b.name)) b.quaternion.identity(); root.position.set(R0.x + q.b[0], R0.y + q.b[1], R0.z + q.b[2]); rot(root, q.bp, q.by, q.br);
     rot(bn.spine04, q.sp * .3, q.sy * .3, q.sr * .3 - q.br * .5); rot(bn.spine02, q.sp * .4, q.sy * .4, q.sr * .4 - q.br * .3); rot(bn.spine01, q.sp * .3, q.sy * .3, q.sr * .3); rot(bn.neck01, q.hp * .4 - q.sp * .2, q.hy * .4 - (q.sy + q.by) * .3, q.hr * .4 - q.sr * .3); rot(bn.head, q.hp * .6 - q.sp * .3, q.hy * .6 - (q.sy + q.by) * .4, q.hr * .6 - q.sr * .3); root.parent.updateMatrixWorld(true);
-    for (const s of ["L", "R"]) { const F = q["f" + s], m = s === "L" ? 1 : -1, A = H["foot." + s], a = F[4], c = F[3] * m, sp = wide * .11, hy = A.y - .046, hz = .146, up = hy * Math.cos(a) + hz * Math.sin(a) - hy, back = hz * (1 - Math.cos(a)) + hy * Math.sin(a); q1.setFromEuler(E.set(a, c, 0, "YXZ")); T.set((F[0] + sp) * m + Math.sin(c) * back, A.y + F[2] + up, F[1] + Math.cos(c) * back); if (o.gnd) T.y += o.gnd(T.x, T.z); leg(LEG[s], q2.copy(q1), c) }
+    for (const s of ["L", "R"]) { const F = q["f" + s], m = s === "L" ? 1 : -1, A = H["foot." + s], a = F[4], c = F[3] * m, sp = wide * .11, hy = A.y - .046, hz = a < 0 ? -.05 : .146, up = hy * Math.cos(a) + hz * Math.sin(a) - hy, back = hz * (1 - Math.cos(a)) + hy * Math.sin(a); q1.setFromEuler(E.set(a, c, 0, "YXZ")); T.set((F[0] + sp) * m + Math.sin(c) * back, A.y + F[2] + up, F[1] + Math.cos(c) * back); if (o.gnd) T.y += o.gnd(T.x, T.z); leg(LEG[s], q2.copy(q1), c) }
     bn.spine01.getWorldQuaternion(qC); arm("L", q.L); arm("R", q.R); soft(dt, q.R.g); root.parent.updateMatrixWorld(true); if (P.tail) P.tail() }
-  // časovanie: 2,3 s radosť, 3,2 s tanec, zvyšok rozlúčka; medzi nimi plynulý prechod
-  const t1 = 2.3, t2 = 5.6, X = .3, run = (F, t) => { const q = base(); F(q, Math.max(0, t)); return q };
+  // časovanie: 2,3 s radosť (pred shuffle 1,56 s), 3,2 s tanec, zvyšok rozlúčka; medzi nimi plynulý prechod
+  const t1 = kind[1] === "shuffle" ? 1.56 : 2.3, t2 = 5.6, X = .3, run = (F, t) => { const q = base(); F(q, Math.max(0, t)); return q };
   function at(t) { if (o.at) return o.at(t); if (t > CHEER_T) { const q = base(), s = Math.sin(t * 1.9); q.b[1] += .003 * s; q.sp = .012 * s; q.sr = .01 * Math.sin(t * .8); q.hy = .12 * Math.sin(t * .5); return lerpQ(at(CHEER_T), q, ss((t - CHEER_T) / .6)) }
     if (t < t1 + X) { let q = lerpQ(base(), run(JOY[kind[0]], t), ss(t / .22)); if (t > t1) q = lerpQ(q, run(DANCE[kind[1]], t - t1), ss((t - t1) / X)); return q } let q = run(DANCE[kind[1]], t - t1); if (t > t2) q = lerpQ(q, run(BYE[kind[2]], t - t2), ss((t - t2) / X)); return q }
   // úsmev: vlastná kópia polôh vrcholov (ako v wave.js)
