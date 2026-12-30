@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v666: krajšie tváre hráčov podľa predlôh – nový tvar a textúra tváre muža a ženy, zuby a úsmev priamo v modeli, platí pre všetky podoby aj vlastnú postavu
 // v665: vlastná postava – tlačidlo 👕 Postava v prehľade (pred výberom jamky a vozíka), v hre aj na mobile pri TV: tričko, nohavice, topánky, okuliare, hodinky, rukavica, tvár, vlasy, šiltovka (3d/lib/wardrobe.js, looks.js)
 // v664: nový vzhľad menu a ovládania (návrh č. 2) – tmavé sklo, biele hlavné tlačidlá, jednoduché ikony; ovládanie sa nemení (3d/lib/skin.js)
 // v663: podoby hráčov – muž v červenom má svetlé okuliare s priehľadnými sklami miesto tmavých (3d/lib/looks.js)
@@ -330,7 +331,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v665";
+const CACHE = "for-v666";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
