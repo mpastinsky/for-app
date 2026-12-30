@@ -182,7 +182,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=692;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=693;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -238,7 +238,7 @@ function render(pm){const m=st;
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
   if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();whoUI();return}   // najprv meno a pohlavie
   $("mfree").hidden=!mp||!!m.rg;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
-  $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
+  $("take").hidden=!(mp&&m.go||mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":m.go?"🏌️ Hrať hneď":"🏌️ Hrám ja";
   {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
   for(const b of document.querySelectorAll(".qq"))b.textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");for(const b of document.querySelectorAll(".qsel button"))b.classList.toggle("on",b.textContent===m.ql);   // v451 (Martin): len „Kvalita“, po kliknutí Nízka / Stredná / Vysoká
   // v451 (Martin 17.12.): kým sa nedohrala žiadna jamka, v menu nie je ďalšia/predošlá/odznova; „Pokračovať“ len počas hry; „Požičať vozík“ len keď vozík nemáme (prehľad ihriska)

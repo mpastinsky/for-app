@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 692;
+const CTLV = 693;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -443,9 +443,10 @@ function poll() {
   // každému pripojenému mobilu (hráčovi) jeho vlastnú kópiu s číslom hráča „me“
   for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; const i = slotOf(id); if (i < 0) continue;
     const d = Object.assign({}, s, { me: i, nx: NXID() }); { const T = g && g.BTR && !LOBBY && g.BTR.open(PL[i]); if (T) d.rk = T.id }   // v533: nepohrabaná stopa tohto hráča
-    { const sk = splitK(i); if (sk > -2 && !LOBBY) { const h = sk >= 0 && window.__splitHud(sk); if (h) { Object.assign(d, { mode: "ride", ov: OVP ? 1 : 0, sp: 1, act: h.act || "", hud: h.hud }); if (h.opts) { d.opts = h.opts; d.ot = h.ot } else { delete d.opts; delete d.ot } } else if (OVP) { d.mode = "ov"; d.sj = 1; delete d.hud; delete d.act } else if (g && g.S.mode === "ride") { d.mode = "wait"; d.msg = MP.wf != null && MP.wf !== i ? "⏳ Na rade je " + pname(MP.wf) + " (ďalej od jamky) – čakáme, kým vystúpi z vozíka" : "🚗 Čakáme, kým ostatní dojdú vozíkom"; delete d.hud; delete d.hot } } }   // v391: delená TV – každý svoj vozík
+    { const sk = splitK(i); if (sk > -2 && !LOBBY) { const h = sk >= 0 && window.__splitHud(sk); if (h) { Object.assign(d, { mode: "ride", ov: OVP ? 1 : 0, sp: 1, act: h.act || "", hud: h.hud }); if (h.opts) { d.opts = h.opts; d.ot = h.ot } else { delete d.opts; delete d.ot } } else if (OVP) { d.mode = "ov"; d.sj = 1; delete d.hud; delete d.act } else if (g && g.S.mode === "ride") { d.mode = "wait"; d.msg = MP.wf != null && MP.wf !== i ? "⏳ Na rade je " + pname(MP.wf) + (MP.P[MP.wf] && MP.P[MP.wf].wc ? " – vyberá si miesto po vode" : whyT(MP.wf) + " – čakáme, kým vystúpi z vozíka") : "🚗 Čakáme, kým ostatní dojdú vozíkom"; delete d.hud; delete d.hot } } }   // v391: delená TV – každý svoj vozík
     if (MP.on && prepOk(i)) { Object.assign(d, prepInfo(i), { mode: "aim", pre: 1, msg: "", cg: 0, mk: 0 }); delete d.opts; delete d.ot }   // v649
     { const w = MP.on && MP.P[i] && !MP.P[i].done && MP.P[i].wc; if (w) { d.mode = "wait"; d.wc = 1; d.opts = w.map(o => o.l); d.ot = "Voda · trestná rana – kde budeš hrať?"; delete d.hud; delete d.act } }   // v681
+    if (canGo(i)) d.go = 1; if (d.mode === "ride" && !OVP && MP.on && MP.idle && MP.wf === i) d.hot = 1;   // v693: „Hrať hneď“ pre čakajúceho, zvýraznené „Vystúpiť a hrať“ pre toho, na koho sa čaká
     if (!s.rg && canDrink(i)) d.dk = { n: tokOf(i), on: window.__drink.on(i) ? 1 : 0 };   // v688
     d.cv = CTLV; const k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
@@ -510,7 +511,7 @@ const riding = i => { const S = window.__split; return !OVP && !!(S && S.on && S
 // v413 (Martin 14.12.: „púšťaš hrať toho, kto je bližšie, nie toho, kto je na rade“): poradie sa počíta zo VŠETKÝCH hráčov (aj tých, čo ešte šoférujú):
 // na odpalisku česť (lepší výsledok na predošlej jamke, inak hráč 1), inak ten najďalej od jamky (vodorovne od vlajky k loptičke).
 // Ak je na rade hráč, ktorý ešte jazdí vozíkom, ostatní čakajú, kým vystúpi (najviac WMAX, potom „ready golf“ – hrá najďalší z pripravených).
-const WMAX = 45000;
+const WMAX = 45000, whyT = i => MP.P[i] && MP.P[i].s && MP.P[i].s.strokes ? " (ďalej od jamky)" : " (ešte neodpálil)";
 function order() {
   const g = G(), H = jget("fl.tvhon", []), rk = i => { const r = H.indexOf(PL[i]); return r < 0 ? 50 + i : r };
   let C = MP.P.map((p, i) => i).filter(i => MP.P[i] && !MP.P[i].done);
@@ -529,7 +530,10 @@ function pick() {
     return R[0];
   }
   if (C[0] !== R[0]) {   // na rade je hráč, ktorý ešte jazdí → čakáme naňho
-    const now = Date.now(); if (!MP.wt || MP.wk !== C[0]) { MP.wt = now; MP.wk = C[0]; toast("⏳ Na rade je " + pname(C[0]) + (MP.P[C[0]].wc ? " – vyberá si miesto po vode" : " (ďalej od jamky) – čakáme, kým vystúpi")) }
+    // v693 (Martin 30.12.: „nie je možné jamku odohrať“): na odpalisku nikto nečaká na toho, kto ešte jazdí – odpaľuje, kto už vystúpil. Pri ďalších úderoch sa čaká, ale čakajúci môže na mobile ťuknúť „Hrať hneď“ (MP.go).
+    const s0 = i => MP.P[i].s.strokes || 0, go = MP.go; MP.go = null; if (go != null && R.includes(go)) { MP.wt = 0; return go }
+    if (riding(C[0]) && !s0(C[0]) && !s0(R[0])) { MP.wt = 0; return R[0] }
+    const now = Date.now(); if (!MP.wt || MP.wk !== C[0]) { MP.wt = now; MP.wk = C[0]; toast("⏳ Na rade je " + pname(C[0]) + (MP.P[C[0]].wc ? " – vyberá si miesto po vode" : whyT(C[0]) + " – čakáme, kým vystúpi")) }
     if (now - MP.wt < WMAX) { MP.wf = C[0]; clearTimeout(MP.wT); MP.wT = setTimeout(() => { const g = G(); if (g && MP.on && MP.idle && g.S.mode === "ride") try { g.prepare() } catch (e) { console.warn(e) } }, WMAX - (now - MP.wt) + 50); return null }
     toast("⏩ " + pname(C[0]) + (MP.P[C[0]].wc ? " ešte vyberá miesto" : " ešte jazdí") + " – hrá " + pname(R[0]));
   }
@@ -694,7 +698,9 @@ function patchRes() {
 }
 // v380 (Martin 13.12.: „súčasné hranie naraz, loptičky nech navzájom interagujú“):
 // voľné poradie – hráč, ktorý nie je na TV, ťukne „Hrám ja“: ak loptička stojí a hráč na TV práve neťahá, TV hneď prepne na neho; inak bude ďalší.
+const canGo = i => { const g = G(), p = MP.P[i]; return !!(g && MP.on && !MP.free && MP.idle && MP.wf != null && MP.wf !== i && g.S.mode === "ride" && p && !p.done && !p.wc && online(i) && !riding(i)) };
 function take(i) {
+  if (canGo(i)) { MP.go = i; toast(dot(i) + " " + pname(i) + " hrá hneď"); try { G().prepare() } catch (e) { console.warn(e) } last = ""; return }   // v693
   const g = G(); if (!g || !MP.on || !MP.free || i === MP.cur || !MP.P[i] || MP.P[i].done) return;
   if (g.S.mode === "aim" && performance.now() - MP.busy > 3500 && !g.S.wPend) { MP.want = i; try { g.prepare() } catch (e) { console.warn(e) } }
   else { MP.want = i; toast(dot(i) + " " + pname(i) + " hrá ďalší"); last = "" }
