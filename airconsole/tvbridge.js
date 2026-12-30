@@ -810,7 +810,7 @@ function rollTick() {
     const A = r.P[j], B = r.P[Math.min(j + 1, r.P.length - 1)], f = B[0] > A[0] ? Math.min(1, (t - A[0]) / (B[0] - A[0])) : 1;
     const x = A[1] + (B[1] - A[1]) * f, y = A[2] + (B[2] - A[2]) * f, z = g.gS(x, y) + g.R;
     p.s.x = x; p.s.y = y; p.s.z = z; if (p.s.bp) p.s.bp.set(x, z, -y);
-    if (o) { const d = Math.hypot(x - (A[1]), y - (A[2])); o.m.position.copy(p.s.bp); o.sp.position.copy(p.s.bp); o.sp.position.y += .12; o.m.rotation.x += d * 20 }
+    if (o) { const d = Math.hypot(x - (A[1]), y - (A[2])); o.m.position.copy(p.s.bp); o.sp.visible = false; o.m.rotation.x += d * 20 }
     if (t >= r.P[r.P.length - 1][0]) { ROLL.splice(k, 1); p.s.lie = undefined; p.ret = r.o0;
       // v417 (pravidlá golfu): odrazená súperova loptička sa po dokotúľaní vráti na pôvodné miesto (aj keby spadla do jamky)
       setTimeout(() => { if (p.ret !== r.o0) return; p.ret = null; const [x0, y0, z0] = r.o0; p.s.x = x0; p.s.y = y0; p.s.z = z0; if (p.s.bp) p.s.bp.set(x0, z0, -y0); ghosts(); toast("↩ " + pname(r.i) + " – loptička vrátená na pôvodné miesto") }, r.res === "in" ? 900 : 500) }
@@ -836,14 +836,15 @@ function curPin() {
   if (o.k !== key) { o.k = key; pinDraw(o, B, ini) }
   const bp = g.ball.position, cams = [g.camera, ...((window.__split && window.__split.on && window.__split.cams) || [])].filter(Boolean);
   const far = Math.min(...cams.map(c => c.position.distanceTo(bp)));
-  const vis = g.ball.visible !== false && !S.mk && S.mode !== "in" && !document.body.classList.contains("done") && (S.mode === "ride" || far > 14);
+  const vis = g.ball.visible !== false && !S.mk && !/^(swing|fly|roll|drop|sink|in)$/.test(S.mode)   // v721 (Martin 30.12.): kým loptička letí alebo sa kotúľa, bez krúžku s písmenom
+     && !document.body.classList.contains("done") && (S.mode === "ride" || far > 14);
   o.sp.visible = vis; if (vis) { o.sp.position.copy(bp); o.sp.position.y += .03 } window.__mpArr = true;
 }
 // v473 (Martin 20.12.: „pri 4 hráčoch jazdia po greene, jamku po toľkých šmykoch ani nevidno“): keď je na greene veľa stôp vozíkov (šmyky)
 // alebo je vlajka zlomená, nad jamkou sa vznáša žltá šípka (stále rovnako veľká, vidno ju aj z diaľky a vo všetkých oknách delenej TV)
 // a okolo jamky svieti žltý krúžok na tráve. Stopy počíta lib/cart.js (window.__cartMark) v okruhu 8 m od jamky.
 let HMK = 0; const HMKN = 40, HM = {};
-window.__cartMark = (e, n) => { const g = G(); if (!OVP && g && Math.hypot(e - g.PIN[0], n - g.PIN[1]) < 8) HMK++ };
+window.__cartMark = (e, n) => { const g = G(); if (!OVP && g && Math.hypot(e - g.PIN[0], n - g.PIN[1]) < 8) window.__greenMk = ++HMK };
 function holeMk() {
   const g = G(); if (!g || OVP) return; const T = g.THREE, S = g.S;
   const need = HMK >= HMKN || !!g.PINBRK || P.has("hmk");   // ?hmk = test
@@ -859,7 +860,10 @@ function holeMk() {
     // keď je kamera bližšie ako ~25 m (úplne preč pod 15 m); počíta sa zvlášť pre každú kameru, takže v delenej TV vidí krúžok len hráč, ktorý je ďaleko
     const fade = c => Math.max(0, Math.min(1, (c.position.distanceTo(HM.r.position) - 15) / 10));
     HM.r.onBeforeRender = (r, s, c) => { HM.r.material.opacity = HM.ro * fade(c) };
-    HM.a.onBeforeRender = (r, s, c) => { HM.a.material.opacity = fade(c) };
+    // v721 (Martin 30.12.: „keď bude veľa šmykov a pásov od vozíkov na greene, nechaj tam tú žltú šípku dlhšie“): šípka zmizne až 6 → 3 m od jamky a pri vytiahnutej alebo zlomenej vlajke je
+    // nízko nad jamkou, aby ostala v zábere (výška pre každú kameru zvlášť); krúžok ostáva ako doteraz
+    HM.a.frustumCulled = false;
+    HM.a.onBeforeRender = (r, s, c) => { const d = c.position.distanceTo(HM.r.position); HM.a.material.opacity = Math.max(0, Math.min(1, (d - 3) / 3)); HM.a.matrixWorld.elements[13] = HM.r.position.y + (g.pin.visible && !g.PINBRK ? 2.4 : Math.max(.25, Math.min(2.4, d * .05))) + HM.bob * Math.min(1, d / 40); HM.a.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, HM.a.matrixWorld) };
   }
   window.__holeMk = false; if (!HM.a) return;
   const vis = need && S.mode !== "in" && !document.body.classList.contains("done");
@@ -868,7 +872,7 @@ function holeMk() {
   HM.r.position.set(px, z + .05, -py); HM.ro = .65 + .3 * Math.sin(t * 4);
   const cams = [g.camera, ...((window.__split && window.__split.on && window.__split.cams) || [])].filter(Boolean), pv = HM.r.position;
   const far = Math.max(...cams.map(c => c.position.distanceTo(pv)));
-  HM.a.visible = HM.r.visible = window.__holeMk = far > 15; HM.a.position.set(px, z + 2.4 + .25 * Math.sin(t * 3), -py);
+  HM.r.visible = far > 15; HM.a.visible = window.__holeMk = far > 3; HM.bob = .25 * Math.sin(t * 3); HM.a.position.set(px, z + 2.4, -py);
 }
 function ghosts() {
   const g = G(); if (!g) return; const T = g.THREE; balls();
@@ -893,7 +897,7 @@ function ghosts() {
 function ghostTick() {
   const g = G(); if (!g || !MP.on) return; const S = g.S, SP = window.__split, cams = [g.camera, ...(SP && SP.on && SP.cams || []).filter((c, k) => c && SP.d[k]), ...(SP && SP.on && SP.pcam ? MP.P.map((p, i) => prepOn(i) && SP.pcam(i)).filter(Boolean) : [])];
   MP.P.forEach((p, i) => { const o = GH[i]; if (!o || !p || p.done || p.wc || i === MP.cur || !p.s || !p.s.bp) return;
-    const wt = p.s.tee && !p.s.strokes && S.mode !== "ride"; const pr = wt && prepOn(i); o.m.visible = (!wt || pr) && !p.mk; o.sp.visible = !wt; if (wt && !pr) return;   // v649: kto si pripravuje prvý úder, vidí svoju loptičku na odpalisku
+    const wt = p.s.tee && !p.s.strokes && S.mode !== "ride"; const pr = wt && prepOn(i); o.m.visible = (!wt || pr) && !p.mk; o.sp.visible = !wt && !ROLL.some(r => r.i === i); if (wt && !pr) return;   // v649: kto si pripravuje prvý úder, vidí svoju loptičku na odpalisku
     const m = o.m.position, k = BR / .11 * Math.min(2.2, Math.max(1, Math.min(...cams.map(c => c.position.distanceTo(p.s.bp))) / 5)), rb = .11 * k;
     o.m.scale.setScalar(k); m.set(p.s.bp.x, p.s.z - g.R + rb - (p.s.sinkF || 0) * 2 * rb, p.s.bp.z) });
 }
