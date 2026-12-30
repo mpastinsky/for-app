@@ -604,6 +604,25 @@ function mergeStatic(THREE, G, keep) {
 // okolie: zem (terén 6 m + namaľovaný povrch celého areálu), stromy, vlajky ostatných jamiek, clubhouse, driving range.
 // o: {A, hNum, loc (ENU ihriska -> lokálne x,y), hL (lokálne -> výška od odpaliska), H0, win:[X0,X1,Y0,Y1], farY, mobile, club (true = clubhouse už kreslí jamka), groundFog}
 // kópia pre kolízie loptičky bez userData.brk (odkazy na objekty sa nedajú kopírovať)
+// v716: jazda za oknom jamky – stromy do 40 m od vozíka (kamery) sa kreslia podrobne podľa druhu (lib/species.js), ich hrubá náhrada sa vtedy skryje
+function nearTrees(THREE, G, SPK, TR, LT, V, hA, L) {
+  const NR = 40, CAP = 60, K = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Matrix4().makeScale(0, 0, 0), on = new Map();
+  const T = TR.map(([e, n, r, h, kc], i) => { const kd = SPK.KIND[kc] || "dub"; if (!K.has(kd)) { const k = SPK.kit(kd, 2), M = [new THREE.InstancedMesh(k.wg, k.wm, CAP), new THREE.InstancedMesh(k.lg, k.lm, CAP)]; for (const x of M) { x.count = 0; x.frustumCulled = false; G.add(x) } K.set(kd, { k, M, L: [] }) }
+    const [x, y] = L(e, n); return { x, y, e, n, r, h, kc, g: K.get(kd), low: [] } });
+  for (const I of LT) I.userData.track.src.forEach((ix, j) => T[ix].low.push([I, j]));
+  return cams => { const now = new Set();
+    for (const t of T) { let d = 1e9; for (const c of cams) d = Math.min(d, Math.hypot(c.position.x - t.x, -c.position.z - t.y)); if (d < (on.has(t) ? NR + 6 : NR)) now.add(t) }
+    if (now.size === on.size && [...now].every(t => on.has(t))) return;
+    const put = (t, hide) => { for (const [I, j] of t.low) { if (hide) I.setMatrixAt(j, Z); else I.instanceMatrix.array.set(I.userData.track.MX.subarray(j * 16, j * 16 + 16), j * 16); I.instanceMatrix.needsUpdate = true } };
+    for (const g of K.values()) g.L.length = 0;
+    for (const t of now) { if (t.g.L.length < CAP) t.g.L.push(t); else now.delete(t) }
+    for (const t of on.keys()) if (!now.has(t)) put(t, false);
+    for (const t of now) if (!on.has(t)) put(t, true);
+    on.clear(); for (const t of now) on.set(t, 1);
+    for (const { k, M, L: A } of K.values()) { A.forEach((t, i) => { const sc = Math.max(.3, Math.min(2.2, t.h / k.H)), fx = Math.max(.72, Math.min(1.4, 2 * t.r / (k.W * sc)));
+        m.compose(V(t.e, t.n, hA(t.e, t.n)), q.setFromAxisAngle(Y, (Math.abs(t.e * 7 + t.n * 3)) % 6.283), s.set(sc * fx, sc, sc * fx)); for (const x of M) x.setMatrixAt(i, m) });
+      for (const x of M) { x.count = A.length; x.instanceMatrix.needsUpdate = true } } }
+}
 function cloneBall(g) { const K = []; g.traverse(o => { if (o.userData.brk) { K.push([o, o.userData.brk]); delete o.userData.brk } }); const c = g.clone(); for (const [o, b] of K) o.userData.brk = b; return c }
 export async function buildAreal(THREE, o) {
   const { A, loc, hL, H0, mobile } = o, [X0, X1, Y0, Y1] = o.win, AP = A.AP, AK = A.AK, TER = A.TER, AKO = A.AKO, off = A.off;
@@ -624,6 +643,12 @@ export async function buildAreal(THREE, o) {
   let e0 = Math.min(...cs.map(p => p[0])) - R, e1 = Math.max(...cs.map(p => p[0])) + R, n0 = Math.min(...cs.map(p => p[1])) - R, n1 = Math.max(...cs.map(p => p[1])) + R;
   const ST = TER.step; e0 = Math.max(TER.e0, Math.floor((e0 - TER.e0) / ST) * ST + TER.e0); n0 = Math.max(TER.n0, Math.floor((n0 - TER.n0) / ST) * ST + TER.n0);
   e1 = Math.min(TER.e0 + (TER.w - 1) * ST, e1); n1 = Math.min(TER.n0 + (TER.h - 1) * ST, n1);
+  // v716 (Martin 30.12.: „ak hráme akadémiu, nemôžem prejsť ďalej ako načítané ihrisko“): o.drive (TV) – vozíkom sa dá jazdiť aj za oknom jamky,
+  // preto okolie siaha cez celý areál (18-ka aj akadémia) a vracia sa výška zeme, stromy a podchody pre jazdu (ext)
+  if (o.drive) { const E = [], N = []; for (const k of ["south", "north", "akad"]) for (const p of (AP.area && AP.area[k]) || []) { E.push(p[0]); N.push(p[1]) }
+    if (E.length) { const sn = (v, a) => Math.round((v - a) / ST) * ST + a; e0 = Math.max(TER.e0, Math.min(e0, sn(Math.min(...E) - 60, TER.e0))); n0 = Math.max(TER.n0, Math.min(n0, sn(Math.min(...N) - 60, TER.n0)));
+      e1 = Math.min(TER.e0 + (TER.w - 1) * ST, Math.max(e1, sn(Math.max(...E) + 60, TER.e0))); n1 = Math.min(TER.n0 + (TER.h - 1) * ST, Math.max(n1, sn(Math.max(...N) + 60, TER.n0))) } }
+  const DTR = [], DTUN = []; let nearT = null;
   const near = (e, n, m = 0) => e > e0 - m && e < e1 + m && n > n0 - m && n < n1 + m;
   // --- textúra povrchu
   const PPM = Math.min(1.3, (mobile ? 1536 : 2048) / Math.max(e1 - e0, n1 - n0)), TW = Math.round((e1 - e0) * PPM), TH = Math.round((n1 - n0) * PPM);
@@ -657,8 +682,11 @@ export async function buildAreal(THREE, o) {
   // --- zem: mriežka 6 m, trojuholníky celé v okne jamky vynecháme; okraj klesne k rovine okolia
   let gridH = hT;
   { const NX = Math.round((e1 - e0) / ST) + 1, NY = Math.round((n1 - n0) / ST) + 1, P = new Float32Array(NX * NY * 3), UV = new Float32Array(NX * NY * 2), IN = new Uint8Array(NX * NY), farA = o.farY + H0;
+    // v716: pri jazde za okno jamky sa zem okolia na hrane okna plynule (18 m) napojí na podrobný terén – bez schodu (bol až 0,5 m)
+    const jn = o.drive ? (e, n) => { const [ax, ay] = L(0, 0), [bx, by] = L(1, 0), [qx, qy] = L(0, 1), [x, y] = L(e, n), cx = Math.max(X0 + .5, Math.min(X1 - .5, x)), cy = Math.max(Y0 + .5, Math.min(Y1 - .5, y)), dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy); if (d > 18) return 0;
+      const w = 1 - d / 18, E = e + (bx - ax) * dx + (by - ay) * dy, N = n + (qx - ax) * dx + (qy - ay) * dy; return (hL(cx, cy) + H0 - hT(E, N)) * w * w * (3 - 2 * w) } : () => 0;
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, e = e0 + i * ST, n = n0 + j * ST, ed = Math.min(i, j, NX - 1 - i, NY - 1 - j), ramp = Math.min(1, ed / 5);
-      P[k * 3] = e; P[k * 3 + 1] = farA + (hT(e, n) - farA) * ramp * ramp * (3 - 2 * ramp); P[k * 3 + 2] = -n; UV[k * 2] = (e - e0) / (e1 - e0); UV[k * 2 + 1] = (n - n0) / (n1 - n0); const [x, y] = L(e, n); IN[k] = inWin(x, y, -.5) ? 1 : 0 }
+      P[k * 3] = e; P[k * 3 + 1] = farA + (hT(e, n) + jn(e, n) - farA) * ramp * ramp * (3 - 2 * ramp); P[k * 3 + 2] = -n; UV[k * 2] = (e - e0) / (e1 - e0); UV[k * 2 + 1] = (n - n0) / (n1 - n0); const [x, y] = L(e, n); IN[k] = inWin(x, y, -.5) ? 1 : 0 }
     const idx = []; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; if (IN[a] && IN[b] && IN[c] && IN[d]) continue; idx.push(a, c, b, b, c, d) }
     gridH = gridTri((i, j) => P[(j * NX + i) * 3 + 1], e0, n0, ST, ST, NX, NY, "\\");
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(P, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(UV, 2));
@@ -677,7 +705,8 @@ export async function buildAreal(THREE, o) {
   // v241 (Martin: stromy pri clubhouse vyzerali inak než tie, ktoré hráme): cudzie stromy v okne jamky kreslí jamka svojím detailným generátorom (o.detail), tu ostanú len stromy mimo dosahu hry
   let nd = 0;
   const addT = (e, n, r, h, mine, kc, tl) => { if (!near(e, n)) return; const [x, y] = L(e, n); if (inWin(x, y, 2)) { if (mine) return; if (o.detail && o.detail(x, y, r, h, kc, nd++, 0, tl && L(e + tl[0], n + tl[1]).map((v, i) => v - (i ? y : x)))) return }
-    else if (o.detail && o.band && inWin(x, y, -o.band) && o.detail(x, y, r, h, kc, nd++, hA(e, n) - H0)) return;   // pás za oknom: rovnaký vzhľad, len bez kolízií (loptička tam nedoletí)
+    else if (o.drive) DTR.push([x, y, r, h, kc]);
+    if (!inWin(x, y, 2) && o.detail && o.band && inWin(x, y, -o.band) && o.detail(x, y, r, h, kc, nd++, hA(e, n) - H0)) return;   // pás za oknom: rovnaký vzhľad, len bez kolízií (loptička tam nedoletí)
     TR.push([e, n, r, h, kc]) };
   for (const t of AP.trees || []) addT(t[0], t[1], t[2] || 3, t[3] || 10, own === "apex", t[5], t[6]);
   if (AK) { for (const t of AK.trees || []) { const [e, n] = akp(t); addT(e, n, t[2] || 3.5, t[3] || 10, own !== "apex") }
@@ -687,7 +716,8 @@ export async function buildAreal(THREE, o) {
     [...(AK.woods || []), ...(AK.groves || []).map(G => G.p)].forEach((P, wi) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), WT = (AK.woodsThin || [])[wi], WP = [];
       for (let x = Math.min(...xs); x < Math.max(...xs); x += 8) for (let y = Math.min(...ys); y < Math.max(...ys); y += 8) { const px = x + (r2() - .5) * 6, py = y + (r2() - .5) * 6; if (pip(P, px, py)) { if ((AK.objects || []).some(O => O.clr && Math.hypot(px - O.p[0], py - O.p[1]) < O.clr)) continue;   /* v484: pivnica/kôlňa v parku */ if (WT && wi < (AK.woods || []).length) { if (WP.length >= WT.max || WP.some(q => Math.hypot(px - q[0], py - q[1]) < WT.gap)) continue; WP.push([px, py]) } const [e, n] = akp([px, py]); addT(e, n, 3 + r2() * 1.5, 9 + r2() * 4, own !== "apex") } } }) }
   if (TR.length) { const { lowTrees } = await import("./treeshapes.js");   // tvar a farba podľa druhu (apex.json trees[k][5])
-    for (const I of lowTrees(THREE, TR, V, hA)) G.add(I) }
+    const LT = lowTrees(THREE, TR, V, hA, o.drive ? { track: 1 } : {}); for (const I of LT) G.add(I);
+    if (o.drive && o.SPK) nearT = nearTrees(THREE, G, o.SPK, TR, LT, V, hA, L) }
   // --- vlajky na ostatných greenoch (18-ka červené, akadémia tmavomodré), aktuálna jamka má svoju
   // v246: vlajky ostatných jamiek v okne jamky kreslí jamka sama (aj so skutočnou dierou – dá sa trafiť „nesprávna“ jamka); tu len vrátime ich polohu
   const cups = [];
@@ -712,7 +742,7 @@ export async function buildAreal(THREE, o) {
   // --- tabule vzdialeností na range (namiesto vlajok)
   let SIGNS = null; if (AP.range && AP.range.tee) { SIGNS = buildRangeSigns(THREE, AP.range, V, hA, (e, n) => near(e, n)); G.add(SIGNS) }
   // --- tunel pod cestou mimo okna jamky (v okne ho kreslí jamka)
-  for (const O of AP.objects || []) if (O.t === "tunnel" && near(O.p[0], O.p[1])) { const [x, y] = L(...O.p); if (!inWin(x, y, 2)) G.add(buildTunnel(THREE, O, V, hA)) }
+  for (const O of AP.objects || []) if (O.t === "tunnel" && near(O.p[0], O.p[1])) { const [x, y] = L(...O.p); if (!inWin(x, y, 2)) { const g = buildTunnel(THREE, O, V, hA); G.add(g); DTUN.push({ O, floor: g.userData.floor - H0, road: g.userData.road - H0 }) } }
   // --- hlavná cesta ako 3D pás (v248): ostré okraje a čiary, rovný profil; v okne jamky na jej detailnom teréne
   // --- chodníky, príjazd, rampy ako 3D pás (v250); cez bunkre a greeny sa prerušia
   // v255: presná výška vykreslenej zeme (sieť jamky 2 m v okne, sieť okolia 6 m mimo) – chodník nikdy pod ňou
@@ -740,10 +770,12 @@ export async function buildAreal(THREE, o) {
     // v542: keď klubovňa zasahuje do okna jamky, vozík do nej naráža a rozbíja vybavenie ako v prehľade: zlúčená kópia sa kreslí, pôvodné diely ostanú
     // ako neviditeľné prekážky; bar a slnečníky (brk.list / hide) ostanú samostatné, lebo sa vyrezávajú z vlastnej skupiny
     if (CLB) { const [cx, cy] = L(...AP.clubhouse.o);
-      if (cx < X0 - 80 || cx > X1 + 80 || cy < Y0 - 80 || cy > Y1 + 80) G.add(mergeStatic(THREE, CLB.group));
+      if (!o.drive && (cx < X0 - 80 || cx > X1 + 80 || cy < Y0 - 80 || cy > Y1 + 80)) G.add(mergeStatic(THREE, CLB.group));
       else { CLB.group.updateMatrixWorld(true); PC = new THREE.Group(); for (const c of CLB.carts || []) PC.attach(c); G.add(PC);   // v640: zaparkované vozíky sa nezlučujú – dajú sa odtlačiť (index.html parkCarts)
         const keep = new Set(), hid = new THREE.MeshBasicMaterial({ visible: false }); CLB.group.traverse(o => { const b = o.userData.brk; if (!b) return; for (const q of b.list ? b.list() : []) q.traverse(m => { if (m.isMesh) keep.add(m) }); for (const m of b.hide || []) keep.add(m) });
         const mg = mergeStatic(THREE, CLB.group, keep); CLB.group.traverse(o => { if (o.isMesh && !keep.has(o)) o.material = hid }); G.add(mg); G.add(CLB.group); CLC = { group: CLB.group, draw: mg, openings: CLB.openings || [] } } } }
   // kolízie s budovami: pôvodné (nezlúčené) meshe clubhouse v ENU 18-ky + matica do scény jamky (G.matrix)
-  return { group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix, src: g })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, club: CLC, carts: PC ? PC.children.slice() : null, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
+  const ext = o.drive ? { near: nearT, trees: DTR, tunnels: DTUN, away: (x, y) => !inWin(x, y, 1), out: (e, n) => !near(e, n, -34),
+    h: (e, n) => { const g = gridH(e, n), q = A.lev.query(e, n); return (q && q.w > .5 ? Math.max(g, q.h) : g) - H0 } } : null;   // e, n = ENU 18-ky; výška voči odpalisku
+  return { ext, group: G, clubhouse: CLB, coll: CLB ? { root: CLB.group, matrix: G.matrix } : null, colls: [...(CLB ? [{ root: CLB.group, matrix: G.matrix }] : []), ...(HUT ? [{ root: cloneBall(HUT), matrix: G.matrix, hut: true }] : []), ...FN.map(g => ({ root: cloneBall(g), matrix: G.matrix, src: g })), ...(SIGNS ? SIGNS.children.map(sg => ({ root: sg.clone(), matrix: G.matrix, sign: sg })) : [])], hut: HUT, fences: FN, club: CLC, carts: PC ? PC.children.slice() : null, signs: SIGNS && SIGNS.children.length ? SIGNS : null, chairs: CH, cups };
 }

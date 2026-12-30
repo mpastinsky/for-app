@@ -84,7 +84,7 @@ export function makeMulti(o) {
   // ---------- úder ----------
   const by = cid => PS.find(p => p.cid === cid);
   const ctOut = p => ct && (ct.w ? !!(CH || win && win.d) : p.cn >= ct.n), H = () => ct && ct.h;
-  function hit(p, pw, u) { if (p.st.mode !== "aim" || p.glf && p.glf.busy || ctOut(p)) return; p.st.mode = "swing"; p.ct = ct && !ct.w ? ct.id : 0; if (p.ct) p.cn++; p.turn = p.dist = 0;
+  function hit(p, pw, u) { if (p.st.mode !== "aim" || p.glf && p.glf.busy || ctOut(p)) return; p.st.mode = "swing"; if (p.vw) { p.vw = 0; p.cS = 1 } p.ct = ct && !ct.w ? ct.id : 0; if (p.ct) p.cn++; p.turn = p.dist = 0;
     const go = () => { if (p.st.mode !== "swing") return; p.msg = ""; o.run(p, S => { S.mode = "aim"; o.shot(pw, u) }); p.bk.shot(); p.tr.clear(); p.tr.add(p.ball.position.clone(), p.cam); p.fT = 0; p.vic = null; p.hold = 0 }; if (p.glf) p.glf.hit(pw, go, 0); else go() }
   // koniec úderu (volá hra z run): d = dĺžka v m, alebo null + text (voda, mimo range, košík)
   function done(p, S, d, t, hd) { S.mode = "wait"; S.wPend = 0; S.wDrop = null; S.vx = S.vy = S.vz = 0; p.wait = t && S.knk ? 3.2 : 2.6; let s = t || "";
@@ -122,6 +122,7 @@ export function makeMulti(o) {
   window.__rng = {
     pull(c, v) { const p = by(c); if (p) p.pl = v == null ? [.9, performance.now() + 6000] : v >= 0 && !ctOut(p) ? [Math.min(1.1, +v), performance.now()] : null },   // postava naprahuje spolu s prstom na mobile; bez sily = mobil so staršou stránkou (pred v647), pošle len začiatok ťahu
     turn(c, v) { const p = by(c); if (p) p.turn = +v || 0 }, dist(c, v) { const p = by(c); if (p) p.dist = +v || 0 },
+    zoom(c) { const p = by(c); if (p && p.st.mode === "aim" && !ctOut(p)) p.vw = ((p.vw || 0) + 1) % 3 },   // v717: 0 za hráčom, 1 na jamku / dopad, 2 zhora
     club(c, v) { const p = by(c); if (!p || p.st.mode !== "aim") return; p.club = (p.club + (v > 0 ? 1 : -1) + N) % N; p.tl = 0; p.st = fresh(p); p.dirty = 1 },
     shot(c, pw, u) { const p = by(c); if (p) hit(p, Math.max(.03, Math.min(1.1, +pw || 0)), Math.max(-1, Math.min(1, +u || 0))) }, contest,
     get ct() { return ct ? { n: ct.n, h: ct.h ? 1 : 0, w: ct.w ? win : null } : null },
@@ -138,6 +139,10 @@ export function makeMulti(o) {
   const cv = new THREE.Vector3(), B = new THREE.Vector3();
   function cam(p, dt) { const s = p.st, dx = Math.sin(p.aim), dy = Math.cos(p.aim), c = p.cam; let nr = .5, fv = 55;
     if (p.wt) { const f = p.glf.P.obj.position, x = f.x + p.wS * 1.5, y = -f.z + 3.2; p.cO = null; p.cP.copy(V(x, y, Math.max(f.y + 1.5, g(x, y) + .8))); p.cT.copy(f); p.cT.x += p.wS * .1; p.cT.y += 1.02; fv = 42; nr = .3; p.cS = 1 } else
+    // v717 (Martin 30.12.: „nefunguje tam zoom, resp. prepínanie kamery, to tam pridaj“): pohľad na cieľ (pri súťaži k jamke vidno dopad aj jamku) a zhora
+    if (p.vw && s.mode === "aim") { p.cO = null; const h = H(), k = p.cS ? 1 : 1 - Math.exp(-dt * 5), R = p.ring.position; p.cS = 0; let x = R.x, y = -R.z, w = 0; if (h) { const e = Math.hypot(h.x - x, h.y - y), q = e < 60 ? .5 : 0; x += (h.x - x) * q; y += (h.y - y) * q; w = e * q * 2 }
+      if (p.vw === 1) { const b = 13 + w * .75, X = x - dx * b, Y = y - dy * b, z = g(x, y); p.cP.lerp(cv.copy(V(X, Y, Math.max(z + 5 + w * .35, g(X, Y) + 2.5))), k); p.cT.lerp(cv.copy(V(x, y, z + .8)), k) }
+      else { const tx = h && Math.hypot(h.x - p.mat[0], h.y - p.mat[1]) > tgt(p) ? [h.x, h.y] : [R.x, -R.z], mx = (tx[0] + p.mat[0]) / 2, my = (tx[1] + p.mat[1]) / 2, L = Math.hypot(tx[0] - p.mat[0], tx[1] - p.mat[1]) + 14, z = L * 1.3, zz = g(mx, my); p.cP.lerp(cv.copy(V(mx - dx * z * .16, my - dy * z * .16, zz + z)), k); p.cT.lerp(cv.copy(V(mx, my, zz)), k); nr = 1 } } else
     if (s.mode === "aim" || s.mode === "swing") { p.cO = null; const [ax, ay] = ballAt(p.aim), x = p.mat[0] + ax, y = p.mat[1] + ay, z = g(x, y), k = p.cS ? 1 : 1 - Math.exp(-dt * 6); p.cS = 0;
       const bx = x - dx * 6.4 - dy * .25, by = y - dy * 6.4 + dx * .25; p.cP.lerp(cv.copy(V(bx, by, Math.max(z + 2.3, g(bx, by) + 1.2))), k); p.cT.lerp(cv.copy(V(x + dx * 14 - dy * .25, y + dy * 14 + dx * .25, z + 1.9)), k) }
     else if (p.hold > 0 && p.vic && p.vic.glf) { p.hold -= dt; p.cO = null; cv.copy(p.vic.glf.P.obj.position); cv.y += 1.1; p.cT.lerp(cv, 1 - Math.exp(-dt * 5)) }   // zásah hráča: kamera sa pozrie naňho
