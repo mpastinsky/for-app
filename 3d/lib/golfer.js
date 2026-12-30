@@ -161,9 +161,10 @@ function hairHang(THREE, G, obj, bones, free) {
 // vodič vozíka: car = cartModel (dopredu −x, volant pri z = WHEEL_Z); vráti steer(st) – natočenie volantu podľa jazdy
 export function seatDriver(THREE, G, car) {
   const g = makeGolfer(THREE, G, { lo: true, cast: true }); g.obj.position.set(0, 0, WHEEL_Z); g.obj.rotation.y = -Math.PI / 2; car.add(g.obj); let s = 0, l = 9;
-  g.pose("vozik", 1); const wv = makeWave(THREE, G, g);
-  return { who: G.who, key: G.key, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, dispose() { wv.dispose(); g.sk.dispose() },
-    steer(v) { s = Math.max(-1, Math.min(1, v)); if (wv.on) { g.pose("vozik", 1 + s); l = wv.tick() ? 9 : s; if (g.tail) g.tail() } else if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
+  g.pose("vozik", 1); const wv = makeWave(THREE, G, g); let dr = null, dk = 0;   // v702: dr = nápoj v ruke (drinks.js cartDrink)
+  return { who: G.who, key: G.key, obj: g.obj, headless: g.headless, wave: wv.go, waving: () => wv.on, drinking: () => dr || dk, dispose() { if (dr) dr.dispose(); dr = null; dk = 0; wv.dispose(); g.sk.dispose() },
+    drink(kind) { if (dk) return; const id = dk = { t: 0 }; import("./drinks.js").then(m => { if (dk === id) dr = m.cartDrink(THREE, G, g, kind) }).catch(e => { console.warn(e); if (dk === id) dk = 0 }) },
+    steer(v) { s = Math.max(-1, Math.min(1, v)); if (wv.on || dr) { g.pose("vozik", 1 + s); l = wv.on && wv.tick() ? 9 : s; if (dr) { l = 9; if (!dr.tick()) { dr.dispose(); dr = null; dk = 0; g.pose("vozik", 1 + s) } } if (g.tail) g.tail() } else if (Math.abs(s - l) > .004) { l = s; g.pose("vozik", 1 + s) } else if (g.tail) g.tail() } };
 }
 
 // hráč pri loptičke. o: { scene, camera, sun (smer k slnku), g(x,y) výška zeme, lo }

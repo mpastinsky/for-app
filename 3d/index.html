@@ -3204,17 +3204,34 @@ function startPlay(){
   // jeden snímok okna prípravy: kamera (plynulo) + čiara; prepočet dráhy len pri zmene a najviac 1/4 času
   // v688 (Martin 30.12.: pivo alebo voda s citrónom za token): čakajúci hráč pije vo svojom okne delenej TV (lib/drinks.js). DRK[i] = {D: postava s pohárom | null kým sa načíta}.
   // Kto príde na rad, nasadne do vozíka alebo začne mieriť, prestane piť; tvbridge dostane čas t a podľa neho vráti token.
-  const DRK={};
-  function drinkStart(i,look,kind,s,fin){if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();
-    import("./lib/drinks.js").then(async m=>{const sv=new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize();
-      // miesto pri loptičke (kto dohral: vedľa greenu): rovná tráva, ďaleko od stromov, vozíkov a vody, slnko skôr za kamerou
-      let B=null;const CR=[...CARTX.filter(c=>c.visible&&c.userData.pose).map(c=>c.userData.pose),...(CARTP&&CARTP.visible&&CARTPOSE?[CARTPOSE]:[])];
-      for(const rr of s.r)for(let a=0;a<12;a++){const x=s.x+Math.sin(a*Math.PI/6)*rr,y=s.y+Math.cos(a*Math.PI/6)*rr;for(let k=0;k<12;k++){const dx=Math.sin(k*Math.PI/6),dy=Math.cos(k*Math.PI/6);let z=(dx*sv.x-dy*sv.z)*-.8+rr*.05;
+  const DRK={},sunV=()=>new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize();
+  // v702 (Martin 30.12.: „postav ma tak, aby som sa zobrazil aj na súperovej obrazovke“): miesto v zábere súpera (hra, chystanie úderu, vozík) – bokom od čiary úderu, čelom k nemu.
+  // Keď sa také miesto nenájde (stromy, voda, svah), stojí ako predtým pri svojej loptičke (kto dohral: vedľa greenu).
+  const drinkCR=()=>[...CARTX.filter(c=>c.visible&&c.userData.pose).map(c=>c.userData.pose),...(CARTP&&CARTP.visible&&CARTPOSE?[CARTPOSE]:[])];
+  const drinkCams=i=>{const SP=window.__split,L=[];if(SP&&SP.on&&SP.V)for(const v of SP.V){const c=v.game?camera:v.k!=null&&SP.pl[v.k]&&SP.pl[v.k].slot!==i&&SP.d[v.k]?SP.cams[v.k]:v.prep!=null&&v.prep!==i?SP.pcam(v.prep):null;if(c)L.push({c,o:v.game?0:v.prep!=null?1:2,a:v.r[2]*innerWidth/(v.r[3]*innerHeight)})}return L.sort((a,b)=>a.o-b.o)};
+  const drV=new THREE.Vector3(),drF=new THREE.Vector3(),drIn=(c,a,x,y,z)=>{drV.copy(W(x,y,z)).applyMatrix4(c.matrixWorldInverse);if(drV.z>-.5)return null;const t=Math.tan(c.fov*Math.PI/360);return[-drV.x/drV.z/t/a,-drV.y/drV.z/t,-drV.z]};
+  function drinkSpot(i,s,sv){let B=null;const CR=drinkCR(),bad=(x,y,w)=>{let z=0;const u=surf(x,y);if(u===SURF.water||u===SURF.sand)z+=w*4;for(const t of TRUNKS)if(Math.abs(t[0]-x)<1.6&&Math.abs(t[1]-y)<1.6)z+=w*2;for(const c of CR)if(Math.hypot(c[0]-x,c[1]-y)<2.2)z+=w*2;return z};
+    for(const{c,o,a}of drinkCams(i)){c.updateMatrixWorld();c.getWorldDirection(drF);const fl=Math.hypot(drF.x,drF.z);if(fl<.25)continue;const fx=drF.x/fl,fy=-drF.z/fl,px=c.position.x,py=-c.position.z,tn=Math.tan(c.fov*Math.PI/360)*a;
+      const P=o===1?(()=>{const q=window.__mp.prepAt&&window.__split.V.find(v=>v.prep!=null&&v.prep!==i),r=q&&window.__mp.prepAt(q.prep);return r?r.s:S})():S,ax=PIN[0]-P.x,ay=PIN[1]-P.y,al=Math.hypot(ax,ay)||1;let b=null;
+      for(const d of o===2?[11,14,18]:[5,6,7,8.5,10.5,13])for(const u of[.5,.6,.7,-.5,-.6,-.7]){const x=px+fx*d+fy*u*d*tn,y=py+fy*d-fx*u*d*tn,h=gS(x,y),f=drIn(c,a,x,y,h),t=drIn(c,a,x,y,h+1.95);if(!f||!t||Math.abs(f[0])>.8)continue;
+        let z=bad(x,y,3)+Math.abs(d-(o===2?14:7))*.3+(u<0?.5:0)+Math.max(0,t[1]-.78)*12+Math.max(0,-.92-f[1])*8;
+        const bx=x-P.x,by=y-P.y,bd=Math.hypot(bx,by);if(o<2){if(bd<1.9)z+=6;for(const[gx,gy]of[[ax/al,ay/al],[fx,fy]]){const k=bx*gx+by*gy,q=Math.abs(bx*gy-by*gx);if(k>-1&&q<1.5)z+=(1.5-q)*5}if(Math.hypot(x-PIN[0],y-PIN[1])<1.6)z+=5}
+        for(let k=1;k<6;k++){const e=k/6,X=px+(x-px)*e,Y=py+(y-py)*e;if(gS(X,Y)>c.position.y+(h+1-c.position.y)*e)z+=3;for(const T of TRUNKS)if(Math.hypot(T[0]-X,T[1]-Y)<.7)z+=2}
+        const dx=(px-x)/d,dy=(py-y)/d;for(const g of[-.42,.08]){const X=x+(dx*Math.cos(g)-dy*Math.sin(g))*2.75,Y=y+(dy*Math.cos(g)+dx*Math.sin(g))*2.75;z+=bad(X,Y,1)*.5+Math.abs(gS(X,Y)-h)*1.5;if(o<2&&Math.hypot(X-P.x,Y-P.y)<1.2)z+=2.5}
+        if(!b||z<b.z)b={z,at:[x,y],dir:[px-x,py-y],o}}
+      if(b&&b.z<5)return b}
+            for(const rr of s.r)for(let a=0;a<12;a++){const x=s.x+Math.sin(a*Math.PI/6)*rr,y=s.y+Math.cos(a*Math.PI/6)*rr;for(let k=0;k<12;k++){const dx=Math.sin(k*Math.PI/6),dy=Math.cos(k*Math.PI/6);let z=(dx*sv.x-dy*sv.z)*-.8+rr*.05;
         for(const[d,w]of[[0,3],[1.4,1],[2.75,2]]){const X=x+dx*d,Y=y+dy*d,u=surf(X,Y);if(u===SURF.water||u===SURF.sand)z+=w*4;z+=Math.abs(gS(X,Y)-gS(x,y))*3;for(const t of TRUNKS)if(Math.abs(t[0]-X)<2.2&&Math.abs(t[1]-Y)<2.2)z+=w*2;for(const c of CR)if(Math.hypot(c[0]-X,c[1]-Y)<2.2)z+=w*2}
         if(!B||z<B.z)B={z,at:[x,y],dir:[dx,dy]}}}
-      const D=await m.drink(THREE,{scene,look,kind,at:B.at,dir:B.dir,g:gS,gv:gV,sun:sv,lo:TVL,layer:24+i,far:camera.far});if(DRK[i]!==q){D.dispose();return}q.D=D;lay()}).catch(e=>{console.warn(e);drinkStop(i)})}
+    return B}
+  // súperov záber sa zmenil (dopadla loptička, chystá ďalší úder) a pijúceho už nevidí → raz-dva razy sa postaví nanovo k nemu
+  function drinkFollow(i,q,dt){const D=q.D,gv=window.__split&&window.__split.V&&window.__split.V.find(v=>v.game);if(!gv||S.mode!=="aim"||q.mv>1||D.t>8)return q.out=0;const[x,y,h]=D.at,f=drIn(camera,gv.r[2]*innerWidth/(gv.r[3]*innerHeight),x,y,h+1.2);
+    if(f&&Math.abs(f[0])<.95&&Math.abs(f[1])<.98&&f[2]<22)return q.out=0;if((q.out+=dt)<.7)return;q.out=0;q.mv++;const B=drinkSpot(i,q.s,sunV());if(B.o===0)D.move(B.at,B.dir)}
+  function drinkStart(i,look,kind,s,fin){if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin,s,mv:0,out:0};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();
+    import("./lib/drinks.js").then(async m=>{const sv=sunV(),B=drinkSpot(i,s,sv);
+      const D=await m.drink(THREE,{scene,look,kind,at:B.at,dir:B.dir,g:gS,gv:gV,sun:sv,lo:TVL,far:camera.far});if(DRK[i]!==q){D.dispose();return}q.D=D;lay()}).catch(e=>{console.warn(e);drinkStop(i)})}
   function drinkStop(i){const q=DRK[i];if(!q)return;delete DRK[i];const t=q.D?q.D.t:0,ok=!!(q.D&&q.D.done());if(q.D)q.D.dispose();try{q.fin(t,ok)}catch(e){console.warn(e)}const SP=window.__split;if(SP&&SP.on&&SP.lay)setTimeout(SP.lay,0)}
-  function drinkView(i){const q=DRK[i],now=performance.now(),dt=q.lt?Math.min(.1,(now-q.lt)/1000):0;q.lt=now;q.D.tick(dt);if(q.D.done()&&!q.end){q.end=1;setTimeout(()=>drinkStop(i),0)}return q.D.cam}
+  function drinkView(i){const q=DRK[i],now=performance.now(),dt=q.lt?Math.min(.1,(now-q.lt)/1000):0;q.lt=now;drinkFollow(i,q,dt);q.D.tick(dt);if(q.D.done()&&!q.end){q.end=1;setTimeout(()=>drinkStop(i),0)}return q.D.cam}
   window.__drink={start:drinkStart,stop:drinkStop,on:i=>DRK[i]?DRK[i].D?2:1:0,raw:DRK};
   function prepView(i,s,p){let v=PVW[i];if(!v){const L=20+i,mat=new THREE.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:.85,depthWrite:false,alphaMap:DASH,alphaTest:.5});v=PVW[i]={cam:new THREE.PerspectiveCamera(55,1,1,camera.far),arc:new THREE.Mesh(new THREE.BufferGeometry(),mat),ring:new THREE.Mesh(ring.geometry,ring.material),k:"",t:0,ms:0,lt:0};
       v.arc.renderOrder=6;v.ring.renderOrder=ring.renderOrder;v.arc.frustumCulled=false;for(const o of [v.arc,v.ring]){o.layers.set(L);scene.add(o)}v.cam.layers.enable(L)}

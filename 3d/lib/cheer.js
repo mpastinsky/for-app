@@ -90,6 +90,8 @@ export function makeCheer(THREE, G, P, o = {}) {
     sk = k; const A = own.attributes.position, a = A.array, b = src.attributes.position.array, I = G.smile.id, D = G.smile.dv; for (let i = 0; i < I.length; i++) for (let j = 0; j < 3; j++) a[I[i] * 3 + j] = b[I[i] * 3 + j] + D[i * 3 + j] * 1e-6 * k; A.needsUpdate = true };
   let t = 0; const api = { kind, get t() { return t }, set(v, dt) { t = v; apply(at(t), dt); smile(o.smile ? o.smile(t) : Math.min(1, ss(t / .4))) }, tick(dt) { api.set(t + dt, dt); return t < CHEER_T },
     dispose() { if (own) { smile(0); P.face(null); for (const n in own.attributes) if (n !== "position") delete own.attributes[n]; own.index = null; own.dispose(); own = null } } };
+  // cartDrink (drinks.js): len pravá ruka nad inou pózou (vodič vozíka); trup je natočený ako v tej póze
+  api.reachR = h => { bn.spine01.getWorldQuaternion(qC); arm("R", h) };
   return api;
 }
 
