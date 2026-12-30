@@ -3270,7 +3270,7 @@ function startPlay(){
     for(const d of[2.6,3.4,4.4,6])for(let k=0;k<24;k++){const t=k*Math.PI/12,x=S.x+Math.cos(t)*d,y=S.y+Math.sin(t)*d,f=x-S.x,g=y-S.y,al=f*ux+g*uy,sd=Math.abs(f*uy-g*ux),u=surf(x,y);if(al>-1&&al<l+1.2&&sd<1.3||Math.hypot(x-PIN[0],y-PIN[1])<1.3||u===SURF.water||u===SURF.sand||TRUNKS.some(T=>Math.hypot(T[0]-x,T[1]-y)<1))continue;
       const h=gS(x,y),p=drIn(camera,a,x,y,h+.9),q=drIn(camera,a,x,y,h+1.75);const z=(p&&q&&Math.abs(p[0])<.82&&p[1]>-.95&&q[1]<.95?0:4)+Math.abs(d-4)*.2+(al<0?1:0)+Math.abs(h-gS(S.x,S.y));if(!b||z<b.z)b={z,at:[x,y]}}
     return b&&b.at}
-  // v729 (Martin 30.12.: „nepremiestňuj postavy svojvoľne; ak sa raz pozerá z jednej časti, nepresúvaj ju na inú, len ju otoč“): miesto sa vyberie len raz pri kúpe nápoja, potom sa už iba otáča – k súperovi (pije) alebo za loptičkou (sleduje)
+  // v730 (Martin 30.12.: „nepremiestňuj postavy svojvoľne; ak sa raz pozerá z jednej časti, nepresúvaj ju na inú, len ju otoč“): miesto sa vyberie len raz pri kúpe nápoja, potom sa už iba otáča – k súperovi (pije) alebo za loptičkou (sleduje)
   function drinkFollow(i,q,dt){const o=window.__oppCam(i);if(q.w)q.D.watch(S.mode==="ride"&&o?[o[0],o[1],gS(o[0],o[1])+1.2]:[S.x,S.y,S.z],o,dt);else if(o)q.D.face(o[0],o[1],dt)}
   // v711 (Martin 30.12.: „ak hráč dopije pri súperovom puttingu, nechaj ho tam dívať sa na jeho loptičku a ak súper netrafí jamku, nech sa zasmeje“): q.w = pozerá sa.
   // Ostáva, kým súper patuje; končí, keď sám začne mieriť, sadne do vozíka, príde na rad alebo sa jamka skončí. drinkMiss volá stopBall().
