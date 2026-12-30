@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v730 (Martin 30.12.): kto pije a pozerá sa, ostáva na jednom mieste a len sa otáča
 // v729 (Martin 30.12.): tanček s bruchom len občas
 // v728 (Martin 30.12.): zvuk pitia, smiechu a rozbitého pohára (nahrávky CC0)
 // v727 (Martin 30.12.): po dohratí akadémie alebo 18-ky ponuka „Nové kolo“ namiesto zopakovania jamky (mobil, počítač, TV)
@@ -395,7 +396,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v729";
+const CACHE = "for-v730";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
