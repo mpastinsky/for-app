@@ -30,7 +30,7 @@ export function makeWave(THREE, G, g) {
   const to = (b, q, k) => { b.parent.getWorldQuaternion(qP); b.getWorldQuaternion(qW); qW.slerp(q, k); b.quaternion.copy(qP.invert()).multiply(qW); b.updateMatrixWorld(true) };
   let t0 = -1, t = 0, end = 0, k0 = 0, own = null, sk = 0, taps = 0, tapT = -9, fT = -1;
   // v666: úsmev = posuny vrcholov z golfer.bin / golferka.bin (G.smile, zmerané z Martinových obrázkov); zuby sú súčasť modelu, pri zavretých ústach ich kryjú pery
-  function smile(k) { const S = G.smile; if (!own) { if (!k) return; own = new THREE.BufferGeometry(); for (const n in G.lo.attributes) own.setAttribute(n, G.lo.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(G.lo.attributes.position.array.slice(), 3)); own.setIndex(G.lo.index); own.boundingSphere = G.lo.boundingSphere; g.face(own) }
+  function smile(k) { const S = G.smile; if (k !== sk && g.beardSmile) g.beardSmile(k); if (!own) { if (!k) return; own = new THREE.BufferGeometry(); for (const n in G.lo.attributes) own.setAttribute(n, G.lo.attributes[n]); own.setAttribute("position", new THREE.BufferAttribute(G.lo.attributes.position.array.slice(), 3)); own.setIndex(G.lo.index); own.boundingSphere = G.lo.boundingSphere; g.face(own) }
     if (k !== sk) { sk = k; const A = own.attributes.position, P = A.array, P0 = G.lo.attributes.position.array, I = S.id, D = S.dv, n = I.length; for (let q = 0; q < n; q++) for (let j = 0, i = I[q] * 3; j < 3; j++) P[i + j] = P0[i + j] + D[q * 3 + j] * 1e-6 * k; A.clearUpdateRanges(); A.addUpdateRange(I[0] * 3, (I[n - 1] - I[0] + 1) * 3); A.needsUpdate = true } }
   return {
     get on() { return t0 < 0 ? 0 : fT < 0 ? 1 : 2 },

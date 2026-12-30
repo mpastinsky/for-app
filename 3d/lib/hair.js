@@ -15,7 +15,7 @@ export const isOldHair = (G, i) => { const [u, v] = px(G, i); return G.who === "
 
 // polomer lebky a vnútra šiltovky v smeroch (uhol okolo hlavy × uhol od temena), raz na model
 const SK = new WeakMap(), NT = 144, NP = 61;
-function skull(G) {
+export function skull(G) {
   if (SK.get(G)) return SK.get(G); const P = G.body.attributes.position.array, I = G.body.index.array, J = G.body.attributes.skinIndex.array, W = G.body.attributes.skinWeight.array, hd = G.bones.findIndex(b => b[0] === "head"), f = G.who === "f", C = [0, f ? 1.785 : 1.765, .035];
   const S = new Float32Array(NT * NP), K = new Float32Array(NT * NP).fill(9), B = G.body.attributes.uv; const dir = []; for (let p = 0; p < NP; p++) for (let t = 0; t < NT; t++) { const a = t / NT * 2 * PI, q = p / (NP - 1) * PI * .85; dir.push([Math.sin(a) * Math.sin(q), Math.cos(q), Math.cos(a) * Math.sin(q)]) }
   for (let n = 0; n < I.length; n += 3) { const v = [I[n], I[n + 1], I[n + 2]]; if (J[v[0] * 4] !== hd && P[v[0] * 3 + 1] < 1.56) continue; if (v.some(i => P[i * 3 + 1] < 1.55)) continue; const cap = isCap(G, v[0]), [u0, v0] = px(G, v[0]); if (!cap && (isTail(G, v[0]) || isBand(G, v[0]) || u0 > 511 && v0 < 1156)) continue;

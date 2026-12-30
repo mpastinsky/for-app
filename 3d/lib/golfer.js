@@ -66,7 +66,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const free = []; if (G.hang) for (const c of G.hang) for (let i = 0; i < c.p.length - 1; i++) { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; b.matrixWorld.makeTranslation(...c.p[i]); free.push(b); inv.push(new THREE.Matrix4().makeTranslation(-c.p[i][0], -c.p[i][1], -c.p[i][2])) }   // voľné vlasy (hair.js)
   const sk = new THREE.Skeleton(bones.concat(free), inv), id = new THREE.Matrix4(), bs = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
   const skin = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = "detached"; s.bind(sk, id); s.boundingSphere = bs; s.userData.noSig = 1; s.userData.noColl = 1; obj.add(s); return s };
-  const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat), acc = G.acc ? skin(G.acc, G.accmat) : null; body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
+  const body = skin(o.lo ? G.lo : G.body, G.mat), alpha = o.lo ? null : skin(G.alpha, G.amat), hand = skin(G.hand, G.hmat), acc = G.acc ? skin(G.acc, G.accmat) : null, beard = G.beard ? skin(o.lo ? G.beardlo : G.beard, G.beardmat) : null, hair = G.hair ? skin(o.lo ? G.hairlo : G.hair, G.hairmat) : null; if (hair) { hair.receiveShadow = true; hair.castShadow = !!o.cast } body.receiveShadow = hand.receiveShadow = true; body.castShadow = hand.castShadow = !!o.cast;
   obj.scale.setScalar(G.scale); const tail = G.hang ? hairHang(THREE, G, obj, bones, free) : G.tail && tailSwing(THREE, G, obj, bones);
   const club = {};
   let cur = null, bl = 0, blT = 0; const Qa = new Float32Array((N + 1) * 4), Qf = new Float32Array((N + 1) * 4), Ta = new Float32Array(7), Tf = new Float32Array(7);
@@ -93,18 +93,21 @@ export function makeGolfer(THREE, G, o = {}) {
   const setClub = k => { for (const q in club) club[q].visible = q === k };
   // tieň na zemi: tá istá postava „splasnutá“ v smere slnka do roviny trávnika (mapa tieňov ihriska je na postavu prihrubá a prekresľovala by sa celá).
   // Stencil 0x40 = každý bod sa stmaví len raz; kreslí sa úplne nakoniec, jamka (stencil 1) je už hotová.
-  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on; if (acc) acc.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
+  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on; if (acc) acc.visible = !on; if (beard) beard.visible = !on; if (hair) hair.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-    const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.hand, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h];
+    const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.hand, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h]; if (G.hairlo) { const w = new THREE.SkinnedMesh(G.hairlo, m); w.bindMode = "detached"; w.bind(sk, id); sh.push(w) }
     for (const s of sh) { s.matrixAutoUpdate = false; s.frustumCulled = false; s.renderOrder = 30; s.visible = false; s.userData.noSig = 1; o.scene.add(s) } }
   // sun = smer k slnku, n = normála zeme, p = bod roviny (svet)
-  const shadow = (on, sun, n, p) => { if (!sh) return; const k = on && obj.visible; sh[0].visible = sh[2].visible = !!k; const c = Object.keys(club).find(q => club[q].visible); sh[1].visible = !!(k && c); if (!k) return;
+  const shadow = (on, sun, n, p) => { if (!sh) return; const k = on && obj.visible; sh[0].visible = sh[2].visible = !!k; if (sh[3]) sh[3].visible = !!k; const c = Object.keys(club).find(q => club[q].visible); sh[1].visible = !!(k && c); if (!k) return;
     const i = 1 / Math.max(.12, n.dot(sun)), d = n.dot(p); P.set(1 - sun.x * n.x * i, -sun.x * n.y * i, -sun.x * n.z * i, sun.x * d * i, -sun.y * n.x * i, 1 - sun.y * n.y * i, -sun.y * n.z * i, sun.y * d * i, -sun.z * n.x * i, -sun.z * n.y * i, 1 - sun.z * n.z * i, sun.z * d * i, 0, 0, 0, 1);
-    obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true; sh[2].matrix.copy(sh[0].matrix); sh[2].matrixWorldNeedsUpdate = true;
+    obj.updateMatrixWorld(); sh[0].matrix.multiplyMatrices(P, obj.matrixWorld); sh[0].matrixWorldNeedsUpdate = true; sh[2].matrix.copy(sh[0].matrix); sh[2].matrixWorldNeedsUpdate = true; if (sh[3]) { sh[3].matrix.copy(sh[0].matrix); sh[3].matrixWorldNeedsUpdate = true }
     if (c) { sh[1].geometry = club[c].geometry; sh[1].matrix.multiplyMatrices(P, club[c].matrixWorld); sh[1].matrixWorldNeedsUpdate = true } };
   const unshadow = () => { if (sh) for (const s of sh) o.scene.remove(s); sh = null };
-  return Object.assign(api, { unshadow, who: G.who, tail, obj, bones, sk, headless, face, isHeadless: () => hl, pose, blend, setClub, shadow, body, club, hip: () => hip().clone(), clubAt: () => [new THREE.Vector3(Ta[3], Ta[4], Ta[5]), new THREE.Quaternion().fromArray(Qa, N * 4)],
+  // brada sa pri úsmeve pohne s kožou
+  const beardSmile = k => { if (!beard || !G.smile) return; let g = beard.geometry; const S = g.userData.sm, P0 = g.userData.p0; if (!g.userData.own) { if (!k) return; const n = new THREE.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setAttribute("position", new THREE.BufferAttribute(g.attributes.position.array.slice(), 3)); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; n.userData = { sm: S, p0: g.attributes.position.array, own: 1 }; beard.geometry = n; return beardSmile(k) }
+    const a = g.attributes.position; for (let i = 0; i < S.length; i++) a.array[i] = P0[i] + S[i] * k; a.needsUpdate = true };
+  return Object.assign(api, { beardSmile, unshadow, who: G.who, tail, obj, bones, sk, headless, face, isHeadless: () => hl, pose, blend, setClub, shadow, body, club, hip: () => hip().clone(), clubAt: () => [new THREE.Vector3(Ta[3], Ta[4], Ta[5]), new THREE.Quaternion().fromArray(Qa, N * 4)],
     addClub(k, g) { const m = club[k] = new THREE.Mesh(g, G.cmat); m.visible = false; m.userData.noSig = 1; m.frustumCulled = false; obj.add(m) } });
 }
 
