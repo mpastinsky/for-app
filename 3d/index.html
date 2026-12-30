@@ -3201,7 +3201,7 @@ function startPlay(){
     dist(s,p,v){asPl(s,p,()=>{if(!CLUBS[S.club].a)return;const L0=tgtL(),NP=CLUBS.length-1,mx=S.man?carry():CLUBS[S.tee?0:Math.min(CLUBS[0].k==="D"?1:0,NP-1)].c*S.lie.m,L=Math.max(3,Math.min(mx,L0+v*Math.max(6,L0*.15)));if(!S.man)pickClub(L);S.tl=Math.max(3,Math.min(L,carry()))});mapDirty=1},
     info(s,p){return asPl(s,p,()=>{const c=CLUBS[S.club],d=toPin();return{club:c.n,full:!!c.a,carry:Math.round(carry()),L:c.a?Math.round(tgtL()):0,pin:c.a?Math.round(d):Math.round(d*10)/10,strokes:S.strokes,lie:S.lie===SURF.sand?"sand":S.lie===SURF.rough?"rough":"fair",q:c.a?tgtL()/carry():1}})}};
   // jeden snímok okna prípravy: kamera (plynulo) + čiara; prepočet dráhy len pri zmene a najviac 1/4 času
-  // v687 (Martin 30.12.: pivo alebo voda s citrónom za token): čakajúci hráč pije vo svojom okne delenej TV (lib/drinks.js). DRK[i] = {D: postava s pohárom | null kým sa načíta}.
+  // v688 (Martin 30.12.: pivo alebo voda s citrónom za token): čakajúci hráč pije vo svojom okne delenej TV (lib/drinks.js). DRK[i] = {D: postava s pohárom | null kým sa načíta}.
   // Kto príde na rad, nasadne do vozíka alebo začne mieriť, prestane piť; tvbridge dostane čas t a podľa neho vráti token.
   const DRK={};
   function drinkStart(i,look,kind,s,fin){if(DRK[i])return;const q=DRK[i]={D:null,lt:0,fin};const lay=()=>{const SP=window.__split;if(SP&&SP.on&&SP.lay)SP.lay()};lay();

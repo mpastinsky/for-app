@@ -69,7 +69,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 #turn{position:fixed;left:0;right:0;top:26px;height:34px;line-height:34px;text-align:center;font-size:18px;font-weight:800;z-index:9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 #turn.mine{background:#2f9a55;color:#fff;animation:tnP 1.2s ease-in-out infinite}@keyframes tnP{50%{background:#46c472}}body.tb .v{top:60px}
 #ds{white-space:pre-line}.hg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.hg button{padding:12px 0;font-size:18px}.ctr h2{margin:0;font-size:26px}.ctr p{margin:0;font-size:18px;opacity:.85}
-/* v687: pivo / voda s citrónom za token */
+/* v688: pivo / voda s citrónom za token */
 .dkb{width:100%;max-width:420px;margin:0 auto;text-align:center}.dkb small{display:block;font-size:15px;opacity:.85;margin-bottom:6px}.dkb button{font-size:17px;padding:14px 6px;background:#8a5a12}.dkb [data-d=voda]{background:#1f6f8f}.dkb button:disabled{opacity:.45}
 .rkb{background:#b98a3c}.rkb.big{font-size:22px}#kv{overflow:hidden}#kc{flex:1 1 auto;min-height:0;width:100%;border-radius:18px;touch-action:none;background:#e6d3a0}
 /* v660: výber loptičky */
@@ -180,7 +180,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=687;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=688;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -244,7 +244,7 @@ function render(pm){const m=st;
   {const inG=!!m.mode&&!/^(lobby|ov|load)$/.test(m.mode)||m.mode==="ride";for(const b of document.querySelectorAll("#mv .ph1"))b.hidden=!(m.ph>0||m.hb);$("mback").hidden=!(inG&&(m.ph>0||m.rg));$("mrg").hidden=!!m.rg||m.mode==="load";$("mcrs").hidden=!m.rg;for(const b of document.querySelectorAll("#mv .ovb"))b.hidden=!!m.rg;$("zm").hidden=!!m.rg;for(const b of document.querySelectorAll(".ctb")){b.hidden=!m.rg||m.mode==="load";b.textContent=m.ct&&!m.ct.w?"✕ Ukončiť súťaž":"🏆 Súťaž: 5 loptičiek"}$("mrnb").hidden=m.mode!=="ov"}
   $("lgo").hidden=$("lrg").hidden=$("lwd").hidden=m.mode!=="lobby";for(const b of document.querySelectorAll(".scb")){b.hidden=m.mode==="lobby"||!!m.rg;b.textContent=m.sc?"✕ Skryť scorekartu na TV":"📋 Zobraziť scorekartu na TV"}   // v475: správca – scorekarta skupiny na TV
   {const P=mp&&m.pl[m.me];$("drv").hidden=!(P&&P.cr&&m.mode!=="done"&&m.mode!=="load")}   // v453 (Martin 17.12.: „ak hráč odohrá, nezatváraj mu displej, umožni mu jazdiť na vozíku“)
-  for(const e of document.querySelectorAll(".dkb")){const k=m.dk;e.hidden=!k||m.mode==="done"||m.mode==="load"||!!e.closest("#av")&&!m.pre;if(e.hidden)continue;   // v687: čakáš na súpera → pivo alebo voda s citrónom za token
+  for(const e of document.querySelectorAll(".dkb")){const k=m.dk;e.hidden=!k||m.mode==="done"||m.mode==="load"||!!e.closest("#av")&&!m.pre;if(e.hidden)continue;   // v688: čakáš na súpera → pivo alebo voda s citrónom za token
     e.firstChild.textContent=k.on?"Na zdravie! Pozri sa na TV":k.n?"Nápoj za 1 token · máš "+k.n+(k.n===1?" token":k.n<5?" tokeny":" tokenov"):"Nápoj stojí 1 token, získaš ho za vyhratú jamku";for(const b of e.querySelectorAll("button"))b.disabled=!!k.on||!k.n}
   $("mkb").hidden=!m.cg;if(m.cg)$("mkb").textContent=m.mk?"⚪ Vrátiť":"🪙 Marker";   // v417: marker aj pre hráča na rade / jediného hráča
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile

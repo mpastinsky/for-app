@@ -1,4 +1,4 @@
-// v687 (Martin 30.12.: „ak hráč čaká na súpera v multiplayeri, môže si okrem jazdenia kúpiť pivo… stojí 1 token, ktorý získa, keď vyhrá jamku“,
+// v688 (Martin 30.12.: „ak hráč čaká na súpera v multiplayeri, môže si okrem jazdenia kúpiť pivo… stojí 1 token, ktorý získa, keď vyhrá jamku“,
 // „daj na výber pivo a vodu s citrónom a ukáž aj, ako danú vodu či pivo vypije“): hráč s pohárom vo svojom okne na TV.
 // Pohyb = pózy pre makeCheer (cheer.js). Pohár drží pravá ruka; pri pití IK dá okraj pohára presne k perám. Hladina je stále vodorovná a tekutiny je najviac toľko,
 // koľko sa pri danom náklone v pohári udrží – pije sa teda samotným nakláňaním. Tokeny a ponuka na mobile: airconsole/tvbridge.js, controller.html.
