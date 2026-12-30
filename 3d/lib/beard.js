@@ -40,7 +40,8 @@ export const BEARDS = [
 
 const TH = (x, z) => Math.abs(Math.atan2(x, z - .06)) * 180 / Math.PI;
 // farba brady: z farby vlasov, o niečo teplejšia; svetlé vlasy majú bradu tmavšiu, aby ju bolo vidno na pleti
-export function beardColor(hair, tone) { const c = hair || [70, 50, 34], l = c[0] * .3 + c[1] * .59 + c[2] * .11, d = ss(100, 210, l), up = 1 - ss(20, 60, l), k = tone * (1 - .34 * d); return c.map((v, j) => Math.min(235, (v * [1.02, 1.0 - .13 * d, .98 - .22 * d][j] + up * [17, 12, 9][j]) * k)) }
+// vlastná farba brady (own, v677) ostane taká, akú si hráč vybral – svetlá sa nestmavuje
+export function beardColor(hair, tone, own = hair && hair.own) { if (own) { const q = Math.max(.8, Math.min(1.12, tone)), dk = 1 - ss(20, 60, hair[0] * .3 + hair[1] * .59 + hair[2] * .11); const y = Math.max(0, Math.min(1, (hair[1] - hair[2]) / 60)); return [0, 1, 2].map(j => Math.min(238, (hair[j] + dk * [15, 11, 8][j]) * q * (j === 1 ? 1 - .07 * y : 1))) } const c = hair || [70, 50, 34], l = c[0] * .3 + c[1] * .59 + c[2] * .11, d = ss(100, 210, l), up = 1 - ss(20, 60, l), k = tone * (1 - .34 * d); return c.map((v, j) => Math.min(235, (v * [1.02, 1.0 - .13 * d, .98 - .22 * d][j] + up * [17, 12, 9][j]) * k)) }
 
 // body-y povrchu: rovnomerne po ploche trojuholníkov s hustotou dens(th, y) na mm²; cb(p, n, uv, J, tri, bary)
 const TRI = new WeakMap();

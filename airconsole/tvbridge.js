@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 676;
+const CTLV = 677;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -480,7 +480,7 @@ function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
 function setProf(i, m) {
   const c = PL[i]; if (!c || !m) return; const n = String(m.n || "").trim().slice(0, 14), gg = m.g === "f" ? "f" : m.g === "m" ? "m" : "";
   const b = Number.isInteger(m.b) && m.b >= 0 && m.b < BALLS.length ? m.b : null;
-  const t = typeof m.t === "string" ? m.t.slice(0, 12) : "", l = typeof m.l === "string" && /^[0-9a-z]{1,24}$/.test(m.l) ? m.l : "";
+  const t = typeof m.t === "string" ? m.t.slice(0, 12) : "", l = typeof m.l === "string" && /^[0-9a-z]{1,24}(-([0-9a-z]{4}){1,12})?$/.test(m.l) ? m.l : "";
   const o = PROF[c]; if (o && o.n === n && o.g === gg && o.b === b && (o.t || "") === t && (o.l || "") === l) return; PROF[c] = { n, g: gg, b, t, l }; balls(); { const gg2 = G(); if (gg2 && MP.on) { tint(gg2.ball, MP.cur); ghosts() } else if (gg2 && i === 0) tint(gg2.ball, 0) } ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud(); try { const S = window.__split; if (S && S.on && S.lay) S.lay() } catch (e) {}   // v473: meno v okne delenej TV hneď
   const g = G(); if (g && !MP.T0) { ensureT0(); return }   // prepare použije už nový profil
   if (!g) return;

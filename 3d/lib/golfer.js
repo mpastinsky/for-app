@@ -17,9 +17,10 @@ export const ownLook = w => { try { return okCode(localStorage.getItem("for.look
 // v662: podoba hráča = pohlavie + koľký je v poradí medzi hráčmi toho istého pohlavia ("m", "m1", "f2" …), aby sa hráči v spoločnej hre odlišovali (lib/looks.js)
 // v665: vlastná postava z výberu (lib/wardrobe.js) má prednosť: na TV z profilu v mobile (__mp.look), inak uložená v zariadení (for.look.m / for.look.f)
 export function lookOf(slot) { const M = window.__mp; if (M && M.look) return M.look(slot || 0); const u = golferOf(slot), q = ownLook(u); if (q) return u + "~" + q; const w = golferOf(slot); let n = 0; for (let i = 0; i < (slot || 0); i++) if (golferOf(i) === w) n++; n %= LOOKN; return n ? w + n : w }
-export function loadGolfer(THREE, who = "m") {
+export function loadGolfer(THREE, who = "m", raw) {   // raw = holý model pre dress(); v677: aj základná podoba ("m", "f") sa oblieka, inak hráč bez úprav nemal strnisko, ktoré ponuka ukazuje ako vybraté
   if (who[1] === "~" && !LOAD[who]) { const C = Object.keys(LOAD).filter(k => k[1] === "~"); if (C.length > 5) delete LOAD[C[0]] }   // vlastné podoby: v pamäti len posledných 6
-  if (who.length > 1) return LOAD[who] || (LOAD[who] = loadGolfer(THREE, who[0]).then(G => dress(THREE, G, who)).catch(e => { delete LOAD[who]; throw e }));
+  if (who.length > 1) return LOAD[who] || (LOAD[who] = loadGolfer(THREE, who[0], 1).then(G => dress(THREE, G, who)).catch(e => { delete LOAD[who]; throw e }));
+  if (!raw) return LOAD["=" + who] || (LOAD["=" + who] = loadGolfer(THREE, who, 1).then(G => dress(THREE, G, who)).catch(e => { delete LOAD["=" + who]; throw e }));
   return LOAD[who] || (LOAD[who] = (async () => {
     const r = await fetch(new URL(who === "f" ? "../models/golferka.bin" : "../models/golfer.bin", import.meta.url)); if (!r.ok) throw new Error("golfer " + who + " " + r.status);
     const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
