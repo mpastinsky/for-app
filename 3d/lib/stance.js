@@ -24,8 +24,12 @@ export function stance(THREE, G, P) {
   const hold = a => { const c = qc.clone().multiply(Q().setFromAxisAngle(V(0, 1, 0), a)); return arm("L", rp.clone().applyQuaternion(c).add(tip), V(...GRIP.e), null, null, c.multiply(rq)) }; let ba = 0, bs = 9;
   for (let a = -Math.PI; a < Math.PI; a += .1) { for (const n of ["upperarm01.L", "lowerarm01.L", "lowerarm02.L", "wrist.L"]) B(n).quaternion.identity(); B("upperarm01.L").updateMatrixWorld(true); const h = hold(a), c = h.bend + Math.abs(h.tw) * .45; if (c < bs) { bs = c; ba = a } }
   for (const n of ["upperarm01.L", "lowerarm01.L", "lowerarm02.L", "wrist.L"]) B(n).quaternion.identity(); B("upperarm01.L").updateMatrixWorld(true); fist.h = hold(ba); for (const [n, q] of FG) B(n).quaternion.copy(q); B("wrist.L").updateMatrixWorld(true);
-  // v668 (Martin 30.12., obrázok): pravá ruka voľne visí pri tele, prsty mierne pokrčené
-  const sh = pos(B("upperarm01.R")), out = (f ? .10 : .055) + (hw - 1) * .30, hR = arm("R", V(sh.x - out, sh.y - (f ? .475 : .50), sh.z + .035), V(-.35, 0, -1), V(.05, -1, .10), V(1, 0, -.28)); for (const [i, k] of [[2, .75], [3, .95], [4, 1.1], [5, 1.2]]) [.28, .42, .25].forEach((v, j) => B(`finger${i}-${j + 1}.R`).quaternion.setFromAxisAngle(hR.ax, v * k)); B("finger1-1.R").quaternion.setFromAxisAngle(hR.ax, -.5);
+  // v683 (Martin 30.12.: „pravú ruku akoby mal vo vačku… daj ju prirodzene zvesenú dole“): takmer vystretá ruka visí vedľa stehna, dlaň k telu, prsty pri sebe a mierne pokrčené
+  const sh = pos(B("upperarm01.R")), ln = H("upperarm01.R").distanceTo(H("lowerarm01.R")) + H("lowerarm01.R").distanceTo(H("wrist.R")), out = (f ? RH.of : RH.om) + (hw - 1) * .34; arm("R", V(-out, -1, RH.z).normalize().multiplyScalar(ln * RH.len).add(sh), V(-.25, 0, -1), V(.06, -1, .06), V(1, .05, -.42));
+  { const W = H("wrist.R"), h = n => H(n + ".R").sub(W), hk = h("finger3-1").normalize(), u = h("finger2-1").sub(h("finger5-1")); u.addScaledVector(hk, -u.dot(hk)).normalize(); const pn = V().crossVectors(hk, u).normalize(); if (pn.dot(h("finger3-3").sub(h("finger3-1"))) < 0) pn.negate();
+    const put = (i, D, z) => { let qp = Q(); const A = [1, 2, 3].map(j => h(`finger${i}-${j}`)); A.push(A[2].clone().multiplyScalar(2).sub(A[1])); D.forEach((d, j) => { const q = basis(d, z).multiply(basis(A[j + 1].clone().sub(A[j]), u).invert()); B(`finger${i}-${j + 1}.R`).quaternion.copy(qp.invert().multiply(q)); qp = q }) }, dir = (a, s) => hk.clone().multiplyScalar(Math.cos(a)).addScaledVector(pn, Math.sin(a)).addScaledVector(u, s);
+    for (const [i, a, s] of [[2, .24, -.09], [3, .30, -.02], [4, .37, .06], [5, .44, .15]]) put(i, [dir(a, s), dir(a + .38, s * .5), dir(a + .62, 0)], u);
+    const th = (a, b, c) => hk.clone().multiplyScalar(a).addScaledVector(u, b).addScaledVector(pn, c); put(1, [th(.62, .62, .5), th(.9, .30, .32), th(.95, .08, .3)], u) }
   root.parent.updateMatrixWorld(true); if (P.tail) P.tail();
 }
 
@@ -50,4 +54,5 @@ export function fist(THREE, G, H) {
   const rq = basis(V(1, 0, 0), V(0, 1, 0)).multiply(basis(ex, c).invert()), rp = C.clone().negate().applyQuaternion(rq); rp.y -= tip[2][1] + GRIP.top; return { rp, rq, FG };
 }
 const GRIP = { phi: -.48, at: 1.04, flesh: .0125, thumb: .019, end: 1.75, top: .042, z: .2, x: 0, e: [.55, 0, -.6] };   // phi = sklon palice v dlani, at = miesto pod prstami, top = koľko gripu trčí nad ukazovákom
-export { GRIP };
+const RH = { of: .20, om: .17, z: .05, len: .985 };   // pravá ruka: odklon od tela, dopredu, vystretie
+export { GRIP, RH };
