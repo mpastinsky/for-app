@@ -1836,7 +1836,7 @@ function REC0(){const LSK="for.round",LSA="for.rounds",NEWAFTER=8*3600e3;
       const n0=R.shots.length;R.shots=R.shots.filter(s=>!(s.src==="hra"&&s.h===h));if(R.shots.length!==n0){delete R.holes[h];save()}},
     shot(o){cur=Object.assign({src:"hra",t:new Date().toISOString()},o,{from:llOf(...o.from)});cur._f=o.from},
     end(x,y,pin,res,pen){if(!cur)return;cur.to=llOf(x,y);cur.d=r1(Math.hypot(x-cur._f[0],y-cur._f[1]));cur.pin=r1(pin);cur.res=res;if(pen)cur.pen=1;delete cur._f;R.shots.push(cur);cur=null;save()},
-    pen(k){const s=R.shots[R.shots.length-1];if(s&&s.src==="hra"){s.pen=(s.pen||0)+k;save()}},   // v722: nehrateľná loptička
+    pen(k){const s=R.shots[R.shots.length-1];if(s&&s.src==="hra"){s.pen=(s.pen||0)+k;save()}},   // v724: nehrateľná loptička
     holed(h,n){R.holes[h]=n;save()}};
   // ---- GPS trasa (vlastné sledovanie, nezávislé od modrej bodky; v hre beží bez vykresľovania)
   const recOn=()=>{try{return localStorage.getItem("for.rec")==="1"}catch(e){return false}};
@@ -3169,9 +3169,9 @@ function startPlay(){
   // v410 (Martin 14.12.): strmá hrana (bunker pri greene) – výletový uhol aspoň taký, aby loptička prešla ponad hranu v prvých 8 m (predtým na jamke 8 narazila hneď do steny a zaborila sa stále na tom istom mieste)
   // v419 (Martin 14.12.: „veľmi do výšky idú teraz loptičky“): v410 pridával 15 cm rezervu už od 0,2 m → na každom miernom stúpaní ~40° odpal (driver ako wedge).
   // Teraz: priamka odpalu musí prejsť nad terénom o 6 cm + polomer (loptička už leží R nad zemou), hľadá sa od 0,5 m; zdvih len pri skutočnej hrane (bunker, val)
-  // v722: prvých 15 cm po údere z piesku loptička stúpa cez samotnú hranu (okraj trávy je o 7,5 cm vyššie ako piesok), nenaráža do nej
+  // v724: prvých 15 cm po údere z piesku loptička stúpa cez samotnú hranu (okraj trávy je o 7,5 cm vyššie ako piesok), nenaráža do nej
   function liftTh(cl,a){let th=(cl.la||cl.a)*Math.PI/180;const dx=Math.sin(a),dy=Math.cos(a),h0=gS(S.x,S.y);let nd=0;for(let d=.5;d<=8;d+=.25){const h=gS(S.x+dx*d,S.y+dy*d)-h0;if(h>.03)nd=Math.max(nd,Math.atan2(h+.06,d))}
-    // v722 (Martin 30.12.: „loptička sa dostala do loopu, nie je možné ju vyhodiť“): loptička tesne pri hrane bunkra – hrana bližšie než 0,5 m sa nerátala, úder narazil hneď do nej a loptička skĺzla späť do vlastnej stopy
+    // v724 (Martin 30.12.: „loptička sa dostala do loopu, nie je možné ju vyhodiť“): loptička tesne pri hrane bunkra – hrana bližšie než 0,5 m sa nerátala, úder narazil hneď do nej a loptička skĺzla späť do vlastnej stopy
     if(S.lie===SURF.sand&&!S.tee)for(let d=LIPD;d<.5;d+=.05){const h=gS(S.x+dx*d,S.y+dy*d)-h0;if(h>.03)nd=Math.max(nd,Math.atan2(h+.02+.08*d,d))}
     if(nd>th)th=Math.min(72*Math.PI/180,nd+2*Math.PI/180);return th}
   // ťuknutie na ihrisko = miesto dopadu: smer aj dĺžka, palica sa vyberie podľa vzdialenosti
@@ -3511,7 +3511,7 @@ function startPlay(){
       setTimeout(()=>{if(S.strokes!==st+1)return;el.className="mini";el.style.display="flex";el.innerHTML="";const u=document.createElement("button");u.textContent="↩ Zmeniť voľbu dropu";u.style.cssText="font:inherit;padding:6px 10px;font-size:12px;border:0;border-radius:10px;background:#fff;color:#14211a";
         u.onclick=e=>{e.stopPropagation();if(S.mode!=="aim"||S.strokes!==st+1)return;S.strokes=st;if(SHOTS.length<SN&&LS)SHOTS.push(LS);waterChoice(D,1)};el.appendChild(u)},950)})}
   function penalty(t,D){if(RNG){rngEnd("Mimo driving range – neráta sa");return}S.wPend=0;REC.G.end(S.x,S.y,toPin(),t,1);S.trk=0;S.sink=0;S.sinkF=0;S.strokes++;SHOTS.pop();S.x=D?D[0]:S.prev[0];S.y=D?D[1]:S.prev[1];S.z=gS(S.x,S.y)+R;msg(t);setTimeout(()=>{if(S.mode!=="in")prepare()},900);S.mode="wait"}
-  // v722 (Martin 30.12.): nehrateľná loptička – 2 trestné rany a drop 2 dĺžky palice (2 × 1,15 m) ďalej od jamky. Najprv priamo dozadu od jamky,
+  // v724 (Martin 30.12.): nehrateľná loptička – 2 trestné rany a drop 2 dĺžky palice (2 × 1,15 m) ďalej od jamky. Najprv priamo dozadu od jamky,
   // ak je tam piesok, voda, strom alebo stavba, tak šikmo (najviac do 75°, vždy ďalej od jamky); ak sa nedá inak, ostane v piesku, ale voľne položená.
   const UNPD=2.3;
   function canUnp(){return !RNG&&S.mode==="aim"&&!SW&&!S.tee&&S.strokes>0&&S.lie!==SURF.green&&!S.wPend}
@@ -3867,7 +3867,7 @@ function startPlay(){
     // ale lístie bližšie než ~5 m pred kamerou sa nevykreslí (väčšia blízka rovina), ak je kamera pod/v korune stromu. Loptička (8+ m) ostane vidno.
     S.clip=CLUBS[S.club].a&&!S.zoom&&!S.low&&!S.cd?clipN(P.x,-P.z,P.y,Math.hypot(P.x-S.x,-P.z-S.y)):1;
     const k=snap?1:1-Math.exp(-dt*(S.mode==="fly"?2.2:S.cd?2.6:fpOn()?9:4));camP.lerp(P,k);camT.lerp(T,k);camera.position.copy(camP);camera.up.copy(S.view===3?V3U:S.low===3?FPU:UPY);camera.lookAt(camT);
-    {const lk=S.mode==="aim"&&!SW&&S.view!==3?S.look||0:0;lookS+=lookN(lk-lookS)*(snap?1:1-Math.exp(-dt*(lk?14:6)));if(Math.abs(lookS)<1e-4)lookS=0;if(lookS)camera.rotateOnWorldAxis(UPY,-lookS)}   // v722: rozhliadanie okolo vlastnej osi (↶ ↷)
+    {const lk=S.mode==="aim"&&!SW&&S.view!==3?S.look||0:0;lookS+=lookN(lk-lookS)*(snap?1:1-Math.exp(-dt*(lk?14:6)));if(Math.abs(lookS)<1e-4)lookS=0;if(lookS)camera.rotateOnWorldAxis(UPY,-lookS)}   // v724: rozhliadanie okolo vlastnej osi (↶ ↷)
     {const nr=(S.low||S.cd)?.06:S.clip||1,fv=S.low===2?40:S.low===3?S.fv:55,f2=snap?fv:camera.fov+(fv-camera.fov)*k;if(camera.near!==nr||Math.abs(camera.fov-f2)>.01){camera.near=nr;camera.fov=f2;camera.updateProjectionMatrix()}}
     if(FOG0){const fx=S.view===3?V3H:0;if(scene.fog.near!==FOG0[0]+fx){scene.fog.near=FOG0[0]+fx;scene.fog.far=FOG0[1]+fx}}}
   // ovládanie
@@ -3999,10 +3999,10 @@ function startPlay(){
     clubTo(e.key==="ArrowUp"?(S.club+NCL-1)%NCL:(S.club+1)%NCL)});
   // oprava pitchmarku: len keď hráč sám chce (tlačidlo sa ukáže, kým na greene nejaký je); oprava = posledný (vlastný) pitchmark zmizne
   $("p-rk").onclick=e=>{e.stopPropagation();const T=BTR&&BTR.open(btWho());if(!T)return;$("p-rk").hidden=true;let t=0;if(window.SFX)SFX.rake();const iv=setInterval(()=>{t+=.05;BTR.rake(T.id,t);if(t>=1){clearInterval(iv);msg("🧹 Bunker pohrabaný");setTimeout(()=>{if($("p-msg").textContent.startsWith("🧹"))msg("")},1600);btVis()}},50)};
-  // v722: prvé ťuknutie sa opýta, druhé do 4 s potvrdí
+  // v724: prvé ťuknutie sa opýta, druhé do 4 s potvrdí
   let unT=0;const unTxt=()=>{const b=$("p-un"),on=Date.now()-unT<4000,t=on?"Potvrď: +2 rany a drop":"🚫 Nehrateľná";if(b.dataset.t!==t){b.dataset.t=t;b.textContent=t;b.classList.toggle("ask",on)}};
   $("p-un").onclick=e=>{e.stopPropagation();if(Date.now()-unT<4000){unT=0;unplay()}else unT=Date.now();unTxt()};
-  // v722 (Martin 30.12.: „tlačidlá doprava a doľava na otáčanie kamery okolo svojej osi“): kamera stojí na mieste a otáča sa, smer úderu sa nemení
+  // v724 (Martin 30.12.: „tlačidlá doprava a doľava na otáčanie kamery okolo svojej osi“): kamera stojí na mieste a otáča sa, smer úderu sa nemení
   for(const[id,dv]of[["p-tl",-1],["p-tr2",1]]){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();lookD=dv});for(const ev of["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,()=>{lookD=0})}
   function lookTick(dt){const on=S.mode==="aim"&&!SW;$("p-un").hidden=!canUnp();if(!$("p-un").hidden)unTxt();for(const id of["p-tl","p-tr2"])if($(id).hidden===on)$(id).hidden=!on;
     if(!on){S.look=0;lookT=0;return}if(!lookD){lookT=0;return}if(S.view===3){S.view=0;info()}lookT+=dt;const d=lookD*dt*Math.min(1.5,.5+lookT*.8);

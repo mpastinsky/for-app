@@ -1,4 +1,7 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v724 (Martin 30.12.): loptička pri hrane bunkra sa už nezacyklí; 🚫 nehrateľná loptička (+2 rany, drop 2 palice ďalej od jamky); ↶ ↷ otáčanie kamery
+// v723 (Martin 30.12.): tučný víťaz si pri tanci pobúcha brucho
+// v722 (Martin 30.12.): užšie rukávy, správny úchop palice, vrkoč na hrudi a gumičky na copoch
 // v721: žltá šípka k jamke ostáva dlhšie, keď je green plný stôp od vozíkov; letiaca a kotúľajúca sa loptička bez krúžku
 // v720 (Martin 30.12.): súťaž bližšie k jamke – jamka je striedavo raz blízko (40–75 m), raz ďaleko (100–130 m)
 // v719 (Martin 30.12.): tričko: pazucha a vnútro rukáva už nie sú takmer čierne (softShade), vzor nejde na vnútornú stranu rukáva a lem
@@ -387,7 +390,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v721";
+const CACHE = "for-v724";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
