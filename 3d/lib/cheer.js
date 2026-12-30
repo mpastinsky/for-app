@@ -38,7 +38,7 @@ const B = .5, DANCE = {
   roof(q, t) { const u = t / B, p = Math.abs(Math.sin(u * Math.PI)), s = Math.sin(u * Math.PI / 2 + .4); q.b[1] -= .07 * (1 - p); q.b[0] = .05 * s; q.br = -.05 * s; q.sr = .09 * s; q.hp = -.12 - .1 * p; q.hr = .06 * s; for (const c of ["L", "R"]) { q["f" + c] = [.17, 0, .03 * p, .3, .35 * p]; q[c] = hand([.1, .37 + .09 * p, .12], [1, -.3, .1], [.12, 1, -.12 + .2 * p], [.1, .1, 1], .08) } }
 };
 // --- rozlúčka ---
-const BYE = {
+export const BYE = {
   wave(q, t) { const s = Math.sin(t * PI2 * 1.7), w = ss(t / .3); q.b[0] = .03; q.sr = .05; q.hr = .06; q.hy = .06; q.R = hand([.2 + .07 * s, mix(-.2, .36, w), .16], [1, -.8, -.1], [.28 * s + .05, 1, .05], [0, .1, 1], .06) },
   // poklona s rukou na hrudi
   bow(q, t) { const w = ss(t / .4), k = ss((t - .15) / .45) * (1 - ss((t - 1.05) / .5)); q.bp = .42 * k; q.sp = .34 * k; q.hp = .1 * k; q.b[2] = -.1 * k; q.b[1] -= .02 * k; q.R = hand([mix(.12, -.2, w), mix(-.4, -.15, w), mix(.1, .21, w)], [1, -.5, .1], [-1, .12, .1], [.1, 0, -1], .12); q.L = hand([mix(.13, .32, w), -.36, mix(.06, -.06, w)], [.6, .2, -1], [.5, -.8, 0], [-.3, -.2, 1], .1); q.fR = [.12, -.05, 0, .35, 0] },
@@ -46,10 +46,10 @@ const BYE = {
   kiss(q, t) { const o = ss((t - .55) / .4), w = ss(t / .35); q.hp = -.08 * o; q.sr = -.03; q.b[0] = -.02; q.R = hand([mix(.1, mix(-.07, .22, o), w), mix(-.3, mix(.05, .1, o), w), mix(.2, mix(.23, .44, o), w)], [1, -.9, .1], [mix(-.7, .25, o), mix(.65, .7, o), mix(-.1, .6, o)], [mix(-.1, 0, o), mix(0, .6, o), mix(-1, .5, o)], .12) }
 };
 const J = ["fist", "jump", "yes"], D = ["step", "disco", "twist", "roof"], Y = ["wave", "bow", "kiss"], LAST = {}, pick = (n, L) => { const A = L.filter(x => x !== LAST[n]); return LAST[n] = A[Math.floor(Math.random() * A.length)] };
-export const lerpQ = (a, b, k) => { if (k <= 0) return a; if (k >= 1) return b; const o = {}; for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[n] ?? 0, y = b[n] ?? 0; o[n] = Array.isArray(y) ? y.map((v, i) => mix((x || y)[i], v, k)) : typeof y === "object" ? lerpH(x, y, k) : mix(x, y, k) } return o };
+export const lerpQ = (a, b, k) => { if (k <= 0) return a; if (k >= 1) return b; const o = {}; for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[n] ?? 0, y = b[n] ?? 0; o[n] = Array.isArray(y) ? y.map((v, i) => mix((x || y)[i], v, k)) : typeof y === "object" ? lerpH(x || y, y, k) : mix(x, y, k) } return o };
 // natočenie dlane (smer prstov k, normála dlane n) ako kvaternión: prechod medzi pózami je tak vždy plynulý
 let T3 = null; const hq = h => { if (h.q) return h.q; const x = new T3.Vector3(...h.k).normalize(), z = new T3.Vector3(...h.n); z.addScaledVector(x, -z.dot(x)).normalize(); return h.q = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x, new T3.Vector3().crossVectors(z, x), z)) };
-const lerpH = (a, b, k) => ({ p: a.p.map((v, i) => mix(v, b.p[i], k)), e: a.e.map((v, i) => mix(v, b.e[i], k)), q: hq(a).clone().slerp(hq(b), k), m: mix(a.m || 0, b.m || 0, k), c: a.c > 1.5 || b.c > 1.5 ? (k < .5 ? a.c : b.c) : mix(a.c, b.c, k) });
+const lerpH = (a, b, k) => ({ p: a.p.map((v, i) => mix(v, b.p[i], k)), e: a.e.map((v, i) => mix(v, b.e[i], k)), q: hq(a).clone().slerp(hq(b), k), m: mix(a.m || 0, b.m || 0, k), g: mix(a.g || 0, b.g || 0, k), c: a.c > 1.5 || b.c > 1.5 ? (k < .5 ? a.c : b.c) : mix(a.c, b.c, k) });
 
 export function makeCheer(THREE, G, P, o = {}) {
   T3 = THREE;
@@ -66,6 +66,7 @@ export function makeCheer(THREE, G, P, o = {}) {
   // ruka do bodu voči ramenu; ciele sa otáčajú s hrudníkom (qC)
   function arm(s, h) { const A = AR[s], m = s === "L" ? 1 : -1, v = (a, t) => t.set(a[0] * m, a[1], a[2]).applyQuaternion(qC); pos(A.a, S); const low = h.p[1] < -.1 ? ss((-.1 - h.p[1]) / .25) : 0; p.set((h.p[0] + wide * .34 * low) * m, h.p[1], h.p[2] + wide * .22 * low).applyQuaternion(qC); T.copy(S).add(p); wrist(h, m);
     if (h.m && o.lip) { p.copy(o.mouth).applyMatrix4(bn.head.matrixWorld).sub(kd.copy(o.lip).applyQuaternion(z4.copy(wq).multiply(A.inv))); T.lerp(p, h.m); p.copy(T).sub(S) }   // drinks.js: okraj pohára presne pri ústach
+    if (h.g && o.grip && s === "R") { T.lerp(p.fromArray(o.grip.p), h.g); wq.slerp(basis(K.fromArray(o.grip.k), K1.fromArray(o.grip.n), z4), h.g); p.copy(T).sub(S) }   // handshake.js: podaná ruka v spoločnom bode
     d.copy(p); const L = Math.min(d.length(), (A.l1 + A.l2) * .992); d.normalize(); v(h.e, p); p.addScaledVector(d, -p.dot(d)).normalize(); const c = (A.l1 * A.l1 + L * L - A.l2 * A.l2) / (2 * A.l1 * L); K.copy(S).addScaledVector(d, A.l1 * c).addScaledVector(p, A.l1 * Math.sqrt(Math.max(0, 1 - c * c))); T.copy(S).addScaledVector(d, L);
     A.a.getWorldQuaternion(qW); turn(A.a, q1.setFromUnitVectors(pos(A.e, K1).sub(S).normalize(), W1.copy(K).sub(S).normalize()).multiply(qW)); pos(A.e, K1); A.e.getWorldQuaternion(qW); turn(A.e, q1.setFromUnitVectors(pos(A.w, W1).sub(K1).normalize(), kd.copy(T).sub(K1).normalize()).multiply(qW));
     wq.multiply(A.inv); A.e.getWorldQuaternion(qW); const ax = pos(A.w, W1).sub(pos(A.e, K1)).normalize(); q2.copy(wq).multiply(q1.copy(qW).invert()); const tw0 = 2 * Math.atan2(kd.set(q2.x, q2.y, q2.z).dot(ax), q2.w), tw = near(A, tw0 > Math.PI ? tw0 - PI2 : tw0 < -Math.PI ? tw0 + PI2 : tw0);
@@ -74,12 +75,12 @@ export function makeCheer(THREE, G, P, o = {}) {
   function leg([a, b, c], qf, yaw) { pos(a, S); pos(b, K1); pos(c, W1); const l1 = K1.distanceTo(S), l2 = W1.distanceTo(K1); d.copy(T).sub(S); const L = Math.min(d.length(), (l1 + l2) * .998); d.normalize(); p.set(Math.sin(yaw * .8), 0, Math.cos(yaw * .8)); p.addScaledVector(d, -p.dot(d)).normalize(); const k = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); K.copy(S).addScaledVector(d, l1 * k).addScaledVector(p, l1 * Math.sqrt(Math.max(0, 1 - k * k))); T.copy(S).addScaledVector(d, L);
     a.getWorldQuaternion(qW); turn(a, qI.setFromUnitVectors(K1.sub(S).normalize(), W1.copy(K).sub(S).normalize()).multiply(qW)); pos(b, K1); b.getWorldQuaternion(qW); turn(b, qI.setFromUnitVectors(pos(c, W1).sub(K1).normalize(), kd.copy(T).sub(K1).normalize()).multiply(qW)); turn(c, qf) }
   // ruky sa za cieľom doťahujú (0,06 s) – prudká zmena smeru lakťa sa nikdy neukáže ako skok
-  const SM = ["upperarm01.", "lowerarm01.", "lowerarm02.", "wrist."].flatMap(n => [bn[n + "L"], bn[n + "R"]]).map(b => ({ b, q: null })), soft = dt => { const k = 1 - Math.exp(-dt * 16); for (const e of SM) if (e.q && dt) e.b.quaternion.copy(e.q.slerp(e.b.quaternion, Math.min(k, 13 * dt / (e.q.angleTo(e.b.quaternion) + 1e-6)))); else e.q = e.b.quaternion.clone() };
+  const SM = ["upperarm01.", "lowerarm01.", "lowerarm02.", "wrist."].flatMap(n => [bn[n + "L"], bn[n + "R"]]).map(b => ({ b, q: null })), soft = (dt, g) => { const k = Math.max(g || 0, 1 - Math.exp(-dt * 16)); for (const e of SM) if (e.q && dt) e.b.quaternion.copy(e.q.slerp(e.b.quaternion, Math.min(k, (13 + 60 * (g || 0)) * dt / (e.q.angleTo(e.b.quaternion) + 1e-6)))); else e.q = e.b.quaternion.clone() };
   const rot = (b, px, yy, r) => b.quaternion.setFromEuler(E.set(px, yy, r, "YXZ"));
   function apply(q, dt = 0) { for (const b of P.bones) if (!/^tail/.test(b.name)) b.quaternion.identity(); root.position.set(R0.x + q.b[0], R0.y + q.b[1], R0.z + q.b[2]); rot(root, q.bp, q.by, q.br);
     rot(bn.spine04, q.sp * .3, q.sy * .3, q.sr * .3 - q.br * .5); rot(bn.spine02, q.sp * .4, q.sy * .4, q.sr * .4 - q.br * .3); rot(bn.spine01, q.sp * .3, q.sy * .3, q.sr * .3); rot(bn.neck01, q.hp * .4 - q.sp * .2, q.hy * .4 - (q.sy + q.by) * .3, q.hr * .4 - q.sr * .3); rot(bn.head, q.hp * .6 - q.sp * .3, q.hy * .6 - (q.sy + q.by) * .4, q.hr * .6 - q.sr * .3); root.parent.updateMatrixWorld(true);
     for (const s of ["L", "R"]) { const F = q["f" + s], m = s === "L" ? 1 : -1, A = H["foot." + s], a = F[4], c = F[3] * m, sp = wide * .11, hy = A.y - .046, hz = .146, up = hy * Math.cos(a) + hz * Math.sin(a) - hy, back = hz * (1 - Math.cos(a)) + hy * Math.sin(a); q1.setFromEuler(E.set(a, c, 0, "YXZ")); T.set((F[0] + sp) * m + Math.sin(c) * back, A.y + F[2] + up, F[1] + Math.cos(c) * back); if (o.gnd) T.y += o.gnd(T.x, T.z); leg(LEG[s], q2.copy(q1), c) }
-    bn.spine01.getWorldQuaternion(qC); arm("L", q.L); arm("R", q.R); soft(dt); root.parent.updateMatrixWorld(true); if (P.tail) P.tail() }
+    bn.spine01.getWorldQuaternion(qC); arm("L", q.L); arm("R", q.R); soft(dt, q.R.g); root.parent.updateMatrixWorld(true); if (P.tail) P.tail() }
   // časovanie: 2,3 s radosť, 3,2 s tanec, zvyšok rozlúčka; medzi nimi plynulý prechod
   const t1 = 2.3, t2 = 5.6, X = .3, run = (F, t) => { const q = base(); F(q, Math.max(0, t)); return q };
   function at(t) { if (o.at) return o.at(t); if (t > CHEER_T) { const q = base(), s = Math.sin(t * 1.9); q.b[1] += .003 * s; q.sp = .012 * s; q.sr = .01 * Math.sin(t * .8); q.hy = .12 * Math.sin(t * .5); return lerpQ(at(CHEER_T), q, ss((t - CHEER_T) / .6)) }
@@ -92,19 +93,23 @@ export function makeCheer(THREE, G, P, o = {}) {
   return api;
 }
 
-// víťaz (pri remíze všetci s najlepším výsledkom vedľa seba) na ihrisku aj s kamerou; o = { scene, looks: ["m~…"], at: [x, y], dir: [dx, dy] (kam sú otočení = odkiaľ pozerá kamera), g, gv (zem), sun (smer k slnku), lo }
+// víťaz (pri remíze si všetci s najlepším výsledkom podajú ruky) na ihrisku aj s kamerou; o = { scene, looks: ["m~…"], at: [x, y], dir: [dx, dy] (kam sú otočení = odkiaľ pozerá kamera), g, gv (zem), sun (smer k slnku), lo }
 export async function party(THREE, o) {
   const A = o.at, l = Math.hypot(...o.dir) || 1, dx = o.dir[0] / l, dy = o.dir[1] / l, rx = -dy, ry = dx, n = o.looks.length, GAP = 1.3, gv = o.gv || o.g, F = [], N = new THREE.Vector3(), O = new THREE.Vector3(), used = [];
   const Gs = await Promise.all(o.looks.map(w => loadGolfer(THREE, w)));
   Gs.forEach((G, i) => { const P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), k = (i - (n - 1) / 2) * GAP, x = A[0] + rx * k, y = A[1] + ry * k, h = gv(x, y), a = Math.atan2(dx, -dy), c = Math.cos(a), s = Math.sin(a), sc = G.scale;
-    P.obj.position.set(x, h, -y); P.obj.rotation.y = a; o.scene.add(P.obj); let kind = null; if (i) { const L = (A, q) => { const B = A.filter(z => !used.includes(z)); return B.length ? B[Math.floor(Math.random() * B.length)] : pick(q, A) }; kind = [L(J, "j"), L(D, "d"), L(Y, "y")] }
+    if (n > 1) { F.push({ P, G, x: 0, z: 0, a: 0, h: 0, sc, n: new THREE.Vector3(), p: new THREE.Vector3() }); o.scene.add(P.obj); return } P.obj.position.set(x, h, -y); P.obj.rotation.y = a; o.scene.add(P.obj); let kind = null; if (i) { const L = (A, q) => { const B = A.filter(z => !used.includes(z)); return B.length ? B[Math.floor(Math.random() * B.length)] : pick(q, A) }; kind = [L(J, "j"), L(D, "d"), L(Y, "y")] }
     const C = makeCheer(THREE, G, P, { kind, gnd: (u, w) => Math.max(-.15, Math.min(.15, gv(x + (c * u + s * w) * sc, y - (-s * u + c * w) * sc) - h)) / sc }); used.push(...C.kind);
     N.set(-(o.g(x + .4, y) - o.g(x - .4, y)) / .8, 1, (o.g(x, y + .4) - o.g(x, y - .4)) / .8).normalize(); F.push({ P, C, n: N.clone(), p: new THREE.Vector3(x, h, -y) }) });
   let t = 0; const cx = A[0], cy = A[1], h0 = gv(cx, cy);
-  return { get t() { return t }, kinds: F.map(f => f.C.kind), done: () => t >= CHEER_T,
-    tick(dt) { t += dt; for (const f of F) { f.C.tick(dt); f.P.shadow(!!o.sun, o.sun, f.n, O.copy(f.p).addScaledVector(f.n, .025)) } },
+  // remíza: namiesto tanca si podajú ruky (handshake.js); postavy sa hýbu, tak sa ich miesto počíta každú snímku
+  let tie = null; const place = () => F.forEach((f, i) => { const q = tie.at(i, t); f.x = cx + q[0]; f.z = -cy + q[1]; f.a = q[2]; f.h = gv(f.x, -f.z); f.P.obj.position.set(f.x, f.h, f.z); f.P.obj.rotation.y = f.a; f.p.set(f.x, f.h, f.z); f.n.set(-(o.g(f.x + .4, -f.z) - o.g(f.x - .4, -f.z)) / .8, 1, (o.g(f.x, -f.z + .4) - o.g(f.x, -f.z - .4)) / .8).normalize() });
+  if (n > 1) { const { shakePlan } = await import("./handshake.js"); tie = shakePlan(n, Gs.map(G => ({ sc: G.scale, sh: G.bones.find(b => b[0] === "upperarm01.R")[2][1], wide: Math.max(0, (G.girth || 1) - 1) })), Math.atan2(dx, -dy)); place();
+    F.forEach((f, i) => { f.C = makeCheer(THREE, f.G, f.P, { at: v => tie.pose(i, v, k => F[k].h), grip: tie.grip[i], gnd: (u, w) => { const c = Math.cos(f.a), s = Math.sin(f.a); return Math.max(-.15, Math.min(.15, gv(f.x + (c * u + s * w) * f.sc, -(f.z + (-s * u + c * w) * f.sc)) - f.h)) / f.sc } }) }) }
+  return { get t() { return t }, dbg: F, grips: tie && tie.grip, g: i => tie.w[i], kinds: tie ? tie.bye.map(b => ["ruky", b]) : F.map(f => f.C.kind), done: () => t >= CHEER_T,
+    tick(dt) { t += dt; if (tie) place(); for (const f of F) { f.C.tick(dt); f.P.shadow(!!o.sun, o.sun, f.n, O.copy(f.p).addScaledVector(f.n, .025)) } },
     // pomalý oblúk kamery okolo víťaza
-    cam(c) { const fov = 34, T = Math.tan(fov * Math.PI / 360), D = Math.max(1.6 / T, ((n - 1) * GAP + 2.1) / 2 / (T * c.aspect)), a = -.3 + .5 * ss(Math.min(t, 9) / 9), X = dx * Math.cos(a) + rx * Math.sin(a), Yy = dy * Math.cos(a) + ry * Math.sin(a), x = cx + X * D, y = cy + Yy * D; c.up.set(0, 1, 0); c.position.set(x, Math.max(h0 + 1.25, o.g(x, y) + .6), -y); c.lookAt(cx, h0 + 1.42, -cy); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix() } c.updateMatrixWorld() },
+    cam(c) { const fov = 34, T = Math.tan(fov * Math.PI / 360), D = Math.max(1.6 / T, ([0, 0, 1, 1, 2.8][n] * GAP + 2.1) / 2 / (T * c.aspect)), a = -.3 + .5 * ss(Math.min(t, 9) / 9), X = dx * Math.cos(a) + rx * Math.sin(a), Yy = dy * Math.cos(a) + ry * Math.sin(a), x = cx + X * D, y = cy + Yy * D; c.up.set(0, 1, 0); c.position.set(x, Math.max(h0 + 1.25, o.g(x, y) + .6), -y); c.lookAt(cx, h0 + 1.42, -cy); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix() } c.updateMatrixWorld() },
     dispose() { for (const f of F) { f.C.dispose(); f.P.shadow(false); f.P.unshadow(); o.scene.remove(f.P.obj); f.P.sk.dispose() } F.length = 0 } };
 }
 
