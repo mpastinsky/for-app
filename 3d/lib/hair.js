@@ -77,6 +77,33 @@ export function wrists(G, A, n) { const P = A.array, a1 = FIG[G.who][n] ? FIG[G.
   for (let i = 0; i < P.length; i += 3) { const s = sg[P[i] > 0 ? 0 : 1], q = [P[i] - s.a[0], P[i + 1] - s.a[1], P[i + 2] - s.a[2]], t = q[0] * s.d[0] + q[1] * s.d[1] + q[2] * s.d[2], u = t / s.l; if (u < .5 || u > 1.2) continue; const r = q.map((v, j) => v - s.d[j] * t); if (Math.hypot(...r) > .09) continue; const k = w * ss(.52, .9, u) * (1 - ss(.97, 1.18, u)); for (let j = 0; j < 3; j++) P[i + j] += r[j] * k } return A }
 const PLAY = .35;
 const WELD = new WeakMap();
+// v693 (Martin 30.12.: „keď tancoval a dvihol dohora ruky, mal v podpazušiach diery“): v podpazuší sa stretá posun trupu a ruky; zmena tvaru sa tam vyhladí, aby sa látka pri zdvihnutých rukách nepokrčila dovnútra
+const PIT = new WeakMap();
+const pit = (g, hem) => { let M = PIT.get(g); if (!M) { const Q = g.attributes.position.array, I = g.index.array, H = new Map(), id = new Int32Array(Q.length / 3).fill(-1), wt = [], nb = []; const dm = i => Math.hypot(Math.abs(Q[i * 3]) - .175, (Q[i * 3 + 1] - 1.38) * .9, Q[i * 3 + 2] * .75), X = hem, w = i => (1 - ss(.045, .125, dm(i))) * (1 - ss(X - .035, X - .004, Math.abs(Q[i * 3])));
+    const at = i => { if (id[i] >= 0) return id[i]; const k = [0, 1, 2].map(j => Math.round(Q[i * 3 + j] * 2e4)).join(); let q = H.get(k); if (q === undefined) { q = wt.length; H.set(k, q); wt.push(w(i)); nb.push(new Set()) } return id[i] = q };
+    for (let t = 0; t < I.length; t += 3) { if (!(w(I[t]) > 0 || w(I[t + 1]) > 0 || w(I[t + 2]) > 0)) continue; const v = [at(I[t]), at(I[t + 1]), at(I[t + 2])]; for (let j = 0; j < 3; j++) { nb[v[j]].add(v[(j + 1) % 3]); nb[v[j]].add(v[(j + 2) % 3]) } }
+    PIT.set(g, M = { id, wt, nb: nb.map(s => [...s]) }) } return M };
+// váhy kostí v podpazuší sa plynule prelejú z trupu do ruky (raz pre každý model hneď po načítaní)
+export function pitWeights(g, hem) {   // hem = |x| začiatku lemu rukáva (lem má dve vrstvy, tie sa nesmú pohnúť rôzne)
+  const M = pit(g, hem), n = M.wt.length, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, one = W instanceof Float32Array ? 1 : W instanceof Uint16Array ? 65535 : 255, B = [], sl = new Map(); for (let i = 0; i < M.id.length; i++) if (M.id[i] >= 0) for (let j = 0; j < 4; j++) if (W[i * 4 + j] && !sl.has(J[i * 4 + j])) { sl.set(J[i * 4 + j], B.length); B.push(J[i * 4 + j]) }
+  const m = B.length; let D = new Float32Array(n * m); const set = new Uint8Array(n); for (let i = 0; i < M.id.length; i++) { const q = M.id[i]; if (q < 0 || set[q]) continue; set[q] = 1; for (let j = 0; j < 4; j++) if (W[i * 4 + j]) D[q * m + sl.get(J[i * 4 + j])] += W[i * 4 + j] / one }
+  for (let k = 0; k < PITN; k++) { const E = D.slice(); for (let i = 0; i < n; i++) { const w = M.wt[i]; if (!w) continue; const q = M.nb[i]; for (let j = 0; j < m; j++) { let s = 0; for (const u of q) s += D[u * m + j]; E[i * m + j] += (s / q.length - D[i * m + j]) * w * .8 } } D = E }
+  for (let i = 0; i < M.id.length; i++) { const q = M.id[i]; if (q < 0 || !M.wt[q]) continue; const V = [...D.subarray(q * m, q * m + m)].map((v, j) => [v, B[j]]).sort((a, b) => b[0] - a[0]).slice(0, 4), t = V.reduce((a, v) => a + v[0], 0); let left = one; V.forEach((v, j) => { J[i * 4 + j] = v[1]; const x = one === 1 ? v[0] / t : Math.round(v[0] / t * one); W[i * 4 + j] = x; left -= x }); W[i * 4] += left } }
+const PITN = 30;
+// pokojová poloha (podľa nej sa kreslia farebné diely a vzory): v záhybe podpazušia sa vyrovná, inak by mal okraj dielu zuby
+export function pitRest(g, A) {
+  const M = pit(g), n = M.wt.length, act = []; let D = new Float32Array(n * 3); for (let i = 0; i < M.id.length; i++) if (M.id[i] >= 0) for (let j = 0; j < 3; j++) D[M.id[i] * 3 + j] = A[i * 3 + j]; for (let i = 0; i < n; i++) if (M.wt[i]) act.push(i);
+  for (let k = 0; k < 200; k++) for (const i of act) { const q = M.nb[i], w = Math.min(1, M.wt[i] * 3); for (let j = 0; j < 3; j++) { let s = 0; for (const u of q) s += D[u * 3 + j]; D[i * 3 + j] += (s / q.length - D[i * 3 + j]) * w } }
+  for (let i = 0; i < M.id.length; i++) { const q = M.id[i]; if (q >= 0 && M.wt[q]) for (let j = 0; j < 3; j++) A[i * 3 + j] = D[q * 3 + j] } }
+// normály v podpazuší: po zmene tvaru by ostali tmavé fľaky
+export function pitNormals(g, N) {
+  const M = pit(g), n = M.wt.length; let D = new Float32Array(n * 3); const nz = i => { const l = Math.hypot(D[i], D[i + 1], D[i + 2]) || 1; D[i] /= l; D[i + 1] /= l; D[i + 2] /= l }; for (let i = 0; i < M.id.length; i++) if (M.id[i] >= 0) for (let j = 0; j < 3; j++) D[M.id[i] * 3 + j] += N[i * 3 + j]; for (let i = 0; i < n; i++) nz(i * 3);
+  for (let k = 0; k < 40; k++) { const E = D.slice(); for (let i = 0; i < n; i++) { const w = M.wt[i]; if (!w) continue; const q = M.nb[i]; for (let j = 0; j < 3; j++) { let s = 0; for (const u of q) s += D[u * 3 + j]; E[i * 3 + j] += (s / q.length - D[i * 3 + j]) * w * .8 } } D = E }
+  for (let i = 0; i < n; i++) nz(i * 3); for (let i = 0; i < M.id.length; i++) { const q = M.id[i]; if (q < 0 || !M.wt[q]) continue; const k = Math.min(1, M.wt[q] * 2.5); for (let j = 0; j < 3; j++) N[i * 3 + j] = Math.round(N[i * 3 + j] * (1 - k) + D[q * 3 + j] * 127 * k) } }
+function pits(g, P0, P) { const M = pit(g);
+  const n = M.wt.length; let D = new Float32Array(n * 3); for (let i = 0; i < M.id.length; i++) if (M.id[i] >= 0) for (let j = 0; j < 3; j++) D[M.id[i] * 3 + j] = P[i * 3 + j] - P0[i * 3 + j];
+  for (let k = 0; k < 110; k++) { if (k === 80) for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) D[i * 3 + j] *= 1 - .8 * ss(.35, 1, M.wt[i]); const E = D.slice(); for (let i = 0; i < n; i++) { const w = M.wt[i]; if (!w) continue; const q = M.nb[i]; for (let j = 0; j < 3; j++) { let s = 0; for (const u of q) s += D[u * 3 + j]; E[i * 3 + j] += (s / q.length - D[i * 3 + j]) * w * .8 } } D = E }
+  for (let i = 0; i < M.id.length; i++) if (M.id[i] >= 0 && M.wt[M.id[i]]) for (let j = 0; j < 3; j++) P[i * 3 + j] = P0[i * 3 + j] + D[M.id[i] * 3 + j]; return P }
 // g = sieť s polohami rovnakého poradia ako v modeli (telo, ruky, logo); vráti nové polohy
 // play = postava pri údere: brucho sa v predklone stiahne, aby cez neprešli ruky s palicou
 export function figure(G, g, P0, n, play) {
@@ -93,7 +120,7 @@ export function figure(G, g, P0, n, play) {
       else if (k[0] === "l") { const [c, t] = near(seg[k], x, y, z), s = (t < 1 ? mix(F.leg[0], F.leg[1], ss(.4, 1.1, t)) : mix(F.leg[1], 1 + (F.leg[1] - 1) * .3, ss(1.4, 1.95, t))) - 1, top = 1 - ss(.02, .3, t), hs = lv(Math.max(y, yH - .04), 0) - 1, bz = lv(Math.max(y, yH - .04), z > .02 ? 1 : 2) - 1, inn = x * c[0] < 0 || Math.abs(x) < Math.abs(c[0]) ? .55 : 1; const bk = ss(.03, -.03, z - c[2]), cf = (F.calf || 0) * Math.exp(-(((t - 1.27) / (t < 1.27 ? .15 : .24)) ** 2)), qd = F.mus ? .07 * F.mus * Math.exp(-(((t - .62) / .22) ** 2)) * (1 - bk) : 0, u = cf * mix(.45, 1, bk) + qd; dx += w * (mix((x - c[0]) * s * inn, x * hs, top) + (x - c[0]) * u * .75); dz += w * (mix((z - c[2]) * s, (z - .02) * bz, top) + (z - c[2]) * u - (F.glu || 0) * bk * Math.exp(-(((t - .06) / .14) ** 2))) }
       else if (k === "n" || k === "h") { const zc = f ? .012 : .02, s = (F.neck - 1) * (1 - ss(1.6, 1.68, y)) * mix(.55, 1, ss(1.5, 1.57, y)); dx += w * x * s; dz += w * (z - zc) * s; if (y > 1.58 && y < 1.75) { const my = f ? 1.687 : 1.6695, a = Math.abs(x), v = Math.exp(-(((y - my + (f ? -.010 : .012)) / .034) ** 2)) * (f ? .75 : 1), q = F.cheek * v * ss(.02, .058, a) * ss(-.03, .03, z) * (1 - ss(.09, .1, a)); dx += w * Math.sign(x) * q; const ch = Math.max(0, F.cheek) * Math.exp(-(((y - my + .062) / .02) ** 2)) * ss(.02, .06, z) * (1 - ss(.03, .07, a)); dy -= w * ch * .8; dz += w * ch * .25 } } }
     P[i * 3] = x + dx; P[i * 3 + 1] = y + dy; P[i * 3 + 2] = z + dz }
-  return P;
+  return g === G.body ? pits(g, P0, P) : P;
 }
 // normály po zmene tvaru: k pôvodným sa pripočíta rozdiel plošných normál (švy ostanú hladké)
 export function reNormal(g, P0, P, N0) {
