@@ -13,13 +13,14 @@
     crown: "M4 18h16l1-10-5 4-4-7-4 7-5-4z", cup: "M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 15v5M8 20h8", x: "M6 6l12 12M18 6 6 18", zoom: "M10.500 4a6.500 6.500 0 1 0 .1 0M15.500 15.500 21 21",
     cam: "M3 7h12v10H3zM15 11l6-3v8l-6-3", eye: "M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 .1 0", undo: "M5 9h9a5 5 0 0 1 0 10H9M5 9l4-4M5 9l4 4", redo: "M19 12a7 7 0 1 1-2.500-5.300M19 3v5h-5",
     wave: "M7 13V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V12V8.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6c-4 0-5-2-9-7.500a1.500 1.500 0 0 1 2.500-1.500z",
+    shirt: "M8.500 4 3 7l2 4.500L7.500 10v10h9V10l2.500 1.500L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z",
     rake: "M12 3v11M5 14h14M5 14v5M8.500 14v5M12 14v5M15.500 14v5M19 14v5", coin: "M12 4a8 8 0 1 0 .1 0M12 8.500a3.500 3.500 0 1 0 .1 0", clock: "M12 4a8 8 0 1 0 .1 0M12 8v4l3 2", play: "M7 4l13 8-13 8z",
     walk: "M13 2.500a1.700 1.700 0 1 0 .1 0M12.500 8 10 14l4 3 1 5M10 14l-1 4-3 4M12.500 8 8.500 10 7 13M12.500 8l2.500 3 3 1", l: "M15 5l-7 7 7 7", r: "M9 5l7 7-7 7", u: "M5 15l7-7 7 7", d: "M5 9l7 7 7-7", snd: "M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11", mute: "M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5"
   };
-  const E = { "🏌️": "golf", "🏌": "golf", "🚗": "cart", "🧹": "rake", "🪙": "coin", "☰": "menu", "🗺️": "map", "🗺": "map", "⚙️": "gear", "⚙": "gear", "📋": "card", "👤": "user", "🚶": "walk", "👑": "crown", "🏆": "cup", "⛳": "flag", "✕": "x", "🔍": "zoom", "🎥": "cam", "👋": "wave", "⏳": "clock", "👁️": "eye", "👁": "eye", "↺": "redo", "↩️": "undo", "↩": "undo", "📍": "pin", "🔊": "snd", "🔇": "mute", "▶": "play", "◀": "l", "▲": "u", "▼": "d", "‹": "l", "›": "r" };
+  const E = { "👕": "shirt", "🏌️": "golf", "🏌": "golf", "🚗": "cart", "🧹": "rake", "🪙": "coin", "☰": "menu", "🗺️": "map", "🗺": "map", "⚙️": "gear", "⚙": "gear", "📋": "card", "👤": "user", "🚶": "walk", "👑": "crown", "🏆": "cup", "⛳": "flag", "✕": "x", "🔍": "zoom", "🎥": "cam", "👋": "wave", "⏳": "clock", "👁️": "eye", "👁": "eye", "↺": "redo", "↩️": "undo", "↩": "undo", "📍": "pin", "🔊": "snd", "🔇": "mute", "▶": "play", "◀": "l", "▲": "u", "▼": "d", "‹": "l", "›": "r" };
   const RX = new RegExp(Object.keys(E).sort((a, b) => b.length - a.length).join("|"), "gu");
   // #fab3 sem nepatrí (kód mení priamo jeho text), tabuľky skóre tiež nie
-  const SEL = "#me,.v button,.v h2,#turn,#top a,#bar button,#p-row button,#p-rk,#cartui button,#cartui .st i,#me3b,#rec18,#hipback,#p-res .go,#start .back";
+  const SEL = "#me,.v button,.v h2,#turn,#top a,#bar button,#p-row button,#p-rk,#cartui button,#cartui .st i,#me3b,#me4b,#rec18,#hipback,#p-res .go,#start .back";
   const css = document.createElement("style");
   css.textContent = `@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(${BASE}fonts/figtree-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F}
 @font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(${BASE}fonts/figtree-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
@@ -29,7 +30,7 @@
 html.sk{--font:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#0d1a26;--gl:rgba(13,26,38,.66);--gl2:rgba(255,255,255,.16);--ok:#43e08a;--am:#ffb52e}
 /* prehľad ihriska a hra jamky */
 html.sk #top{background:linear-gradient(rgba(10,21,32,.72),rgba(10,21,32,0))}
-html.sk #top a,html.sk #bar button,html.sk #p-row>button,html.sk #me3b,html.sk #rec18,html.sk #cartui .home,html.sk #cartui .cam{background:var(--gl);color:#fff;box-shadow:none}
+html.sk #top a,html.sk #bar button,html.sk #p-row>button,html.sk #me3b,html.sk #me4b,html.sk #rec18,html.sk #cartui .home,html.sk #cartui .cam{background:var(--gl);color:#fff;box-shadow:none}
 html.sk #top a{border-radius:14px}html.sk #top #holes a.on{background:#fff;color:var(--ink)}html.sk #top b{font-weight:800}
 html.sk #bar button{min-height:58px;border-radius:20px;font-weight:700;font-size:1.05rem}html.sk #bar button.go,html.sk #bar button.on{background:#fff;color:var(--ink)}
 html.sk #tees a{background:var(--gl);color:#fff}html.sk #tees a.on{background:#fff;color:var(--ink)}html.sk #tees i{border-color:rgba(255,255,255,.55)}html.sk #tees a.on i{border-color:rgba(0,0,0,.4)}

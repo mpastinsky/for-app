@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 654;
+const CTLV = 665;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -63,8 +63,11 @@ function rangeGo(q = qi) {
   location.href = "./?c=apex&range=1&t=0&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
 }
 // hráči pre range (aj krátko odpojení, nech im pri uzamknutí mobilu postava hneď nezmizne)
-const lookKey = i => { const w = j => { const p = prof(j); return p && p.g === "f" ? "f" : "m" }; let n = 0; for (let j = 0; j < i; j++) if (w(j) === w(i)) n++; n %= 4; return n ? w(i) + n : w(i) };   // v662: rovnaká podoba na range ako na ihrisku (lookOf v 3d/lib/golfer.js)
-window.__tvRange = RNGP ? { list() { balls(); return LOBBY ? [] : PL.map((c, i) => { const p = prof(i), B = BALLS[BI[i]]; return { cid: c, n: pname(i), c: B.ui, b: B.b, lt: B.lt ? 1 : 0, g: p && p.g === "f" ? "f" : "m", w: lookKey(i), on: online(i) } }).filter(q => q.on || Date.now() - (SEEN[q.cid] || 0) < 60000) },
+const lookKey = i => { const w = j => { const p = prof(j); return p && p.g === "f" ? "f" : "m" }; let n = 0; for (let j = 0; j < i; j++) if (w(j) === w(i)) n++; n %= 4; return n ? w(i) + n : w(i) };
+// v665: vlastná postava z mobilu (profil .l, kód podoby z 3d/lib/looks.js) má prednosť pred automatickou. Dvaja s úplne rovnakou postavou: druhý má inú farbu trička (prvý znak kódu)
+const lookAll = () => { const U = new Set(), A = []; for (let i = 0; i < PL.length; i++) { const p = prof(i), g = p && p.g === "f" ? "f" : "m"; let k = p && p.l ? g + "~" + p.l : lookKey(i); if (k[1] === "~") for (let n = 0; U.has(k) && n < 15; n++) { const c = parseInt(k[2], 36) % 15 + 1; k = k.slice(0, 2) + c.toString(36) + k.slice(3) } U.add(k); A.push(k) } return A };
+let LKS = "", LKA = []; const lookNow = i => { const s = PL.map((_, j) => { const p = prof(j); return p ? p.g + "~" + (p.l || "") : "" }).join("|"); if (s !== LKS) { LKS = s; LKA = lookAll() } return LKA[i] || "m" };   // v662: rovnaká podoba na range ako na ihrisku (lookOf v 3d/lib/golfer.js)
+window.__tvRange = RNGP ? { list() { balls(); return LOBBY ? [] : PL.map((c, i) => { const p = prof(i), B = BALLS[BI[i]]; return { cid: c, n: pname(i), c: B.ui, b: B.b, lt: B.lt ? 1 : 0, g: p && p.g === "f" ? "f" : "m", w: lookNow(i), on: online(i) } }).filter(q => q.on || Date.now() - (SEEN[q.cid] || 0) < 60000) },
   vib(c, p) { for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; if (PL[slotOf(id)] === c) NET.send(id, { t: "vib", p }) } } } : null;
 function rangeCtl(m, who) {   // true = vybavené
   const R = window.__rng, c = PL[who]; if (m.t === "quality") { rangeGo(Number.isInteger(m.q) && QUAL[m.q] ? m.q : qi); return true }
@@ -477,8 +480,8 @@ function clubsFor(i) {   // dolet palíc podľa odpaliska hráča
 function setProf(i, m) {
   const c = PL[i]; if (!c || !m) return; const n = String(m.n || "").trim().slice(0, 14), gg = m.g === "f" ? "f" : m.g === "m" ? "m" : "";
   const b = Number.isInteger(m.b) && m.b >= 0 && m.b < BALLS.length ? m.b : null;
-  const t = typeof m.t === "string" ? m.t.slice(0, 12) : "";
-  const o = PROF[c]; if (o && o.n === n && o.g === gg && o.b === b && (o.t || "") === t) return; PROF[c] = { n, g: gg, b, t }; balls(); { const gg2 = G(); if (gg2 && MP.on) { tint(gg2.ball, MP.cur); ghosts() } else if (gg2 && i === 0) tint(gg2.ball, 0) } ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud(); try { const S = window.__split; if (S && S.on && S.lay) S.lay() } catch (e) {}   // v473: meno v okne delenej TV hneď
+  const t = typeof m.t === "string" ? m.t.slice(0, 12) : "", l = typeof m.l === "string" && /^[0-9a-z]{1,24}$/.test(m.l) ? m.l : "";
+  const o = PROF[c]; if (o && o.n === n && o.g === gg && o.b === b && (o.t || "") === t && (o.l || "") === l) return; PROF[c] = { n, g: gg, b, t, l }; balls(); { const gg2 = G(); if (gg2 && MP.on) { tint(gg2.ball, MP.cur); ghosts() } else if (gg2 && i === 0) tint(gg2.ball, 0) } ss("fl.tvprof", JSON.stringify(PROF)); last = ""; mpHud(); try { const S = window.__split; if (S && S.on && S.lay) S.lay() } catch (e) {}   // v473: meno v okne delenej TV hneď
   const g = G(); if (g && !MP.T0) { ensureT0(); return }   // prepare použije už nový profil
   if (!g) return;
   // ešte neodpálil na tejto jamke → hneď na svoje odpalisko
@@ -555,6 +558,7 @@ window.__mp = {
   prepOn, prepInfo, prepAt(i) { return prepOk(i) ? { s: MP.P[i].s, p: prepOf(i), c: PCOL[i] } : null },
   prepGet(S) { const p = MP.P[MP.cur], q = p && p.pre; return q && q.t && q.k === prepK(MP.cur, S) ? q : null },
   gen(i) { const p = prof(i); return p ? p.g || "" : "" },   // v603: postava hráča (golfista / golfistka) podľa profilu v mobile
+  look(i) { return lookNow(i) },   // v665: podoba postavy (lookOf v 3d/lib/golfer.js)
   who() { return PL[MP.on ? MP.cur : 0] || "" }, nameOf(c) { const i = PL.indexOf(c); return i < 0 ? "" : pname(i) },   // v533: kto nechal stopu v bunkri (cid) a jeho meno
   carts() { carts() },   // v474: hra po spustení jazdy v delenej TV prepočíta zaparkované vozíky (podľa hráča)
   get on() { return MP.on }, get idx() { return MP.cur }, get idle() { return MP.on && MP.idle },
