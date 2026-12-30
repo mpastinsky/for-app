@@ -3,6 +3,7 @@
 // Všetky podoby zdieľajú model z golfer.bin / golferka.bin, vlastná je len textúra, jemne iný tvar tváre a doplnky (okuliare, náušnice). NOVÁ PODOBA: pridaj riadok.
 // Farby: shirt tričko, trim lem trička, leg nohavice/sukňa, cap šiltovka, txt nápis na nej, shoe bočný diel topánok, hair vlasy, skin násobok farby pleti, iris oči, lip pery (žena), bs brada (poradie z ponuky, tvary v beard.js)
 // tvar: jaw, nose, chin = zmena šírky čeľuste, nosa a dĺžky brady (m na okraji); acc: shades = športové so svetlými priehľadnými sklami (Martin 29.12.: „miesto tmavých okuliarov daj svetlé“), specs = dioptrické, hoops = kruhové náušnice, studs = perly
+import { teethPaint } from "./teeth.js";
 import { HAIRS, FIGS, lineM, skull, girth, figure, reNormal, isCap, isTail, isOldHair, isBand, scalpC, density } from "./hair.js";
 import { hairWoman, hairMat, lineF } from "./hairf.js";
 import { poloPaint, poloTrim } from "./polo.js";
@@ -27,9 +28,11 @@ const COL = ["", "#f4f5f6", "#1e2025", "#85898f", "#26345c", "#3a68c0", "#7fb2e6
 export const CNAME = ["Pôvodná", "Biela", "Čierna", "Sivá", "Tmavomodrá", "Modrá", "Svetlomodrá", "Červená", "Zelená", "Žltá", "Oranžová", "Ružová", "Fialová", "Béžová", "Tyrkysová", "Hnedá"];
 const ORIG = { m: { shirt: "#3b4f73", cap: "#f1f1f1", legc: "#8b8b90", shoe: "#141c33" }, f: { shirt: "#5a8ad0", cap: "#f1f1f1", legc: "#f1f1f3", shoe: "#a9b2c6" } };
 // v677 (Martin 30.12.: „pleť daj možnosť aj belšiu (často hrajú aziati)“): 6–8 = svetlejšie odtiene, násobok je pre muža a ženu iný (majú rôznu pôvodnú pleť)
-const SKIN = [null, [1.09, 1.08, 1.09], [.88, .82, .78], [.73, .65, .61], [.56, .5, .47], [.42, .36, .34], { m: [1.17, 1.38, 1.60], f: [1.045, 1.14, 1.21] }, { m: [1.14, 1.31, 1.48], f: [1.02, 1.09, 1.14] }, { m: [1.10, 1.30, 1.45], f: [1.005, 1.065, 1.05] }], SKO = [6, 7, 8, 1, 0, 2, 3, 4, 5], skinOf = (i, w) => { const q = SKIN[i]; return q ? q[w] || q : null }, IRIS = ["", "#4a2c17", "#4d86b8", "#5c8a4a", "#7d8a94", "#a8742c"], HAIR = ["", "#14100d", "#5a3a22", "#a98350", "#dcc07c", "#9c4a1c", "#8d8f92", "#e4e4e2"];
+// v679 (Martin 30.12.: „tá svetlosť nie je bledá, ale skôr ružovo farebno biela“): svetlé odtiene majú cieľovú farbu, SKB = priemerná pleť v textúre; škvrny sa predtým vyrovnajú (evenSkin)
+const PALE = [[249, 226, 212], [246, 216, 197], [239, 206, 178]], SKB = { m: [215, 143, 110], f: [233, 178, 153] };
+const SKIN = [null, [1.09, 1.08, 1.09], [.88, .82, .78], [.73, .65, .61], [.56, .5, .47], [.42, .36, .34], ...PALE.map(c => ({ c, m: c.map((v, j) => v / SKB.m[j]), f: c.map((v, j) => v / SKB.f[j]) }))], SKO = [6, 7, 8, 1, 0, 2, 3, 4, 5], skinOf = (i, w) => { const q = SKIN[i]; return q ? q[w] || q : null }, IRIS = ["", "#4a2c17", "#4d86b8", "#5c8a4a", "#7d8a94", "#a8742c"], HAIR = ["", "#14100d", "#5a3a22", "#a98350", "#dcc07c", "#9c4a1c", "#8d8f92", "#e4e4e2"];
 const HAIRN = ["Pôvodná", "Čierna", "Hnedá", "Tmavý blond", "Blond", "Ryšavá", "Sivá", "Biela"];
-const FACE = [["Pôvodná"], ["Úzka", -.006, -.002, .003], ["Hranatá", .007, .002, .001], ["Okrúhla", .005, .001, -.005], ["Dlhá", -.002, 0, .009], ["Výrazná", .003, .005, .004]];
+const FACE = [["Pôvodná"], ["Úzka", -.006, -.002, .003], ["Hranatá", .007, .002, .001], ["Okrúhla", .005, .001, -.005], ["Dlhá", -.003, 0, .0025], ["Výrazná", .003, .005, .004]];
 const FRAME = ["#1b1c20", "#e4e8ec", "#c9a045", "#5a3522", "#a3242c", "#2c4d92"], GLASS = ["Žiadne", "Okrúhle", "Hranaté", "Športové", "Pilotky", "Žlté sklá", "Modré sklá"], LENS = [0, 0, 0, ["#d3e8f4", .3], ["#e8dcc0", .3], ["#f4cf3c", .42], ["#6fb0ea", .42]];
 const WATCH = { m: ["Oceľové", "Žiadne", "Zlaté", "Čierne", "Kožený remienok", "Smart hodinky"], f: ["Žiadne", "Oceľové", "Zlaté", "Čierne", "Kožený remienok", "Smart hodinky"] }, WK = { m: ["", "none", "gold", "black", "leather", "smart"], f: ["", "steel", "gold", "black", "leather", "smart"] };
 const LEGS = { m: ["Dlhé", "Károvaná látka", "S pásikom", "Šortky", "Kárované šortky"], f: ["Sukňa", "Károvaná sukňa", "Šortky", "Dlhé nohavice", "Sukňa a legíny"] };
@@ -48,7 +51,7 @@ export function menu(w) {
     { id: "shoe", n: "Topánky", rows: [{ k: "shoeb", n: "Farba topánok", o: sw(COL, "#f1f1f3") }, { k: "shoe", n: "Doplnková farba", o: sw(COL, O.shoe) }] },
     { id: "glass", n: "Okuliare", rows: [{ k: "glass", n: "Typ", o: tx(GLASS) }, { k: "frame", n: "Rám", o: nm(FRAME.map(c => ({ c })), ["Čierny", "Strieborný", "Zlatý", "Hnedý", "Červený", "Modrý"]), on: v => v.glass > 0 }] },
     { id: "watch", n: "Hodinky", rows: [{ k: "watch", n: "Hodinky", o: tx(WATCH[w]) }, { k: "glove", n: "Golfová rukavica", o: sw(COL, "#ecebe6") }] },
-    { id: "face", n: "Tvár", rows: [{ k: "face", n: "Tvar tváre", o: tx(FACE.map(a => a[0])) }, { k: "skin", n: "Pleť", o: ord(nm(SKIN.map((m, i) => ({ c: mul(sk0[w], skinOf(i, w)) })), ["Pôvodná", "Svetlá", "Opálená", "Snedá", "Tmavá", "Veľmi tmavá", "Porcelánová", "Veľmi svetlá", "Svetlá béžová"]), SKO) }, { k: "iris", n: "Oči", o: nm(IRIS.map(c => ({ c: c || "#5a2a1e" })), ["Pôvodné", "Hnedé", "Modré", "Zelené", "Sivé", "Jantárové"]) },
+    { id: "face", n: "Tvár", rows: [{ k: "face", n: "Tvar tváre", o: tx(FACE.map(a => a[0])) }, { k: "skin", n: "Pleť", o: ord(nm(SKIN.map((m, i) => ({ c: m && m.c ? "#" + m.c.map(v => v.toString(16)).join("") : mul(sk0[w], skinOf(i, w)) })), ["Pôvodná", "Svetlá", "Opálená", "Snedá", "Tmavá", "Veľmi tmavá", "Porcelánová", "Veľmi svetlá", "Svetlá béžová"]), SKO) }, { k: "iris", n: "Oči", o: nm(IRIS.map(c => ({ c: c || "#5a2a1e" })), ["Pôvodné", "Hnedé", "Modré", "Zelené", "Sivé", "Jantárové"]) },
       ...(f ? [{ k: "lip", n: "Pery", o: nm(LIP.map(c => ({ c: c || "#cf6673" })), ["Pôvodné", "Červené", "Ružové", "Prirodzené", "Tmavé"]) }, { k: "beard", n: "Pehy", o: tx(["Bez pieh", "S pehami"]) }] : [{ k: "beard", n: "Fúzy a brada", o: tx(["Strnisko", "Hladko oholený", "Bradka", "Plná brada", "Fúzy", "Vikingská brada", "Jemné strnisko", "Vikingské fúzy"]) }, { k: "bcol", n: "Farba brady", o: nm(HAIR.map(c => ({ c })), ["Podľa vlasov", ...HAIRN.slice(1)]).map((o, i) => i ? o : { n: o.n }), on: v => v.beard !== 1 }])] },
     { id: "cap", n: "Šiltovka", rows: [{ k: "hat", n: "Šiltovka", o: tx(["So šiltovkou", "Bez šiltovky"]) }, { k: "cap", n: "Farba šiltovky", o: sw(COL, O.cap), on: v => !v.hat }] },
     { id: "hair", n: f ? "Vlasy, náušnice" : "Vlasy", rows: [{ k: "hairs", n: "Účes", o: tx(HAIRS[w]) }, { k: "hair", n: "Farba vlasov", o: nm(HAIR.map(c => ({ c: c || (f ? "#4a2e1e" : "#2e261c") })), HAIRN) }, ...(f ? [{ k: "ear", n: "Náušnice", o: tx(EAR) }] : [])] } ];
@@ -67,7 +70,7 @@ function custom(who, code) {
   L.shirt = c("shirt"); L.pat = v.pattern < PAT.length ? v.pattern : 0; if (L.pat) L.shirt2 = c("shirt2") || (dk(o) ? "#f4f5f6" : "#26345c");
   if (f && L.shirt) L.trim = L.shirt === "#f4f5f6" ? "#c9ced6" : "#ffffff";
   L.legs = v.legs < 5 ? v.legs : 0; L.leg = c("legc") || (f ? L.legs === 3 ? "#26345c" : "" : ""); L.legO = ORIG[who].legc;
-  L.cap = c("cap"); if (L.cap) L.txt = dk(L.cap) ? "#f4f4f4" : "#0f1931"; L.shoe = c("shoe"); L.shoeb = c("shoeb"); L.skin = skinOf(v.skin, who); L.txt2 = v.txt; L.logo = rgb(o).reduce((s, q, i) => s + q * [.3, .59, .11][i], 0) > 185 ? "#1b2a4a" : "#eef0f2"; L.iris = IRIS[v.iris] || ""; L.hair = HAIR[v.hair] || "";
+  L.cap = c("cap"); if (L.cap) L.txt = dk(L.cap) ? "#f4f4f4" : "#0f1931"; L.shoe = c("shoe"); L.shoeb = c("shoeb"); L.skin = skinOf(v.skin, who); L.pale = v.skin > 5; L.txt2 = v.txt; L.logo = rgb(o).reduce((s, q, i) => s + q * [.3, .59, .11][i], 0) > 185 ? "#1b2a4a" : "#eef0f2"; L.iris = IRIS[v.iris] || ""; L.hair = HAIR[v.hair] || "";
   const F = FACE[v.face] || FACE[0]; L.jaw = F[1] || 0; L.nose = F[2] || 0; L.chin = F[3] || 0;
   if (f) { L.freckles = v.beard; L.lip = LIP[v.lip] || "" } else { L.bs = v.beard < BEARDS.length ? v.beard : 0; L.bcol = HAIR[v.bcol] || "" }
   L.nocap = v.hat === 1; L.hs = v.hairs < HAIRS[who].length ? v.hairs : 0; L.fig = v.fig < FIGS[who].length ? v.fig : 0;
@@ -101,6 +104,7 @@ function paint(G, L) {
   const strip = (n, col) => { x.fillStyle = col; x.fillRect((616 + n * 32) * k, 411 * k, 32 * k, 98 * k) }; if (f) { if (L.leg) strip(0, L.leg); if (L.shirt) strip(1, L.shirt) } else if (HR) area(512, 1156, 508, 370, (a, i) => hdye(a, i, 44));   // v666: vlasy muža majú vlastné pramene v textúre
   if (L.iris) area(512, 411, 98, 98, (a, i) => { if (a[i] - a[i + 2] > 26 && lum(a, i) < 150) { const I = rgb(L.iris), q = Math.min(1.3, lum(a, i) / 52); for (let j = 0; j < 3; j++) a[i + j] = (I[j] * .85 + 14) * q } });
   if (HR && f) area(514, 1156, 504, 368, (a, i) => hdye(a, i, 52)); if (!f && L.skin) area(768, 1024, 248, 126, (a, i) => { for (let j = 0; j < 3; j++) a[i + j] = skm(a[i + j], j) });   // v667: vlasy účesov ženy, pleť vyholenej hlavy
+  teethPaint(G.who, area); if (L.pale) evenSkin(G, L, area, lum);
   if (!f || L.nocap || L.hs) hairPaint(G, L, area, SK);
   if (HR) brows(G, HR, SK, area, lum);
   // pleť a vlasy: pleť sa násobí, tmavé vlasy pri okraji tváre sa prefarbia
@@ -140,9 +144,16 @@ function hairPaint(G, L, area, SK) {
   const tn = hairTone(C), WM = tn.m, WC = tn.c;
   if (f) { if (L.hair && !L.hs) { const S = []; area(0, 768, 256, 256, (a, i) => { S.push(a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) }); S.sort((a, b) => a - b); const m = S[S.length * .75 | 0]; area(0, 768, 256, 256, (a, i) => { const q = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / m, o = C.map((v, j) => v * Math.pow(Math.min(1.05, .5 + q * .42), WM[j]) * WC[j]), z = Math.min(1, 246 / Math.max(...o)); for (let j = 0; j < 3; j++) a[i + j] = o[j] * z }) } return }
   // koža hlavy muža: vyhladená pleť a na nej vlasy vo svojej farbe, ku krajom do stratena (v674)
-  const c = [0, 0, 0], hs = L.hs || 0, bz = hs === 1, D = C.map((v, j) => v * (bz || !L.nocap ? .62 : .50) * (1 + [.06, 0, -.06][j] * (1 - WM[0]) / .2) + 3); let n = 0; area(780, 1034, 220, 100, (a, i) => { for (let j = 0; j < 3; j++) c[j] += a[i + j]; n++ });
+  const c = [0, 0, 0], hs = L.hs || 0, bz = hs === 1, D = C.map((v, j) => v * (bz || !L.nocap ? .62 : .50) * (1 + [.06, 0, -.06][j] * (1 - WM[0]) / .2) + 3); let n = 0; area(780, 1034, 220, 100, (a, i) => { for (let j = 0; j < 3; j++) c[j] += L.pale ? SKB.m[j] : a[i + j]; n++ });
   for (const Q0 of [0, 1024]) { const M = posMap(G, 0, Q0, 512, 512); area(0, Q0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y); if (Q0 && Y < 46 && Q[1] !== Q[1]) { Q[0] = 0; Q[1] = 1.846; Q[2] = .08 } if (Q[1] !== Q[1]) for (const [u, v] of ED) { const x = X + u, z = Y + v; if (x < 0 || z < 0 || x > 511 || z > 511) continue; const o = ((z | 0) * 512 + (x | 0)) * 3; if (M[o + 1] > 1.7) { Q[0] = M[o]; Q[1] = M[o + 1]; Q[2] = M[o + 2]; break } } const y = Q[1]; if (!(y > 1.61) || Math.abs(Q[0]) > (y > 1.79 ? .09 : y > 1.766 ? .082 : .0775)) return; const t = Math.atan2(Q[0], Q[2] - scalpC[2]), g = rn(), e = lineM(t), w = .8 * ss(e - .012, e + .012, y) * (Q0 ? Math.max(ss(1.79, 1.815, y), ss(.76, 1.0, Math.abs(t))) : 1), wt = Math.max(w, .9 * ss(.82, 1.08, Math.abs(t)) * (1 - ss(1.22, 1.45, Math.abs(t))) * ss(1.61, 1.65, y)), d = density(hs, t, y, !L.nocap), sk = d ? strands(Q[0], y, Q[2]) : 1, m = Math.min(.95, d * (bz ? .92 : .95) * (1 + (g - .5) * .5 * (1 - d)));
-    for (let j = 0; j < 3; j++) { const b = a[i + j] * (1 - wt) + c[j] / n / SK[j] * wt; a[i + j] = b * (1 - m) + D[j] / SK[j] * (.93 + .14 * g) * sk * m } }) }
+    for (let j = 0; j < 3; j++) { const b = a[i + j] * (1 - wt) + c[j] / n * wt; a[i + j] = b * (1 - m) + D[j] / SK[j] * (.93 + .14 * g) * sk * m } }) }
+}
+// svetlá pleť: ružové a žlté škvrny pôvodnej textúry sa vyrovnajú na jeden odtieň, ostane len jemné tieňovanie; pery, obočie a tmavé miesta sa nemenia
+function evenSkin(G, L, area, lum) {
+  const f = G.who === "f", B = SKB[G.who], lb = B[0] * .3 + B[1] * .59 + B[2] * .11, e = E[G.who], ev = (a, i, z) => { const q = lum(a, i) / lb, sat = a[i] - a[i + 2], m = z * Math.max(ss(.42, .66, q), .85 * ss(1.7, 2.3, a[i] / (a[i + 2] + 1))) * ss(14, 34, sat), t = q < 1 ? Math.pow(q, .62) : Math.pow(q, .45); if (m > 0) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + Math.min(255, B[j] * t) * m };
+  for (const Y0 of [0, 1024]) { const M = posMap(G, 0, Y0, 512, 512); area(0, Y0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y), y = Q[1] - e.my, r = Q[1] === Q[1] && Q[2] > .1 ? Math.hypot(Q[0] / .031, (y + .001) / .0125) : 9; ev(a, i, .86 * ss(.85, 1.25, r));
+    const rl = Math.hypot(Q[0] / .0265, (y + .0005 + Math.abs(Q[0]) * .02) / .0098); if (!f && r < 1.2 && rl < 1.1) { const m = .62 * (1 - ss(.72, 1.1, rl)), q = Math.pow(lum(a, i) / 140, .8); for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + Math.min(255, [210, 156, 141][j] / L.skin[j] * q) * m } }) }
+  if (!f) area(768, 1024, 248, 126, (a, i) => ev(a, i, .86));
 }
 // obočie sa mierne prispôsobí farbe vlasov
 function brows(G, HR, SK, area, lum) {
@@ -192,11 +203,11 @@ function legsPaint(G, L, area, lum, SK) {
       area(0, 0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y), y = Q[1]; if (!(y < .95)) return; const t = legT(A, Q[0], y, Q[2]), l = lum(a, i); if (t < .9) mixTo(a, i, c, 1.01 + (l / 200 - 1) * .08 - (Math.abs(t - .87) < .006 ? .2 : 0), 1) }) }
     return }
   if (L.legs === 1 || L.legs === 4) area(0, 512, 512, 512, (a, i, X, Y) => plaid(512, X, Y, a, i));
-  if (L.legs < 2) return; const M = posMap(G, 0, 512, 512, 512), A = legAx(G), skin = [214 * SK[0], 152 * SK[1], 112 * SK[2]]; let r = 9;
+  if (L.legs < 2) return; const M = posMap(G, 0, 512, 512, 512), A = legAx(G), skin = (L.pale ? SKB.m : [214, 152, 112]).map((v, j) => Math.min(252, v * SK[j])); let r = 9;
   area(0, 512, 512, 512, (a, i, X, Y) => { const [x, y, z] = posAt(M, 512, 512, X, Y); if (!(y > 0)) return;
     if (L.legs === 2) { const q = A[x > 0 ? 0 : 1], t = legT(A, x, y, z), cz = q.a[2] + q.d[2] * t * q.l, cx = q.a[0] + q.d[0] * t * q.l; const m = 1 - ss(.0085, .0125, Math.abs(z - (cz + (.012 - cz) * ss(.5, .8, y)))); if (m > 0 && y < 1.05 && (x > 0 ? x > cx : x < cx)) mixTo(a, i, dark ? [240, 240, 242] : [38, 52, 92], 1, m); return }
     const t = legT(A, x, y, z); if (t < HEM + .02) { if (t > HEM - .035 && t < HEM - .03) for (let j = 0; j < 3; j++) a[i + j] *= .75; return }
-    r = r * 16807 % 2147483647; const n = .97 + r / 2147483647 * .05; if (t > .82) mixTo(a, i, [238, 239, 241], n - (Math.sin(t * 420) > .3 ? .04 : 0), 1); else mixTo(a, i, skin, n * (t < HEM + .05 ? .78 : 1) * (1 + .05 * Math.sin(t * 9)), 1) });
+    r = r * 16807 % 2147483647; const n = .97 + r / 2147483647 * .05; if (t > .82) mixTo(a, i, [238, 239, 241], n - (Math.sin(t * 420) > .3 ? .04 : 0), 1); else mixTo(a, i, skin, n * (t < HEM + .05 ? L.pale ? .9 : .78 : 1) * (1 + .05 * Math.sin(t * 9)), 1) });
 }
 // lýtko (polomer v mm okolo osi koleno → členok; 15 výšok od −0,2 po 0,92 × 16 uhlov), zmerané z nôh golfistky; ľavá noha, uhol od vonkajšej strany dopredu
 const CALF = [[49,48,54,63,70,75,78,77,77,81,80,73,68,63,58,53],[48,46,48,55,66,72,71,71,72,76,74,66,60,56,52,50],[49,46,46,53,64,67,63,64,66,71,71,62,57,55,52,51],[52,48,47,51,55,57,53,53,57,66,67,64,61,61,60,57],[56,51,46,42,40,38,40,41,48,59,63,71,72,71,69,64],[60,53,46,40,36,34,34,37,43,55,63,75,80,79,76,69],[61,53,46,39,35,33,33,36,43,55,63,76,84,84,81,72],[60,51,44,38,34,31,31,35,41,53,61,73,82,84,80,72],[58,51,43,36,31,28,28,31,37,47,56,68,76,79,75,67],[54,47,39,31,27,24,23,26,31,40,47,59,72,78,71,64],[48,42,35,29,24,22,21,22,26,33,37,50,61,68,63,56],[44,40,33,28,24,22,20,21,24,28,34,43,52,57,54,49],[41,37,31,26,23,21,20,20,21,25,31,41,50,55,53,46],[37,35,32,29,26,24,21,19,21,22,28,37,44,47,45,40],[35,33,32,31,29,27,23,21,20,21,26,34,41,42,40,37]];

@@ -4,6 +4,7 @@
 // Klipy: svih, bunker, pat (začiatok = postoj pri loptičke), vozik (t 0 = volant naplno doprava, 1 = rovno, 2 = naplno doľava).
 // v603 (Martin 28.12.: „vytvoríme ženu golfistku“, „hráč si má vybrať … len aby sa načítala správna postava“): models/golferka.bin = golfistka podľa Martinovho videa,
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
+import { teethGeo } from "./teeth.js";
 import { WHEEL_Z } from "./steerwheel.js";
 import { makeWave } from "./wave.js";
 import { dress, LOOKN, okCode, handGeo } from "./looks.js";
@@ -17,6 +18,8 @@ export const ownLook = w => { try { return okCode(localStorage.getItem("for.look
 // v662: podoba hráča = pohlavie + koľký je v poradí medzi hráčmi toho istého pohlavia ("m", "m1", "f2" …), aby sa hráči v spoločnej hre odlišovali (lib/looks.js)
 // v665: vlastná postava z výberu (lib/wardrobe.js) má prednosť: na TV z profilu v mobile (__mp.look), inak uložená v zariadení (for.look.m / for.look.f)
 export function lookOf(slot) { const M = window.__mp; if (M && M.look) return M.look(slot || 0); const u = golferOf(slot), q = ownLook(u); if (q) return u + "~" + q; const w = golferOf(slot); let n = 0; for (let i = 0; i < (slot || 0); i++) if (golferOf(i) === w) n++; n %= LOOKN; return n ? w + n : w }
+// v679: zjednodušená sieť mala pod krkom dieru (tmavý štvorček vo vozíku a pri oslave)
+const LOFIX = { f: [2978, 2981, 2985, 2985, 2981, 6747, 6747, 2981, 6749, 6749, 2981, 2980, 6749, 2980, 6750], m: [837, 840, 844, 844, 840, 5382, 5382, 840, 5384] };
 export function loadGolfer(THREE, who = "m", raw) {   // raw = holý model pre dress(); v677: aj základná podoba ("m", "f") sa oblieka, inak hráč bez úprav nemal strnisko, ktoré ponuka ukazuje ako vybraté
   if (who[1] === "~" && !LOAD[who]) { const C = Object.keys(LOAD).filter(k => k[1] === "~"); if (C.length > 5) delete LOAD[C[0]] }   // vlastné podoby: v pamäti len posledných 6
   if (who.length > 1) return LOAD[who] || (LOAD[who] = loadGolfer(THREE, who[0], 1).then(G => dress(THREE, G, who)).catch(e => { delete LOAD[who]; throw e }));
@@ -33,8 +36,8 @@ export function loadGolfer(THREE, who = "m", raw) {   // raw = holý model pre d
     const tex = async (r, type, br) => { let b = new Blob([arr(Uint8Array, r)], { type }); if (br) b = await rebrand(b, ...br).catch(() => b); return new Promise((ok, no) => { const u = URL.createObjectURL(b), t = new THREE.TextureLoader().load(u, t => { URL.revokeObjectURL(u); ok(t) }, undefined, no);
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4 }) };
     const [map, amap, hmap] = await Promise.all([tex(H.tex, "image/jpeg", who === "f" ? [[741, 656, 55, 20], [1024, 1536], "#4c72bd"] : [[726, 610, 85, 34], [1024, 1536], "#0f1931"]), tex(H.atex, "image/png", [[28, 271, 200, 53], [512, 512], "#eef0f2", 1]), tex(H.htex, "image/jpeg")]);
-    const body = geo(H.body), lo = new THREE.BufferGeometry(); for (const k in body.attributes) lo.setAttribute(k, body.attributes[k]);   // zjednodušená verzia: tie isté vrcholy, menej trojuholníkov
-    lo.setIndex(new THREE.BufferAttribute(arr(Uint16Array, H.body.lo), 1)); lo.boundingSphere = body.boundingSphere;
+    const body = geo(H.body); teethGeo(body, who, [body.index.array, arr(Uint16Array, H.body.lo)]); const lo = new THREE.BufferGeometry(); for (const k in body.attributes) lo.setAttribute(k, body.attributes[k]);   // zjednodušená verzia: tie isté vrcholy, menej trojuholníkov
+    lo.setIndex(new THREE.BufferAttribute(Uint16Array.from([...arr(Uint16Array, H.body.lo), ...LOFIX[who === "f" ? "f" : "m"]]), 1)); lo.boundingSphere = body.boundingSphere;
     const clips = {}; for (const k in H.clips) { const c = H.clips[k]; clips[k] = { dur: c.dur, fps: c.fps, n: c.n, st: c.st, mv: c.mv, sq: arr(Int16Array, c.sq), mq: arr(Int16Array, c.mq), rt: arr(Float32Array, c.rt), ct: c.ct && arr(Float32Array, c.ct) } }
     // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
     const nohead = new THREE.BufferGeometry(); { for (const k in body.attributes) nohead.setAttribute(k, body.attributes[k]); const I = body.index.array, J = body.attributes.skinIndex.array, w = body.attributes.skinWeight.array, hd = H.bones.map(b => /^(head|neck|tail)/.test(b[0]) ? 1 : 0), out = [];
