@@ -1,7 +1,7 @@
 // v533 (Martin 23.12.: „pohrabať bunker po sebe, inak v stope ostane loptička ďalšieho“): stopy v piesku po údere z bunkra.
 // Stopa = šľapaje od kraja bunkra k loptičke, postoj hráča a vyrytá jama po údere. Kým ju hráč nepohrabe, loptička, ktorá v piesku
 // zastaví pri niektorej priehlbine, do nej skĺzne (hit) a leží hlbšie. 
-// v695 (Martin 30.12.): po hrabaní ostanú v bunkri presne tie ryhy, ktoré hráč nakreslil na mobile (rakepaint.js); 🧹 v appke spraví rovnaké ťahy samo.
+// v696 (Martin 30.12.): po hrabaní ostanú v bunkri presne tie ryhy, ktoré hráč nakreslil na mobile (rakepaint.js); 🧹 v appke spraví rovnaké ťahy samo.
 // Súradnice: miestne súradnice jamky (x vpravo, y dopredu); svet three = (x, výška, −y).
 import { RAKE_W, stroke, addPt, drawSeg, covers, targets } from "./rakepaint.js";
 import { meshTop } from "./rakes.js";
@@ -19,7 +19,7 @@ function texMarks() {
   x.fillStyle = g; x.beginPath(); x.arc(0, 0, 122, 0, 7); x.fill(); x.restore(); return c;
 }
 export function makeTraces({ THREE, scene, gS, meshes = [], bunkers }) {
-  // v695: stopy aj ryhy ležia na nakreslenom teréne (od gS sa líši aj o 15 cm, inak v ňom miestami zmiznú); F = body [x, y]
+  // v696: stopy aj ryhy ležia na nakreslenom teréne (od gS sa líši aj o 15 cm, inak v ňom miestami zmiznú); F = body [x, y]
   const topOf = F => { const X = F.map(p => p[0]), Y = F.map(p => p[1]), f = meshes.length ? meshTop(meshes, Math.min(...X) - .1, Math.max(...X) + .1, -Math.max(...Y) - .1, -Math.min(...Y) + .1) : null; return (x, y) => { const h = f ? f(x, -y) : -1e9; return h > -1e8 ? h : gS(x, y) } };
   const L = []; let id = 0, tM = null;
   const mat = t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 });
