@@ -3330,6 +3330,7 @@ function startPlay(){
       if(bk)a+=sd(rr()*acc*(trk?2:1)*Math.PI/180*(.5+p*.5));   // náhodný rozptyl z bunkra
       a+=e*6*cf*Math.PI/180;S.side=e*1.6*cf*p;
       if(!bk&&DF&&e)a+=sd(gs()*DSD[DF][1]*Math.PI/180);   // v278: prirodzený rozptyl smeru podľa obtiažnosti; v583: v zelenom strede žiadny (ide rovno)
+      if(!bk&&DF)a+=Math.sign(u)*(.25*Math.random()+.6*Math.min(1,Math.abs(u)/ZP))*DSD[DF][1]*Math.PI/180;   // v709 (Martin 30.12.: „často triafam hole in one“): aj v zelenom strede malá odchýlka podľa ručičky (stred ≤ 0,3°, kraj zelenej do ~1°), vždy na jej stranu; nulová odchýlka z v583 dávala na par 3 až ~30 % hole in one
       dist=cl.c*S.lie.m*p*(1-(bk?.5:.25)*e*e)*(bk?1+rr()*.1:1)*(bk?(1-.6*(S.plugF||0))*(trk?.85:1):1)*(!bk&&DF?Math.max(.85,1+gs()*DSD[DF][0]):1);   // zaborená loptička: kratší úder   // z bunkra: väčšia strata dĺžky mimo stredu a ±10 % rozptyl
       const th=liftTh(cl,a),v=vFor(dist,th,a);
       S.vx=Math.sin(a)*v*Math.cos(th);S.vy=Math.cos(a)*v*Math.cos(th);S.vz=v*Math.sin(th);S.nb=0;S.w=0;S.stn=0;S.mode="fly"}
