@@ -1,4 +1,4 @@
-// v694 (Martin 30.12.: „ak v multiplayeri na drivingu niekto čaká pri súťaži na odpálenie súpera, lebo už si minul všetkých 5 loptičiek, daj mu polohu, ako by netrpezlivo čakal“):
+// v695 (Martin 30.12.: „ak v multiplayeri na drivingu niekto čaká pri súťaži na odpálenie súpera, lebo už si minul všetkých 5 loptičiek, daj mu polohu, ako by netrpezlivo čakal“):
 // hráč odloží palicu na zem, postaví sa čelom k súperovi a strieda netrpezlivé postoje: ruky v bok, pohľad na hodinky, založené ruky, „no tak, ideme!“; popritom klope nohou.
 // Pózy sú vypočítané (ciele rúk a nôh ako v cheer.js). P = postava hráča na range, G = jej model.
 import { makeCheer, base, hand, ss, lerpQ } from "./cheer.js";

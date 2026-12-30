@@ -77,7 +77,7 @@ export function makeMulti(o) {
     PS.sort((a, b) => a.o - b.o);
     if (ct && !ct.w) ctCheck() }
 
-  // v694: kto v súťaži minul všetky loptičky a súper ešte hrá, netrpezlivo čaká (lib/impatient.js) – natočený k najbližšiemu súperovi, vo vlastnom okne ho vidno spredu
+  // v695: kto v súťaži minul všetky loptičky a súper ešte hrá, netrpezlivo čaká (lib/impatient.js) – natočený k najbližšiemu súperovi, vo vlastnom okne ho vidno spredu
   const unwait = p => { if (p.wt) { p.wt.dispose(); p.wt = null; p.cS = 1; p.glf.hide() } };
   function waiting(p, dt) { const s = p.st; if (!ctOut(p) || s.mode !== "aim" || !p.glf || p.glf.busy || p.glf.key !== p.w) { unwait(p); return false }
     if (!p.wt) { const L = PS.filter(q => q !== p && q.on !== false && !ctOut(q)).sort((a, b) => Math.abs(a.mat[0] - p.mat[0]) - Math.abs(b.mat[0] - p.mat[0])), q = L[0] || PS.find(q => q !== p), f = p.glf.P.obj.position; p.wS = q && q.mat[0] < p.mat[0] ? -1 : 1; p.cS = 1;
@@ -108,11 +108,12 @@ export function makeMulti(o) {
   // ---------- súťaž: každý BALLS_CT loptičiek, vyhráva najdlhší úder ----------
   function contest(on) { if (!on) { ct = null; win = null; return } ct = { id: ++ctN, t: 0, w: null }; win = null; for (const p of PS) { p.cb = 0; p.cn = 0; p.ck = "" } }
   function ctCheck() { const A = PS.filter(p => p.on !== false || p.cn); if (!A.some(p => p.cn)) return; if (A.some(p => p.on !== false && p.cn < BALLS_CT) || PS.some(p => p.ct === ct.id && /^(swing|fly|roll|sink|plug)$/.test(p.st.mode))) return;
-    const b = Math.max(...A.map(p => p.cb)), W = b > 0 ? A.filter(p => Math.round(p.cb) === Math.round(b)) : []; ct.w = W.map(p => p.cid); ct.t = W.length ? 30 : 9; win = { t: !W.length ? "Nikto netrafil range" : W.length > 1 ? "Remíza: " + W.map(p => p.n0).join(" a ") : W[0].n0, d: b, k: W.length === 1 ? W[0].ck : "" }; if (W.length) cheer(W) }
+    const b = Math.max(...A.map(p => p.cb)), W = b > 0 ? A.filter(p => Math.round(p.cb) === Math.round(b)) : []; ct.w = W.map(p => p.cid); ct.t = W.length ? 30 : 9; win = { t: !W.length ? "Nikto netrafil range" : W.length > 1 ? "Remíza: " + W.map(p => p.n0).join(" a ") : W[0].n0, d: b, k: W.length === 1 ? W[0].ck : "", tok: W.length === 1 && A.length > 1 ? 1 : 0 }; if (win.tok && window.__tvRange && window.__tvRange.won) window.__tvRange.won(W[0].cid); else win.tok = 0;   // v694: token aj za súťaž (sám proti sebe nie)
+    if (W.length) cheer(W) }
   // v676 (Martin 30.12.: „rovnako aj na driving range pri súťaži 5 loptičiek“): víťaz oslavuje na lúke pred podložkami (tvárou k nim, slnko mu svieti do tváre), na celej TV; potom sa vrátia okná hráčov
   let CH = null;
   function cheer(W) { const me = ct, m = W[0].mat, w = { ...win }; setTimeout(() => { if (ct !== me) return; party(THREE, { scene, looks: W.map(p => p.w), at: [m[0], m[1] + 4.6], dir: [0, -1], g, gv: o.gv, sun: o.sun(), lo: o.lo }).then(P => { if (ct !== me) { P.dispose(); return }
-      CH = { me, P, cam: camera.clone(), t: CHEER_T + .6, b: banner(W.length > 1 ? "🤝 Súťaž o najdlhší úder · remíza" : "🏆 Súťaž o najdlhší úder vyhráva", W.map(p => p.n0).join(" a "), m0(w.d) + " m" + (w.k ? " · " + w.k : ""), W[0].c, W.length > 1) }; D.classList.add("ch"); divider(1); if (!o.lo) confetti(6); if (window.__g) window.__ch = CH }).catch(e => { console.warn(e); if (ct === me) ct.t = 6 }) }, 1700) }
+      CH = { me, P, cam: camera.clone(), t: CHEER_T + .6, b: banner(W.length > 1 ? "🤝 Súťaž o najdlhší úder · remíza" : "🏆 Súťaž o najdlhší úder vyhráva", W.map(p => p.n0).join(" a "), m0(w.d) + " m" + (w.k ? " · " + w.k : "") + (w.tok ? " · 🎟️ +1 token" : ""), W[0].c, W.length > 1) }; D.classList.add("ch"); divider(1); if (!o.lo) confetti(6); if (window.__g) window.__ch = CH }).catch(e => { console.warn(e); if (ct === me) ct.t = 6 }) }, 1700) }
   function cheerTick(dt) { CH.P.tick(dt); for (const q of PS) { q.arc.m.visible = q.ring.visible = q.arw.visible = q.tr.m.visible = false; if (q.glf) q.glf.P.obj.visible = !(ct && ct.w && ct.w.includes(q.cid)) && q.vis } if ((CH.t -= dt) <= 0 || ct !== CH.me) { const me = CH.me; CH.P.dispose(); CH.b.remove(); CH = null; D.classList.remove("ch"); rK = ""; if (ct === me) contest(false) } }
 
   // ---------- pre mobily ----------
