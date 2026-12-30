@@ -61,7 +61,7 @@ body:not(.swing) #p-meter{display:none}body.swfade #p-meter{display:block!import
 #rx.hot{background:#2f9a55;box-shadow:0 0 0 3px #9ff0b4 inset}#ob button{font-size:22px;padding:20px}
 #me{position:fixed;left:0;right:0;top:0;height:26px;line-height:26px;text-align:center;font-size:15px;font-weight:700;z-index:9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 /* v453 (Martin 17.12.: „zle to ukazuje na niektorých telefónoch a nie je možné skrolovať“): obrazovky s tlačidlami sa dajú posúvať, nič sa neoreže */
-.v{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}#dv,#mv,#ovv,#wv,#pv,#ov{touch-action:pan-y}#dv button,#mv button,#ovv button,#wv button,#pv button,#ov button{touch-action:manipulation}.v>*{flex-shrink:0}#dv .ctr,#mv .ctr,#wv .ctr,#ov .ctr{flex:1 0 auto}#av,#rv{overflow:hidden}#av>#pull{flex:1 1 auto;min-height:160px}body.mp .v,body.nm .v{top:26px}
+.v{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}#dv,#mv,#ovv,#wv,#pv,#pw,#ov{touch-action:pan-y}#dv button,#mv button,#ovv button,#wv button,#pv button,#pw button,#ov button{touch-action:manipulation}.v>*{flex-shrink:0}#dv .ctr,#mv .ctr,#wv .ctr,#ov .ctr{flex:1 0 auto}#av,#rv{overflow:hidden}#av>#pull{flex:1 1 auto;min-height:160px}body.mp .v,body.nm .v{top:26px}
 /* v473: správca hry (len on ovláda jamky/štart), tabuľka skóre, pás „na rade“ */
 body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px 0}body:not(.nadm) .admn{display:none}
 .sb{width:100%;max-width:420px;margin:4px auto 0}.sb table{width:100%;border-collapse:collapse;font-size:17px}.sb td,.sb th{padding:5px 6px;text-align:left;white-space:nowrap}.sb th{font-size:13px;font-weight:600;opacity:.7}.sb td:nth-child(n+3),.sb th:nth-child(n+3){text-align:right}
@@ -73,7 +73,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 .dkb{width:100%;max-width:420px;margin:0 auto;text-align:center}.dkb small{display:block;font-size:15px;opacity:.85;margin-bottom:6px}.dkb button{font-size:17px;padding:14px 6px;background:#8a5a12}.dkb [data-d=voda]{background:#1f6f8f}.dkb button:disabled{opacity:.45}
 .rkb{background:#b98a3c}.rkb.big{font-size:22px}#kv{overflow:hidden}#kc{flex:1 1 auto;min-height:0;width:100%;border-radius:18px;touch-action:none;background:#e6d3a0}
 /* v660: výber loptičky */
-#pgl{width:100%;max-width:390px;margin:10px auto}#pgl button{border:3px solid transparent;background:rgba(255,255,255,.10);padding:10px 8px}#pgl i{display:block;font-style:normal;font-size:44px;line-height:1.15}#pv .wdb{padding:9px 14px;margin:0 auto}@media (max-height:700px){#pgl i{font-size:32px}#pgl button{padding:6px}#pn{padding:8px!important}#pv .ctr p{font-size:14px}#pv #pok{padding:12px}}#pgl .sel{background:#2f9a55;border-color:#fff}
+#pgl{width:100%;max-width:390px;margin:10px auto}#pgl button{border:3px solid transparent;background:rgba(255,255,255,.10);padding:10px 8px}#pgl i{display:block;font-style:normal;font-size:44px;line-height:1.15}@media (max-height:700px){#pgl i{font-size:32px}#pgl button{padding:6px}#pn{padding:8px!important}#pv .ctr p{font-size:14px}#pv #pok{padding:12px}}#pgl .sel{background:#2f9a55;border-color:#fff}
 #pbl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:390px;margin:0 auto}#pbt{opacity:.8;font-size:14px;margin:4px 0 0}#pbt:empty{display:none}
 #pbl button{min-width:0;padding:7px 0 6px;border:2px solid transparent;border-radius:16px;background:none;color:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .18s,border-color .18s}
 #pbl i{display:block;width:min(100%,62px);aspect-ratio:1;background:center/contain no-repeat;transition:transform .18s}#pbl small{font-size:13px;font-weight:600;opacity:.75}
@@ -89,12 +89,15 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 
 <!-- v692 (Martin 30.12.: „ak sa niekto pripojí cez QR kód, hneď ukáž, za koho hrám, daj vždy možnosť, či za ženu alebo za muža; odpalisko nedávaj ako výber“): prepínač muž/žena hneď hore (mení for.golfer), odpalisko je vždy podľa postavy -->
 <!-- v379: meno a pohlavie hráča (žena = červené odpalisko, muž = žlté) – uložené v mobile -->
+<!-- v695 (Martin 30.12.: „ak sa hráč pripojí, najprv zvoľ loptičku, meno a pohlavie, ak klikne pokračovať, môže ísť na upraviť postavu“): dva kroky, #pv a potom #pw -->
 <div id="pv" class="v"><div class="ctr"><h2 id="pwho"></h2>
-  <div class="row" id="pgl"><button data-g="m"><i>👨</i>Muž</button><button data-g="f"><i>👩</i>Žena</button></div><button class="wdb">👕 Upraviť postavu</button>
+  <p style="margin:6px 0 4px">Tvoja loptička</p><div id="pbl"></div><p id="pbt"></p>
   <p style="margin:10px 0 4px">Meno na TV a v skóre</p>
   <input id="pn" maxlength="14" placeholder="Meno" autocomplete="off" style="font-size:24px;text-align:center;border-radius:12px;border:0;padding:12px;width:80%;-webkit-user-select:text;user-select:text">
-  <p style="margin:10px 0 4px">Tvoja loptička</p><div id="pbl"></div><p id="pbt"></p></div>
+  <div class="row" id="pgl"><button data-g="m"><i>👨</i>Muž</button><button data-g="f"><i>👩</i>Žena</button></div></div>
   <button class="big" id="pok" style="background:#2f9a55">Pokračovať ▶</button></div>
+<div id="pw" class="v"><div class="ctr"><h2 id="pwn"></h2><p>Chceš si upraviť postavu? Vyberieš si tvár, vlasy, oblečenie aj doplnky.</p><button class="big wdb" style="background:#1f6b3a">👕 Upraviť postavu</button></div>
+  <button class="big" id="pwk" style="background:#2f9a55">Ísť hrať ▶</button></div>
 
 <!-- voľba z panelu v hre (voda, prevrátený/utopený vozík) -->
 <div id="ov" class="v"><div class="ctr"><h2 id="ot"></h2></div><div id="ob" style="display:flex;flex-direction:column;gap:10px"></div><button class="mn">☰ Menu</button></div>
@@ -150,10 +153,10 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 const PSO=()=>{const h=new URLSearchParams(location.search).get("ps");if(!h)return{};const[host,port]=h.split(":");return{host,port:+port,path:"/",secure:false}};   // len na test: vlastný signalizačný server (?ps=host:port)
 const LOCAL=window.top===window;let NET={send(){}},st={},drag=null,PH=0;
 // v378: identita ovládača (viac hráčov na jednej TV) – rovnaká po znovupripojení v tej istej karte
-let PROF=null,PED=0,GSEL="";try{PROF=JSON.parse(localStorage.getItem("fl.prof")||"null")}catch(e){}
+let PROF=null,PED=0,PWS=0,GSEL="";try{PROF=JSON.parse(localStorage.getItem("fl.prof")||"null")}catch(e){}
 // v665 (Martin 30.12.: vlastná postava): podoba sa vyberá v ../3d/lib/wardrobe.js, uložená je v mobile (for.look.m / for.look.f, spoločná s hrou jedného hráča) a na TV ide v profile ako .l
 const lookOf=g=>{try{return localStorage.getItem("for.look."+(g==="f"?"f":"m"))||""}catch(e){return""}};if(PROF){PROF.l=lookOf(PROF.g);delete PROF.t}const whoG=()=>{let g="";try{g=localStorage.getItem("for.golfer")||""}catch(e){}return(g||GSEL||PROF&&PROF.g)==="f"?"f":"m"};   // naposledy uložená postava, inak muž
-function ward(){Promise.all([import("../3d/lib/three.module.min.js"),import("../3d/lib/wardrobe.js")]).then(([T,m])=>m.openWardrobe(T,{done:w=>{if(!w)return;if(PROF&&!$("pv").classList.contains("on")){PROF.g=w;PROF.l=lookOf(w);try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}NET.send({t:"prof",p:PROF})}menu=0;whoUI();if(st.mode)render()}})).catch(e=>console.warn(e))}
+function ward(){Promise.all([import("../3d/lib/three.module.min.js"),import("../3d/lib/wardrobe.js")]).then(([T,m])=>m.openWardrobe(T,{done:w=>{if(!w)return;PWS=0;if(PROF&&!$("pv").classList.contains("on")){PROF.g=w;PROF.l=lookOf(w);try{localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}NET.send({t:"prof",p:PROF})}menu=0;whoUI();if(st.mode)render()}})).catch(e=>console.warn(e))}
 // v382: id hráča = zariadenie (localStorage) – nové otvorenie odkazu / QR na tom istom mobile = ten istý hráč, nie nový slot (?cid= len na test)
 let CIDV="";try{CIDV=new URLSearchParams(location.search).get("cid")||localStorage.getItem("fl.cid")||sessionStorage.getItem("fl.cid")||"";if(!CIDV)CIDV=Math.random().toString(36).slice(2,10);if(!new URLSearchParams(location.search).get("cid"))localStorage.setItem("fl.cid",CIDV)}catch(e){CIDV=CIDV||Math.random().toString(36).slice(2,10)}
 const $=id=>document.getElementById(id);
@@ -182,7 +185,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=698;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=699;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -237,7 +240,8 @@ function render(pm){const m=st;
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
   const wait=mp&&!m.pre&&!m.wc&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
-  if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();whoUI();return}   // najprv meno a pohlavie
+  if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();whoUI();return}   // najprv loptička, meno a pohlavie
+  if(PWS&&m.mode){$("pwn").textContent=(PROF.n?PROF.n+", h":"H")+"ráš za "+(PROF.g==="f"?"ženu":"muža");show("pw");return}   // v695: potom ponuka upraviť postavu
   $("mfree").hidden=!mp||!!m.rg;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
   $("take").hidden=!(mp&&m.go||mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":m.go?"🏌️ Hrať hneď":"🏌️ Hrám ja";
   {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
@@ -258,7 +262,7 @@ function render(pm){const m=st;
   if(m.rg&&m.mode!=="load"){   // v648: driving range – vlastná loptička, nečaká sa na nikoho
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
       $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?"🏆 Súťaž · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
-    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?"🎉 Víťaz oslavuje":m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":m.mode==="chw"&&m.ct&&m.ct.w?m.ct.w.t+" · "+Math.round(m.ct.w.d)+" m"+(m.ct.w.tok?"\n🎟️ "+(m.ct.w.tok>1?"+2 tokeny":"každý +1 token"):""):"";return}
+    show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?(m.ct&&m.ct.w&&/^Remíza/.test(m.ct.w.t)?"🤝 Podávajú si ruky":"🎉 Víťaz oslavuje"):m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":m.mode==="chw"&&m.ct&&m.ct.w?m.ct.w.t+" · "+Math.round(m.ct.w.d)+" m"+(m.ct.w.tok?"\n🎟️ "+(m.ct.w.tok>1?"+2 tokeny":"každý +1 token"):""):"";return}
   if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
@@ -272,7 +276,7 @@ function render(pm){const m=st;
   else if(m.mode==="ride"){show("rv");$("rh").textContent=m.hud||"";$("rx").classList.toggle("hot",!!m.hot);$("rx").textContent=m.ov?"↩ Vrátiť vozík":"🏌️ Vystúpiť a hrať";$("ra").hidden=!m.act;if(m.act&&$("ra").textContent!==m.act){$("ra").textContent=m.act;vib(30)}}
   else if(m.mode==="done"){show("dv");$("qd").textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");$("dt").textContent="Jamka "+m.hole+" dohraná";$("ds").textContent=m.strokes+" "+sk(m.strokes)+" · "+m.crs;
     if(mp&&m.res)$("ds").textContent=m.res.w+(m.sb?"":"\n"+m.res.l.join("\n")+"\n\nSpolu: "+m.res.t)}
-  else{show("wv");$("ws").style.whiteSpace=mp?"pre-line":"";$("wt").textContent=m.ch?"🎉 Víťaz oslavuje":m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=(m.msg||(m.crs?m.crs+" · jamka "+m.hole:""))+(mp&&m.mode!=="load"&&!m.sb?"\n\n"+sc():"")}
+  else{show("wv");$("ws").style.whiteSpace=mp?"pre-line":"";$("wt").textContent=m.ch?(m.ch>1?"🤝 Podávajú si ruky":"🎉 Víťaz oslavuje"):m.mode==="load"?"Zametám bunkre…":m.mode==="fly"?"Letí…":m.mode==="roll"?"Kotúľa sa…":m.mode==="in"||m.mode==="drop"?"Padá do jamky…":m.mode==="sink"?"Voda…":"Pripravujem ďalší úder…";$("ws").textContent=(m.msg||(m.crs?m.crs+" · jamka "+m.hole:""))+(mp&&m.mode!=="load"&&!m.sb?"\n\n"+sc():"")}
 }
 
 // ---------- v533: hrabanie bunkra ----------
@@ -400,7 +404,7 @@ for(const b of document.querySelectorAll(".qq"))b.onclick=()=>{const q=b.parentE
 for(const b of document.querySelectorAll(".qsel button"))b.onclick=()=>{b.parentElement.hidden=true;menu=0;NET.send({t:"quality",q:+b.dataset.q})};$("mx").onclick=()=>{menu=0;render()};
 for(const b of document.querySelectorAll(".crs"))b.onclick=()=>{menu=0;NET.send({t:"course"})};
 for(const b of document.querySelectorAll(".mn"))b.onclick=()=>{menu=1;for(const q of document.querySelectorAll(".qsel"))q.hidden=true;render()};$("mback").onclick=()=>{menu=0;render()};
-$("pok").onclick=()=>{const g=whoG();if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g,l:lookOf(g),b:PB,gid:st&&st.gid||""};PED=0;try{localStorage.setItem("for.golfer",PROF.g);localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
+$("pok").onclick=()=>{const g=whoG();if(PB==null){$("pbt").textContent="👆 Najprv si vyber loptičku";return}PROF={n:$("pn").value.trim().slice(0,14),g,l:lookOf(g),b:PB,gid:st&&st.gid||""};if(!PED)PWS=1;PED=0;try{localStorage.setItem("for.golfer",PROF.g);localStorage.setItem("fl.prof",JSON.stringify(PROF))}catch(e){}$("pn").blur();NET.send({t:"prof",p:PROF});render()};
 for(const g of document.querySelectorAll(".hg"))for(let i=1;i<=+g.dataset.n;i++){const b=document.createElement("button");b.textContent=(g.dataset.c==="apex"?"":"A")+i;b.onclick=()=>{menu=0;NET.send({t:"play",c:g.dataset.c,h:i})};g.appendChild(b)}
 for(const b of document.querySelectorAll(".ovb"))b.onclick=()=>{menu=0;NET.send({t:"ov"})};for(const b of document.querySelectorAll(".rnb"))b.onclick=()=>{menu=0;NET.send({t:"rent"})};
 // v650 (Martin 29.12.): správca môže odísť z jamky, aj keď všetci nedohrali – prvé ťuknutie sa len opýta, druhé (do 5 s) prepne
@@ -409,7 +413,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 $("mfree").onclick=()=>{menu=0;NET.send({t:"free"})};$("take").onclick=()=>NET.send({t:"take"});$("mark").onclick=$("mkb").onclick=()=>{NET.send({t:"mark"});vib(20)};$("lgo").onclick=()=>NET.send({t:"start"});for(const b of document.querySelectorAll(".rgb"))b.onclick=()=>{menu=0;NET.send({t:"range"})};for(const b of document.querySelectorAll(".ctb"))b.onclick=()=>{menu=0;NET.send({t:"contest",v:st.ct&&!st.ct.w?0:1});vib(20);render()};$("mcrs").onclick=()=>{menu=0;NET.send({t:"rent"})};$("drv2").onclick=$("drv").onclick=()=>{NET.send({t:"drive"});vib(20)};
 for(const b of document.querySelectorAll("[data-d]"))b.onclick=()=>{NET.send({t:"buy",k:b.dataset.d});vib(20)};
 for(const b of document.querySelectorAll(".scb"))b.onclick=()=>{NET.send({t:"sc",v:st.sc?0:1});vib(20)};
-$("madm").onclick=()=>{menu=0;NET.send({t:"adm"});render()};for(const b of document.querySelectorAll(".wdb"))b.onclick=ward;$("mprof").onclick=()=>{menu=0;PED=1;render()};
+$("madm").onclick=()=>{menu=0;NET.send({t:"adm"});render()};for(const b of document.querySelectorAll(".wdb"))b.onclick=ward;$("pwk").onclick=()=>{PWS=0;render()};$("mprof").onclick=()=>{menu=0;PED=1;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
 addEventListener("resize",()=>{if(st.mode==="aim")layout()});
