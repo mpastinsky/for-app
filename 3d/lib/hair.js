@@ -3,7 +3,7 @@
 // Figúra = posun vrcholov tela, oblečenia a rúk okolo kostí; kosti a pohyby sa nemenia, úchop palice aj volantu ostáva.
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI;
 const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }, noise = x => { const i = Math.floor(x), f = x - i; return mix(hash(i), hash(i + 1), f * f * (3 - 2 * f)) * 2 - 1 };
-export const HAIRS = { m: ["Krátke strapaté", "Nakrátko", "Ofina", "Do strany", "Husté kučery", "Kučeravé", "Polodlhé", "Dozadu", "Vyholená hlava"], f: ["Cop", "Drdol", "Dlhé rozpustené", "Mikádo", "Vrstvené", "Vrkoč cez plece", "Dva copy", "Dlhé vlny"] };
+export const HAIRS = { m: ["Krátke strapaté", "Nakrátko", "Ofina", "Do strany", "Husté kučery", "Kučeravé", "Polodlhé", "Dozadu", "Vyholená hlava"], f: ["Cop", "Drdol", "Dlhé rozpustené", "Mikádo", "Polovičný cop", "Vrkoč cez plece", "Dva copy", "Dlhé vlny"] };
 export const FIGS = { m: ["Bežný", "Chudý", "Svalnatý", "Tučný", "Obézny"], f: ["Bežná", "Chudá", "Svalnatá", "Tučná", "Obézna"] };
 
 // časti siete podľa textúry
