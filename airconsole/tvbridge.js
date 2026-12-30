@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV=709;
+const CTLV=712;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -72,7 +72,7 @@ window.__tvRange = RNGP ? { won(C) { const n = C.length === 1 ? TOKW : TOKT; for
 function rangeCtl(m, who) {   // true = vybavené
   const R = window.__rng, c = PL[who]; if (m.t === "quality") { rangeGo(Number.isInteger(m.q) && QUAL[m.q] ? m.q : qi); return true }
   if (!/^(turn|dist|club|shot|contest|pull|zoom|opt|key|steer|exit|drive|mark|take|rake|free|range|sc)$/.test(m.t)) return false;
-  if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p ?? null); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(!!m.v); toast(m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
+  if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p ?? null); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(m.v === 2 ? 2 : !!m.v); toast(m.v === 2 ? "🎯 Súťaž: každý 3 loptičky, vyhráva, kto trafí bližšie k jamke" : m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
   return true;
 }
 function go(c, h, q) {
@@ -478,7 +478,7 @@ function poll() {
     if (MP.on && prepOk(i)) { Object.assign(d, prepInfo(i), { mode: "aim", pre: 1, msg: "", cg: 0, mk: 0 }); delete d.opts; delete d.ot }   // v649
     { const w = MP.on && MP.P[i] && !MP.P[i].done && MP.P[i].wc; if (w) { d.mode = "wait"; d.wc = 1; d.opts = w.map(o => o.l); d.ot = "Voda · trestná rana – kde budeš hrať?"; delete d.hud; delete d.act } }   // v681
     if (!OVP && MP.on && MP.idle && MP.wt && MP.wf === i) { if (d.mode === "ride") { d.hot = 1; d.hud = "⏳ Si na rade · vystúpiš automaticky o " + wLeft() + " s" } else if (d.wc) d.ot += " (" + wLeft() + " s)" }   // v701
-    if (!s.rg && !LOBBY && PL.length > 1) { const q = garOf(i); d.sp = { n: tokOf(i), d: canDrink(i) ? 1 : 0, on: drOn(i) ? 1 : 0, nt: Math.ceil((q.nt || 0) / NITRO * 20) * 5, wh: q.wh ? 1 : 0 } }   // v688, v709: obchod
+    if (!s.rg && !LOBBY && PL.length > 1) { const q = garOf(i); d.shp = { n: tokOf(i), d: canDrink(i) ? 1 : 0, on: drOn(i) ? 1 : 0, nt: Math.ceil((q.nt || 0) / NITRO * 20) * 5, wh: q.wh ? 1 : 0 } }   // v688, v709: obchod
     d.cv = CTLV; const k = JSON.stringify(d); if (LASTS[id] === k) continue; LASTS[id] = k; NET.send(id, d) }
 }
 const LASTS = {};
@@ -633,6 +633,7 @@ window.__mp = {
   winners() { return (MP.W || []).map(i => ({ i, n: pname(i), c: PCOL[i], look: lookNow(i), s: MP.wn })) },
   // v650: ležiace loptičky ostatných, ktoré môže odraziť jazdiaci vozík (nie označené markerom, neodpálené na odpalisku ani tie, čo sa už kotúľajú)
   restBalls() { const n = Date.now(); return MP.P.map((p, i) => p && !p.done && !p.mk && !p.wc && !p.ret && i !== MP.cur && p.s && p.s.strokes && !(n - p.kn < 3000) && !ROLL.some(r => r.i === i) ? { i, x: p.s.x, y: p.s.y, z: p.s.z } : null).filter(Boolean) },
+  vib(i, p) { for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; if (slotOf(id) === i) NET.send(id, { t: "vib", p }) } },   // v711: zavibruje mobil hráča i
   cartKnock(i, vx, vy) { MP.P[i].kn = Date.now(); rollGhost(i, vx, vy); toast("🚗 Vozík odrazil loptičku: " + pname(i)) },
   prepOn, prepInfo, prepAt(i) { return prepOk(i) ? { s: MP.P[i].s, p: prepOf(i), c: PCOL[i] } : null },
   prepGet(S) { const p = MP.P[MP.cur], q = p && p.pre; return q && q.t && q.k === prepK(MP.cur, S) ? q : null },

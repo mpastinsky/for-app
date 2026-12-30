@@ -20,6 +20,20 @@ export function fistQ(THREE, H, open = "") {
     let w0 = Qn(); for (let n = 0; n < 3; n++) { const w = basis(D[n], hT).multiply(basis(d[n], h).invert()); FQ[f + (n + 1)] = w0.clone().invert().multiply(w); w0 = w } }
   return FQ }
 
+// prsty zovreté špičkami do jedného bodu (talianske gesto „čo chceš?!“, cosa.js): každý prst sa ohne presne tak, aby jeho koniec dosiahol spoločný bod pred dlaňou; palec tam príde z druhej strany
+export function pinchQ(THREE, H) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion(), KN = H("finger3-1.L").sub(H("wrist.L")).normalize(), palm = V().crossVectors(H("finger5-1.L").sub(H("finger2-1.L")), KN).normalize(), side = V().crossVectors(KN, palm).normalize(), FQ = {};
+  const basis = (d, n) => { const x = d.clone().normalize(), z = n.clone().addScaledVector(x, -n.dot(x)).normalize(); return Qn().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z)) };
+  const J = f => { const j = [1, 2, 3].map(n => H(`finger${f}-${n}.L`)), a = j[1].clone().sub(j[0]), b = j[2].clone().sub(j[1]); return { j, d: [a, b, b.clone().multiplyScalar(f === "1" ? .95 : .85)] } }, len = f => J(f).d.reduce((s, v) => s + v.length(), 0);
+  const C = V(); for (const f of "2345") C.addScaledVector(J(f).j[0], .25); C.addScaledVector(KN, .02 * len("4")).addScaledVector(palm, .7 * len("4")).addScaledVector(side, -.22 * len("4"));   // spoločný bod
+  const OFF = { 1: [-.1, -1.7], 2: [-.9, -.2], 3: [-.3, -.7], 4: [.35, -.6], 5: [.9, -.1] }, r = .0085;   // bruškám prstov ostane hrúbka prsta
+  for (const f of "12345") { const { j, d } = J(f), l = d.map(v => v.length()), T = C.clone().addScaledVector(side, OFF[f][0] * r).addScaledVector(palm, OFF[f][1] * r).addScaledVector(KN, -OFF[f][1] * r), u = T.sub(j[0]), D = Math.min(u.length(), (l[0] + l[1] + l[2]) * .995); u.normalize();
+    const fl = (f === "1" ? KN.clone().sub(palm) : palm.clone().sub(KN)), ax = V().crossVectors(u, fl).normalize(), B = f === "1" ? .8 : .7;   // fl = kam sa prst ohýba
+    const chain = a => { const e = V(l[0] + l[1] * Math.cos(a) + l[2] * Math.cos(a * (1 + B)), l[1] * Math.sin(a) + l[2] * Math.sin(a * (1 + B)), 0); return [e.length(), Math.atan2(e.y, e.x)] }; let lo = 0, hi = 1.9; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; chain(m)[0] > D ? lo = m : hi = m } const [, g] = chain(lo);
+    const h = V().crossVectors(d[0], d[f === "1" ? 1 : 2]).normalize(); if (f !== "1" && h.dot(V().crossVectors(KN, palm)) < .3) h.crossVectors(KN, palm); let w0 = Qn();
+    [-g, lo - g, lo * (1 + B) - g].forEach((a, n) => { const w = basis(u.clone().applyAxisAngle(ax, a), ax).multiply(basis(d[n], h).invert()); FQ[f + (n + 1)] = w0.clone().invert().multiply(w); w0 = w }) }
+  return FQ }
+
 // g = makeGolfer(...) za volantom; vráti { go(), on, tick() → true, kým treba prekresľovať pózu, dispose() }
 export function makeWave(THREE, G, g) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), B = n => g.bones.find(b => b.name === n), H = n => V().fromArray(G.bones.find(b => b[0] === n)[2]), Qn = () => new THREE.Quaternion();

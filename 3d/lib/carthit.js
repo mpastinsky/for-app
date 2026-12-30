@@ -1,4 +1,4 @@
-// v711 (Martin 30.12.: „skús lepšie ohraničiť vozík, skúšal som trafiť loptičku povedľa neho a aj tak sa od neho odrazila“):
+// v713 (Martin 30.12.: „skús lepšie ohraničiť vozík, skúšal som trafiť loptičku povedľa neho a aj tak sa od neho odrazila“):
 // loptička sa odráža od skutočných plôch modelu vozíka (karoséria, stĺpiky, bagy, kolesá), nie od kvádrov okolo neho.
 // Sústava vozíka: x dozadu, y hore, z doľava (ako cartModel). Čelné sklo rieši index.html (praská), tu sa vynecháva.
 export function cartTris(THREE, model) {
