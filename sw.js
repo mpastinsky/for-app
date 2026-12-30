@@ -1,4 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v670 (Martin 30.12.): 8 brád a fúzov zo skutočných chĺpkov podľa obrázka (3d/lib/beard.js, hladká tvár muža), vlasy golfistky nanovo z jemných prameňov s leskom (3d/lib/hairf.js),
+// nižšia línia vlasov na zátylku, hladký vrch rukavice, topánky bez namaľovaných šnúrok a so súvislými prechodmi, rovný prúžok na golieri
 // v669 (Martin 30.12., poznámky k obrázku): prerobená ofina, polodlhé a dlhé vlasy z hladkých prameňov, muži majú fúzy, jemné strnisko a krátku bradu;
 // ponožka je na nohe, náušnice na ušnom lalôčiku, vrkoče a voľné vlasy visia podľa tiaže (golfer.js hairHang), účesy zozadu bez vzhľadu parochne, nová ofina golfistky
 // v668 (Martin 30.12., obrázky „sprav to takto“): účesy zo samostatných prameňov a strih do stratena, pravá ruka v postoji voľne pri tele, rovnejšie nohavice muža
@@ -335,7 +337,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v669";
+const CACHE = "for-v670";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
