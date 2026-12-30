@@ -5,23 +5,25 @@
 // tvar: jaw, nose, chin = zmena šírky čeľuste, nosa a dĺžky brady (m na okraji); acc: shades = športové so svetlými priehľadnými sklami (Martin 29.12.: „miesto tmavých okuliarov daj svetlé“), specs = dioptrické, hoops = kruhové náušnice, studs = perly
 import { EYE, FRAMES, LENSES, eyewear } from "./eyewear.js";
 import { HATS, HATCOL, hat, hatSkull } from "./hats.js";
+import { FACES, faceGeo, faceMat } from "./face.js";
+import { muscleMat } from "./muscle.js";
 import { TROUSERS, TCOL, slimLegs, waistUp, trousersMat } from "./trousers.js";
 import { patternMat, restAttr } from "./pattern.js";
 import { shoes, cutShoes } from "./shoes.js";
 import { teethPaint } from "./teeth.js";
-import { HAIRS, FIGS, lineM, skull, girth, figure, wrists, reNormal, isCap, isTail, isOldHair, isBand, scalpC, density } from "./hair.js";
+import { HAIRS, FIGS, FIGO, muscles, lineM, skull, girth, figure, wrists, reNormal, isCap, isTail, isOldHair, isBand, scalpC, density } from "./hair.js";
 import { hairWoman, hairMat, lineF } from "./hairf.js";
 import { poloPaint, poloTrim } from "./polo.js";
 import { BEARDS, paintBeard, beardHair } from "./beard.js";
 import { badWord } from "./badword.js";
 import { CLUBN } from "./brand.js";
 const LOOKS = {
-  m1: { shirt: "#b3262e", leg: "#283047", cap: "#1b1d22", txt: "#f4f4f4", shoe: "#8d1c23", hair: "#a98350", iris: "#4d86b8", skin: [1.06, 1.04, 1.02], jaw: -.004, nose: -.002, chin: .003, acc: { shades: "#e4e8ec" } },
-  m2: { shirt: "#1d8456", leg: "#e4dccb", cap: "#145c3c", txt: "#f4f4f4", shoe: "#145c3c", hair: "#14100d", iris: "#4a2c17", skin: [.56, .5, .47], bs: 8, jaw: .005, nose: .004, chin: -.001 },
-  m3: { shirt: "#ee8a1f", leg: "#26272b", cap: "#26345c", txt: "#ffffff", shoe: "#26345c", hair: "#9c4a1c", iris: "#5c8a4a", skin: [1.1, 1.08, 1.08], bs: 2, jaw: .002, nose: 0, chin: .006, acc: { specs: "#2a1a12" } },
-  f1: { shirt: "#d8386f", trim: "#ffffff", leg: "#27304f", cap: "#d8386f", txt: "#ffffff", shoe: "#d8386f", hair: "#d2a75e", iris: "#4b86c4", skin: [1.03, 1.02, 1], lip: "#d23a5c", jaw: -.002, nose: -.0015, chin: .002, acc: { hoops: "#e0b040" } },
-  f2: { shirt: "#6f3fa3", trim: "#f0d060", leg: "#1f2026", cap: "#ffffff", txt: "#6f3fa3", shoe: "#6f3fa3", hair: "#15110f", iris: "#3a2214", skin: [.62, .55, .51], lip: "#8e2f3c", jaw: .003, nose: .003, chin: -.002, acc: { studs: "#f6f2ea" } },
-  f3: { shirt: "#1fa08a", trim: "#ffffff", leg: "#e9dfc8", cap: "#17695c", txt: "#ffffff", shoe: "#17695c", hair: "#a3401c", iris: "#4f8f55", skin: [1.07, 1.05, 1.05], lip: "#c8574a", freckles: 1, jaw: .001, nose: 0, chin: .004, acc: { specs: "#7a1f2c", studs: "#39b59e" } },
+  m1: { face: FACES[1], shirt: "#b3262e", leg: "#283047", cap: "#1b1d22", txt: "#f4f4f4", shoe: "#8d1c23", hair: "#a98350", iris: "#4d86b8", skin: [1.06, 1.04, 1.02], jaw: -.004, nose: -.002, chin: .003, acc: { shades: "#e4e8ec" } },
+  m2: { face: FACES[2], shirt: "#1d8456", leg: "#e4dccb", cap: "#145c3c", txt: "#f4f4f4", shoe: "#145c3c", hair: "#14100d", iris: "#4a2c17", skin: [.56, .5, .47], bs: 8, jaw: .005, nose: .004, chin: -.001 },
+  m3: { face: FACES[3], shirt: "#ee8a1f", leg: "#26272b", cap: "#26345c", txt: "#ffffff", shoe: "#26345c", hair: "#9c4a1c", iris: "#5c8a4a", skin: [1.1, 1.08, 1.08], bs: 2, jaw: .002, nose: 0, chin: .006, acc: { specs: "#2a1a12" } },
+  f1: { face: FACES[3], shirt: "#d8386f", trim: "#ffffff", leg: "#27304f", cap: "#d8386f", txt: "#ffffff", shoe: "#d8386f", hair: "#d2a75e", iris: "#4b86c4", skin: [1.03, 1.02, 1], lip: "#d23a5c", jaw: -.002, nose: -.0015, chin: .002, acc: { hoops: "#e0b040" } },
+  f2: { face: FACES[0], shirt: "#6f3fa3", trim: "#f0d060", leg: "#1f2026", cap: "#ffffff", txt: "#6f3fa3", shoe: "#6f3fa3", hair: "#15110f", iris: "#3a2214", skin: [.62, .55, .51], lip: "#8e2f3c", jaw: .003, nose: .003, chin: -.002, acc: { studs: "#f6f2ea" } },
+  f3: { face: FACES[1], shirt: "#1fa08a", trim: "#ffffff", leg: "#e9dfc8", cap: "#17695c", txt: "#ffffff", shoe: "#17695c", hair: "#a3401c", iris: "#4f8f55", skin: [1.07, 1.05, 1.05], lip: "#c8574a", freckles: 1, jaw: .001, nose: 0, chin: .004, acc: { specs: "#7a1f2c", studs: "#39b59e" } },
 };
 export const LOOKN = 4;
 
@@ -34,10 +36,11 @@ export const CNAME = ["Pôvodná", "Biela", "Čierna", "Sivá", "Tmavomodrá", "
 const ORIG = { m: { shirt: "#3b4f73", cap: "#f1f1f1", legc: "#8b8b90", shoe: "#141c33" }, f: { shirt: "#5a8ad0", cap: "#f1f1f1", legc: "#f1f1f3", shoe: "#a9b2c6" } };
 // v677 (Martin 30.12.: „pleť daj možnosť aj belšiu (často hrajú aziati)“): 6–8 = svetlejšie odtiene, násobok je pre muža a ženu iný (majú rôznu pôvodnú pleť)
 // v679 (Martin 30.12.: „tá svetlosť nie je bledá, ale skôr ružovo farebno biela“): svetlé odtiene majú cieľovú farbu, SKB = priemerná pleť v textúre; škvrny sa predtým vyrovnajú (evenSkin)
-const PALE = [[249, 226, 212], [246, 216, 197], [239, 206, 178]], SKB = { m: [215, 143, 110], f: [233, 178, 153] };
+const PALE = [[246, 218, 203], [242, 208, 187], [237, 199, 169]], SKB = { m: [215, 143, 110], f: [233, 178, 153] };
 const SKIN = [null, [1.09, 1.08, 1.09], [.88, .82, .78], [.73, .65, .61], [.56, .5, .47], [.42, .36, .34], ...PALE.map(c => ({ c, m: c.map((v, j) => v / SKB.m[j]), f: c.map((v, j) => v / SKB.f[j]) }))], SKO = [6, 7, 8, 1, 0, 2, 3, 4, 5], skinOf = (i, w) => { const q = SKIN[i]; return q ? q[w] || q : null }, IRIS = ["", "#4a2c17", "#4d86b8", "#5c8a4a", "#7d8a94", "#a8742c"], HAIR = ["", "#14100d", "#5a3a22", "#a98350", "#dcc07c", "#9c4a1c", "#8d8f92", "#e4e4e2"];
 const HAIRN = ["Pôvodná", "Čierna", "Hnedá", "Tmavý blond", "Blond", "Ryšavá", "Sivá", "Biela"];
-const FACE = [["Pôvodná"], ["Úzka", -.006, -.002, .003], ["Hranatá", .0045, .002, .001], ["Okrúhla", .004, .001, -.004], ["Dlhá", -.003, 0, .0025], ["Výrazná", .003, .005, .004]];
+// v686: uložené čísla tváre: 0 Športová, 6 Klasická, 7 Drsná, 8 Mladistvá; pôvodné 1–5 sa zmenili na 0
+const FACEV = [0, 6, 7, 8];
 // v685: staré typy okuliarov 1–6 sa pri načítaní zmenia na najbližší nový (7 športové, 8 pilotky, 9 klasické, 10 číre), OLDG = [typ, sklá]
 const OLDG = [0, [10, 0], [10, 0], [7, 0], [8, 0], [7, 4], [7, 5]];
 const WATCH = { m: ["Oceľové", "Žiadne", "Zlaté", "Čierne", "Kožený remienok", "Smart hodinky"], f: ["Žiadne", "Oceľové", "Zlaté", "Čierne", "Kožený remienok", "Smart hodinky"] }, WK = { m: ["", "none", "gold", "black", "leather", "smart"], f: ["", "steel", "gold", "black", "leather", "smart"] };
@@ -54,8 +57,8 @@ export function menu(w) {
   // v684 (Martin 30.12.: „je v tom trocha chaos, skús to rozumne rozkategorizovať a usporiadať“): tri skupiny → časti → riadky; jedna položka môže byť v dvoch riadkoch (napr. dlhé nohavice a šortky)
   return [
     { n: "Postava", tabs: [
-      { id: "body", n: "Figúra", rows: [{ k: "fig", n: "Typ postavy", o: tx(FIGS[w]) }, { k: "skin", n: "Pleť", o: ord(nm(SKIN.map((m, i) => ({ c: m && m.c ? "#" + m.c.map(v => v.toString(16)).join("") : mul(sk0[w], skinOf(i, w)) })), ["Pôvodná", "Svetlá", "Opálená", "Snedá", "Tmavá", "Veľmi tmavá", "Porcelánová", "Veľmi svetlá", "Svetlá béžová"]), SKO) }] },
-      { id: "face", n: "Tvár", rows: [{ k: "face", n: "Tvar tváre", o: tx(FACE.map(a => a[0])) }, { k: "iris", n: "Oči", o: nm(IRIS.map(c => ({ c: c || "#5a2a1e" })), ["Pôvodné", "Hnedé", "Modré", "Zelené", "Sivé", "Jantárové"]) }, ...(f ? [{ k: "lip", n: "Pery", o: nm(LIP.map(c => ({ c: c || "#cf6673" })), ["Pôvodné", "Červené", "Ružové", "Prirodzené", "Tmavé"]) }, { k: "beard", n: "Pehy", o: tx(["Bez pieh", "S pehami"]) }] : [])] },
+      { id: "body", n: "Figúra", rows: [{ k: "fig", n: "Typ postavy", o: FIGO.map(v => ({ n: FIGS[w][v], v })) }, { k: "skin", n: "Pleť", o: ord(nm(SKIN.map((m, i) => ({ c: m && m.c ? "#" + m.c.map(v => v.toString(16)).join("") : mul(sk0[w], skinOf(i, w)) })), ["Pôvodná", "Svetlá", "Opálená", "Snedá", "Tmavá", "Veľmi tmavá", "Porcelánová", "Veľmi svetlá", "Svetlá béžová"]), SKO) }] },
+      { id: "face", n: "Tvár", rows: [{ k: "face", n: "Typ tváre", o: FACES.map((a, i) => ({ n: a.n, v: FACEV[i], set: f ? 0 : { beard: a.beard, iris: 3 } })) }, { k: "iris", n: "Oči", o: nm(IRIS.map(c => ({ c: c || "#5a2a1e" })), ["Pôvodné", "Hnedé", "Modré", "Zelené", "Sivé", "Jantárové"]) }, ...(f ? [{ k: "lip", n: "Pery", o: nm(LIP.map(c => ({ c: c || "#cf6673" })), ["Pôvodné", "Červené", "Ružové", "Prirodzené", "Tmavé"]) }, { k: "beard", n: "Pehy", o: tx(["Bez pieh", "S pehami"]) }] : [])] },
       { id: "hair", n: "Vlasy", rows: [{ k: "hairs", n: "Účes", o: tx(HAIRS[w]) }, { k: "hair", n: "Farba vlasov", o: nm(HAIR.map(c => ({ c: c || (f ? "#4a2e1e" : "#2e261c") })), HAIRN) }] },
       ...(f ? [] : [{ id: "beard", n: "Fúzy a brada", rows: [{ k: "beard", n: "Oholenie", o: pick(BRD, 1, 6, 0) }, { k: "beard", n: "Fúzy a brada", o: pick(BRD, 4, 7, 2, 3, 5) }, { k: "bcol", n: "Farba brady", o: nm(HAIR.map(c => ({ c })), ["Podľa vlasov", ...HAIRN.slice(1)]).map((o, i) => i ? o : { n: o.n }), on: v => v.beard !== 1 }] }])] },
     { n: "Oblečenie", tabs: [
@@ -76,7 +79,7 @@ export const cleanTxt = (s, end) => { s = String(s || "").normalize("NFC").repla
 export const badTxt = s => badWord(s);
 const enc = s => [...s].map(c => c.charCodeAt(0).toString(36).padStart(4, "0")).join(""), dec = s => (s.match(/.{4}/g) || []).map(q => String.fromCharCode(parseInt(q, 36))).join("");
 export const okCode = c => { if (typeof c !== "string" || !CODE_RE.test(c)) return ""; const [a, t] = c.split("-"), m = a.replace(/0+$/, ""); return t ? (m || "0") + "-" + t : m };
-export const unpack = c => { const v = {}, [a, t] = okCode(c).split("-"); ITEMS.forEach((k, i) => v[k] = parseInt(a[i] || "0", 36)); if (!PATO.includes(v.pattern)) v.pattern = 0; if (OLDG[v.glass]) { const g = OLDG[v.glass]; v.glass = g[0]; v.lens = v.lens || g[1] } const s = t ? cleanTxt(dec(t), 1) : ""; v.txt = s && !badTxt(s) ? s : ""; return v };
+export const unpack = c => { const v = {}, [a, t] = okCode(c).split("-"); ITEMS.forEach((k, i) => v[k] = parseInt(a[i] || "0", 36)); if (!PATO.includes(v.pattern)) v.pattern = 0; if (v.fig === 3) v.fig = 4; if (!FACEV.includes(v.face)) v.face = 0; if (OLDG[v.glass]) { const g = OLDG[v.glass]; v.glass = g[0]; v.lens = v.lens || g[1] } const s = t ? cleanTxt(dec(t), 1) : ""; v.txt = s && !badTxt(s) ? s : ""; return v };
 export const pack = v => { const m = ITEMS.map(k => (v[k] || 0).toString(36)).join("").replace(/0+$/, ""), s = cleanTxt(v.txt, 1); return s && !badTxt(s) ? (m || "0") + "-" + enc(s) : m };
 // kód → podoba pre dress(); položka 0 sa vynechá = ostane pôvodná textúra
 function custom(who, code) {
@@ -85,7 +88,7 @@ function custom(who, code) {
   if (f && L.shirt) L.trim = L.shirt === "#f4f5f6" ? "#c9ced6" : "#ffffff";
   L.tr = v.legs > 4 && v.legs < 9 ? v.legs - 4 : 0; L.legs = v.legs < 5 ? v.legs : L.tr && f ? 3 : 0; L.leg = c("legc") || TCOL[L.tr] || (f ? L.legs === 3 ? "#26345c" : "" : ""); L.legO = ORIG[who].legc;
   L.cap = c("cap"); if (L.cap) L.txt = dk(L.cap) ? "#f4f4f4" : "#0f1931"; L.shoe = c("shoe"); L.shoeb = c("shoeb"); L.shoet = v.shoet < 3 ? v.shoet : 0; L.skin = skinOf(v.skin, who); L.pale = v.skin > 5; L.txt2 = v.txt; L.logo = rgb(o).reduce((s, q, i) => s + q * [.3, .59, .11][i], 0) > 185 ? "#1b2a4a" : "#eef0f2"; L.iris = IRIS[v.iris] || ""; L.hair = HAIR[v.hair] || "";
-  const F = FACE[v.face] || FACE[0]; L.jaw = F[1] || 0; L.nose = F[2] || 0; L.chin = F[3] || 0;
+  L.face = FACES[Math.max(0, FACEV.indexOf(v.face))];
   if (f) { L.freckles = v.beard; L.lip = LIP[v.lip] || "" } else { L.bs = v.beard < BEARDS.length ? v.beard : 0; L.bcol = HAIR[v.bcol] || "" }
   L.nocap = v.hat === 1; L.hat = [f ? 1 : 0, -1, f ? 0 : 1, 2, 3][v.hat] ?? (f ? 1 : 0); L.capc = L.cap || HATCOL[Math.max(0, L.hat)]; L.hs = v.hairs < HAIRS[who].length ? v.hairs : 0; L.fig = v.fig < FIGS[who].length ? v.fig : 0;
   L.watch = WK[who][v.watch] || (f ? "none" : ""); L.glove = c("glove");
@@ -161,8 +164,8 @@ function hairPaint(G, L, area, SK) {
 }
 // svetlá pleť: ružové a žlté škvrny pôvodnej textúry sa vyrovnajú na jeden odtieň, ostane len jemné tieňovanie; pery, obočie a tmavé miesta sa nemenia
 function evenSkin(G, L, area, lum) {
-  const f = G.who === "f", B = SKB[G.who], lb = B[0] * .3 + B[1] * .59 + B[2] * .11, e = E[G.who], ev = (a, i, z) => { const q = lum(a, i) / lb, sat = a[i] - a[i + 2], m = z * Math.max(ss(.42, .66, q), .85 * ss(1.7, 2.3, a[i] / (a[i + 2] + 1))) * ss(14, 34, sat), t = q < 1 ? Math.pow(q, .62) : Math.pow(q, .45); if (m > 0) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + Math.min(255, B[j] * t) * m };
-  for (const Y0 of [0, 1024]) { const M = posMap(G, 0, Y0, 512, 512); area(0, Y0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y), y = Q[1] - e.my, r = Q[1] === Q[1] && Q[2] > .1 ? Math.hypot(Q[0] / .031, (y + .001) / .0125) : 9; if (!L.pale) { if (Q[1] === Q[1]) ev(a, i, .8 * ss(.034, .05, Math.abs(Q[0])) * ss(.004, .024, y) * (1 - ss(1.80, 1.83, Q[1]))); return }   /* v683: tmavé tieňovanie líc a spánkov robilo z tváre masku */ ev(a, i, .86 * ss(.85, 1.25, r));
+  const f = G.who === "f", B = SKB[G.who], lb = B[0] * .3 + B[1] * .59 + B[2] * .11, e = E[G.who], ev = (a, i, z) => { const q = lum(a, i) / lb, sat = a[i] - a[i + 2], m = z * Math.max(ss(.42, .66, q), .85 * ss(1.7, 2.3, a[i] / (a[i + 2] + 1))) * ss(14, 34, sat), t = q < 1 ? Math.pow(q, L.pale ? .42 : .62) : Math.pow(q, L.pale ? .08 : .45); if (m > 0) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + Math.min(255, B[j] * t) * m };
+  for (const Y0 of [0, 1024]) { const M = posMap(G, 0, Y0, 512, 512); area(0, Y0, 512, 512, (a, i, X, Y) => { const Q = posAt(M, 512, 512, X, Y), y = Q[1] - e.my, r = Q[1] === Q[1] && Q[2] > .1 ? Math.hypot(Q[0] / .031, (y + .001) / .0125) : 9; if (!L.pale) { if (Q[1] === Q[1]) ev(a, i, (L.face || FACES[0]).sm * ss(.034, .05, Math.abs(Q[0])) * ss(.004, .024, y) * (1 - ss(1.80, 1.83, Q[1]))); return }   /* v683: tmavé tieňovanie líc a spánkov robilo z tváre masku */ ev(a, i, .86 * ss(.85, 1.25, r));
     const rl = Math.hypot(Q[0] / .0265, (y + .0005 + Math.abs(Q[0]) * .02) / .0098); if (!f && r < 1.2 && rl < 1.1) { const m = .62 * (1 - ss(.72, 1.1, rl)), q = Math.pow(lum(a, i) / 140, .8); for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + Math.min(255, [210, 156, 141][j] / L.skin[j] * q) * m } }) }
   if (!f) area(768, 1024, 248, 126, (a, i) => ev(a, i, .86));
 }
@@ -215,10 +218,14 @@ const calf = (t, th) => { const y = Math.max(0, Math.min(13.999, (t + .2) / .08)
 function shorts(G, P, N) {
   const U = G.body.attributes.uv, A = legAx(G); N = N.slice();
   for (let i = 0; i < P.length / 3; i++) { const u = U.getX(i) * 1024, v = U.getY(i) * 1536; if (u > 705 && u < 768 && v > 1000 && v < 1024 && P[i * 3 + 1] > .1) { const q = A[P[i * 3] > 0 ? 0 : 1], t = legT(A, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); for (const j of [0, 2]) { const c = q.a[j] + q.d[j] * t * q.l; P[i * 3 + j] = c + (P[i * 3 + j] - c) * .5 } } }   // vnútorná ponožka nesmie trčať cez namaľovanú
-  for (let i = 0; i < P.length / 3; i++) { if (U.getX(i) >= .5 || U.getY(i) < .5) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], q = A[x > 0 ? 0 : 1], t = legT(A, x, y, z); if (t < -.6) continue; const s = x > 0 ? 1 : -1, c = q.a.map((v, j) => v + q.d[j] * t * q.l), ox = x - c[0], oz = z - c[2], r = Math.hypot(ox, oz) || 1e-6, th = Math.atan2(oz, ox * s);
-    if (t < HEM) { const k = 1 + .09 * ss(-.6, HEM, t); P[i * 3] = c[0] + ox * k; P[i * 3 + 2] = c[2] + oz * k; continue }
+  const HB = 16, tube = [0, 1].map(() => Array.from({ length: HB }, () => [0, 0])), bin = th => ((th / (2 * Math.PI) % 1 + 1) % 1) * HB, loc = i => { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], n = x > 0 ? 0 : 1, q = A[n], t = legT(A, x, y, z), ox = x - q.a[0] - q.d[0] * t * q.l, oz = z - q.a[2] - q.d[2] * t * q.l; return [n, t, Math.hypot(ox, oz), Math.atan2(oz, ox * (n ? -1 : 1))] };   // v686: spodok šortiek je hladká rúrka bez záhybov dlhých nohavíc
+  for (let i = 0; i < P.length / 3; i++) { if (U.getX(i) >= .5 || U.getY(i) < 1 / 3 || P[i * 3 + 1] < .5) continue; const [n, t, r, th] = loc(i); if (t < -.52 || t > -.30) continue; const b = bin(th) | 0; tube[n][b][0] += r; tube[n][b][1]++ }
+  for (const T of tube) { const V = T.map(q => q[1] ? q[0] / q[1] : 0), M = V.map((v, k) => v || V[(k + 1) % HB] || V[(k + HB - 1) % HB] || .085); T.r = M.map((v, k) => (M[(k + 1) % HB] + 2 * v + M[(k + HB - 1) % HB]) / 4) }
+  const rT = (n, th) => { const u = bin(th) - .5, k = Math.floor(u), f = u - k, R = tube[n].r; return R[(k + HB) % HB] * (1 - f) + R[(k + 1 + HB) % HB] * f };
+  for (let i = 0; i < P.length / 3; i++) { if (U.getX(i) >= .5 || U.getY(i) < 1 / 3) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], q = A[x > 0 ? 0 : 1], t = legT(A, x, y, z); if (t < -.6) continue; const s = x > 0 ? 1 : -1, c = q.a.map((v, j) => v + q.d[j] * t * q.l), ox = x - c[0], oz = z - c[2], r = Math.hypot(ox, oz) || 1e-6, th = Math.atan2(oz, ox * s);
+    if (t < HEM) { const w = ss(-.48, -.30, t), k = (r * (1 - w) + rT(x > 0 ? 0 : 1, th) * (1 - .10 * ss(-.45, HEM, t)) * w) / r; P[i * 3] = c[0] + ox * k; P[i * 3 + 2] = c[2] + oz * k; continue }
     const lin = i >= 15284 && i <= 15391,   /* v golfer.bin: vnútro založeného lemu nohavíc, v šortkách sa schová do topánky */
-      w = ss(HEM, HEM + .03, t), R = calf(t, th) * (lin ? .6 : t > .8 ? 1.12 : 1.04), k = (r * (1 - w) + R * w) / r; P[i * 3] = c[0] + ox * k; P[i * 3 + 2] = c[2] + oz * k; if (lin) P[i * 3 + 1] -= .045; const e = .12, d1 = calf(t, th + e) - calf(t, th - e), g = -(d1 / (2 * e)) / R, nx = Math.cos(th) - g * -Math.sin(th) * -1, nz = Math.sin(th) + g * Math.cos(th), nl = Math.hypot(nx, nz), sl = -(calf(t + .04, th) - calf(t - .04, th)) / (.08 * q.l), m = Math.hypot(1, sl);
+      w = ss(HEM, HEM + .03, t), R = calf(t, th) * (lin ? .6 : t > .8 ? 1.12 : 1.04), k = (rT(x > 0 ? 0 : 1, th) * .9 * (1 - w) + R * w) / r; P[i * 3] = c[0] + ox * k; P[i * 3 + 2] = c[2] + oz * k; if (lin) P[i * 3 + 1] -= .045; const e = .12, d1 = calf(t, th + e) - calf(t, th - e), g = -(d1 / (2 * e)) / R, nx = Math.cos(th) - g * -Math.sin(th) * -1, nz = Math.sin(th) + g * Math.cos(th), nl = Math.hypot(nx, nz), sl = -(calf(t + .04, th) - calf(t - .04, th)) / (.08 * q.l), m = Math.hypot(1, sl);
     N[i * 3] = Math.round(127 * s * nx / nl / m); N[i * 3 + 1] = Math.round(-127 * sl / m); N[i * 3 + 2] = Math.round(127 * nz / nl / m) }
   return N;
 }
@@ -247,9 +254,7 @@ function cuff(G, A) { const P = A.array, B = n => G.bones.find(b => b[0] === n)[
 function jawline(P) { for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (y > 1.712 || y < 1.575 || z < -.01 || Math.abs(x) > .09) continue;
   const v = (1 - ss(1.622, 1.706, y)) * ss(1.575, 1.618, y), fr = ss(.03, .13, z), k = v * (.07 + .27 * fr); P[i] = x * (1 - k); P[i + 2] = z - v * fr * (.0035 + Math.min(.008, x * x * 5)); P[i + 1] = y + .004 * v * fr } }
 function shape(THREE, G, L, play) {
-  const e = E[G.who], man = G.who === "m", fn = A => { const P = A.array.slice(); if (man) jawline(P); for (let i = 0; i < P.length; i += 3) { const X = P[i], Y = P[i + 1], Z = P[i + 2]; if (Y < e.my - .075 || Y > e.ey + .03 || Z < -.02 || Math.abs(X) > .1) continue; const a = Math.abs(X), s = Math.sign(X);
-    const j = Math.exp(-Math.pow((Y - e.my + .01) / .032, 2)) * ss(.03, .055, a) * ss(-.02, .04, Z), n = Math.exp(-Math.pow((Y - e.ey + .045) / .013, 2)) * Math.exp(-Math.pow((a - .014) / .009, 2)) * ss(.14, .16, Z), c = Math.exp(-Math.pow((Y - e.my + .05) / .02, 2)) * (1 - ss(.02, .05, a)) * ss(.08, .12, Z);
-    P[i] += s * (L.jaw * j + L.nose * n); P[i + 1] -= L.chin * c; P[i + 2] += L.chin * .5 * c + L.nose * .4 * n } return new THREE.BufferAttribute(P, 3) };
+  const e = E[G.who], man = G.who === "m", fn = A => { const P = A.array.slice(); if (man) jawline(P); faceGeo(P, L.face || FACES[0], e, !man); return new THREE.BufferAttribute(P, 3) };
   const like = (g, p) => { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setAttribute("position", p); o.setIndex(g.index); o.boundingSphere = g.boundingSphere; return o };
   const p = wrists(G, cuff(G, fn(G.body.attributes.position)), L.fig || 0), O = { body: like(G.body, p), lo: like(G.lo, p), nohead: like(G.nohead, p), alpha: like(G.alpha, fn(G.alpha.attributes.position)) };
   if (G.who === "m" && L.legs > 2) { const n = new THREE.BufferAttribute(shorts(G, p.array, G.body.attributes.normal.array), 3, true); for (const g of [O.body, O.lo, O.nohead]) g.setAttribute("normal", n) }
@@ -262,7 +267,7 @@ function shape(THREE, G, L, play) {
   if (L.tr && G.who === "m") slimLegs(G, p.array);
   if (L.fig) { const P0 = p.array, P = figure(G, G.body, P0, L.fig, play), a = new THREE.BufferAttribute(P, 3), n = new THREE.BufferAttribute(reNormal(G.body, G.body.attributes.position.array, P, (O.body.attributes.normal || G.body.attributes.normal).array), 3, true); for (const g of [O.body, O.lo, O.nohead]) { g.setAttribute("position", a); g.setAttribute("normal", n) } O.alpha.setAttribute("position", new THREE.BufferAttribute(figure(G, G.alpha, O.alpha.attributes.position.array, L.fig, play), 3)) }
   for (const g of [O.body, O.lo, O.nohead]) g.setIndex(new THREE.BufferAttribute(new Uint16Array(cutShoes(G, g)), 1));   // topánky sú vlastná sieť (shoes.js)
-  hairdo(THREE, G, L, O); if (L.pat || L.tr) restAttr(THREE, G, [O.body, O.lo, O.nohead]); if (wr) { const A = O.body.attributes.rest.array; for (const [i, q] of wr) A.set(q, i * 3) }
+  hairdo(THREE, G, L, O); restAttr(THREE, G, [O.body, O.lo, O.nohead]); if (wr) { const A = O.body.attributes.rest.array; for (const [i, q] of wr) A.set(q, i * 3) }
   return O;
 }
 // v667: účes a hlava bez šiltovky – nepotrebné trojuholníky (šiltovka, cop) vypadnú, nové vlasy sa pripoja na koniec siete
@@ -325,12 +330,12 @@ export function dress(THREE, G, key) {
   if (G.who === "f" || L.hs !== 1 && L.hs !== 8) womanHair(THREE, G, L, R);
   if (G.who === "m") { const nb = G.bones.length + (R.hang || []).reduce((a, c) => a + c.p.length - 1, 0), h = lo => beardHair(THREE, G, SH.body, L.bs || 0, L.bcol ? Object.assign(rgb(L.bcol), { own: 1 }) : L.hair && rgb(L.hair), lo, nb); R.beard = h(0); if (R.beard) { if (R.beard.userData.hang) R.hang = [...(R.hang || []), ...R.beard.userData.hang]; let q = null; Object.defineProperty(R, "beardlo", { enumerable: true, get: () => q || (q = h(1)) }); R.beardmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0, side: THREE.DoubleSide }) } }
   if (L.pat) { const c = rgb(L.shirt || ORIG[G.who].shirt); mat.userData.undyed = !L.shirt; patternMat(THREE, G, mat, L.pat, L.shirt2, L.shirt ? (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255 : (G.who === "f" ? 124 : 69) / 255, L.txt2 ? L.txt2.length : 4) }   // vzor trička počíta grafika (pattern.js)
-  if (L.tr) trousersMat(THREE, G, mat, L.tr, L.leg);
+  { const n = L.tr || (G.who === "m" ? [0, 7, 0, 6, 5][L.legs] || 0 : 0), mu = muscles(G.who, L.fig || 0) * (G.who === "f" ? .5 : 1); if (n) trousersMat(THREE, G, mat, n, L.leg || L.legO); if (mu) muscleMat(THREE, G, mat, mu); faceMat(THREE, G, mat, L.face || FACES[0], E[G.who]) }   // v686: aj šortky a káro sú ostré
   polo(THREE, G, L, R); R.trimmat = [Object.assign(mat.clone(), { vertexColors: true, transparent: true }), new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .3, metalness: .02 }), new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, depthWrite: false })];
   if (L.hat >= 0) { const q = rgb(L.capc), dk = q[0] * .3 + q[1] * .59 + q[2] * .11 < 140; R.hat = hat(THREE, G, { type: L.hat, col: L.capc, txt: L.txt2 || CLUBN, tcol: L.txt && L.cap ? L.txt : dk ? "#f4f4f4" : G.who === "f" && L.hat < 2 ? "#4c72bd" : L.hat === 3 ? "#4a4c50" : "#1a2340" }) }   // v685: pokrývky hlavy majú vlastnú sieť (hats.js)
   let lt = null; if (L.txt2 || L.logo && L.logo !== "#eef0f2") { lt = tex(logoTex(G, L)); R.amat = G.amat.clone(); R.amat.map = lt }
   let h = null; if (hp) { h = tex(paintHand(G, L)); R.hmat = G.hmat.clone(); R.hmat.map = h } { const g = W ? handGeo(THREE, G.handAll || G.hand, W !== "none") : G.hand, o = R.hand = new THREE.BufferGeometry(), a = g.attributes.position; for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(g.index); o.boundingSphere = g.boundingSphere; const q = new THREE.BufferAttribute(new Float32Array(a.count * 3), 3); for (let i = 0; i < a.count; i++) q.setXYZ(i, a.getX(i), a.getY(i), a.getZ(i)); o.setAttribute("position", wrists(G, q, L.fig || 0)) }
-  let pl = null; if (L.fig > 2) { Object.defineProperty(R, "play", { enumerable: false, get: () => pl || (pl = polo(THREE, G, L, { ...R, ...shape(THREE, G, L, 1), hang: R.hang })) }) }   // tučná a obézna figúra pri údere (golfer.js makePlayer)
+  let pl = null; if (L.fig === 4) { Object.defineProperty(R, "play", { enumerable: false, get: () => pl || (pl = polo(THREE, G, L, { ...R, ...shape(THREE, G, L, 1), hang: R.hang })) }) }   // tučná a obézna figúra pri údere (golfer.js makePlayer)
   R.free = () => { t.dispose(); if (R.hat) R.hat.free(); R.hand.dispose(); R.trimmat.forEach(m => m.dispose()); for (const q of [R, pl]) if (q) { q.trim.dispose(); q.trimlo.dispose(); q.shoes.free() } if (lt) { lt.dispose(); R.amat.dispose() } if (h) h.dispose(); if (R.beard) { R.beard.dispose(); R.beardmat.dispose() } if (R.hair) { R.hair.dispose(); R.hairlo.dispose(); R.hairmat.dispose() } };   // siete zdieľajú polia s pôvodnou postavou, tie patria jej
   return R;
 }

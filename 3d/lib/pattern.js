@@ -1,7 +1,7 @@
 // v682 (Martin 30.12.: „ak chceme prúžky, spravme ich krajšie, teraz sú také kostrbaté“): vzor trička sa nemaľuje do textúry (tá má len asi 1 bod na milimeter a švy uprostred látky),
 // ale počíta sa pri kreslení z miesta na tele v pokojovom postoji – hrany sú ostré pri každom priblížení, rovnaké pri každej figúre a držia pri pohybe.
-export function restAttr(THREE, G, geos) {   // pôvodná (nezmenená) poloha vrcholov; body pridané na hlave nemajú látku
-  const P = G.body.attributes.position.array, n = geos[0].attributes.position.count, A = new Float32Array(n * 3); A.set(P.subarray ? P.subarray(0, Math.min(P.length, n * 3)) : P); const a = new THREE.BufferAttribute(A, 3); for (const g of geos) g.setAttribute("rest", a);
+export function restAttr(THREE, G, geos) {   // pôvodná (nezmenená) poloha vrcholov; body pridané na hlave majú svoju polohu
+  const P = G.body.attributes.position.array, n = geos[0].attributes.position.count, A = new Float32Array(n * 3); A.set(P.subarray ? P.subarray(0, Math.min(P.length, n * 3)) : P); if (n * 3 > P.length) A.set(geos[0].attributes.position.array.subarray(P.length, n * 3), P.length); const a = new THREE.BufferAttribute(A, 3); for (const g of geos) g.setAttribute("rest", a);
 }
 // kind: 1 prúžky, 5 kosoštvorce, 6 bodky; col = farba vzoru, base = jas látky 0 … 1
 export function patternMat(THREE, G, mat, kind, col, base, txt = 4) {

@@ -3,7 +3,7 @@
 // Uloženie v zariadení: for.golfer = m/f, for.look.m a for.look.f = kód podoby (každé pohlavie má vlastný). Vlastný malý WebGL obraz sa po zatvorení hneď uvoľní (pamäť iPhone).
 import { loadGolfer, makeGolfer, golferOf, ownLook } from "./golfer.js";
 import { CLUBN } from "./brand.js";
-import { stance } from "./stance.js";
+import { stance, HOLDS } from "./stance.js";
 import { menu, pack, unpack, dress, cleanTxt, badTxt } from "./looks.js";
 const LS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch (e) {} };
 export const seen = () => { try { return !!localStorage.getItem("for.look.seen") } catch (e) { return true } };
@@ -45,18 +45,26 @@ export function openWardrobe(THREE, o = {}) {
   let R = null, raf = 0, g = null, cur = null, seq = 0, dirty = true, rot = 0, rotT = -VIEW.all[2], cy = .9, ch = 2.55, tab = "all", W = 0, H = 0, zm = 1, zT = 1, ox = 0, oxT = 0, oy = 0, oyT = 0, vh = 2.7;   // zm priblíženie, ox a oy posun záberu (m), T = cieľ, vh = výška záberu bez priblíženia
   const view = () => VIEW[tab], atW = () => tab === "watch" || tab === "glove";
   const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(20, 1, .1, 40), wr = new THREE.Vector3(.36, 1.1, .2), hold = new THREE.Group(); S.add(hold);
-  S.add(new THREE.HemisphereLight(0xffffff, 0x8b9a90, 1.9)); const sun = new THREE.DirectionalLight(0xfff6e8, 2.1); sun.position.set(2.2, 3, 4); S.add(sun);
+  S.add(new THREE.HemisphereLight(0xffffff, 0x9a948c, 1.3)); const sun = new THREE.DirectionalLight(0xfff6e8, 1.95); sun.position.set(2.2, 3, 4); S.add(sun);
+  // v686 (Martin 30.12.: „je vyblednutý totálne“): slabšie svetlo, aby biele tričko a svetlá pleť neboli prepálené
   const pad = new THREE.Mesh(new THREE.CircleGeometry(.62, 48), new THREE.MeshStandardMaterial({ color: 0x4fae5c, roughness: .95 })); pad.rotation.x = -Math.PI / 2; pad.position.y = -.008; S.add(pad);
   try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }) } catch (e) { $(".ld").textContent = "Náhľad sa nedá zobraziť, výber sa však uloží." }
   if (R) R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  function stand(G) {   // postoj s palicou (lib/stance.js)
-    const P = makeGolfer(THREE, G, {}); stance(THREE, G, P);
-    const b = P.bones.find(b => b.name === "lowerarm02.L"), c = P.bones.find(b => b.name === "wrist.L"); wr.setFromMatrixPosition(b.matrixWorld).lerp(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld), .7).multiplyScalar(G.scale); return P }
+  // v686 (Martin 30.12.: „tu máš správny úchop palice, zvoľ tieto – občas ho môžeš meniť“): každých pár sekúnd postava plynulo vystrieda jeden zo štyroch úchopov; pri priblížení sa nemení
+  let hk = 0, hT = performance.now(), mv = null; const HOLD_MS = 9000, MOVE_MS = 900;
+  const wrist = (G, P) => { const b = P.bones.find(b => b.name === "lowerarm02.L"), c = P.bones.find(b => b.name === "wrist.L"); wr.setFromMatrixPosition(b.matrixWorld).lerp(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld), .7).multiplyScalar(G.scale) };
+  const snap = P => ({ q: P.bones.map(b => b.quaternion.clone()), r: P.bones[0].position.clone(), c: Object.values(P.club).filter(c => c.visible).map(c => [c, c.position.clone(), c.quaternion.clone()]) });
+  function stand(G) { const P = makeGolfer(THREE, G, {}); mv = null; if (hk === 3 && V[w].fig === 4) hk = 0; stance(THREE, G, P, hk); wrist(G, P); return P }   // postoj s palicou (lib/stance.js)
+  function regrip(now) {
+    if (g && cur && !mv && now - hT > HOLD_MS && zT < 1.3 && !PT.size) { const a = snap(g), w0 = wr.clone(); hk = (hk + 1) % HOLDS; if (hk === 3 && V[w].fig === 4) hk = 0; stance(THREE, cur, g, hk); wrist(cur, g); mv = { a, b: snap(g), w0, w1: wr.clone(), t: now, g } }
+    if (!mv) return; if (mv.g !== g) { mv = null; return } let k = Math.min(1, (now - mv.t) / MOVE_MS); const e = k * k * (3 - 2 * k), { a, b } = mv;
+    g.bones.forEach((n, i) => n.quaternion.slerpQuaternions(a.q[i], b.q[i], e)); g.bones[0].position.lerpVectors(a.r, b.r, e); b.c.forEach(([c, p, q], i) => { const o = a.c[i]; if (o) { c.position.lerpVectors(o[1], p, e); c.quaternion.slerpQuaternions(o[2], q, e) } }); wr.lerpVectors(mv.w0, mv.w1, e);
+    g.bones[0].parent.updateMatrixWorld(true); if (g.tail) g.tail(); dirty = true; if (k >= 1) { mv = null; hT = now } }
   const drop = g => { g.sk.dispose(); for (const k in g.club) g.club[k].geometry.dispose() };
   function wear() { const n = ++seq, who = w; loadGolfer(THREE, who, 1).then(B => { if (!open || n !== seq) return; const k = pack(V[who]), G = dress(THREE, B, k ? who + "~" + k : who); if (g) { hold.remove(g.obj); drop(g) } if (cur && cur !== cur.base) cur.free();
       cur = G; cur.base = G === B ? G : null; g = stand(G); hold.add(g.obj); $(".ld").hidden = true; dirty = true }).catch(e => { console.warn(e); $(".ld").hidden = false; $(".ld").textContent = "Postava sa nenačítala, skús to znova." }) }
   function frame() { if (!open) return; raf = requestAnimationFrame(frame); if (!R) return; const a = cv.clientWidth, b = cv.clientHeight; if (!a || !b) return; if (a !== W || b !== H) { W = a; H = b; R.setSize(a, b, false); C.aspect = a / b; C.updateProjectionMatrix(); dirty = true }
-    const q = view(), ty = atW() ? wr.y : q[0] * (cur ? cur.scale : 1), k = .16, d0 = rotT - rot, d1 = ty - cy, d2 = q[1] - ch; const e0 = zT - zm, e1 = oxT - ox, e2 = oyT - oy; if (Math.abs(e0) + (Math.abs(e1) + Math.abs(e2)) * 3 > .002) { zm += e0 * .3; ox += e1 * .3; oy += e2 * .3; dirty = true } if (Math.abs(d0) + Math.abs(d1) + Math.abs(d2) > .0008) { rot += d0 * k; cy += d1 * k; ch += d2 * k; dirty = true } if (!dirty) return; dirty = false;
+    regrip(performance.now()); const q = view(), ty = atW() ? wr.y : q[0] * (cur ? cur.scale : 1), k = .16, d0 = rotT - rot, d1 = ty - cy, d2 = q[1] - ch; const e0 = zT - zm, e1 = oxT - ox, e2 = oyT - oy; if (Math.abs(e0) + (Math.abs(e1) + Math.abs(e2)) * 3 > .002) { zm += e0 * .3; ox += e1 * .3; oy += e2 * .3; dirty = true } if (Math.abs(d0) + Math.abs(d1) + Math.abs(d2) > .0008) { rot += d0 * k; cy += d1 * k; ch += d2 * k; dirty = true } if (!dirty) return; dirty = false;
     hold.rotation.y = rot; const D0 = Math.max(ch, ch * .62 / C.aspect) / (2 * Math.tan(C.fov * Math.PI / 360)) * 1.06, f = 1 - Math.min(1, Math.max(0, (ch - .36) / .3)), fx = atW() || f > .3 ? (wr.x * Math.cos(rot) + wr.z * Math.sin(rot)) * (atW() ? 1 : 0) : 0, near = atW() ? wr.z * Math.cos(rot) - wr.x * Math.sin(rot) : 0;
     if (C.zoom !== zm) { C.zoom = zm; C.updateProjectionMatrix() } vh = Math.max(ch, ch * .62 / C.aspect) * 1.06; C.position.set(fx, cy + D0 * .07, D0 + near); C.lookAt(fx, cy, near); C.translateX(ox); C.translateY(oy); R.render(S, C) }
   // v677 (Martin 30.12.: „pri príprave postavy umožni aj zoom“): dva prsty alebo koliesko = priblíženie k tomu miestu, + a − vpravo; jeden prst do strán otáča, pri priblížení hore a dole posúva. Dvojklik = pôvodný záber.
@@ -80,7 +88,7 @@ export function openWardrobe(THREE, o = {}) {
     for (const r of m.rows) { if (r.on && !r.on(v)) continue; const p = document.createElement("p"), d = document.createElement("div"); d.className = "rw" + (r.o && r.o.some(q => q.c) ? " cl" : ""); p.textContent = r.n; op.append(p, d);
       if (r.k === "txt") { textRow(r, v, p, d); continue }
       r.o.forEach((q, n) => { const i = q.v ?? n, b = document.createElement("button"), on = v[r.k] === i; b.className = (q.c ? "c" : "t") + (on ? " on" : ""); b.setAttribute("aria-pressed", on); if (q.c) { b.style.background = q.c; b.title = q.n; b.setAttribute("aria-label", r.n + ": " + q.n) } else b.textContent = q.n;
-        b.onclick = () => { v[r.k] = i; const y = op.scrollTop; options(); op.scrollTop = y; wear() }; d.appendChild(b) }) }
+        b.onclick = () => { v[r.k] = i; if (q.set) Object.assign(v, q.set); const y = op.scrollTop; options(); op.scrollTop = y; wear() }; d.appendChild(b) }) }
     op.querySelectorAll(".rw").forEach((d, i) => { const o = d.querySelector(".on"); d.scrollLeft = sl ? sl[i] || 0 : o ? o.getBoundingClientRect().left - d.getBoundingClientRect().left - d.clientWidth / 2 + 21 : 0 }) }
   // vlastný nápis: rovnaký pre muža aj ženu, prekreslí sa chvíľu po dopísaní
   let txT = 0; function textRow(r, v, p, d) { const i = document.createElement("input"), b = document.createElement("button"), m = document.createElement("p"), hint = () => { const bad = badTxt(i.value); i.classList.toggle("er", bad); m.textContent = bad ? "Bez vulgarizmov, prosím. Uprav nápis." : `Najviac ${r.max} znakov, na tričku a šiltovke. Prázdne pole = ${CLUBN}.` }; d.className = "tx"; m.className = "nt"; i.type = "text"; i.maxLength = r.max; i.value = v.txt || ""; i.placeholder = CLUBN; i.setAttribute("aria-label", r.n); i.autocomplete = "off"; i.spellcheck = false; i.enterKeyHint = "done"; b.className = "t"; b.textContent = "Vymazať";

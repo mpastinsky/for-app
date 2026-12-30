@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v686 (Martin 30.12.): päť typov postavy, štyri tváre, striedanie úchopov, okuliare na uchu, vyvážené svetlo
 // v685 (Martin 30.12.): štyri typy okuliarov (eyewear.js) a pokrývok hlavy (hats.js) s voliteľnou farbou
 // v684 (Martin 30.12.): štyri nohavice, zvesená ruka, usporiadané menu postavy
 // v683 (Martin 30.12.): pevný úchop palice vo výbere postavy, širšie zápästia, prirodzenejšie obrysy tváre
@@ -351,12 +352,12 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v685";
+const CACHE = "for-v686";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
   "3d/lib/three.module.min.js", "3d/lib/OrbitControls.js", "3d/lib/pcnav.js", "3d/lib/species.js", "3d/lib/sandstore.js",
-  "3d/lib/areal.js", "3d/lib/teeth.js", "3d/lib/shoes.js", "3d/lib/pattern.js", "3d/lib/trousers.js", "3d/lib/hats.js", "3d/lib/eyewear.js", "3d/lib/sky.js", "3d/lib/clubhouse.js", "3d/lib/golfbag.js", "3d/lib/steerwheel.js", "3d/lib/glassrefl.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/golfer.js", "3d/lib/wave.js", "3d/lib/looks.js", "3d/lib/wardrobe.js", "3d/lib/hair.js", "3d/lib/hairf.js", "3d/lib/hairm.js", "3d/lib/beard.js", "3d/lib/badword.js","3d/lib/polo.js", "3d/lib/stance.js", "3d/lib/percam.js", "3d/lib/clubs.js", "3d/lib/teepeg.js", "3d/lib/rangegame.js", "3d/lib/rangemulti.js", "3d/lib/bonk.js", "3d/lib/cheer.js", "3d/lib/rangeclick.js", "3d/lib/rangebasket.js", "3d/lib/brand.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/rangeset.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/breakall.js", "3d/lib/rope.js", "3d/lib/rakes.js", "3d/lib/well.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/fence.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js", "3d/lib/skin.js", "3d/menu-bg.jpg", "3d/fonts/figtree-latin-wght-normal.woff2", "3d/fonts/figtree-latin-ext-wght-normal.woff2", "3d/lib/splitlay.js", "3d/lib/bunkertrace.js", "3d/lib/houses.js"];
+  "3d/lib/areal.js", "3d/lib/teeth.js", "3d/lib/shoes.js", "3d/lib/pattern.js", "3d/lib/trousers.js", "3d/lib/hats.js", "3d/lib/face.js", "3d/lib/muscle.js", "3d/lib/eyewear.js", "3d/lib/sky.js", "3d/lib/clubhouse.js", "3d/lib/golfbag.js", "3d/lib/steerwheel.js", "3d/lib/glassrefl.js", "3d/lib/treeshapes.js", "3d/lib/cart.js", "3d/lib/golfer.js", "3d/lib/wave.js", "3d/lib/looks.js", "3d/lib/wardrobe.js", "3d/lib/hair.js", "3d/lib/hairf.js", "3d/lib/hairm.js", "3d/lib/beard.js", "3d/lib/badword.js","3d/lib/polo.js", "3d/lib/stance.js", "3d/lib/percam.js", "3d/lib/clubs.js", "3d/lib/teepeg.js", "3d/lib/rangegame.js", "3d/lib/rangemulti.js", "3d/lib/bonk.js", "3d/lib/cheer.js", "3d/lib/rangeclick.js", "3d/lib/rangebasket.js", "3d/lib/brand.js", "3d/lib/pheasant.js", "3d/lib/rangeballs.js", "3d/lib/rangesigns.js", "3d/lib/rangeset.js", "3d/lib/stickbreak.js", "3d/lib/chairbreak.js", "3d/lib/breakall.js", "3d/lib/rope.js", "3d/lib/rakes.js", "3d/lib/well.js", "3d/lib/courseobj.js", "3d/lib/grounddetail.js", "3d/lib/coursemap.js", "3d/lib/fence.js", "3d/lib/cartduo.js", "3d/lib/flags.js", "3d/lib/sfx.js", "3d/lib/skin.js", "3d/menu-bg.jpg", "3d/fonts/figtree-latin-wght-normal.woff2", "3d/fonts/figtree-latin-ext-wght-normal.woff2", "3d/lib/splitlay.js", "3d/lib/bunkertrace.js", "3d/lib/houses.js"];
 // dáta ihriska a terénu (spolu ~3 MB) – stiahnu sa vopred pri inštalácii, aby ďalšia jamka nečakala na sieť
 const DATA = ["3d/apex.json", "3d/akademia.json", "3d/areal-ter.json", "3d/apex-ter-n.json", "3d/apex-ter-s.json", "3d/borsa.json", "3d/borsa-ter.json", "3d/borsa-areal-ter.json", "3d/models/golfer.bin", "3d/models/golfer.jpg", "3d/models/golferka.jpg", "3d/signs/lo.jpg"];
 const key = u => { const x = new URL(u, self.registration.scope); x.search = ""; x.hash = ""; return x.href; };
@@ -369,12 +370,14 @@ const fresh = (c, u, old, keep) => fetch(new Request(u, { cache: "no-cache" })).
   const put = (async () => { if (!same) return c.put(key(u), copy); if (!await c.match(key(u))) return c.put(key(u), old); })().catch(() => {});
   if (keep) { keep(put); return r; }
   return Promise.race([put, new Promise(f => setTimeout(f, 10000))]).then(() => r); });
+// v686: hneď po nasadení mohol server vydať ešte starú kópiu niektorého skriptu (nové looks.js + starý golfer.js = hráč bez šiltovky) – skripty sa preto pýtajú s číslom verzie
+const fr = u => /\.js$/.test(u) ? u + "?v=" + CACHE : u;
 const chk = new Map();   // kedy sa súbor naposledy overoval (pri každom otvorení jamky stačí raz za 2 min)
 const oldCopy = async u => { for (const k of await caches.keys()) if (k !== CACHE) { const r = await (await caches.open(k)).match(key(u)); if (r) return r; } return null; };
 self.addEventListener("install", e => {
   // inštalácia beží, kým appku ešte obsluhuje stará verzia – nič nečaká. Appka sa stiahne nanovo,
   // dáta terénu sa len overia voči starej kópii (stiahnu sa iba zmenené)
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all([...CORE.map(u => fresh(c, u)),
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([...CORE.map(u => fresh(c, fr(u))),
     ...DATA.map(async u => { const o = await oldCopy(u); try { await fresh(c, u, o); } catch (er) { if (o) await c.put(key(u), o).catch(() => {}); } })]))
     .then(() => self.skipWaiting()));
 });
@@ -391,7 +394,7 @@ self.addEventListener("fetch", e => {
   // v383: TV režim (ovládač mobilu, most TV↔mobil, krátke odkazy) vždy najprv zo siete – inak po nasadení bežala na TV a na mobile rôzna verzia
   // v395: aj stránky a skripty hry (html/js) najprv zo siete – na TV bežal nový most s starou hrou (zmiešané verzie); veľké dáta (terén, obrázky) ostávajú z cache
   if (/\/(airconsole|m|tv)\//.test(u.pathname) && !/\/lib\//.test(u.pathname) || req.mode === "navigate" || /\.(html|js)$/.test(u.pathname) && !/three\.module|OrbitControls/.test(u.pathname)) {
-    e.respondWith(fetch(new Request(req.url, { cache: "no-cache" })).then(r => { if (r.ok && !r.redirected) { const rc = r.clone(); caches.open(CACHE).then(c => c.put(key(req.url), rc)).catch(() => {}) } return r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r })
+    e.respondWith(fetch(new Request(fr(req.url), { cache: "no-cache" })).then(r => { if (r.ok && !r.redirected) { const rc = r.clone(); caches.open(CACHE).then(c => c.put(key(req.url), rc)).catch(() => {}) } return r.redirected && req.mode === "navigate" ? Response.redirect(r.url, 302) : r })
       .catch(() => caches.match(key(req.url)).then(r => r || Response.error())));
     return;
   }
