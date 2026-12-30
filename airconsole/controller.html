@@ -182,7 +182,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=696;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=697;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -239,7 +239,7 @@ function render(pm){const m=st;
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
   if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();whoUI();return}   // najprv meno a pohlavie
   $("mfree").hidden=!mp||!!m.rg;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
-  $("take").hidden=!(mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":"🏌️ Hrám ja";
+  $("take").hidden=!(mp&&m.go||mp&&m.free&&m.cur!==m.me&&m.pl[m.me]&&!m.pl[m.me].d&&m.mode!=="done"&&m.mode!=="load");if(!$("take").hidden)$("take").textContent=m.want===m.me?"⏳ Hráš ďalší":m.go?"🏌️ Hrať hneď":"🏌️ Hrám ja";
   {const P=mp&&m.cur!==m.me&&m.pc!==m.me&&m.pl[m.me];$("mark").hidden=!(P&&!P.d&&(P.gr||P.mk)&&m.mode!=="done"&&m.mode!=="load");$("mark").textContent=P&&P.mk?"⚪ Vrátiť loptičku na marker (nepovinné)":"🪙 Označiť loptičku markerom (nepovinné)"}   // v416: loptička na greene – označiť markerom
   for(const b of document.querySelectorAll(".qq"))b.textContent="⚙ Kvalita"+(m.ql?": "+m.ql:"");for(const b of document.querySelectorAll(".qsel button"))b.classList.toggle("on",b.textContent===m.ql);   // v451 (Martin): len „Kvalita“, po kliknutí Nízka / Stredná / Vysoká
   // v451 (Martin 17.12.): kým sa nedohrala žiadna jamka, v menu nie je ďalšia/predošlá/odznova; „Pokračovať“ len počas hry; „Požičať vozík“ len keď vozík nemáme (prehľad ihriska)
@@ -278,7 +278,7 @@ function render(pm){const m=st;
 // ---------- v533: hrabanie bunkra ----------
 // Piesok so šľapajami; hrable (prst) kreslia ryhy a zahládzajú stopy. v650 (Martin 29.12.: „stačí keď pohrabkáme naše stopy a loptičku, netreba celý bunker“):
 // počítajú sa len body na šľapajach a v jamke (RK.t), 90 % = hotovo a zvyšok sa zahladí sám.
-// v696 (Martin 30.12.: „ako pohrabkám bunker, tak má aj vyzerať“): TV pošle skutočný výrez bunkra (tvar, šľapaje, jama; msg rkg), mobil posiela ťahy v cm výrezu
+// v697 (Martin 30.12.: „ako pohrabkám bunker, tak má aj vyzerať“): TV pošle skutočný výrez bunkra (tvar, šľapaje, jama; msg rkg), mobil posiela ťahy v cm výrezu
 // a TV ich nakreslí do piesku tým istým kódom (3d/lib/rakepaint.js).
 let RP=null;const rkLib=()=>RP?Promise.resolve(RP):import("../3d/lib/rakepaint.js").then(M=>RP=M);
 const RK={on:0,id:0,my:false,end:0,g:null,b:null,S:[],n:0,q:[],l:null,p:0,ts:0,tm:0};

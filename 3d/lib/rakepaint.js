@@ -1,4 +1,4 @@
-// v696 (Martin 30.12.: „ako pohrabkám bunker, tak by mal bunker aj vyzerať, zachovaj štruktúru pohrabania“): ťah hrablí – jediný kód kreslenia
+// v697 (Martin 30.12.: „ako pohrabkám bunker, tak by mal bunker aj vyzerať, zachovaj štruktúru pohrabania“): ťah hrablí – jediný kód kreslenia
 // pre mobil (airconsole/controller.html) aj pre piesok v 3D (bunkertrace.js), aby ryhy v bunkri boli presne tie, ktoré hráč nakreslil prstom.
 // Ťah = { W: šírka hrablí v m, p: [[x, y]…] body v m, a: [[ax, ay]…] smer hrablí v bode }.
 export const RAKE_W = .9, TEETH = 12;
