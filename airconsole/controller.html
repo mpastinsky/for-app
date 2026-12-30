@@ -177,7 +177,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=680;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=681;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -224,13 +224,13 @@ function render(pm){const m=st;
    $("madm").hidden=!(m.pl&&m.pl.filter(p=>p.on).length>1);$("ornb").classList.toggle("adm",!m.sj);
    const h=sbH(m);for(const e of document.querySelectorAll(".sb"))if(e.innerHTML!==h)e.innerHTML=h}   // v473: len správca vidí ovládanie hry
   {const T=$("turn"),pl=m.pl||[],c=pl[m.cur],on=!m.rg&&pl.length>1&&c&&!c.d&&m.mode&&!/^(lobby|done|load|ov)$/.test(m.mode)&&!(m.mode==="ride"&&m.ov);T.hidden=!on;document.body.classList.toggle("tb",!!on);
-   if(on){const mine=m.cur===m.me;T.className=mine?"mine":"";T.style.background=mine?"":c.c;T.style.color=mine?"":c.lt?"#1d2a44":"#fff";T.textContent=mine?"🏌️ SI NA RADE":"Na rade: "+(c.e||"")+" "+(c.n||"Hráč "+(m.cur+1))}}   // v473: vždy jasne, kto je na rade
+   if(on){const mine=m.cur===m.me;T.className=mine?"mine":"";T.style.background=mine?"":c.c;T.style.color=mine?"":c.lt?"#1d2a44":"#fff";T.textContent=m.wc?"💧 Vyber si miesto po vode":m.tf===2?(mine?"💧 Vyber si miesto po vode":"💧 "+(c.n||"Hráč "+(m.cur+1))+" vyberá miesto po vode"):m.tf?(mine?"✅ Odpálené":"Odpálil: "+(c.e||"")+" "+(c.n||"Hráč "+(m.cur+1))):mine?"🏌️ SI NA RADE":"Na rade: "+(c.e||"")+" "+(c.n||"Hráč "+(m.cur+1))}}   // v473: vždy jasne, kto je na rade
   $("wm").hidden=!m.mode||m.mode==="lobby";if(m.mode)$("kf").hidden=true;   /* v534: od v473 bol tento riadok omylom súčasťou komentára – pri čakaní chýbalo ☰ Menu; v lobby menu nemá čo ponúknuť */
   // v378: viac hráčov – farebný pás „Hráč N“, kto nie je na rade, čaká
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);const nm=!!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n),hl=!!(m.hole&&m.mode&&m.mode!=="lobby"&&m.mode!=="ov"&&!(m.mode==="ride"&&m.ov));$("me").hidden=!(nm||hl);document.body.classList.toggle("nm",!$("me").hidden);
   if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(!m.rg&&m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
-  const wait=mp&&!m.pre&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
+  const wait=mp&&!m.pre&&!m.wc&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
   if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid&&m.mode==="lobby"))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();teeUI();return}   // najprv meno a pohlavie
   $("mfree").hidden=!mp||!!m.rg;$("mfree").textContent=m.free?"🏌️ Poradie: voľné (prepnúť na golfové)":"⛳ Poradie: golfové (prepnúť na voľné)";
@@ -245,7 +245,7 @@ function render(pm){const m=st;
   if(m.pen&&m.pen.k!==PENK){PENK=m.pen.k;$("pen").textContent=m.pen.t;$("pen").hidden=false;vib([80,60,80]);clearTimeout(PENT);PENT=setTimeout(()=>$("pen").hidden=true,4000)}   // v417: trestné rany aj na mobile
   if(m.mode==="lobby"){show("wv");$("wt").textContent="Čakáme na hráčov";$("ws").style.whiteSpace="pre-line";$("ws").textContent="Pripojení:\n"+(m.pl||[]).map((p,i)=>p.on?"• "+p.n+(i===m.adm?" 👑":""):"").filter(Boolean).join("\n")+"\n\n"+(m.adm>=0&&m.adm!==m.me?"Hru spustí správca "+(m.an||"")+".":"Keď sú všetci pripojení, stlač Štart.");return}
   for(const b of document.querySelectorAll(".rkb"))b.hidden=!m.rk||m.mode==="done"||m.mode==="load";
-  {const my=rkMine(m),op=m.opts&&m.opts.length&&(!mp||m.cur===m.me);if(RK.on&&!RK.end&&(m.rk!==RK.id||op||menu||m.mode==="done"||m.mode==="load"||my&&!RK.my)){RK.on=0;pm=""}RK.my=my;   // prišiel som na rad → hrabanie sa zavrie (dá sa dokončiť tlačidlom), nech ostatní nečakajú
+  {const my=rkMine(m),op=m.opts&&m.opts.length&&(!mp||m.wc||m.cur===m.me);if(RK.on&&!RK.end&&(m.rk!==RK.id||op||menu||m.mode==="done"||m.mode==="load"||my&&!RK.my)){RK.on=0;pm=""}RK.my=my;   // prišiel som na rad → hrabanie sa zavrie (dá sa dokončiť tlačidlom), nech ostatní nečakajú
    if(RK.on){show("kv");return}}
   if(menu){show("mv");$("ms").textContent=m.mode==="ov"||m.mode==="ride"&&m.ov?"Prehľad ihriska":(m.crs||"")+(m.hole?" · jamka "+m.hole:"")+(!m.rg&&m.mode&&m.mode!=="load"&&m.mode!=="done"?" · úder "+((m.strokes||0)+1):"");return}
   if(m.rg&&m.mode!=="load"){   // v648: driving range – vlastná loptička, nečaká sa na nikoho
