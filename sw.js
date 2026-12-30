@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v713 (Martin 30.12.): TV – kto dopije pri súperovom patte, sleduje loptičku očami a pri netrafení sa zasmeje; hrubé kolesá platia do konca jamky
 // v712 (Martin 30.12.): driving range na TV – súťaž „kto bližšie k jamke“: dočasná jamka na náhodnom mieste, každý 3 loptičky (3d/lib/rangepin.js, rangemulti.js)
 // v711 (Martin 30.12.): trafený hráč zagestikuluje „čo to má byť?!“ – na range aj vo vozíku
 // v710 (Martin 30.12.): TV – obchod za tokeny (nitro, hrubé kolesá, litrové pivo); kto pije, je stále otočený k súperovi
@@ -378,7 +379,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v712";
+const CACHE = "for-v713";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",

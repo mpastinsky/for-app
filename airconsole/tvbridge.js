@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV=712;
+const CTLV=713;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -422,8 +422,10 @@ const garOf = i => { if (!GAR) GAR = jget("fl.tvgar", {}); const c = PL[i]; retu
 function garSave() { if (GAR) ss("fl.tvgar", JSON.stringify(GAR)) }
 window.__tvGar = { get: garOf, use(i, dt) { const q = garOf(i), t = performance.now(); q.nt = Math.max(0, q.nt - dt); if (!q.nt) toast("🚀 " + pname(i) + " – nitro minuté"); if (!q.nt || t - garT > 500) { garT = t; garSave() } } };
 addEventListener("pagehide", garSave);
+// v711 (Martin 30.12.: „tie hrubšie kolesá nech zmiznú po dohraní jamky“): volá finish(); nitro ostáva, kým sa neminie
+function wheelsOff() { garOf(0); let n = 0; for (const c in GAR) if (GAR[c].wh) { GAR[c].wh = 0; n = 1 } if (!n) return; garSave(); carts(); if (window.__cartMP && window.__cartMP.fat) window.__cartMP.fat(); last = "" }
 function buyGear(i, k) { const q = garOf(i), c = PL[i]; if (LOBBY || tokOf(i) < PRICE[k] || (k === "nitro" ? q.nt > 0 : q.wh)) { last = ""; return }
-  if (k === "nitro") q.nt = NITRO; else q.wh = 1; garSave(); tokAdd(c, 0, PRICE[k]); toast(dot(i) + " " + pname(i) + (k === "nitro" ? " má vo vozíku 🚀 nitro" : " má na vozíku 🛞 hrubé kolesá")); if (!OVP && MP.on) { carts(); if (i === MP.cur && !riding(i) && window.__cartMP) window.__cartMP.fat && window.__cartMP.fat() } }
+  if (k === "nitro") q.nt = NITRO; else q.wh = 1; garSave(); tokAdd(c, 0, PRICE[k]); toast(dot(i) + " " + pname(i) + (k === "nitro" ? " má vo vozíku 🚀 nitro" : " má do konca jamky 🛞 hrubé kolesá")); if (!OVP && MP.on) { carts(); if (i === MP.cur && !riding(i) && window.__cartMP) window.__cartMP.fat && window.__cartMP.fat() } }
 const SIP = 3.1;   // s: pred prvým dúškom sa token vracia
 function canDrink(i) { if (drCart(i)) return online(i) && !(MP.idle && MP.wf === i) && !(MP.on && MP.res) && !document.body.classList.contains("done"); const g = G(), p = MP.P[i], S = window.__split, r = $("p-res"); return !!(g && window.__drink && !OVP && !LOBBY && !RNGP && MP.on && !MP.res && p && p.s && p.s.x != null && !p.wc && online(i) && !riding(i) && (i !== MP.cur || MP.idle && g.S.mode === "ride") && S && S.on && S.lay && !(r && !r.hidden)) }
 function buy(i, k) { if (k === "nitro" || k === "kolesa") { buyGear(i, k); return } if (!DRKN[k] || !canDrink(i) || drOn(i)) return; const pr = PRICE[k]; if (tokOf(i) < pr) { last = ""; return }
@@ -613,7 +615,7 @@ function prepNext() { const C = order().filter(i => i !== MP.cur); return C.leng
 // okno s pohľadom dostane predpokladaný ďalší hráč a každý, kto si už úder upravil (ostatní len tabuľku – šetrí výkon TV)
 const prepOn = i => prepOk(i) && (prepNext() === i || prepOf(i).t > 0);
 function prepCtl(m, who) {
-  if (/^(turn|club|dist)$/.test(m.t) && m.v && window.__drink && window.__drink.on(who)) window.__drink.stop(who);   // v688: začal mieriť → dopil
+  if (/^(turn|club|dist)$/.test(m.t) && m.v && window.__drink && window.__drink.raw[who]) window.__drink.stop(who);   // v688: začal mieriť → dopil
   if (!/^(turn|club|dist)$/.test(m.t)) return false; const h = PH[who] || (PH[who] = { turn: 0, dist: 0, T: 0 });
   if (m.t !== "club") h[m.t] = +m.v || 0;
   if (!prepOk(who)) return false; const q = prepOf(who); q.t = 1;
@@ -718,7 +720,7 @@ function finish() {
     N.forEach((n, i) => { const c = PL[i]; (sc.s[c] = sc.s[c] || {})[k] = n === 99 ? null : n }); GW = gameWon(sc, k); ss("fl.tvsc", JSON.stringify(sc)) }
   ss("fl.tvhon", JSON.stringify(N.map((n, i) => [n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => PL[x[1]])));
   const sk = n => n + " " + (n === 1 ? "úder" : n < 5 ? "údery" : "úderov");
-  MP.W = W; MP.wn = best;
+  MP.W = W; MP.wn = best; wheelsOff();
   MP.res = { w: W.length === 1 ? dot(W[0]) + " Jamku vyhral " + pname(W[0]) : "🤝 Remíza (" + W.map(pname).join(" a ") + ")",
     l: N.map((n, i) => dot(i) + " " + pname(i) + ": " + (n === 99 ? "nedohral" : sk(n))),
     t: PL.map((c, i) => { const o = sum[c] || [0, 0, 0]; return dot(i) + " " + o[0] + (o[2] > 1 ? " (" + o[2] + " j., vyhral " + o[1] + ")" : "") }).join(" · ") };

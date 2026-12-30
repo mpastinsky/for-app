@@ -64,6 +64,16 @@ export function drinkPose(t, kind) {
   q.R = Object.assign(hand(P, [mix(.75, .9, w), -1, -.25], [-.12 * (1 - w), Math.sin(tl), Math.cos(tl)], [-1, 0, 0], 1), { m: w });
   q.L = hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4); if (big) q.b[0] = .035, q.sr = .035;   /* ťažší krígeľ: jemný záklon do strany */ return q;
 }
+// v711 (Martin 30.12.: „ak hráč dopije pri súperovom puttingu pivo, nechaj ho tam dívať sa na jeho loptičku… a ak súper netrafí jamku, nech sa zasmeje“)
+export const LAUGH_T = 3.4;
+// L = { y, p: smer pohľadu na loptičku voči telu (rad, + jeho vľavo / + dole) }, u = čas smiechu (−1 = nesmeje sa)
+export function watchPose(t, L, u) {
+  const q = base(), s = Math.sin(t * 1.9), w = .5 + .5 * Math.sin(t * .55), k = u < 0 ? 0 : ss(u / .35) * (1 - ss((u - LAUGH_T + .7) / .7)), b = ss((u - 1.1) / .5) * (1 - ss((u - 2.3) / .5)), sh = Math.sin(u * 27) * k * (1 - .35 * ss((u - 1.8) / 1.2));
+  q.b[0] = .03 * (2 * w - 1); q.br = -.03 * (2 * w - 1); q.sr = .025 * (2 * w - 1); q.b[1] += .003 * s + .005 * sh - .012 * k; q.fL = [.13, .03, 0, .3, 0]; q.fR = [.15, -.02, 0, .3, 0];
+  q.sp = .01 * s + k * (-.13 + .42 * b) + .028 * sh; q.hy = L.y * (1 - .35 * k); q.hp = L.p * (1 - k) + k * (-.24 + .3 * b) + .03 * sh; q.hr = .09 * k * Math.sin(u * 2.6);
+  const l = o => lerpQ({ h: o[0] }, { h: o[1] }, k).h;
+  q.R = Object.assign(l([hand([-.03, -.27, .25], [.75, -1, -.25], [-.12, Math.sin(.05), 1], [-1, 0, 0], 1), hand([.0, -.3 + .008 * sh, .29], [.8, -1, -.2], [-.12, .1, 1], [-1, 0, 0], 1)]), { m: 0 });
+  q.L = l([hand([.17, -.42, .1], [.8, 0, -.7], [-.25, -.8, .45], [-.8, 0, -.5], .4), hand([-.09, -.31 + .006 * sh, .2 - .03 * b], [1, -.35, -.2], [-1, -.1, .12], [0, -.05, -1], .2)]); return q }
 const smileAt = kind => t => ss(t / .5) * (1 - Math.max(...sips(kind).map(d => up(t, d[0] - .6, d[1], .35))));
 
 // pohár v pravej ruke postavy P; tick volať po každej póze
@@ -102,13 +112,20 @@ export async function drink(THREE, o) {
   const G = await loadGolfer(THREE, o.look), P = makeGolfer(THREE, G, { lo: o.lo, shadow: true, scene: o.scene }), gv = o.gv || o.g, sc = G.scale, N = new THREE.Vector3(), O = new THREE.Vector3(); let cx, cy, dx, dy, rx, ry, h, ca, sa;
   const move = (at, dir) => { [cx, cy] = at; const l = Math.hypot(...dir) || 1, a = Math.atan2(dir[0], -dir[1]); dx = dir[0] / l; dy = dir[1] / l; rx = -dy; ry = dx; h = gv(cx, cy); ca = Math.cos(a); sa = Math.sin(a);
     P.obj.position.set(cx, h, -cy); P.obj.rotation.y = a; N.set(-(o.g(cx + .4, cy) - o.g(cx - .4, cy)) / .8, 1, (o.g(cx, cy + .4) - o.g(cx, cy - .4)) / .8).normalize(); O.set(cx, h, -cy).addScaledVector(N, .025) }; move(o.at, o.dir);
-  const T = holdGlass(THREE, G, P, o.kind), C = makeCheer(THREE, G, P, { at: t => drinkPose(t, o.kind), smile: smileAt(o.kind), lip: T.lip, mouth: T.mouth, gnd: (u, w) => Math.max(-.15, Math.min(.15, gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
+  const T = holdGlass(THREE, G, P, o.kind), DT = drinkT(o.kind), sm0 = smileAt(o.kind), C = makeCheer(THREE, G, P, { at: t => !W ? drinkPose(t, o.kind) : lerpQ(drinkPose(DT, o.kind), watchPose(t - W.t0, W, W.u < 0 ? -1 : t - W.u), ss((t - W.t0) / .7)), smile: t => { if (!W) return sm0(t); const u = W.u < 0 ? -1 : t - W.u; return Math.max(1 - ss((t - W.t0) / .8), u < 0 ? 0 : 1.12 * ss(u / .25) * (1 - ss((u - LAUGH_T + .4) / .9))) }, lip: T.lip, mouth: T.mouth, gnd: (u, w) => Math.max(-.15, Math.min(.15, gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
   o.scene.add(P.obj);
   const cam = new THREE.PerspectiveCamera(34, 1, .3, o.far || 1500);
   // plynule sa otáča za súperom (kamera jeho okna alebo jeho vozík)
+  let W = null; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hv = new THREE.Vector3(), hb = P.bones.find(b => b.name === "head");
+  // look = [x, y, z] loptičky: oči sú na nej hneď, hlava ich dobieha, telo sa pridá až pri veľkom uhle; pri smiechu sa otočí k súperovi (opp)
+  const watch = (b, opp, dt) => { if (!W) W = { t0: C.t, u: -1, y: 0, p: 0, turn: 0 }; const lg = W.u >= 0 && C.t - W.u < LAUGH_T; if (W.u >= 0 && !lg) W.u = -1;
+    const T = lg && opp ? opp : b; hv.setFromMatrixPosition(hb.matrixWorld).multiplyScalar(sc); const ex = cx + ca * hv.x + sa * hv.z, ey = cy + sa * hv.x - ca * hv.z, ez = h + hv.y + .06, rel = () => wrap(Math.atan2(T[0] - ex, -(T[1] - ey)) - Math.atan2(dx, -dy)); let r = rel();
+    if (Math.abs(r) > .6) W.turn = 1; else if (Math.abs(r) < .2) W.turn = 0; if (W.turn) { face(T[0], T[1], dt * .6); r = rel() }
+    const D = Math.hypot(T[0] - ex, T[1] - ey), pt = lg && opp ? 0 : Math.atan2(ez - b[2], Math.max(.4, D)), cl = (v, m) => Math.max(-m, Math.min(m, v)), k = 1 - Math.exp(-dt * 5); W.y += (cl(r * .8, 1.05) - W.y) * k; W.p += (cl(pt * .62, .6) - W.p) * k;
+    const on = ss((C.t - W.t0) / .4); C.eyes(cl(r - W.y, .5) * on, (lg ? 0 : cl(pt - W.p, .42)) * on) };
   const face = (x, y, dt) => { const a0 = Math.atan2(dy, dx), l = Math.hypot(x - cx, y - cy); if (l < .5) return; let d = Math.atan2(y - cy, x - cx) - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .01) return; const a = a0 + d * (1 - Math.exp(-dt * 3.5)); move([cx, cy], [Math.cos(a), Math.sin(a)]) };
-  return { cam, kind: o.kind, move, face, get at() { return [cx, cy, h] }, get dir() { return [dx, dy] }, get t() { return C.t }, get vol() { return T.gl.vol }, done: () => C.t >= drinkT(o.kind),
+  return { cam, kind: o.kind, move, face, watch, get watching() { return !!W }, laugh() { if (!W || W.u >= 0) return false; W.u = C.t + .25; return true }, get laughing() { return !!W && W.u >= 0 && C.t < W.u + LAUGH_T }, get at() { return [cx, cy, h] }, get dir() { return [dx, dy] }, get t() { return C.t }, get vol() { return T.gl.vol }, done: () => C.t >= drinkT(o.kind),
     tick(dt) { C.set(C.t + dt, dt); T.tick(); P.shadow(!!o.sun, o.sun, N, O);
-      const D = 2.75, b = -.42 + .5 * ss(C.t / drinkT(o.kind)), X = dx * Math.cos(b) + rx * Math.sin(b), Y = dy * Math.cos(b) + ry * Math.sin(b), x = cx + X * D, y = cy + Y * D; cam.position.set(x, Math.max(h + 1.5, o.g(x, y) + .5), -y); cam.lookAt(cx, h + 1.36, -cy); cam.updateMatrixWorld() },
+      const z = W ? ss((C.t - W.t0) / 1.5) : 0, D = 2.75 - .95 * z, b = -.42 + .5 * ss(C.t / drinkT(o.kind)), X = dx * Math.cos(b) + rx * Math.sin(b), Y = dy * Math.cos(b) + ry * Math.sin(b), x = cx + X * D, y = cy + Y * D; cam.position.set(x, Math.max(h + 1.5, o.g(x, y) + .5), -y); cam.lookAt(cx, h + 1.36 + .12 * z, -cy); cam.updateMatrixWorld() },
     dispose() { T.dispose(); C.dispose(); P.shadow(false); P.unshadow(); o.scene.remove(P.obj); P.sk.dispose() } };
 }
