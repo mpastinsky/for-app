@@ -149,7 +149,7 @@ function hairHang(THREE, G, obj, bones, free) {
   const qh = Q(), qi = Q(), U = Q(), W = Q(), hu = v3(), up = v3(), A = v3(), P = v3(), d = v3(), a = v3(), e = v3(), one = v3().set(1, 1, 1); let t0 = 0, on = false;
   return () => {
     const now = performance.now(), k = on ? 1 - Math.exp((t0 - now) / 100) : 1; t0 = now; on = true; obj.updateWorldMatrix(true, false);
-    qh.setFromRotationMatrix(hb.matrixWorld); up.set(0, 1, 0).applyQuaternion(obj.getWorldQuaternion(qi).invert()); U.setFromUnitVectors(hu.set(0, 1, 0).applyQuaternion(qh), up).multiply(qh); const bow = Math.max(0, Math.min(1, (.95 - hu.dot(up)) / .3));   // predklon: vrkoč cez plece visí rovno dolu qi.copy(qh).invert();
+    qh.setFromRotationMatrix(hb.matrixWorld); up.set(0, 1, 0).applyQuaternion(obj.getWorldQuaternion(qi).invert()); U.setFromUnitVectors(hu.set(0, 1, 0).applyQuaternion(qh), up).multiply(qh); const bow = Math.max(0, Math.min(1, (.95 - hu.dot(up)) / .3)); qi.copy(qh).invert();   // predklon: vrkoč cez plece visí rovno dolu; qi = z modelu do hlavy (v672–v704 bol tento príkaz omylom v poznámke a vrkoč sa v predklone krútil)
     for (const b of balls) b.w.copy(b.o).applyMatrix4(b.b.matrixWorld);
     for (const c of C) { A.copy(c.p0).applyMatrix4(hb.matrixWorld); P.copy(A);
       for (let i = 0; i < c.n; i++) { a.copy(c.D[i]).applyQuaternion(U); if (c.fall && bow) a.addScaledVector(up, -bow * 2).normalize(); e.copy(A).addScaledVector(a, c.L[i]); const R = c.R[i + 1];
