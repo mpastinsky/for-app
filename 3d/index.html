@@ -2810,7 +2810,7 @@ function startPlay(){
         SP2.d[k]=M.startCart({slot:r.slot,THREE,scene,camera:cam,renderer,W,hG:cG,tunnels:CTUN,pave:paveK,water:waterL,...cartEnv(),
           bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:r.cart[0],n:r.cart[1],th:r.cart[2]},glass:r.gl||[],glassSave:false,noOut:true,hideLines:false,exitLabel:"🏌️ Vystúpiť",bumps:TEEMK,
           floors:COFL,colliders:[...COBC,...FNG,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS],onBump:cartBump,onTick:P=>(gateCar(k,P),pinCart)(P,t=>{const d=SP2.d[k];if(d&&d.toast)d.toast(t)}),
-          split:k+1,name:r.n,color:r.c,keyMap:KMAP[k],uiBox:{left:k%2?"50%":"0",right:"auto",width:"50%"},
+          people:()=>cartPeople(r.slot),split:k+1,name:r.n,color:r.c,keyMap:KMAP[k],uiBox:{left:k%2?"50%":"0",right:"auto",width:"50%"},
           hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
           hud:(x,y)=>{const d=Math.round(toBall(x,y));return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
           onEdge:null,flipNote:"Nový vozík ti pristavia pri odpalisku.",
@@ -3235,6 +3235,8 @@ function startPlay(){
   const DRK={},sunV=()=>new THREE.Vector3().subVectors(sun.position,sun.target.position).normalize();
   // v702 (Martin 30.12.: „postav ma tak, aby som sa zobrazil aj na súperovej obrazovke“): miesto v zábere súpera (hra, chystanie úderu, vozík) – bokom od čiary úderu, čelom k nemu.
   // Keď sa také miesto nenájde (stromy, voda, svah), stojí ako predtým pri svojej loptičke (kto dohral: vedľa greenu).
+  // v724 (Martin 30.12.: „neumožni vozíkom prejsť alebo zraziť súpera, ak triafa do loptičky“): postavy, ktoré vozík plynulo obíde (avoidW v lib/cart.js) = [x, y, polomer pre stred vozíka]; hráč pri údere aj s miestom na švih, pijúci
+  const cartPeople=slot=>{const L=[];if(GLF&&GLF.on&&S.mode!=="ride"&&!(glMP()&&window.__mp.idx===slot)){const p=GLF.P.obj.position;L.push([p.x,-p.z,1.95])}for(const i in DRK)if(+i!==slot&&DRK[i]&&DRK[i].D){const A=DRK[i].D.at;L.push([A[0],A[1],1.75])}return L};
   const drinkCR=()=>[...CARTX.filter(c=>c.visible&&c.userData.pose).map(c=>c.userData.pose),...(CARTP&&CARTP.visible&&CARTPOSE?[CARTPOSE]:[])];
   const drinkCams=i=>{const SP=window.__split,L=[];if(SP&&SP.on&&SP.V)for(const v of SP.V){const c=v.game?camera:v.k!=null&&SP.pl[v.k]&&SP.pl[v.k].slot!==i&&SP.d[v.k]?SP.cams[v.k]:v.prep!=null&&v.prep!==i?SP.pcam(v.prep):null;if(c)L.push({c,o:v.game?0:v.prep!=null?1:2,a:v.r[2]*innerWidth/(v.r[3]*innerHeight)})}return L.sort((a,b)=>a.o-b.o)};
   const drV=new THREE.Vector3(),drF=new THREE.Vector3(),drIn=(c,a,x,y,z)=>{drV.copy(W(x,y,z)).applyMatrix4(c.matrixWorldInverse);if(drV.z>-.5)return null;const t=Math.tan(c.fov*Math.PI/360);return[-drV.x/drV.z/t/a,-drV.y/drV.z/t,-drV.z]};

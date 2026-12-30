@@ -27,7 +27,7 @@ button:active,button.on{background:#3f8a5d}
 #p-hit .bl{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background-size:100% 100%}
 #p-ht{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px;font-size:.78rem}
 body.swing #p-hit{opacity:0}body.pre #p-hit::before,body.pre #p-hit .bl{opacity:.35;animation:none}body.pre #p-ht{white-space:normal;width:min(74vw,300px);text-align:center;border-radius:12px;font-size:1rem}body.pre #zm{visibility:hidden}
-/* v724: otáčanie kamery okolo vlastnej osi (rohy plochy s loptičkou), nehrateľná loptička */
+/* v725: otáčanie kamery okolo vlastnej osi (rohy plochy s loptičkou), nehrateľná loptička */
 #pull .lk{position:absolute;top:10px;width:54px;height:54px;padding:0;border-radius:50%;background:rgba(0,0,0,.3);font-size:26px;line-height:54px;text-align:center;z-index:2}#kl{left:10px}#kr{right:10px}body.swing #pull .lk{display:none}
 #unp{padding:8px 12px;font-size:14px;align-self:center;opacity:.9}#unp.ask{background:#c0392b!important;opacity:1}
 #p-pull{position:absolute;inset:0;pointer-events:none}#p-pull[hidden]{display:none}
@@ -203,7 +203,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=724;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=725;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
