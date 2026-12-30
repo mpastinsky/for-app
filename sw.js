@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v717 (Martin 30.12.): driving range na TV – 🔍 na mobile prepína pohľad: za hráčom → na jamku / dopad → zhora; pri mierení už nie je čiarkovaná čiara letu
 // v716 (Martin 30.12.): TV – vozíkom sa dá z akadémie (aj z každej jamky) ísť ďalej po celom areáli, hra ostatných sa nepreruší
 // v715 (Martin 30.12.): mobil hráča, ktorý nie je na rade, neukazuje patovanie toho druhého (od v710); víťazný tanec sa ukáže, aj keď uprostred jamky vyjde nová verzia; loptička sa od vozíka odráža len tam, kde naozaj je (presné plochy modelu vrátane bagov, náklon na svahu)
 // v714 (Martin 30.12.): nitro vo vozíku má zvuk – zážih, hukot počas držania, odfuk po pustení
@@ -382,7 +383,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v716";
+const CACHE = "for-v717";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
