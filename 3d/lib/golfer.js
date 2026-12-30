@@ -224,7 +224,7 @@ export function makePlayer(THREE, G, o) {
       U.set(0, up / sc, 0).applyQuaternion(qI); A2.copy(An).add(U); A2.x += FX; A2.z += FZ;
       c.getWorldQuaternion(qF); D1.set(0, 1, 0); D2.copy(GN).applyQuaternion(qI); q1.setFromUnitVectors(D1, D2); legTo(l, A2, qF.premultiply(q1)) } }
   return {
-    who: G.who, key: G.key, P, eye: () => EYE, dispose() { camOff(); P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); for (const k in FIT) P.club[FIT[k].id].geometry.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ fit: F, ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
+    who: G.who, key: G.key, G, P, eye: () => EYE, dispose() { camOff(); P.shadow(false); o.scene.remove(P.obj); P.unshadow(); P.sk.dispose(); for (const k in FIT) P.club[FIT[k].id].geometry.dispose(); G.free() }, get busy() { return !!cb }, get phase() { return ph }, info: () => ({ fit: F, ph, clip, t, k, kT, hx: PX && headX(t), pt, vis: P.obj.visible, pos: P.obj.position.toArray() }),
     hide() { P.obj.visible = on = false; P.shadow(false); key = "" },
     hit(p, f, vb) { pt = vb ? { v: vb } : null; kT = Math.max(.12, frac(p)); cb = f; wait = 0; ph = "back" },
     tick(dt, st) {
