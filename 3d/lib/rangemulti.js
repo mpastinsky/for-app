@@ -3,8 +3,8 @@
 // Fyzika je tá istá ako v hre: hra má jeden stav loptičky S, preto run(p, f) naň na chvíľu prepne stav hráča p (o.run v 3d/index.html), spraví krok a vráti ho späť.
 // v654 (Martin 29.12.: „obrazovky sa rozdvoja a každému sa zobrazí dopadajúca loptička, tú obrazovku vpravo hore odstráň“): každý hráč má vlastné okno (ako pri vozíkoch, lib/splitlay.js):
 // za podložkou vidno jeho postavu a nápriah, po údere kamera letí za jeho loptičkou až po dopad. Mapka dopadov je preč.
-// v661 (Martin 29.12.: „úplne zmizol ukazovateľ, kam asi pôjde loptička, to vráť“; vadila mu len plná čiara, ktorá vyzerala ako stopa už odpálenej loptičky):
-// pri mierení je žltý čiarkovaný oblúk ako na jamke a nad miestom dopadu trojuholník vo farbe hráča. Plná čiara vo farbe loptičky = len skutočná stopa letu.
+// v661 / v716: pri mierení ukazuje dopad len trojuholník vo farbe hráča a krátka šípka pri loptičke. Čiarkovaný oblúk letu je preč
+// (Martin 30.12.: „zobrazila akoby dopadová línia, to daj preč – veď sme ešte nič neodrazili“). Čiara vo farbe loptičky = len skutočná stopa letu.
 // v657 (Martin 29.12.): mieriť sa dá dookola a loptička sa odrazí aj od hráčov (lib/bonk.js)
 // v712 (Martin 30.12.: „hra kto trafí bližšie k jamke s troma loptičkami“): druhá súťaž (ct.h) – dočasná jamka na náhodnom mieste (lib/rangepin.js, o.hole), každý BALLS_H loptičky.
 // Mobil ↔ hráč rieši airconsole/tvbridge.js (window.__tvRange.list() = hráči, window.__rng = ovládanie a stav).
@@ -28,12 +28,6 @@ function ribbon(THREE, scene, color, max, px, opacity, dash) {
   return { m, clear() { L.length = 0; flush() }, add(v, cam) { if (L.length >= max) return; L.push(v); put(L.length - 1, cam); if (L.length > 1) put(L.length - 2, cam); flush() },
     set(A, cam) { L.length = 0; for (let i = 0; i < A.length && i < max; i++) L.push(A[i]); this.redo(cam) }, redo(cam) { for (let i = 0; i < L.length; i++) put(i, cam); flush() }, free() { scene.remove(m); g.dispose(); m.material.dispose() } };
 }
-
-// čiarkovanie rovnomerné na obrazovke: bod po každých DSH radiánoch pohľadu kamery cam
-const DSH = .011;
-function dashes(THREE, A, cam) { const O = [], a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3(); let acc = DSH; a.subVectors(A[0], cam.position).normalize();
-  for (let i = 1; i < A.length; i++) { const n = Math.max(1, Math.min(200, Math.ceil(b.subVectors(A[i], cam.position).normalize().angleTo(a) / (DSH / 4)))); for (let k = 0; k < n; k++) { q.lerpVectors(A[i - 1], A[i], k / n); b.subVectors(q, cam.position).normalize(); acc += b.angleTo(a); a.copy(b); if (acc >= DSH) { acc = 0; O.push(q.clone()) } } }
-  return O }
 
 // o = {THREE, scene, camera, S, CLUBS, ball, bShadow, R, BR (skutočný polomer / polomer siete), lie, mats [[x,y]…], g, run, shot, step, arc, golfer(who), peg(), pegH, RGG, fx(dt), hide(), busyBasket}
 export function makeMulti(o) {
@@ -67,13 +61,13 @@ export function makeMulti(o) {
   function look(p, q) {   // farba loptičky, meno, postava – z profilu v mobile, môžu sa zmeniť aj počas hry
     const w = q.g === "f" ? "f" : "m", lk = q.w || w, key = [q.c, q.n, lk].join("|"); if (p.key === key) return; p.key = key; p.n0 = q.n; p.c = q.c; p.lt = q.lt; p.g = w; p.w = lk; p.C = o.CLUBS.map(c => c.a ? Math.round((c.c0 ?? c.c) * (w === "f" ? .9 : 1)) : c.c);
     p.ball.material.color.set(q.b); p.bk.color(q.b); for (const e of [p.tg, p.dt, p.rg, p.mk, p.fl]) if (e) e.remove(); p.fl = el("fl"); p.fl.style.display = "none"; p.fx = ""; p.mk = el("mk"); p.mk.style.color = q.b; p.tg = el("tg", p); p.dt = el("dt"); p.rg = el("rg"); p.rg.style.borderColor = q.b; p.tx = p.dx = p.bx = "";
-    if (p.tr) p.tr.free(); p.tr = ribbon(THREE, scene, q.b, 420, .003, .95); if (!p.arc) p.arc = ribbon(THREE, scene, 0xffe14d, 400, .0024, .9, true); if (p.ring) scene.remove(p.ring, p.arw);
+    if (p.tr) p.tr.free(); p.tr = ribbon(THREE, scene, q.b, 420, .003, .95); if (p.ring) scene.remove(p.ring, p.arw);
     p.ring = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: q.b, transparent: true, opacity: .9, depthWrite: false, depthTest: false, fog: false })); p.ring.renderOrder = 9; p.ring.userData.noSig = 1; scene.add(p.ring); p.dirty = 1;
     { const s = new THREE.Shape([[0, .3], [-.13, 0], [0, .07], [.13, 0]].map(v => new THREE.Vector2(...v))); p.arw = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: q.b, transparent: true, opacity: .85, depthWrite: false, fog: false, side: THREE.DoubleSide })); p.arw.renderOrder = 8; p.arw.userData.noSig = 1; scene.add(p.arw) }
     if (p.glf && p.glf.key !== lk && !p.glf.busy) park(p); if (!p.glf) figure(p) }
   const park = p => { calm(p); unwait(p); p.glf.hide(); pool(p.glf.key).push(p.glf); p.glf = null };
   function figure(p) { const w = p.w; if (pool(w).length) { p.glf = pool(w).pop(); return } if (p.gl) return; p.gl = 1; o.golfer(w).then(f => { p.gl = 0; if (PS.includes(p) && p.w === w && !p.glf) p.glf = f; else { f.hide(); pool(w).push(f) } if (PS.includes(p) && !p.glf) figure(p) }).catch(e => { console.warn(e); setTimeout(() => { p.gl = 0; if (PS.includes(p) && !p.glf) figure(p) }, 3000) }) }
-  function drop(p) { keep(); PS.splice(PS.indexOf(p), 1); if (p.glf) park(p); p.bk.remove(); scene.remove(p.ball, p.sh, p.ring, p.arw); calm(p); p.tr.free(); p.arc.free(); p.peg.up.visible = false; for (const e of [p.tg, p.dt, p.rg, p.mk, p.fl]) e.remove() }
+  function drop(p) { keep(); PS.splice(PS.indexOf(p), 1); if (p.glf) park(p); p.bk.remove(); scene.remove(p.ball, p.sh, p.ring, p.arw); calm(p); p.tr.free(); p.peg.up.visible = false; for (const e of [p.tg, p.dt, p.rg, p.mk, p.fl]) e.remove() }
     function sync() { const T = window.__tvRange, L = T ? T.list() : []; for (const p of [...PS]) if (!L.some(q => q.cid === p.cid)) drop(p);
     for (const q of L) { const p = PS.find(x => x.cid === q.cid); if (p) { look(p, q); p.on = q.on; p.o = L.indexOf(q) } else { const mi = o.order.find(i => i < o.mats.length && !PS.some(x => x.mi === i)); if (mi != null) { const n = add(q, mi); n.on = q.on; n.o = L.indexOf(q); if (H() && !ct.w) toHole(n) } } }
     PS.sort((a, b) => a.o - b.o);
@@ -122,7 +116,7 @@ export function makeMulti(o) {
   const CN = () => ct && ct.h ? "Súťaž kto bližšie k jamke" : "Súťaž o najdlhší úder"; let CH = null;
   function cheer(W) { const me = ct, m = W[0].mat, w = { ...win }; setTimeout(() => { if (ct !== me) return; party(THREE, { scene, looks: W.map(p => p.w), at: [m[0], m[1] + 4.6], dir: [0, -1], g, gv: o.gv, sun: o.sun(), lo: o.lo }).then(P => { if (ct !== me) { P.dispose(); return }
       CH = { me, P, cam: camera.clone(), t: CHEER_T + .6, b: banner((W.length > 1 ? "🤝 " : "🏆 ") + CN() + (W.length > 1 ? " · remíza" : " vyhráva"), W.map(p => p.n0).join(" a "), w.ds + (w.k ? " · " + w.k : "") + (w.tok ? " · 🎟️ " + (w.tok > 1 ? "+2 tokeny" : "každý +1 token") : ""), W[0].c, W.length > 1) }; D.classList.add("ch"); divider(1); if (!o.lo) confetti(6); if (window.__g) window.__ch = CH }).catch(e => { console.warn(e); if (ct === me) ct.t = 6 }) }, 1700) }
-  function cheerTick(dt) { CH.P.tick(dt); for (const q of PS) { q.arc.m.visible = q.ring.visible = q.arw.visible = q.tr.m.visible = false; if (q.glf) q.glf.P.obj.visible = !(ct && ct.w && ct.w.includes(q.cid)) && q.vis } if ((CH.t -= dt) <= 0 || ct !== CH.me) { const me = CH.me; CH.P.dispose(); CH.b.remove(); CH = null; D.classList.remove("ch"); rK = ""; if (ct === me) contest(false) } }
+  function cheerTick(dt) { CH.P.tick(dt); for (const q of PS) { q.ring.visible = q.arw.visible = q.tr.m.visible = false; if (q.glf) q.glf.P.obj.visible = !(ct && ct.w && ct.w.includes(q.cid)) && q.vis } if ((CH.t -= dt) <= 0 || ct !== CH.me) { const me = CH.me; CH.P.dispose(); CH.b.remove(); CH = null; D.classList.remove("ch"); rK = ""; if (ct === me) contest(false) } }
 
   // ---------- pre mobily ----------
   window.__rng = {
@@ -154,7 +148,7 @@ export function makeMulti(o) {
     c.position.copy(p.cP); c.up.set(0, 1, 0); c.lookAt(p.cT); if (c.fov !== fv || c.near !== nr) { c.fov = fv; c.near = nr; c.updateProjectionMatrix() } c.updateMatrixWorld() }
   // okná: poradie hráčov = poradie v zozname (rovnako ako pri vozíkoch); oblúk, cieľ a stopa letu sú len v okne ich hráča
   let RC = [], rK = ""; const PS_T = new THREE.Vector3();
-  const only = p => { if (H()) o.pinVis(p.cam); for (const q of PS) { const m = q === p; q.arc.m.visible = q.ring.visible = q.arw.visible = m && !!q.vA; q.tr.m.visible = m;
+  const only = p => { if (H()) o.pinVis(p.cam); for (const q of PS) { const m = q === p; q.ring.visible = q.arw.visible = m && !!q.vA; q.tr.m.visible = m;
     // postava, ktorá v tomto okne stojí pred kamerou (susedná podložka pri mierení do strany), sa skryje
     if (q.glf && q.vis) { const c = p.cam.position, f = q.glf.P.obj.position, t = PS_T.set(p.ball.position.x - c.x, 0, p.ball.position.z - c.z), l = t.length() || 1, X = f.x - c.x, Z = f.z - c.z, u = (X * t.x + Z * t.z) / l, side = Math.abs(X * t.z - Z * t.x) / l, aiming = p.st.mode === "aim" || p.st.mode === "swing"; q.glf.P.obj.visible = !(Math.hypot(X, Z) < .9 && c.y < f.y + 2.3 || !m && aiming && u > -.6 && u < l - .9 && side < 1.1) } } };
   function layout() { const n = PS.length, k = n + "|" + PS.map(p => p.cid + p.key).join(); RC = rects(n); if (k === rK) return; rK = k; divider(CH ? 1 : n); D.className = "n" + n + (CH ? " ch" : "");
@@ -176,7 +170,7 @@ export function makeMulti(o) {
       else if (/^(fly|roll|sink|plug|drop)$/.test(s.mode)) { p.fT += dt; o.run(p, S => { for (let k = 0; k < 4 && S.mode !== "wait"; k++) { const ox = S.x, oy = S.y, oz = S.z; o.step(dt / 4); bodies(p, S, ox, oy, oz) } if (S.mode !== "wait" && (p.fT > 30 || S.mode === "drop" && !H())) { if (S.mode === "fly") S.z = g(S.x, S.y) + o.R; done(p, S, Math.hypot(S.x - S.prev[0], S.y - S.prev[1])) } }); s = p.st;
         if (s.mode === "fly" || s.mode === "roll") p.tr.add(V(s.x, s.y, s.z), p.cam) }
       else if (s.mode === "wait" && (p.wait -= dt) <= 0) { p.cS = 1; p.tr.clear(); p.knk = 0; p.inC = 0; if (!p.bk.down) p.bk.next(); p.st = s = fresh(p); p.dirty = 1; p.msg = "" }
-      cam(p, dt); if (s.mode !== "aim") p.tr.redo(p.cam); else if (p.arcA && (p.turn || p.dist || p.arcA !== p.arcO || (fr + i) % 8 === 0)) { p.arcO = p.arcA; p.arc.set(dashes(THREE, p.arcA, p.cam), p.cam) }
+      cam(p, dt); if (s.mode !== "aim") p.tr.redo(p.cam);
       const aim = s.mode === "aim" && !ctOut(p), pg = s.mode === "aim" || s.mode === "swing" ? o.pegH(p.club) : 0, d = p.cam.position.distanceTo(p.ball.position), sc = o.BR * Math.min(2.2, Math.max(1, d / 5)), rb = .11 * sc;
       { const sub = !!(H() || p.inC) && (s.mode === "drop" || p.inC) ? true : false, m = p.ball.material; if (m.stencilWrite !== sub) Object.assign(m, { stencilWrite: sub, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp }) }
       p.ball.visible = p.sh.visible = !(s.mode === "aim" && ctOut(p)) && (s.mode !== "sink" || !(s.sink > .3));
