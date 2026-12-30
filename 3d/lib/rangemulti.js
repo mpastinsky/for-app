@@ -79,9 +79,10 @@ export function makeMulti(o) {
 
   // v695: kto v súťaži minul všetky loptičky a súper ešte hrá, netrpezlivo čaká (lib/impatient.js) – natočený k najbližšiemu súperovi, vo vlastnom okne ho vidno spredu
   const unwait = p => { if (p.wt) { p.wt.dispose(); p.wt = null; p.cS = 1; p.glf.hide() } };
-  function waiting(p, dt) { const s = p.st; if (!ctOut(p) || s.mode !== "aim" || !p.glf || p.glf.busy || p.glf.key !== p.w) { unwait(p); return false }
-    if (!p.wt) { const L = PS.filter(q => q !== p && q.on !== false && !ctOut(q)).sort((a, b) => Math.abs(a.mat[0] - p.mat[0]) - Math.abs(b.mat[0] - p.mat[0])), q = L[0] || PS.find(q => q !== p), f = p.glf.P.obj.position; p.wS = q && q.mat[0] < p.mat[0] ? -1 : 1; p.cS = 1;
-      p.wt = makeWait(THREE, p.glf.G, p.glf.P, { at: [f.x, -f.z], dir: [p.wS * .42, .9], g, gv: o.gv, sun: o.sun(), i: PS.indexOf(p) }) }
+  function waiting(p, dt) { const s = p.st; if (!ctOut(p) || ct.w && !p.wt || s.mode !== "aim" || !p.glf || p.glf.busy || p.glf.key !== p.w) { unwait(p); return false }
+    // v708: stále sleduje najbližšieho súpera, ktorý ešte hrá (telom aj hlavou)
+    const f = p.glf.P.obj.position, dist = q => Math.abs(q.mat[0] - p.mat[0]), q = PS.filter(q => q !== p && q.on !== false && !q.wt).sort((a, b) => dist(a) - dist(b))[0] || PS.find(q => q !== p), e = q && q.glf ? q.glf.P.obj.position : null, dir = e ? [e.x - f.x, f.z - e.z] : q ? [q.mat[0] - p.mat[0], 0] : [1, 0]; const S = dir[0] < 0 ? -1 : 1;
+    if (!p.wt) { p.wS = S; p.wt = makeWait(THREE, p.glf.G, p.glf.P, { at: [f.x, -f.z], dir, g, gv: o.gv, sun: o.sun(), i: PS.indexOf(p) }) } else { p.wt.look(...dir); p.wS += (S - p.wS) * (1 - Math.exp(-dt * 3)) }
     if (p.re) p.re.undo(); p.wt.tick(dt); if (p.re) p.re.pose(dt, true); p.glf.P.obj.visible = p.vis = true; p.wt.shadow(); if (p.re && !p.re.marks()) calm(p); return true }
 
   // ---------- úder ----------
@@ -135,7 +136,7 @@ export function makeMulti(o) {
   // ---------- kamera hráča: za podložkou (nápriah), po údere ~0,45 s stojí (došvih) a potom letí za loptičkou až po dopad – ako pri hre jedného hráča ----------
   const cv = new THREE.Vector3(), B = new THREE.Vector3();
   function cam(p, dt) { const s = p.st, dx = Math.sin(p.aim), dy = Math.cos(p.aim), c = p.cam; let nr = .5, fv = 55;
-    if (p.wt) { const f = p.glf.P.obj.position, x = f.x - p.wS * .55, y = -f.z + 3.5; p.cO = null; p.cP.copy(V(x, y, Math.max(f.y + 1.5, g(x, y) + .8))); p.cT.copy(f); p.cT.x += p.wS * .12; p.cT.y += 1.02; fv = 42; nr = .3; p.cS = 1 } else
+    if (p.wt) { const f = p.glf.P.obj.position, x = f.x + p.wS * 1.5, y = -f.z + 3.2; p.cO = null; p.cP.copy(V(x, y, Math.max(f.y + 1.5, g(x, y) + .8))); p.cT.copy(f); p.cT.x += p.wS * .1; p.cT.y += 1.02; fv = 42; nr = .3; p.cS = 1 } else
     if (s.mode === "aim" || s.mode === "swing") { p.cO = null; const [ax, ay] = ballAt(p.aim), x = p.mat[0] + ax, y = p.mat[1] + ay, z = g(x, y), k = p.cS ? 1 : 1 - Math.exp(-dt * 6); p.cS = 0;
       const bx = x - dx * 6.4 - dy * .25, by = y - dy * 6.4 + dx * .25; p.cP.lerp(cv.copy(V(bx, by, Math.max(z + 2.3, g(bx, by) + 1.2))), k); p.cT.lerp(cv.copy(V(x + dx * 14 - dy * .25, y + dy * 14 + dx * .25, z + 1.9)), k) }
     else if (p.hold > 0 && p.vic && p.vic.glf) { p.hold -= dt; p.cO = null; cv.copy(p.vic.glf.P.obj.position); cv.y += 1.1; p.cT.lerp(cv, 1 - Math.exp(-dt * 5)) }   // zásah hráča: kamera sa pozrie naňho
@@ -176,7 +177,7 @@ export function makeMulti(o) {
       p.peg.set(s.x, s.y, pg, sc / o.BR); p.peg.tick(dt); p.bk.tick(dt, s.mode !== "aim"); if (p.bk.bringing && s.mode === "aim") p.ball.visible = p.sh.visible = false; p.vA = aim; { const dx = Math.sin(p.aim), dy = Math.cos(p.aim), X = s.x + dx * .95, Y = s.y + dy * .95; p.arw.position.set(X, g(X, Y) + .03, -Y); p.arw.rotation.y = -p.aim } p.ring.scale.setScalar(Math.max(.6, p.cam.position.distanceTo(p.ring.position) / 70)); p.tr.m.material.opacity = s.mode === "fly" || s.mode === "roll" || s.mode === "sink" ? .95 : .6;
       if (!waiting(p, dt) && p.glf) { gs.x = p.mat[0] + ballAt(p.aim)[0]; gs.y = p.mat[1] + ballAt(p.aim)[1]; gs.aim = p.aim; gs.mode = s.mode; gs.clip = "svih"; gs.club = o.CLUBS[p.club].k; gs.peg = pg; gs.pull = s.mode === "aim" && p.pl && performance.now() - p.pl[1] < 1500 ? p.pl[0] : null; gs.fp = 0; if (p.re) p.re.undo(); gs.post = p.re ? (P, free) => p.re.pose(dt, free) : null; p.glf.tick(dt, gs); p.vis = p.glf.P.obj.visible; if (p.re && !p.re.marks()) calm(p); if (p.glf.key !== p.w && s.mode === "aim" && !p.glf.busy) { park(p); figure(p) } }
       // menovka hore v okne hráča, pod ňou vzdialenosť letiacej loptičky a výsledok úderu
-      const tx = `${esc(p.n0)}<small>${ctOut(p) ? "čaká na súpera" : o.CLUBS[p.club].n + " · " + m0(tgt(p)) + " m"}</small>`; if (p.tx !== tx) p.tg.innerHTML = p.tx = tx;
+      const tx = `${esc(p.n0)}<small>${ctOut(p) ? ct.w ? "odpálené ✓" : "čaká na súpera" : o.CLUBS[p.club].n + " · " + m0(tgt(p)) + " m"}</small>`; if (p.tx !== tx) p.tg.innerHTML = p.tx = tx;
       const dx = s.mode === "fly" || s.mode === "roll" ? m0(Math.hypot(s.x - s.prev[0], s.y - s.prev[1])) + " m" : s.mode === "wait" ? esc(p.big || "") : ""; if (p.dx !== dx) p.dt.innerHTML = p.dx = dx;
       // letiaca loptička je v okne malá → krúžok v jej farbe
       { const q = RC[i], on = q && /^(fly|roll|wait)$/.test(s.mode) && !(s.mode === "fly" && p.fT < .45); if (on) { cv.copy(p.ball.position).project(p.cam); p.rg.style.transform = `translate(${((q[0] + (cv.x + 1) / 2 * q[2]) * innerWidth).toFixed(1)}px,${((q[1] + (1 - cv.y) / 2 * q[3]) * innerHeight).toFixed(1)}px)` } const v = on && cv.z < 1 && Math.abs(cv.x) < .97 && Math.abs(cv.y) < .95 ? "" : "none"; if (p.rg.style.display !== v) p.rg.style.display = v }

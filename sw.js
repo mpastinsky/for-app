@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v706: súťaž na driving range (TV) – netrpezlivo čakajúci hráč sleduje súpera telom aj hlavou
 // v705 (Martin 30.12.): vrkoč a vlasy sa v predklone už nekrútia
 // v704 (Martin 30.12.): druhý víťazný tanec boogie podľa videa
 // v703 (Martin 30.12.): nový víťazný tanec shuffle podľa videa
@@ -371,7 +372,7 @@
 // v435: vozík znie ako elektromobil (mäkký plynulý tón, bez šumu „vysávača“), tichšie jemné kotúľanie loptičky
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
-const CACHE = "for-v705";
+const CACHE = "for-v706";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
