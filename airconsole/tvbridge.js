@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV = 689;
+const CTLV = 692;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -475,9 +475,9 @@ let PROF = jget("fl.tvprof", {});
 const prof = i => PROF[PL[i]] || null;
 const pname = i => { const p = prof(i); return p && p.n ? p.n : "Hráč " + (i + 1) };
 function teeOf(i) {   // index odpaliska hráča (alebo -1 = odpalisko stránky)
-  const g = G(), p = prof(i); if (!g || !g.TEE || !p || (!p.g && !p.t)) return -1;
-  const ok = k => k >= 0 && g.TEE.pads[k] ? k : -1;   // v467: ručne zvolené odpalisko (p.t), inak podľa pohlavia (žena červené, muž žlté)
-  const m = p.t ? ok(g.TEE.N.indexOf(p.t)) : -1; return m >= 0 ? m : ok(g.TEE.N.indexOf(p.g === "f" ? "červené" : "žlté"));
+  const g = G(), p = prof(i); if (!g || !g.TEE || !p || !p.g) return -1;
+  const ok = k => k >= 0 && g.TEE.pads[k] ? k : -1;   // v692 (Martin 30.12.: „odpalisko nedávaj ako výber“): vždy podľa postavy – žena červené, muž žlté
+  return ok(g.TEE.N.indexOf(p.g === "f" ? "červené" : "žlté"));
 }
 function teeSnap(i) {   // začiatok jamky hráča: jeho odpalisko
   const g = G(), k = teeOf(i), o = Object.assign({}, MP.T0); if (i !== MP.cur) o.cart = null;   // v648: vozík z T0 patrí hráčovi na rade – predtým ho dostali všetci (jeden vozík pre oboch)

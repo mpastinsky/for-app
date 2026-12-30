@@ -314,6 +314,7 @@ const BD=DATA.bend&&DATA.bend[hNum]?loc(DATA.bend[hNum]):null,cP=BD?Math.round(M
 document.getElementById("h-s").textContent=TEE_N[tIdx]+" · "+(f+cP-c)+" / "+cP+" / "+(b+cP-c)+" m";
 document.querySelectorAll("#holes a").forEach(a=>{a.href="?"+CQ+"h="+a.dataset.h+"&t="+tIdx;a.classList.toggle("on",+a.dataset.h===hNum)});
 {const hs=document.getElementById("holes"),on=hs.querySelector("a.on");if(on&&hs.classList.contains("scroll"))hs.scrollLeft=on.offsetLeft-hs.offsetLeft-hs.clientWidth/2+on.offsetWidth/2}
+if(new URLSearchParams(location.search).has("tv"))document.getElementById("tees").style.display="none";   /* v692: na TV sa odpalisko nevyberá, je podľa postavy */
 document.querySelectorAll("#tees a").forEach(a=>{a.href="?"+CQ+"h="+hNum+"&t="+a.dataset.t;a.classList.toggle("on",+a.dataset.t===tIdx)});
 document.getElementById("note").textContent=(DATA.credit||"Terén © ÚGKK SR, DMR 5.0 (CC BY 4.0)")+(()=>{try{const g=localStorage.getItem("for.glog");return g?" · obnovené: "+g:""}catch(e){return""}})();
 
