@@ -60,7 +60,7 @@ function rakeGeo(THREE, part) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g }
 
 // výška nakreslených sietí terénu: raz sa vyberú trojuholníky pri hrabliach, potom sa z nich číta (hrubá sieť sa od g líši aj o 15 cm)
-function meshTop(meshes, x0, x1, z0, z1) {
+export function meshTop(meshes, x0, x1, z0, z1) {
   const T = []; for (const m of meshes) {
     const P = m.geometry.attributes.position.array, I = m.geometry.index.array, b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); if (b.min.x > x1 || b.max.x < x0 || b.min.z > z1 || b.max.z < z0) continue;
     for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, c = I[i + 1] * 3, d = I[i + 2] * 3; if (P[a] < x0 && P[c] < x0 && P[d] < x0 || P[a] > x1 && P[c] > x1 && P[d] > x1 || P[a + 2] < z0 && P[c + 2] < z0 && P[d + 2] < z0 || P[a + 2] > z1 && P[c + 2] > z1 && P[d + 2] > z1) continue;
