@@ -203,7 +203,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=729;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=734;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -256,7 +256,7 @@ function render(pm){const m=st;
   const mp=!!(m.pl&&m.pl.length>1);document.body.classList.toggle("mp",mp);const nm=!!(mp||m.pl&&m.pl[m.me]&&m.pl[m.me].n),hl=!!(m.hole&&m.mode&&m.mode!=="lobby"&&m.mode!=="ov"&&!(m.mode==="ride"&&m.ov));$("me").hidden=!(nm||hl);document.body.classList.toggle("nm",!$("me").hidden);
   if(!$("me").hidden){const P=nm&&m.pl[m.me]||{};$("me").style.background=P.c||"#24563a";$("me").style.color=P.lt?"#1d2a44":"";$("me").textContent=(mp&&P.tk!=null?"🎟️ "+P.tk+" · ":"")+(hl?"⛳ Jamka "+m.hole+(m.crs?" · "+m.crs:"")+(nm?" · ":""):"")+(nm?(P.n||"Hráč "+(m.me+1))+(P.cn&&mp?" · "+(P.e||"")+" "+P.cn:"")+(!m.rg&&m.cur===m.me&&m.mode==="aim"?" · 🏌️ SI NA RADE":""):"")}   // v389: vždy jamka, ktorú hráme
   const sc=()=>m.pl.map((p,i)=>(p.e||MPD[i])+" "+(p.n||"Hráč "+(i+1))+": "+(p.d?"✓ ":"")+p.s+(p.on?"":" (odpojený)")).join("\n");
-  const wait=mp&&!m.pre&&!m.wc&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.pl[m.cur].on&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
+  const wait=mp&&!m.pre&&!m.wc&&m.cur!==m.me&&!(m.mode==="aim"&&m.pc===m.me)&&m.pl[m.cur]&&m.mode!=="done"&&m.mode!=="load";   // v450: keď je v hre moja loptička, vždy úder (nikdy len čakanie / marker)
   const BTK=PROF&&PROF.b!=null&&m.pl&&m.pl[m.me]&&m.pl[m.me].bx<0&&m.pl[m.me].b!==PROF.b;   // v413: moju loptičku už má iný hráč → vyber inú
   if(m.mode&&(!PROF||PED||PROF.b==null||BTK||(m.gid&&PROF.gid!==m.gid))){if(BTK&&PB===PROF.b)PB=null;show("pv");if(!$("pn").value&&PROF)$("pn").value=PROF.n||"";ballUI();whoUI();return}   // najprv loptička, meno a pohlavie
   if(PWS&&m.mode){$("pwn").textContent=(PROF.n?PROF.n+", h":"H")+"ráš za "+(PROF.g==="f"?"ženu":"muža");show("pw");return}   // v695: potom ponuka upraviť postavu
@@ -284,7 +284,7 @@ function render(pm){const m=st;
     if(m.mode==="aim"){show("av");$("club").firstChild.textContent=m.club;$("club").lastChild.textContent="max "+m.carry+" m";const f=v=>v?v+" m":"–";
       $("info").textContent=m.ct&&m.cl!=null&&!m.ct.w?(m.ct.h?"🎯 Jamka "+m.hd+" m":"🏆 Súťaž")+" · ostáva loptičiek: "+m.cl:m.b?"Najdlhší "+f(m.b)+" · posledný "+f(m.l):"Odpaľuj, kedy chceš – nečakáš na nikoho";$("p-ht").textContent="Potiahni loptičku dole";if(pm!=="aim")layout();if(pm&&pm!=="aim")vib(20);return}
     show("wv");$("ws").style.whiteSpace="pre-line";$("wt").textContent=m.mode==="chw"?(m.ct&&m.ct.w&&/^Remíza/.test(m.ct.w.t)?"🤝 Podávajú si ruky":"🎉 Víťaz oslavuje"):m.mode==="ctw"?"Máš odpálené ✓":m.mode==="wait"&&m.msg?m.msg:m.mode==="roll"?"Kotúľa sa…":m.mode==="sink"?"Voda…":"Letí…";$("ws").textContent=m.mode==="ctw"?"Čakáme na ostatných":m.mode==="chw"&&m.ct&&m.ct.w?m.ct.w.t+" · "+m.ct.w.ds+(m.ct.w.tok?"\n🎟️ "+(m.ct.w.tok>1?"+2 tokeny":"každý +1 token"):""):"";return}
-  if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=m.pl[m.me]&&m.pl[m.me].d?"✅ Dohral si jamku":((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1));$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
+  if(wait&&!m.sp&&!menu&&(m.mode==="aim"||m.mode==="ride"&&!m.ov&&!m.sp||m.opts&&m.opts.length)){show("wv");$("wt").textContent=m.pl[m.me]&&m.pl[m.me].d?"✅ Dohral si jamku":((m.pl[m.cur]&&m.pl[m.cur].e)||MPD[m.cur])+(m.free?" Na TV hrá: ":" Na rade: ")+(m.pl[m.cur].n||"Hráč "+(m.cur+1))+(m.pl[m.cur].on?"":" 📵 (odpojený)");$("ws").style.whiteSpace="pre-line";$("ws").textContent=m.sb?"":sc();PCUR=m.cur;return}
   if(mp&&m.mode==="aim"&&m.cur===m.me&&PCUR!==m.me){PCUR=m.me;vib([60,60,60])}else if(m.mode!=="aim")PCUR=-1;
   if(m.opts&&m.opts.length&&m.mode!=="done"){   // panel v hre čaká na voľbu → veľké tlačidlá na mobile
     show("ov");$("ot").textContent=m.ot||"Vyber";const k=JSON.stringify(m.opts);if($("ob").dataset.k!==k){$("ob").dataset.k=k;$("ob").innerHTML="";
