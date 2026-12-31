@@ -62,6 +62,16 @@ export function legIK(THREE) {
     q1.setFromUnitVectors(D1.subVectors(An, Kn).normalize(), D2.subVectors(A2, K2).normalize()); turn(b, w2.premultiply(q1)); turn(c, qf) };
 }
 
+// v733 (Martin 31.12.: „ruky má odrezané“): dlhý rukáv je súčasť doplnkov trička (trim) a koža pod ním v modeli nie je. Z pohľadu vlastných očí sa preto skryje len golier
+// a zips pri krku, časti na rukách ostanú.
+const ARMS = new WeakMap();
+function armsOnly(THREE, G, g) {
+  let o = ARMS.get(g); if (o) return o; const J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, I = g.index.array, ok = G.bones.map(b => /^(upperarm|lowerarm|wrist)/.test(b[0])), out = [];
+  const arm = v => { let a = 0, t = 0; for (let j = 0; j < 4; j++) { const w = W[v * 4 + j]; t += w; if (ok[J[v * 4 + j]]) a += w } return a > t * .5 };
+  o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]);
+  for (const q of g.groups) { const s = out.length; for (let i = q.start; i < q.start + q.count; i += 3) if (arm(I[i]) && arm(I[i + 1]) && arm(I[i + 2])) out.push(I[i], I[i + 1], I[i + 2]); if (out.length > s) o.addGroup(s, out.length - s, q.materialIndex) }
+  o.setIndex(out); o.boundingSphere = g.boundingSphere; ARMS.set(g, o); g.addEventListener("dispose", () => o.dispose()); return o }
+
 // jedna postava; o.lo = menej trojuholníkov (vozík, TV)
 export function makeGolfer(THREE, G, o = {}) {
   // v588 (Martin 26.12.: „golfista sa vo vozíku občas trasie“): kosti nie sú v scéne, ich matice sú v sústave postavy ("detached", ako palice v golfbag.js).
@@ -98,7 +108,7 @@ export function makeGolfer(THREE, G, o = {}) {
   const setClub = k => { for (const q in club) club[q].visible = q === k };
   // tieň na zemi: tá istá postava „splasnutá“ v smere slnka do roviny trávnika (mapa tieňov ihriska je na postavu prihrubá a prekresľovala by sa celá).
   // Stencil 0x40 = každý bod sa stmaví len raz; kreslí sa úplne nakoniec, jamka (stencil 1) je už hotová.
-  let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on; if (acc) acc.visible = !on; if (beard) beard.visible = !on; if (trim) trim.visible = !on; if (hair) hair.visible = !on; if (hat) hat.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
+  const trim0 = trim && trim.geometry; let g0 = body.geometry, hl = false; const headless = on => { hl = !!on; const g = on ? G.nohead : g0; if (body.geometry !== g) { body.geometry = g; if (alpha) alpha.visible = !on; if (acc) acc.visible = !on; if (beard) beard.visible = !on; if (trim) trim.geometry = on ? armsOnly(THREE, G, trim0) : trim0; if (hair) hair.visible = !on; if (hat) hat.visible = !on } if (api.onHead) api.onHead(hl) }, face = g => { g0 = g || (o.lo ? G.lo : G.body); headless(hl) };   // face: geometria s úsmevom (wave.js)
   let sh = null; const P = new THREE.Matrix4();
   if (o.shadow) { const m = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0x40, stencilFuncMask: 0x40, stencilWriteMask: 0x40, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     const a = new THREE.SkinnedMesh(G.lo, m); a.bindMode = "detached"; a.bind(sk, id); const b = new THREE.Mesh(G.hand, m), h = new THREE.SkinnedMesh(G.hand, m); h.bindMode = "detached"; h.bind(sk, id); sh = [a, b, h]; for (const g of [G.hairlo, G.shoes && G.shoes.lo, G.hat && G.hat.geo]) if (g) { const w = new THREE.SkinnedMesh(g, m); w.bindMode = "detached"; w.bind(sk, id); sh.push(w) }
