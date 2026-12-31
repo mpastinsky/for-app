@@ -116,7 +116,7 @@ body:has(#tvj:not([hidden])) #cmap{display:none!important}
 #tvk b{font-weight:inherit;pointer-events:auto;cursor:pointer;-webkit-user-select:none;user-select:none}
 #tvw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5001;font:600 18px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:12px;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}
 #tvcp{font:600 22px system-ui,sans-serif;color:#0b3d22;background:#fff;border:0;border-radius:14px;padding:12px 24px;margin:12px;cursor:pointer}#tvcp[hidden]{display:none}
-#p-rk,#p-un,.p-tn,#p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .pd,#cartui .kb,#cartui .ret,#cartui .home,#cartui .cam{opacity:0!important;pointer-events:none!important}`;
+#p-rk,#p-un,.p-tn,#p-hit,#p-l,#p-r,#p-cp,#p-cm,#p-z,#p-pull,#cartui .st,#cartui .lk,#cartui .pd,#cartui .kb,#cartui .ret,#cartui .home,#cartui .cam{opacity:0!important;pointer-events:none!important}`;
 document.head.appendChild(css);
 const J = document.createElement("div"); J.id = "tvj"; J.hidden = true; J.innerHTML = `<button id="tvx" title="Skryť">✕</button><h1>⛳ Fairway Live</h1><p>Pripoj mobil ako ovládač</p><div id="tvqr"></div><p id="tvh">Pripájam sa…</p><button id="tvcp" hidden>📋 Kopírovať odkaz</button><div id="tvpl"></div>`;
 const K = document.createElement("div"); K.id = "tvk"; const WT = document.createElement("div"); WT.id = "tvw"; WT.hidden = true;
@@ -355,15 +355,15 @@ function onCtl(m, who) {
   if (admI() < 0) admFix();
   if (ADMT.test(m.t) && who !== admI()) { admMsg(); return }   // v473: len správca
   if (RNGP && !LOBBY && rangeCtl(m, who)) return;   // v648
-  { const k = splitK(who); if (k > -2 && (OVP || (k >= 0 && window.__split.d[k])) && /^(steer|key|exit|opt|act|rent)$/.test(m.t)) {   // v401: v hre jamky len hráč, ktorý práve šoféruje (kto vystúpil, ovláda hru)
+  { const k = splitK(who); if (k > -2 && (OVP || (k >= 0 && window.__split.d[k])) && /^(steer|key|look|exit|opt|act|rent)$/.test(m.t)) {   // v401: v hre jamky len hráč, ktorý práve šoféruje (kto vystúpil, ovláda hru)
       // v391: delená obrazovka – každý mobil riadi svoj vozík
     const d = k >= 0 && window.__split.d[k];
     if (m.t === "rent" && window.__splitJoin) { window.__splitJoin(who); last = ""; return }
     if (m.t === "rent" && who !== admI()) { admMsg(); return }   // v394: hráč bez vozíka (vrátil ho / nebol v delenej TV) dostane vozík
-    if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "key") d.press(m.code, m.down, m.at); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l); else if (m.t === "act") window.__splitAct(k) }
+    if (d) { if (m.t === "steer") d.steer(m.v); else if (m.t === "look") d.look(+m.v || 0); else if (m.t === "key") d.press(m.code, m.down, m.at); else if (m.t === "exit") window.__splitExit(k); else if (m.t === "opt") window.__splitOpt(k, m.i, m.l); else if (m.t === "act") window.__splitAct(k) }
     last = ""; return } }
   if (!OVP && MP.on && window.__split && window.__split.on && /^(steer|key|exit)$/.test(m.t)) return;   // v701: kto nejazdí (napr. dvojité ťuknutie na „Vystúpiť“), nesmie vysadiť ani riadiť cudzí vozík
-  if (OVP && document.getElementById("cartui") && /^(steer|key|exit|opt|act)$/.test(m.t)) {   // v648: jediný vozík v prehľade patrí jednému hráčovi (kým sa neodpojí)
+  if (OVP && document.getElementById("cartui") && /^(steer|key|look|exit|opt|act)$/.test(m.t)) {   // v648: jediný vozík v prehľade patrí jednému hráčovi (kým sa neodpojí)
     if (RIDER == null || (who !== RIDER && !here(RIDER, 60000))) RIDER = who; if (who !== RIDER) return }
   if (m.t === "opt" && MP.on && MP.P[who] && MP.P[who].wc) { waterPick(who, m); return }   // v681
   if (prepCtl(m, who)) return;   // v649: príprava úderu, kým letí cudzia loptička
@@ -377,7 +377,7 @@ function onCtl(m, who) {
     case "range": if (RNGP) lobbyGo(); else { leaveHole(); rangeGo() }; break;
     case "hello": last = ""; for (const k in LASTS) delete LASTS[k]; break;
     case "turn": if (g && g.S.mode === "aim") g.turnSet(m.v); break;
-    case "look": if (g && g.lookSet) g.lookSet(Math.sign(+m.v || 0)); break;   // v725: ↶ ↷ otáčanie kamery okolo vlastnej osi
+    case "look": if (document.getElementById("cartui") && !(window.__split && window.__split.on)) window.__cartLook = Math.sign(+m.v || 0); else if (g && g.lookSet) g.lookSet(Math.sign(+m.v || 0)); break;   // v725: ↶ ↷ otáčanie kamery okolo vlastnej osi
     case "unpl": if (g && g.unplay && g.unplay()) { toast("🚫 " + (MP.on ? pname(who) + " – nehrateľná" : "Nehrateľná") + " loptička · +2 trestné rany"); last = "" } break;
     case "club": if (g && g.S.mode === "aim") { const b = $(m.v > 0 ? "p-cp" : "p-cm"); b && b.click() } break;
     case "zoom": { const b = g && $("p-z"); b && b.click() } break;
