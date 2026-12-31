@@ -536,7 +536,7 @@ ${matchMedia("(pointer:fine)").matches ? '<div class="kb">W A S D / šípky · W
     const kmh = Math.round(Math.abs(v) * 3.6); hud.innerHTML = `<b>${kmh}</b> km/h${GR && GR.nt > 0 ? " · 🚀 " + Math.ceil(GR.nt) + " s" : ""}${v < -.05 ? " ⟲" : ""}${dmg >= 1 ? " · 💥 " + Math.min(100, Math.round(dmg * 10)) + " %" : ""}${o.hud ? " · " + o.hud(e, n) : ""}`;
     if (tst.style.opacity === "1" && now - msgT > 2200) tst.style.opacity = "0";
     // kamera za vozíkom; na začiatku pomalý prelet z prehľadu, aby bolo vidno, kam vozík pristavili
-    // v733 (Martin 31.12.: „okrúhla zmena kamery … tesne nad joystikom“): ↶ ↷ otáčajú pohľad okolo vlastnej osi kamery, kým sa držia; po pustení sa v jazde plynulo vráti dopredu
+    // v734 (Martin 31.12.: „okrúhla zmena kamery … tesne nad joystikom“): ↶ ↷ otáčajú pohľad okolo vlastnej osi kamery, kým sa držia; po pustení sa v jazde plynulo vráti dopredu
     { let D = o.split ? lkD : lkD || window.__cartLook || 0; if (D !== lkP) { lkP = D; lkT = now } if (now - lkT > 9000) D = 0;   // poistka: mobil vypadol s držaným tlačidlom
       if (D) { lastDrag = now; if (camMode === 2) camYaw -= D * dt * 1.3; else lkA = Math.atan2(Math.sin(lkA + D * dt * 1.3), Math.cos(lkA + D * dt * 1.3)) }
       else if (camMode === 2) lkA = 0; else if (now - lastDrag > 1200 && Math.abs(v) > .5) { lkA *= Math.exp(-dt * 2.5); if (Math.abs(lkA) < .002) lkA = 0 } }

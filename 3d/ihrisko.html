@@ -530,7 +530,7 @@ addEventListener("pageshow",e=>{if(e.persisted&&window.__stopped){location.reloa
 // v633: P = [e,n,smer] vozíka → z range sa hráč vráti do jazdy na to isté miesto
 const rngGo=P=>{if(P)window.__navLock=true;forNav(rangeUrl(CID,tIdx,P&&P.every(Number.isFinite)?"ihrisko.html?"+(CID==="borsa"?"c=borsa&":"")+"t="+tIdx+"&cart=1&ck=1&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):""))};
 if(DATA.range){const b=document.getElementById("b-rng");b.hidden=false;b.onclick=()=>rngGo()}   // v630: tréning na driving range
-document.getElementById("b-go").onclick=()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}flyTo(READY[0],HU+READY[0]+"&t="+tIdx+"&play=1&cart=1")};   // v320 (Martin): kolo rovno s vozíkom
+document.getElementById("b-go").onclick=()=>{try{sessionStorage.setItem("for.cart","1")}catch(_){}flyTo(READY[0],HU+READY[0]+"&t="+tIdx+"&play=1"+(TVO?"":"&cart=1"))};   // v320 (Martin): kolo rovno s vozíkom; v733: na TV rovno na odpalisko
 for(const l of labels)l.el.onclick=ev=>{ev.preventDefault();if(l.akAll){forNav(l.el.href);return}flyTo(l.ak?0:+l.el.textContent,l.el.href,l.ak)};
 const FENCES=[],GATES=[];let RGHUT=null,SPILL=null,spT=0,RSIGN=null,SIGNB=null,CHB=null,BRK=null,RAK=null;   // v358: CHB = zlomiteľné stoličky na terase klubovne (lib/chairbreak.js)
    // v353: RSIGN = tabule vzdialeností, SIGNB = ich zlom (lib/rangesigns.js)
