@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV=733;
+const CTLV=734;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -75,7 +75,7 @@ function rangeCtl(m, who) {   // true = vybavené
   if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "zoom") R.zoom(c); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p ?? null); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(m.v === 2 ? 2 : !!m.v); toast(m.v === 2 ? "🎯 Súťaž: každý 3 loptičky, vyhráva, kto trafí bližšie k jamke" : m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
   return true;
 }
-let RIDEN = true;   // v733: false = na novej jamke nezačínať jazdou vozíkom
+let RIDEN = true;   // v734: false = na novej jamke nezačínať jazdou vozíkom
 function go(c, h, q) {
   if (q !== qi) ss("fl.tvqmsg", "1");   // nová jamka / kvalita = nové načítanie stránky (rovnaký kód TV)
   try { localStorage.setItem("fl.tvq", q) } catch (e) {}
@@ -197,7 +197,7 @@ function balls() {
 }
 let PL = []; try { PL = JSON.parse(ss("fl.tvpl") || "[]") || [] } catch (e) { PL = [] }
 const CID = {};   // id spojenia → cid ovládača
-// v733 (Martin 31.12.: „dokázal som ovládať viacerými telefónmi rovnakú osobu… zachovaj identitu“): keď sa mobil hráča na rade na chvíľu odpojil (zhasnutý displej),
+// v734 (Martin 31.12.: „dokázal som ovládať viacerými telefónmi rovnakú osobu… zachovaj identitu“): keď sa mobil hráča na rade na chvíľu odpojil (zhasnutý displej),
 // jeho loptičku mohol hrať ktorýkoľvek iný mobil. Loptičku teraz ovláda vždy len jej hráč; ctlI = kto ovláda hru (mimo hry viacerých prvý pripojený).
 const ctlI = () => { if (MP.on || online(MP.cur)) return MP.cur; const i = PL.findIndex((_, k) => online(k)); return i < 0 ? MP.cur : i };
 const cidOf = id => CID[id] || id;
@@ -266,7 +266,7 @@ function upSplit() {
 }
 setInterval(() => { const now = Date.now(), gap = now - TICK; TICK = now; if (gap > 15000) { for (const c in SEEN) SEEN[c] += gap; for (const k in LASTM) LASTM[k] += gap } ensureT0(); upSplit(); ss("fl.tvseen", JSON.stringify(SEEN));
   { const g = G(); if (g && MP.on && !onl(MP.cur) && g.S.mode === "aim" && !g.S.wPend && MP.P.some((q, i) => q && !q.done && online(i))) try { g.prepare() } catch (e) {} }   // hráč na rade nie je pripojený → hrá ďalší
-  // v733: odpojený hráč na rade nechal otvorenú voľbu (voda) → vyberie ju hra, nech ostatní nestoja
+  // v734: odpojený hráč na rade nechal otvorenú voľbu (voda) → vyberie ju hra, nech ostatní nestoja
   { const g = G(); if (g && MP.on && g.S.wPend && !onl(MP.cur) && MP.P.some((q, i) => q && !q.done && online(i))) { const b = document.querySelector("#p-wch:not(.mini) button"); if (b && b.offsetParent !== null) b.click() } }
   // v473 (Martin 20.12.: „neodpájaj hráča, ak minimalizuje hru“): v lobby ako predtým (starý slot 20 s, odišiel 60 s); počas hry ostáva hráč v hre
   // so svojím miestom, skóre aj poradím 30 min – po návrate sa mobil sám pripojí. Kým je preč, jeho ťah sa preskočí; ak je preč 5 min
@@ -283,7 +283,7 @@ function abandon(i) { const p = MP.P[i], g = G(); if (!p || p.done) return; p.do
 function recid(a, b) { if (ADM === a) { ADM = b; ss("fl.tvadm", b) } garSave(); GAR = null; for (const k of ["fl.tvtok", "fl.tvsum", "fl.tvgar"]) { const o = jget(k, {}); if (o[a]) { o[b] = o[a]; delete o[a]; ss(k, JSON.stringify(o)) } }
   const sc = jget("fl.tvsc", null); if (sc && sc.s[a]) { sc.s[b] = sc.s[a]; delete sc.s[a]; ss("fl.tvsc", JSON.stringify(sc)) }
   const H = jget("fl.tvhon", []), j = H.indexOf(a); if (j >= 0) { H[j] = b; ss("fl.tvhon", JSON.stringify(H)) } }
-// v733: miesto odpojeného hráča prevzal mobil s rovnakým menom, no pôvodný mobil sa vrátil → sú to dva telefóny: pôvodný dostane späť svojho hráča, druhý vlastné miesto
+// v734: miesto odpojeného hráča prevzal mobil s rovnakým menom, no pôvodný mobil sa vrátil → sú to dva telefóny: pôvodný dostane späť svojho hráča, druhý vlastné miesto
 function slotMove(j, c, p) { const a = PL[j]; if (p) PROF[c] = p; { const g = G(); if (g && g.BTR) g.BTR.reown(a, c) } recid(a, c); PL[j] = c; ss("fl.tvpl", JSON.stringify(PL)); ss("fl.tvprof", JSON.stringify(PROF)); last = "" }
 function reclaim(c) { const W = jget("fl.tvwas", {}), n = W[c]; if (!n || PL.includes(c)) return; delete W[c]; ss("fl.tvwas", JSON.stringify(W)); const j = PL.indexOf(n); if (j < 0) return;
   slotMove(j, c, PROF[c] || PROF[n]); const id = Object.keys(OUT).find(k => CID[k] === n); if (id && addPlayer(id) < 0) OUT[id]({ t: "watch" }) }
@@ -398,12 +398,12 @@ function onCtl(m, who) {
     case "sc": SCV = m.v == null ? !SCV : !!m.v; scDraw(); last = ""; break;   // v475: správca zobrazí / skryje scorekartu skupiny na TV
     case "free": MP.free = !MP.free; ss("fl.tvfree", MP.free ? "1" : "0"); toast(MP.free ? "🏌️ Voľné poradie – kto je pripravený, hrá" : "⛳ Golfové poradie – hrá ten, kto je ďalej"); last = ""; break;
     case "ov": leaveHole(); ovGo(0); break;
-    case "rent": if (!OVP && !RNGP && MP.on && who !== MP.cur) { driveNow(who); break }   // v733: každý len svoj vozík
+    case "rent": if (!OVP && !RNGP && MP.on && who !== MP.cur) { driveNow(who); break }   // v734: každý len svoj vozík
       if (!OVP && window.__cartRideNow && G() && holeBusy()) { window.__cartRideNow(); last = ""; break }   // v449: počas jamky len jazda vlastným vozíkom
       if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
       if (who !== admI()) { admMsg(); break }   // v473: vozíky pre všetkých / prechod na prehľad – len správca
       if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && gameN() > 1) window.__rent2(window.__tvPlayers(), true); else window.__rent("club") } } else ovGo(1); break;
-    case "play": if (ovFree() && !Object.keys(tvcLoad() || {}).length) RIDEN = false;   // v733: začiatok hry – z prehľadu rovno na odpalisko; kto už vozík má, pokračuje na ňom
+    case "play": if (ovFree() && !Object.keys(tvcLoad() || {}).length) RIDEN = false;   // v734: začiatok hry – z prehľadu rovno na odpalisko; kto už vozík má, pokračuje na ňom
       if (m.c !== crs || +m.h !== hole) leaveHole(); go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": leaveHole(); cartGo(); break;
