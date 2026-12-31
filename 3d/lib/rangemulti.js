@@ -14,7 +14,7 @@ import { strike, makeReact } from "./bonk.js";
 import { makeWait } from "./impatient.js";
 import { party, banner, confetti, CHEER_T } from "./cheer.js";
 
-const BALLS_CT = 5, BALLS_H = 3, MEADOW = 1.05, SKEY = "fl.tvrng", esc = t => String(t).replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;"), m0 = d => String(Math.round(d)), fd = d => d === 0 ? "v jamke!" : d.toFixed(d < 10 ? 2 : 1).replace(".", ",") + " m";
+const BALLS_CT = 3, BALLS_H = 3, MEADOW = 1.05, SKEY = "fl.tvrng", esc = t => String(t).replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;"), m0 = d => String(Math.round(d)), fd = d => d === 0 ? "v jamke!" : d.toFixed(d < 10 ? 2 : 1).replace(".", ",") + " m";
 
 // pás stálej hrúbky na obrazovke (stopa letu, oblúk mierenia); body v súradniciach sveta
 function ribbon(THREE, scene, color, max, px, opacity, dash) {
@@ -46,7 +46,7 @@ export function makeMulti(o) {
 #rmp th{font-size:.72em;font-weight:600;color:#b9c6df;border:0}#rmp td.n,#rmp th.n{text-align:left}#rmp td.n i{display:inline-block;width:.75em;height:.75em;border-radius:50%;border:.12em solid #fff;margin-right:.45em;vertical-align:-.05em;box-sizing:border-box}#rmp td.b b{display:inline-block;background:#fff;color:#0f2a55;padding:0 .4em;min-width:3em;text-align:center}
 #rmp tr.l td.n{color:#ffc21a}#rmp tr.l td.b b{background:#ffc21a}#rmp td.p{letter-spacing:.12em}
 #rmp.n2 .bd{left:50%;top:auto;bottom:1em;transform:translateX(-50%);font-size:.95em}#rmp.n3 .bd{left:75%;top:75%;transform:translate(-50%,-50%)}#rmp.n4 .bd{left:50%;top:50%;transform:translate(-50%,-50%);font-size:.8em}
-#rmp .w{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(10,30,20,.92);border-radius:1em;padding:1em 2.2em;text-align:center;font-size:1.5em;font-weight:600}#rmp .w b{display:block;font-size:1.7em;font-weight:800;margin:.1em 0}#rmp .w[hidden]{display:none}#rmp.ch>*{display:none!important}`;
+#rmp .w{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(10,30,20,.92);border-radius:1em;padding:1em 2.2em;text-align:center;font-size:1.5em;font-weight:600}#rmp .w b{display:block;font-size:1.7em;font-weight:800;margin:.1em 0}#rmp .w small{display:block;margin-top:.7em;font-size:.75em;opacity:.85}#rmp .w[hidden]{display:none}#rmp.ch>*{display:none!important}`;
   document.head.appendChild(css); document.body.classList.add("rmp");
   const D = document.createElement("div"); D.id = "rmp"; D.innerHTML = `<div class="bd"></div><div class="w" hidden></div>`; document.body.appendChild(D);
   const BD = D.querySelector(".bd"), WN = D.querySelector(".w"), el = (c, p) => { const e = document.createElement("div"); e.className = c; if (p) { e.style.background = p.c; e.style.color = p.lt ? "#14211a" : "#fff" } D.insertBefore(e, BD); return e };
@@ -77,14 +77,15 @@ export function makeMulti(o) {
   const unwait = p => { if (p.wt) { calm(p); p.wt.dispose(); p.wt = null; p.cS = 1; p.glf.hide() } };
   function waiting(p, dt) { const s = p.st; if (!ctOut(p) || ct.w && !p.wt || s.mode !== "aim" || !p.glf || p.glf.busy || p.glf.key !== p.w) { unwait(p); return false }
     // v708: stále sleduje najbližšieho súpera, ktorý ešte hrá (telom aj hlavou)
-    const f = p.glf.P.obj.position, dist = q => Math.abs(q.mat[0] - p.mat[0]), q = PS.filter(q => q !== p && q.on !== false && !q.wt).sort((a, b) => dist(a) - dist(b))[0] || PS.find(q => q !== p), e = q && q.glf ? q.glf.P.obj.position : null, dir = e ? [e.x - f.x, f.z - e.z] : q ? [q.mat[0] - p.mat[0], 0] : [1, 0]; const S = dir[0] < 0 ? -1 : 1;
+    const f = p.glf.P.obj.position, dist = q => Math.abs(q.mat[0] - p.mat[0]), q = PS.filter(q => q !== p && q.on !== false && !q.wt).sort((a, b) => dist(a) - dist(b))[0] || PS.find(q => q !== p), e = q && q.glf ? q.glf.P.obj.position : null, near = q, dir = e ? [e.x - f.x, f.z - e.z] : q ? [q.mat[0] - p.mat[0], 0] : [1, 0]; const S = dir[0] < 0 ? -1 : 1;
+    if (p.wt && near && near.cn !== p.wn) p.wt.calm(); p.wn = near ? near.cn : 0;   // súper práve odpálil → znova len sleduje
     if (!p.wt) { calm(p); p.wS = S; p.wt = makeWait(THREE, p.glf.G, p.glf.P, { at: [f.x, -f.z], dir, g, gv: o.gv, sun: o.sun(), i: PS.indexOf(p) }) } else { p.wt.look(...dir); p.wS += (S - p.wS) * (1 - Math.exp(-dt * 3)) }
     if (p.re) p.re.undo(); p.wt.tick(dt); if (p.re) p.re.pose(dt, true); p.glf.P.obj.visible = p.vis = true; p.wt.shadow(); if (p.re && !p.re.marks()) calm(p); return true }
 
   // ---------- úder ----------
   const by = cid => PS.find(p => p.cid === cid);
   const ctOut = p => ct && (ct.w ? !!(CH || win && win.d) : p.cn >= ct.n), H = () => ct && ct.h;
-  function hit(p, pw, u) { if (p.st.mode !== "aim" || p.glf && p.glf.busy || ctOut(p)) return; p.st.mode = "swing"; if (p.vw) { p.vw = 0; p.cS = 1 } p.ct = ct && !ct.w ? ct.id : 0; if (p.ct) p.cn++; p.turn = p.dist = 0;
+  function hit(p, pw, u) { if (p.st.mode !== "aim" || p.glf && p.glf.busy || ctOut(p) || ct && ct.pre) return; p.st.mode = "swing"; if (p.vw) { p.vw = 0; p.cS = 1 } p.ct = ct && !ct.w ? ct.id : 0; if (p.ct) p.cn++; p.turn = p.dist = 0;
     const go = () => { if (p.st.mode !== "swing") return; p.msg = ""; o.run(p, S => { S.mode = "aim"; o.shot(pw, u) }); p.bk.shot(); p.tr.clear(); p.tr.add(p.ball.position.clone(), p.cam); p.fT = 0; p.vic = null; p.hold = 0 }; if (p.glf) p.glf.hit(pw, go, 0); else go() }
   // koniec úderu (volá hra z run): d = dĺžka v m, alebo null + text (voda, mimo range, košík)
   function done(p, S, d, t, hd) { S.mode = "wait"; S.wPend = 0; S.wDrop = null; S.vx = S.vy = S.vz = 0; p.wait = t && S.knk ? 3.2 : 2.6; let s = t || "";
@@ -103,13 +104,15 @@ export function makeMulti(o) {
     update, players: PS, get contest() { return ct }
   };
 
-  // ---------- súťaž: každý BALLS_CT loptičiek, vyhráva najdlhší úder ----------
+  // ---------- súťaž: každý BALLS_CT loptičky, vyhráva najdlhší úder ----------
   // on = 2: kto bližšie k jamke – jamka vznikne na náhodnom mieste, každému sa vyberie palica a smer k nej, po súťaži zmizne a vrátia sa pôvodné palice
+  // v733 (Martin 31.12.: „upozornenie na súťaž nechaj dlhšie, nechaj to na administrátora, nech odštartuje hru“): ct.pre = na TV svietia pravidlá a neodpaľuje sa, kým správca neťukne na ▶ Štart súťaže
+  const begin = () => { if (ct && ct.pre) ct.pre = 0 };
   function contest(on) { const was = H(); ct = null; win = null; if (was) { o.hole(0); for (const p of PS) if (p.c0) { [p.club, p.aim] = p.c0; p.c0 = null; p.tl = 0; if (p.st.mode === "aim") p.st = fresh(p); p.dirty = 1 } } if (!on) return;
-    const h = +on === 2 || Array.isArray(on) ? o.hole(on === 2 ? 1 : on) : null; if (+on === 2 && !h) return; ct = { id: ++ctN, t: 0, w: null, n: h ? BALLS_H : BALLS_CT, h }; for (const p of PS) { p.cb = 0; p.cn = 0; p.ck = ""; p.cd = null; if (h) toHole(p) } }
+    const h = +on === 2 || Array.isArray(on) ? o.hole(on === 2 ? 1 : on) : null; if (+on === 2 && !h) return; ct = { id: ++ctN, t: 0, w: null, n: h ? BALLS_H : BALLS_CT, h, pre: 1 }; for (const p of PS) { p.cb = 0; p.cn = 0; p.ck = ""; p.cd = null; if (h) toHole(p) } }
   const hDist = p => Math.hypot(ct.h.x - p.mat[0], ct.h.y - p.mat[1]);
   function toHole(p) { p.c0 = [p.club, p.aim]; const d = hDist(p); let k = -1; for (let i = 0; i < N; i++) if (p.C[i] >= d && (k < 0 || p.C[i] < p.C[k])) k = i; p.club = Math.max(0, k); p.aim = Math.atan2(ct.h.x - p.mat[0], ct.h.y - p.mat[1]); p.tl = d; if (p.st.mode === "aim") p.st = fresh(p); p.dirty = 1 }
-  function ctCheck() { const A = PS.filter(p => p.on !== false || p.cn); if (!A.some(p => p.cn)) return; if (A.some(p => p.on !== false && p.cn < ct.n) || PS.some(p => p.ct === ct.id && /^(swing|fly|roll|sink|plug|drop)$/.test(p.st.mode))) return;
+  function ctCheck() { if (ct.pre) return; const A = PS.filter(p => p.on !== false || p.cn); if (!A.some(p => p.cn)) return; if (A.some(p => p.on !== false && p.cn < ct.n) || PS.some(p => p.ct === ct.id && /^(swing|fly|roll|sink|plug|drop)$/.test(p.st.mode))) return;
     const cm = p => p.cd == null ? 1e9 : Math.round(p.cd * 100), b = ct.h ? Math.min(...A.map(cm)) : Math.max(...A.map(p => p.cb)), W = ct.h ? b < 1e9 ? A.filter(p => cm(p) === b) : [] : b > 0 ? A.filter(p => Math.round(p.cb) === Math.round(b)) : []; ct.w = W.map(p => p.cid); ct.t = W.length ? 30 : 9; win = { t: !W.length ? ct.h ? "Žiadny platný úder" : "Nikto netrafil range" : W.length > 1 ? "Remíza: " + W.map(p => p.n0).join(" a ") : W[0].n0, d: b, ds: !W.length ? "" : ct.h ? fd(W[0].cd) : m0(b) + " m", k: W.length === 1 && !ct.h ? W[0].ck : "", tok: 0 }; if (W.length && A.length > 1 && window.__tvRange && window.__tvRange.won) win.tok = window.__tvRange.won(ct.w);   // v694: tokeny aj za súťaž (sám proti sebe nie), v697: víťaz 2, remíza každý 1
     if (W.length) cheer(W) }
   // v676 (Martin 30.12.: „rovnako aj na driving range pri súťaži 5 loptičiek“): víťaz oslavuje na lúke pred podložkami (tvárou k nim, slnko mu svieti do tváre), na celej TV; potom sa vrátia okná hráčov
@@ -124,16 +127,16 @@ export function makeMulti(o) {
     turn(c, v) { const p = by(c); if (p) p.turn = +v || 0 }, dist(c, v) { const p = by(c); if (p) p.dist = +v || 0 },
     zoom(c) { const p = by(c); if (p && p.st.mode === "aim" && !ctOut(p)) p.vw = ((p.vw || 0) + 1) % 3 },   // v717: 0 za hráčom, 1 na jamku / dopad, 2 zhora
     club(c, v) { const p = by(c); if (!p || p.st.mode !== "aim") return; p.club = (p.club + (v > 0 ? 1 : -1) + N) % N; p.tl = 0; p.st = fresh(p); p.dirty = 1 },
-    shot(c, pw, u) { const p = by(c); if (p) hit(p, Math.max(.03, Math.min(1.1, +pw || 0)), Math.max(-1, Math.min(1, +u || 0))) }, contest,
-    get ct() { return ct ? { n: ct.n, h: ct.h ? 1 : 0, w: ct.w ? win : null } : null },
-    st(c) { const p = by(c); if (!p) return null; const m = p.st.mode, out = ctOut(p); return { mode: CH ? "chw" : m === "aim" && out ? "ctw" : m, club: o.CLUBS[p.club].n, full: true, carry: carry(p), q: Math.round(tgt(p) / carry(p) * 1000) / 1000, msg: p.msg2 && performance.now() < p.msg2[1] ? p.msg2[0] : p.msg, b: Math.round(p.b), k: p.k, l: p.l == null ? null : Math.round(p.l), cl: ct ? Math.max(0, ct.n - p.cn) : null, hd: H() ? Math.round(hDist(p)) : null } },
+    shot(c, pw, u) { const p = by(c); if (p) hit(p, Math.max(.03, Math.min(1.1, +pw || 0)), Math.max(-1, Math.min(1, +u || 0))) }, contest, begin,
+    get ct() { return ct ? { n: ct.n, h: ct.h ? 1 : 0, pre: ct.pre ? 1 : 0, w: ct.w ? win : null } : null },
+    st(c) { const p = by(c); if (!p) return null; const m = p.st.mode, out = ctOut(p); return { mode: CH ? "chw" : m === "aim" && ct && ct.pre ? "ctp" : m === "aim" && out ? "ctw" : m, club: o.CLUBS[p.club].n, full: true, carry: carry(p), q: Math.round(tgt(p) / carry(p) * 1000) / 1000, msg: p.msg2 && performance.now() < p.msg2[1] ? p.msg2[0] : p.msg, b: Math.round(p.b), k: p.k, l: p.l == null ? null : Math.round(p.l), cl: ct ? Math.max(0, ct.n - p.cn) : null, hd: H() ? Math.round(hDist(p)) : null } },
     rows: () => rows().map(p => ({ c: p.c, n: p.n0, cid: p.cid, b: H() ? p.cd == null ? 0 : 1 : Math.round(ct ? p.cb : p.b), bs: H() && p.cd != null ? fd(p.cd) : "", l: p.l == null ? null : Math.round(p.l), s: ct ? p.cn + "/" + ct.n : p.n }))
   };
   const rows = () => [...PS].sort((a, b) => H() ? (a.cd ?? 1e9) - (b.cd ?? 1e9) : ct ? b.cb - a.cb : b.b - a.b);
   let bdH = "";
   function board() { const R = rows(), tk = R.length > 1 && window.__tvRange && window.__tvRange.tok, v = p => ct ? ct.h ? p.cd != null : p.cb : p.b, HT = `<div class="t">Driving range</div><div class="s">${ct ? ct.h ? "🎯 Kto bližšie k jamke" : "🏆 Súťaž o najdlhší úder" : "Najdlhší úder"}</div><table><tr><th class="n"></th><th>${H() ? "najbližšie" : "najdlhší"}</th><th>${ct ? "loptičky" : "posledný"}</th>${tk ? "<th>🎟️</th>" : ""}</tr>` +
       R.map((p, i) => `<tr class="${!i && v(p) && R.length > 1 ? "l" : ""}"><td class="n"><i style="background:${p.c}"></i>${esc(p.n0)}</td><td class="b"><b>${v(p) ? H() ? fd(p.cd) : m0(v(p)) + " m" : "–"}</b></td><td${ct ? ' class="p"' : ""}>${ct ? "●".repeat(Math.max(0, ct.n - p.cn)) + "○".repeat(p.cn) : p.l == null ? "–" : m0(p.l) + " m"}</td>${tk ? "<td>" + tk(p.cid) + "</td>" : ""}</tr>`).join("") + "</table>"; if (HT !== bdH) BD.innerHTML = bdH = HT;
-    const w = win && ct && ct.w ? `${ct.h ? "🎯" : "🏆"} ${CN()}<b>${esc(win.t)}</b>${win.ds ? win.ds + (win.k ? " · " + win.k : "") : ""}` : ""; WN.hidden = !w; if (w && WN._h !== w) WN.innerHTML = WN._h = w }
+    const adm = window.__tvRange && window.__tvRange.adm ? window.__tvRange.adm() : "", w = ct && ct.pre ? `${ct.h ? "🎯" : "🏆"} Súťaž<b>${ct.h ? "Kto trafí bližšie k jamke" : "Kto trafí najďalej"}</b>Každý má ${ct.n} loptičky, ráta sa najlepšia.<small>Začneme, keď ${adm ? "správca " + esc(adm) : "správca"} ťukne na ▶ Štart</small>` : win && ct && ct.w ? `${ct.h ? "🎯" : "🏆"} ${CN()}<b>${esc(win.t)}</b>${win.ds ? win.ds + (win.k ? " · " + win.k : "") : ""}` : ""; WN.hidden = !w; if (w && WN._h !== w) WN.innerHTML = WN._h = w }
 
   // ---------- kamera hráča: za podložkou (nápriah), po údere ~0,45 s stojí (došvih) a potom letí za loptičkou až po dopad – ako pri hre jedného hráča ----------
   const cv = new THREE.Vector3(), B = new THREE.Vector3();

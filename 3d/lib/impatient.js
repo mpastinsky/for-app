@@ -2,7 +2,10 @@
 // hráč odloží palicu na zem, postaví sa čelom k súperovi a strieda netrpezlivé postoje: ruky v bok, pohľad na hodinky, založené ruky, „no tak, ideme!“; popritom klope nohou.
 // v708 (Martin 30.12.: „nech sa pozerá na toho druhého hráča“): telo aj hlava sú stále otočené k súperovi, len pri hodinkách sa na chvíľu pozrie dole.
 // Pózy sú vypočítané (ciele rúk a nôh ako v cheer.js). P = postava hráča na range, G = jej model.
+// v733 (Martin 31.12.: „najprv nechaj hráča pozerať sa na toho druhého a ak mu to trvá dlhšie, potom spustí netrpezlivé čakanie“): najprv CALM sekúnd pokojne stojí a sleduje súpera;
+// calm() (súper práve odpálil) čas vynuluje a hráč sa znova upokojí.
 import { makeCheer, base, hand, ss, lerpQ } from "./cheer.js";
+export const CALM = 12;
 const X = .5, HY = .05, HZ = .146, HL = -.055;
 // klopkanie špičkou o zem, päta ostáva na mieste (makeCheer inak dvíha pätu); q.f? = [x, z, výška, špička von, náklon]
 const tap = (x, z, y, k) => { const a = -.3 * k, s = Math.sin(a), c = Math.cos(a), up = HY * c + HZ * s - HY, back = HZ * (1 - c) + HY * s; return [x, z + (HL * (1 - c) + HY * s) - back, (HY * c + HL * s - HY) - up, y, a] };
@@ -31,17 +34,20 @@ const SUM = POSES.reduce((s, p) => s + p[0], 0);
 export function waitPose(t, w = 0, look = 0) { W = w; let u = t % SUM, i = 0; while (u >= POSES[i][0]) u -= POSES[i++][0]; const run = (i, u) => { const q = base(); POSES[i][1](q, u); idle(q, t); q.hy += look * (1 - (q.dn || 0)); return q }, q = run(i, u); if (u >= X || t < X) return q;
   const j = (i + POSES.length - 1) % POSES.length; return lerpQ(run(j, POSES[j][0] + u), q, ss(u / X)) }
 
+// pokojné sledovanie: ruky voľne pri tele, pomaly prenáša váhu
+export function calmPose(t, look = 0) { const q = base(), s = Math.sin(t * .42), k = ss((s + .6) / 1.2) * 2 - 1; idle(q, t); q.b[0] = .035 * k; q.br = -.035 * k; q.sr = .03 * k; q.hr = .02 * k; q.hy = look + .03 * Math.sin(t * .7); q.hp = -.02; q.fL = [.13, .02, 0, .3, 0]; q.fR = [.13, -.02, 0, .3, 0]; return q }
+
 // at = [x, y] kde stojí, dir = [dx, dy] k súperovi (look(dx, dy) ho zmení); o = { gv zem, g, sun, i (poradie hráča – každý začína iným postojom) }
 export function makeWait(THREE, G, P, o) {
   const [cx, cy] = o.at, h = o.gv(cx, cy), HEAD = .38, sc = G.scale, T0 = POSES.slice(0, (o.i || 0) % POSES.length).reduce((s, p) => s + p[0], 0);
   // hlava mieri presne na súpera, telo je pootočené o HEAD smerom na lúku (ku kamere)
-  let to = 0, eye = 0, a = 0, ca = 1, sa = 0; const wrap = x => Math.atan2(Math.sin(x), Math.cos(x)), look = (dx, dy) => { const y = eye = Math.atan2(dx, -dy); to = y + HEAD * (wrap(Math.PI - y) > 0 ? 1 : -1) }, turn = v => { a = wrap(v); ca = Math.cos(a); sa = Math.sin(a) }; look(...o.dir); turn(to); let lk = 0; const YX = new THREE.Vector3(0, 1, 0);
+  let cT = 0, m = 1, iT = 0; let to = 0, eye = 0, a = 0, ca = 1, sa = 0; const wrap = x => Math.atan2(Math.sin(x), Math.cos(x)), look = (dx, dy) => { const y = eye = Math.atan2(dx, -dy); to = y + HEAD * (wrap(Math.PI - y) > 0 ? 1 : -1) }, turn = v => { a = wrap(v); ca = Math.cos(a); sa = Math.sin(a) }; look(...o.dir); turn(to); let lk = 0; const YX = new THREE.Vector3(0, 1, 0);
   const p1 = new THREE.Vector3(cx, h, -cy), q1 = new THREE.Quaternion(), p0 = P.obj.position.clone(), q0 = P.obj.quaternion.clone(), B0 = P.bones.map(b => b.quaternion.clone()), r0 = P.bones[0].position.clone(), N = new THREE.Vector3(-(o.g(cx + .4, cy) - o.g(cx - .4, cy)) / .8, 1, (o.g(cx, cy + .4) - o.g(cx, cy - .4)) / .8).normalize(), O = p1.clone().addScaledVector(N, .025), v = new THREE.Vector3(), qt = new THREE.Quaternion();
-  const C = makeCheer(THREE, G, P, { at: t => waitPose(t + T0, Math.max(0, (G.girth || 1) - 1), lk), smile: t => -.35 * ss(t / 1), gnd: (u, w) => Math.max(-.15, Math.min(.15, o.gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
+  const C = makeCheer(THREE, G, P, { at: t => { const c = m > 0 ? calmPose(t, lk) : null, w = m < 1 ? waitPose(iT + T0, Math.max(0, (G.girth || 1) - 1), lk) : null; return !w ? c : !c ? w : lerpQ(w, c, ss(m)) }, smile: () => -.35 * (1 - m), gnd: (u, w) => Math.max(-.15, Math.min(.15, o.gv(cx + (ca * u + sa * w) * sc, cy - (-sa * u + ca * w) * sc) - h)) / sc });
   // palica leží na zemi vedľa neho, hlavou dopredu
   const k = Object.keys(P.club).find(k => P.club[k].visible), club = k && P.club[k], cp = club && club.position.clone(), cq = club && club.quaternion.clone(), c1 = new THREE.Vector3(-.58, .03, -.45), cl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2 + .035);
-  return { get t() { return C.t }, look,
-    tick(dt) { const e = wrap(to - a); turn(a + e * (1 - Math.exp(-dt * 3))); q1.setFromAxisAngle(YX, a); { lk = Math.max(-1.1, Math.min(1.1, wrap(eye - a))) } P.obj.position.copy(p1); P.obj.quaternion.copy(q1); C.set(C.t + dt, dt); const w = ss(C.t / .7);   // prvých 0,7 s sa z postoja pri loptičke plynulo otočí
+  return { get t() { return C.t }, get mood() { return 1 - m }, look, calm() { cT = 0 },
+    tick(dt) { cT += dt; m = Math.max(0, Math.min(1, m + (cT < CALM ? dt : -dt) / .8)); if (m >= 1) iT = 0; else iT += dt; const e = wrap(to - a); turn(a + e * (1 - Math.exp(-dt * 3))); q1.setFromAxisAngle(YX, a); { lk = Math.max(-1.1, Math.min(1.1, wrap(eye - a))) } P.obj.position.copy(p1); P.obj.quaternion.copy(q1); C.set(C.t + dt, dt); const w = ss(C.t / .7);   // prvých 0,7 s sa z postoja pri loptičke plynulo otočí
       if (w < 1) { P.obj.position.lerpVectors(p0, p1, w); P.obj.quaternion.slerpQuaternions(q0, q1, w); P.bones.forEach((b, i) => { if (/^tail/.test(b.name)) return; qt.copy(b.quaternion); b.quaternion.slerpQuaternions(B0[i], qt, w) }); v.copy(P.bones[0].position); P.bones[0].position.lerpVectors(r0, v, w); P.bones[0].parent.updateMatrixWorld(true); if (P.tail) P.tail() }
       if (club) { club.position.lerpVectors(cp, c1, w); club.quaternion.slerpQuaternions(cq, cl, w) } },
     shadow() { P.shadow(!!o.sun, o.sun, N, O) },
