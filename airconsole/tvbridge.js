@@ -75,11 +75,12 @@ function rangeCtl(m, who) {   // true = vybavené
   if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "zoom") R.zoom(c); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p ?? null); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(m.v === 2 ? 2 : !!m.v); toast(m.v === 2 ? "🎯 Súťaž: každý 3 loptičky, vyhráva, kto trafí bližšie k jamke" : m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
   return true;
 }
+let RIDEN = true;   // v733: false = na novej jamke nezačínať jazdou vozíkom
 function go(c, h, q) {
   if (q !== qi) ss("fl.tvqmsg", "1");   // nová jamka / kvalita = nové načítanie stránky (rovnaký kód TV)
   try { localStorage.setItem("fl.tvq", q) } catch (e) {}
   const ps = P.get("ps"), u = "./?" + (c === "apex" ? "c=apex&" : "") + "h=" + h + "&play=1&one=1&dbg=1&tv=1" + (QUAL[q].q ? "&q=" + QUAL[q].q + "&fpsmax=30" : "") + (ps ? "&ps=" + ps : "");
-  ss("fl.tvride", "1"); window.__tvLeave(); location.href = u;
+  ss("fl.tvride", RIDEN ? "1" : "0"); window.__tvLeave(); location.href = u;
 }
 
 // v401 (Martin 14.12.: „na ďalšej jamke pokračovať s vozíkmi tam, kde sme ich nechali“): pri odchode z jamky uložíme vozíky (súradnice ENU ihriska),
@@ -165,7 +166,10 @@ const roundFin = () => { const H = COURSES[crs].holes, r = $("p-res"); if (OVP |
 window.__tvFin = roundFin;
 function newRound() { newGame(); go(crs, COURSES[crs].holes[0], qi) }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-newr]")) { e.preventDefault(); e.stopPropagation(); newRound() } }, true);
-function lobbyGo() { if (!LOBBY) return; for (let i = PL.length - 1; i >= 0; i--) if (!online(i) && PL.length > 1) dropPlayer(i); if (RNGP) { LOBBY = false; J.hidden = true; WT.hidden = true; last = ""; return } LOBBY = false; newGame(); if (!OVP) { RIDE0 = false; toast("⛳ Hra začína pri klubovni"); setTimeout(() => ovGo(1), 600); return } RIDE0 = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
+// v733 (Martin 31.12.: „nedávaj hneď po začatí hry ľudí na vozík, daj prehľad jamiek a administrátor sa rozhodne“): ▶ Štart = prehľad ihriska bez vozíkov
+// (jeden aj viac hráčov); správca na mobile vyberie jamku (všetci rovno na odpalisko), vozíky alebo driving range. Na TV nápis #tvpick, kto vyberá.
+const ovFree = () => OVP && !LOBBY && !document.getElementById("cartui") && !(window.__split && window.__split.on);
+function lobbyGo() { if (!LOBBY) return; for (let i = PL.length - 1; i >= 0; i--) if (!online(i) && PL.length > 1) dropPlayer(i); if (RNGP) { LOBBY = false; J.hidden = true; WT.hidden = true; last = ""; return } LOBBY = false; newGame(); if (!OVP || P.has("cart")) { RIDE0 = false; J.hidden = true; toast("⛳ Hra začína – správca vyberie jamku"); setTimeout(() => ovGo(0), 600); return } RIDE0 = false; J.hidden = true; WT.hidden = true; lobbyUI(); last = ""; const n = PL.filter((_, i) => online(i)).length; toast("⛳ Hra začína" + (n > 1 ? " – " + n + " hráči" : "")) }
 window.addEventListener("keydown", e => { if (LOBBY && e.code === "Enter" && PL.length) lobbyGo() });
 function waiting() {
   if (master != null) return;
@@ -388,7 +392,8 @@ function onCtl(m, who) {
       if (!OVP && window.__cartRideNow && window.__cartRideNow()) { last = ""; break }   // v405: v hre jamky = jazda vlastným zaparkovaným vozíkom (nie nový z klubovne)
       if (who !== admI()) { admMsg(); break }   // v473: vozíky pre všetkých / prechod na prehľad – len správca
       if (OVP && window.__rent) { if (!document.getElementById("cartui")) { if (window.__rent2 && gameN() > 1) window.__rent2(window.__tvPlayers(), true); else window.__rent("club") } } else ovGo(1); break;
-    case "play": if (m.c !== crs || +m.h !== hole) leaveHole(); go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
+    case "play": if (ovFree() && !Object.keys(tvcLoad() || {}).length) RIDEN = false;   // v733: začiatok hry – z prehľadu rovno na odpalisko; kto už vozík má, pokračuje na ňom
+      if (m.c !== crs || +m.h !== hole) leaveHole(); go(m.c === "apex" ? "apex" : "akademia", +m.h || 1, qi); break;
     case "act": { const b = document.querySelector("#cartui .act"); if (b && !b.hidden) b.click(); break }
     case "cart": leaveHole(); cartGo(); break;
     case "hole": { if (m.v === 1 && roundFin()) { newRound(); break } leaveHole(); const H = COURSES[crs].holes; go(crs, H[(H.indexOf(hole) + m.v + H.length) % H.length], qi); break }
@@ -928,6 +933,8 @@ body.split2 #tvmp:not([hidden]){display:block!important;left:50%;bottom:auto;top
 body.done #tvmp{display:none!important}#tvcur[hidden]{display:none!important}#tvcur{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:5002;font:800 24px system-ui,sans-serif;padding:7px 22px;border-radius:999px;pointer-events:none;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 16px rgba(0,0,0,.45);animation:tvcP 1.6s ease-in-out infinite;white-space:nowrap}
 @keyframes tvcP{50%{box-shadow:0 0 0 6px rgba(255,255,255,.35),0 4px 16px rgba(0,0,0,.45)}}
 #tvt{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:5002;font:700 34px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:12px 26px;border-radius:16px;pointer-events:none}`;
+if (OVP) { const T = document.createElement("div"); T.id = "tvpick"; T.hidden = true; T.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:5001;font:700 22px system-ui,sans-serif;color:#fff;background:rgba(5,25,12,.82);padding:12px 26px;border-radius:16px;white-space:nowrap;pointer-events:none"; document.body.appendChild(T);
+  setInterval(() => { const on = ovFree() && admI() >= 0 && online(admI()); if (T.hidden === on) T.hidden = !on; if (on) { const t = "👑 " + pname(admI()) + " vyberá na mobile, čo sa bude hrať"; if (T.textContent !== t) T.textContent = t } }, 400) }
 const CB = document.createElement("div"); CB.id = "tvcur"; CB.hidden = true;
 document.body.append(MH, TT, CB);
 // v473 (Martin 20.12.: „označ vždy hráča, ktorý je na rade“): stály pás hore na TV vo farbe hráča na rade
