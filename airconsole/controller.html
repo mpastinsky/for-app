@@ -78,7 +78,7 @@ body.nadm .adm{display:none!important}.admn{font-size:15px;opacity:.8;margin:4px
 #shop .hd{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:800;margin:0 2px 8px}#shop .hd button{flex:0 0 52px;height:44px;padding:0}#shop [data-d]{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;margin-top:8px;background:#24506f;touch-action:manipulation}#shop [data-d]>i{font-style:normal;font-size:28px;flex:0 0 38px;text-align:center}#shop [data-d]>span{flex:1;font-size:17px;font-weight:700;line-height:1.2}#shop small{display:block;font-size:13.5px;font-weight:500;opacity:.85;margin-top:2px}#shop [data-d]>b{flex:0 0 auto;font-size:17px;white-space:nowrap}#shop [data-d]:disabled{opacity:.45}
 @media (max-height:480px){#shop{align-items:center}#shop .bx{max-width:680px;border-radius:18px}#shop .ls{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}}
 #nitro{position:relative;overflow:hidden;background:#5a2a86}#nitro[hidden]{display:none}#nitro i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#d9480f;transform-origin:0 0;font-style:normal}#nitro span{position:relative}#nitro.on{box-shadow:0 0 0 3px #ffd34d}
-/* v733 (Martin 31.12.: „na menšom telefóne bol kurzor odrezaný“): ovládanie jazdy sa zmestí na každú výšku – krúžok a pedále sa zmenšia podľa voľného miesta, naležato majú ostatné tlačidlá stred */
+/* v735 (Martin 31.12.: „na menšom telefóne bol kurzor odrezaný“): ovládanie jazdy sa zmestí na každú výšku – krúžok a pedále sa zmenšia podľa voľného miesta, naležato majú ostatné tlačidlá stred */
 #rv .pad{flex:0 1 340px;min-height:0}#rv .pad .gc{height:100%;justify-content:flex-end}#rv .pad .gc .gas{flex:0 1 260px;height:auto;min-height:0}#rv .pad .gc .brk{flex:0 1 170px;height:auto;min-height:0}
 #rv .pad #joy{flex:0 0 auto;width:auto;height:100%;max-height:min(44vw,190px);aspect-ratio:1;box-sizing:border-box}
 @media (max-width:350px){#rv .pad .brk,#rv .pad .gas{font-size:17px}}
@@ -215,7 +215,7 @@ const sk=n=>n===1?"úder":n<5?"údery":"úderov";
 
 let menu=0;
 // v654: stránka v mobile ostala otvorená zo staršej verzie (napr. nevedela posielať nápriah) → raz sa obnoví; číslo rovnaké ako CTLV v tvbridge.js
-const CTLV=734;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
+const CTLV=735;function upNew(v){try{if(sessionStorage.getItem("fl.cvr")===String(v))return false;sessionStorage.setItem("fl.cvr",v)}catch(e){return false}location.reload();return true}
 function onMsg(m){LASTRX=Date.now();
   if(m.t==="pong")return;
   if(m.t==="vib"){vib(m.p);return}   // v420: TV hrá zvuk, mobil zavibruje
@@ -457,7 +457,7 @@ for(const b of document.querySelectorAll(".scb"))b.onclick=()=>{NET.send({t:"sc"
 $("madm").onclick=()=>{menu=0;NET.send({t:"adm"});render()};for(const b of document.querySelectorAll(".wdb"))b.onclick=ward;$("pwk").onclick=()=>{PWS=0;render()};$("mprof").onclick=()=>{menu=0;PED=1;render()};
 $("rx").onclick=()=>NET.send({t:"exit"});$("ra").onclick=()=>NET.send({t:"act"});$("dcart").onclick=()=>{menu=0;NET.send({t:"cart"})};
 $("ob").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)NET.send({t:"opt",i:+b.dataset.i,l:b.dataset.l})};
-addEventListener("resize",()=>{if(st.mode==="aim"&&!SW)layout()});new ResizeObserver(()=>{if(st.mode==="aim"&&!SW)layout()}).observe(pull);   // v733: plocha s loptičkou zmenila výšku (pribudlo tlačidlo) → loptička sa neoreže
+addEventListener("resize",()=>{if(st.mode==="aim"&&!SW)layout()});new ResizeObserver(()=>{if(st.mode==="aim"&&!SW)layout()}).observe(pull);   // v735: plocha s loptičkou zmenila výšku (pribudlo tlačidlo) → loptička sa neoreže
 
 setInterval(()=>{if(st.mode)NET.send({t:"ping"})},3000);   // v382: TV vie, že mobil je stále pripojený
 // v473 (Martin 20.12.: „ak sa niekto počas hry odpojí, nech sa môže znova pripojiť; neodpájaj hráča, ak minimalizuje hru“):

@@ -62,7 +62,7 @@ export function legIK(THREE) {
     q1.setFromUnitVectors(D1.subVectors(An, Kn).normalize(), D2.subVectors(A2, K2).normalize()); turn(b, w2.premultiply(q1)); turn(c, qf) };
 }
 
-// v733 (Martin 31.12.: „ruky má odrezané“): dlhý rukáv je súčasť doplnkov trička (trim) a koža pod ním v modeli nie je. Z pohľadu vlastných očí sa preto skryje len golier
+// v735 (Martin 31.12.: „ruky má odrezané“): dlhý rukáv je súčasť doplnkov trička (trim) a koža pod ním v modeli nie je. Z pohľadu vlastných očí sa preto skryje len golier
 // a zips pri krku, časti na rukách ostanú.
 const ARMS = new WeakMap();
 function armsOnly(THREE, G, g) {
