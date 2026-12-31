@@ -11,7 +11,7 @@ const QUAL = [{ n: "Nízka", q: "3" }, { n: "Stredná", q: "2" }, { n: "Vysoká"
 let crs = P.get("c") === "apex" ? "apex" : "akademia", hole = +P.get("h") || 1, master = null, last = "";
 let qi = Math.max(0, QUAL.findIndex(x => x.q === (P.get("q") || "")));
 // v654: verzia mobilného ovládača (rovnaké číslo je CTLV v controller.html). Pri zmene ovládača zvýšiť obe – mobil so starou otvorenou stránkou sa potom sám obnoví
-const CTLV=736;
+const CTLV=737;
 const RNGP = P.get("range") === "1";   // v649: driving range – každý hráč na svojej podložke, nikto nečaká na rad (3d/lib/rangemulti.js)
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { return null } };
 // v379: parametre TV pre odkazy na jamku z prehľadu ihriska (jazda vozíkom → „Vyskúšať jamku“) – ihrisko.html ich pridá v forNav
@@ -67,12 +67,12 @@ const lookKey = i => { const w = j => { const p = prof(j); return p && p.g === "
 // v665: vlastná postava z mobilu (profil .l, kód podoby z 3d/lib/looks.js) má prednosť pred automatickou. Dvaja s úplne rovnakou postavou: druhý má inú farbu trička (prvý znak kódu)
 const lookAll = () => { const U = new Set(), A = []; for (let i = 0; i < PL.length; i++) { const p = prof(i), g = p && p.g === "f" ? "f" : "m"; let k = p && p.l ? g + "~" + p.l : lookKey(i); if (k[1] === "~") for (let n = 0; U.has(k) && n < 15; n++) { const c = parseInt(k[2], 36) % 15 + 1; k = k.slice(0, 2) + c.toString(36) + k.slice(3) } U.add(k); A.push(k) } return A };
 let LKS = "", LKA = []; const lookNow = i => { const s = PL.map((_, j) => { const p = prof(j); return p ? p.g + "~" + (p.l || "") : "" }).join("|"); if (s !== LKS) { LKS = s; LKA = lookAll() } return LKA[i] || "m" };   // v662: rovnaká podoba na range ako na ihrisku (lookOf v 3d/lib/golfer.js)
-window.__tvRange = RNGP ? { won(C) { const n = C.length === 1 ? TOKW : TOKT; for (const c of C) tokAdd(c, n, 0); return n }, tok: c => tokOf(PL.indexOf(c)), list() { balls(); return LOBBY ? [] : PL.map((c, i) => { const p = prof(i), B = BALLS[BI[i]]; return { cid: c, n: pname(i), c: B.ui, b: B.b, lt: B.lt ? 1 : 0, g: p && p.g === "f" ? "f" : "m", w: lookNow(i), on: online(i) } }).filter(q => q.on || Date.now() - (SEEN[q.cid] || 0) < 60000) },
+window.__tvRange = RNGP ? { won(C) { const n = C.length === 1 ? TOKW : TOKT; for (const c of C) tokAdd(c, n, 0); return n }, tok: c => tokOf(PL.indexOf(c)), adm: () => { const a = admI(); return a >= 0 ? pname(a) : "" }, list() { balls(); return LOBBY ? [] : PL.map((c, i) => { const p = prof(i), B = BALLS[BI[i]]; return { cid: c, n: pname(i), c: B.ui, b: B.b, lt: B.lt ? 1 : 0, g: p && p.g === "f" ? "f" : "m", w: lookNow(i), on: online(i) } }).filter(q => q.on || Date.now() - (SEEN[q.cid] || 0) < 60000) },
   vib(c, p) { for (const id of Object.keys(OUT)) { if (id === "bc" && Object.keys(OUT).some(k => k.startsWith("bc:"))) continue; if (PL[slotOf(id)] === c) NET.send(id, { t: "vib", p }) } } } : null;
 function rangeCtl(m, who) {   // true = vybavené
   const R = window.__rng, c = PL[who]; if (m.t === "quality") { rangeGo(Number.isInteger(m.q) && QUAL[m.q] ? m.q : qi); return true }
-  if (!/^(turn|dist|club|shot|contest|pull|zoom|opt|key|steer|exit|drive|mark|take|rake|free|range|sc)$/.test(m.t)) return false;
-  if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "zoom") R.zoom(c); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p ?? null); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(m.v === 2 ? 2 : !!m.v); toast(m.v === 2 ? "🎯 Súťaž: každý 3 loptičky, vyhráva, kto trafí bližšie k jamke" : m.v ? "🏆 Súťaž: každý 5 loptičiek, vyhráva najdlhší úder" : "Súťaž je ukončená") } }
+  if (!/^(turn|dist|club|shot|contest|ctgo|pull|zoom|opt|key|steer|exit|drive|mark|take|rake|free|range|sc)$/.test(m.t)) return false;
+  if (R) { if (m.t === "turn") R.turn(c, m.v); else if (m.t === "dist") R.dist(c, m.v); else if (m.t === "club") R.club(c, m.v); else if (m.t === "zoom") R.zoom(c); else if (m.t === "pull") R.pull(c, m.off ? -1 : m.p ?? null); else if (m.t === "shot") R.shot(c, m.p, m.u); else if (m.t === "contest") { R.contest(m.v === 2 ? 2 : !!m.v); if (!m.v) toast("Súťaž je ukončená") } else if (m.t === "ctgo") { R.begin(); toast("▶ Súťaž začína!") } }
   return true;
 }
 let RIDEN = true;   // v734: false = na novej jamke nezačínať jazdou vozíkom
@@ -213,7 +213,7 @@ const admI = () => PL.indexOf(ADM);
 function admSet(j, why) { if (PL[j] == null || PL[j] === ADM) return; ADM = PL[j]; ss("fl.tvadm", ADM); last = ""; try { mpHud() } catch (e) {} if (why) toast("👑 Správca hry: " + pname(j)) }
 function admFix() { const i = admI(); if (i >= 0 && (online(i) || Date.now() - (SEEN[ADM] || T_START) < 90000)) return;
   const j = PL.findIndex((_, k) => online(k)); if (j >= 0 && j !== i) admSet(j, i >= 0) }
-const ADMT = /^(range|contest|start|hole|again|play|course|cart|ov|quality|free|act|adm|sc)$/;
+const ADMT = /^(range|contest|ctgo|start|hole|again|play|course|cart|ov|quality|free|act|adm|sc)$/;
 const admMsg = () => { toast("👑 Toto ovláda správca hry – " + pname(admI())); last = "" };
 function addPlayer(id) {   // nový mobil: voľný slot, alebo slot hráča, ktorého mobil už nie je pripojený
   const c = cidOf(id); if (PL.includes(c)) return PL.indexOf(c);

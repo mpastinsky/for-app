@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v737 (Martin 31.12.): súťaž na driving range (TV) – odštartuje ju správca, najďalej na 3 loptičky, čakajúci najprv pokojne sleduje súpera; z range rovno na prehľad ihriska
 // v736 (Martin 31.12.): z pohľadu vodiča ostáva dlhý rukáv na rukách; ovládač jazdy a odpalu sa zmestí na malý mobil (na výšku aj naležato)
 // v735 (Martin 31.12.): ↶ ↷ otáčanie kamery tesne nad joystickom vozíka (aplikácia aj mobil pri TV) a pri mierení tesne nad ovládaním smeru
 // v733 (Martin 31.12.): po ▶ Štart na TV najprv prehľad jamiek (nie vozíky) – správca vyberie jamku, vozíky alebo driving range
@@ -401,7 +402,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v736";
+const CACHE = "for-v737";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
