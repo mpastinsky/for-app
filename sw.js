@@ -1,5 +1,6 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
 // v735 (Martin 31.12.): súťaž na driving range (TV) – odštartuje ju správca, najďalej na 3 loptičky, čakajúci najprv pokojne sleduje súpera; z range rovno na prehľad ihriska
+// v734 (Martin 31.12.): ↶ ↷ otáčanie kamery tesne nad joystickom vozíka (aplikácia aj mobil pri TV) a pri mierení tesne nad ovládaním smeru
 // v733 (Martin 31.12.): po ▶ Štart na TV najprv prehľad jamiek (nie vozíky) – správca vyberie jamku, vozíky alebo driving range
 // v732: mimic.js a seat.js v zozname súborov (aj bez internetu)
 // v731 (Martin 30.12.): smiech hneď po minutí jamky, najprv sa nafúknu líca, potom vyprskne pivo (len ak sa práve napil), pri smiechu otvorí ústa; pri zásahu loptičkou leží ruka na tele
