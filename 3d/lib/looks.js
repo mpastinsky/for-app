@@ -115,6 +115,10 @@ function paint(G, L) {
  
   const hk = HR ? 1 - .5 * ss(60, 170, HR[0] * .3 + HR[1] * .59 + HR[2] * .11) : 1, hdye = (a, i, ref) => { const q = 1 + (lum(a, i) / ref - 1) * hk; for (let j = 0; j < 3; j++) a[i + j] = Math.min(255, HR[j] * q) };   // svetlé vlasy majú jemnejšie pramene
   poloPaint(G, area, lum, posMap(G, 512, 0, 512, 408));
+  // v750: zvislý šev uprostred brucha (ľavá a pravá polovica textúry mali iný odtieň) – pri strede sa obe strany zjednotia
+  { const M = posMap(G, 512, 0, 512, 408), B = {}, top = f ? 1.27 : 1.31, at = (X, Y) => { const Q = posAt(M, 512, 408, X, Y); return Math.abs(Q[0]) < .024 && Q[2] > .04 && Q[1] < top ? Q : null };
+    area(512, 0, 512, 408, (a, i, X, Y) => { const Q = at(X, Y); if (!Q) return; const b = B[Math.round(Q[1] * 200)] ||= [0, 0, 0, 0]; for (let j = 0; j < 3; j++) b[j] += a[i + j]; b[3]++ });
+    area(512, 0, 512, 408, (a, i, X, Y) => { const Q = at(X, Y); if (!Q) return; const y = Q[1] * 200, n = Math.floor(y), u = y - n, p = B[n] || B[n + 1], q = B[n + 1] || p; if (!p) return; const m = ss(.024, .004, Math.abs(Q[0])) * ss(top, top - .02, Q[1]); for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - m) + (p[j] / p[3] * (1 - u) + q[j] / q[3] * u) * m }) }
   // tričko: látka podľa jasu, biele gombíky a lem ostanú (lem sa dá prefarbiť)
   if (S) area(512, 0, 512, 408, (a, i, X, Y) => { const l = lum(a, i), w = f ? ss(150, 215, l) : ss(120, 190, l);
     const o = [a[i], a[i + 1], a[i + 2]]; dye(a, i, S, f ? 124 : 69); if (w) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - w) + (TR ? TR[j] * l / 240 : o[j]) * w });
