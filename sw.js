@@ -417,7 +417,8 @@
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
 // v752 (Martin 2.1.): ruky sa pri držaní palice neprelínajú (stance.js), plešina v účesoch, žmurknutie a úsmev pri výbere postavy (liveface.js), rovná predná časť trička pod zipsom (front.js), jemnejšie brušné svaly, kratšie manžety
-const CACHE = "for-v752";
+// v753 (Martin 2.1.): ľavé zápästie pri držaní palice oboma rukami takmer rovné (stance.js)
+const CACHE = "for-v753";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
