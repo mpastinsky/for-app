@@ -21,6 +21,10 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   // v638 (Martin 29.12.: „teraz loptička zastavuje hneď neprejde ani cm“): kusy zlúčené cez mergeStatic sú odpojené od scény a ich matrixWorld je už konečná – prepočet bez rodiča
   // by ich posunul na 0,0 (pred podložku na range). Prepočítať sa smie len to, čo v scéne naozaj je.
   function uw(o) { let q = o; while (q.parent) q = q.parent; if (q === scene) o.updateWorldMatrix(true, false) }
+  // v741 (Martin 2.1.: „porozbíjal som nejaké veci s vozíkom a objavili sa na driving range“): getWorldQuaternion / getWorldPosition / worldToLocal z three.js si maticu prepočítajú samy,
+  // takže odpojenému predmetu ju pokazili hneď po prvom kuse a zvyšok trosiek spadol na 0,0. Tu sa smie čítať len hotová matrixWorld (po uw).
+  const dP = new THREE.Vector3(), dS = new THREE.Vector3(), iM = new THREE.Matrix4();
+  const wQuat = (o, q) => { o.matrixWorld.decompose(dP, q, dS); return q }, toLoc = (o, p) => p.applyMatrix4(iM.copy(o.matrixWorld).invert());
   const A = [], REST = [], GONE = [], PLT = [], Y = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q0 = new THREE.Quaternion(), rnd = k => (Math.random() - .5) * k;
   const ROP = makeRopes({ THREE, scene, ground }); let hitP = null;
   const hdir = d => { const r = d.clone().setY(0); return r.lengthSq() > 1e-8 ? r.normalize() : r.set(1, 0, 0) };
@@ -73,7 +77,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     for (const p of k.L) { const kk = p.mesh.material.uuid + Object.keys(p.D).join(); let B = by.get(kk); if (!B) by.set(kk, B = { m: p.mesh.material, L: [] }); B.L.push(p.D) }
     for (const { m, L } of by.values()) { const geo = new THREE.BufferGeometry(); for (const a in L[0]) { const s = L[0][a][1], F = new Float32Array(L.reduce((n, D) => n + D[a][0].length, 0)); let o = 0; for (const D of L) { F.set(D[a][0], o); o += D[a][0].length } if (a === "position") for (let i = 0; i < F.length; i += 3) { F[i] -= c[0]; F[i + 1] -= c[1]; F[i + 2] -= c[2] } geo.setAttribute(a, new THREE.BufferAttribute(F, s)) }
       const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; Object.assign(me.userData, { noColl: true, noBall: true, debris: 1, refl: 1 }); g.add(me) }   // refl: vidno ich v odrazoch okien
-    g.position.set(...c).applyMatrix4(frame.matrixWorld); frame.getWorldQuaternion(g.quaternion); scene.add(g); return { g, h: [(q[3] - q[0]) / 2, (q[4] - q[1]) / 2, (q[5] - q[2]) / 2] } }
+    g.position.set(...c).applyMatrix4(frame.matrixWorld); wQuat(frame, g.quaternion); scene.add(g); return { g, h: [(q[3] - q[0]) / 2, (q[4] - q[1]) / 2, (q[5] - q[2]) / 2] } }
   // ---------- črepy a úlomky (po jednej inštančnej sieti) ----------
   const pool = (geo, mat, N) => { const m = new THREE.InstancedMesh(geo, mat, N); m.count = 0; m.frustumCulled = false; m.userData.noColl = true; m.userData.debris = 1; m.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(m); return { m, N, i: 0, P: [] } };
   let SH = null, CH = null; const m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), col = new THREE.Color();
@@ -101,7 +105,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
   function fly(P, d, vs, up, off) { const flat = Math.min(...P.h) * 6 < Math.max(...P.h);
     A.push({ g: P.g, h: P.h, off, v: d.clone().multiplyScalar(vs * (.6 + Math.random() * .6)).add(v1.set(rnd(vs * .5), up * (.6 + Math.random() * .7), rnd(vs * .5))), w: new THREE.Vector3(rnd(1), rnd(1), rnd(1)).multiplyScalar(flat ? 12 : 7), t: 0, n: 0 }) }
   // prevrátenie celku cez hranu v smere nárazu (tuhé teleso: φ'' = g·r·sin φ / (r² + k²)); koniec = najnižší roh na zemi
-  function tip(P, frame, d, v, off, lay) { const base = P.g.position.clone(); frame.getWorldQuaternion(q1).invert(); const dl = d.clone().applyQuaternion(q1), hb = Math.min(lay ? 9 : .45, Math.abs(dl.x) * P.h[0] + Math.abs(dl.z) * P.h[2]), H = P.h[1];
+  function tip(P, frame, d, v, off, lay) { const base = P.g.position.clone(); wQuat(frame, q1).invert(); const dl = d.clone().applyQuaternion(q1), hb = Math.min(lay ? 9 : .45, Math.abs(dl.x) * P.h[0] + Math.abs(dl.z) * P.h[2]), H = P.h[1];
     const piv = new THREE.Group(); piv.userData.debris = 1; piv.position.copy(base).addScaledVector(d, hb); piv.position.y -= H; scene.add(piv); piv.updateMatrixWorld(true); piv.attach(P.g);
     A.push({ piv, lay, g: P.g, h: P.h, d, ax: new THREE.Vector3().crossVectors(Y, d).normalize(), off, phi: 0, om: Math.min(3.2, .5 + v * .8 / Math.max(.7, H)), r: H, k2: H * H / 3 + .02, sl: Math.min(1.4, v * .3), t: 0, b: 0, y: piv.position.y - ground(piv.position.x, piv.position.z) }) }
   let shT = 0;
@@ -121,7 +125,7 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
         const wl = a.w.length(); if (wl > 1e-4) m.quaternion.premultiply(q1.setFromAxisAngle(v2.copy(a.w).divideScalar(wl), wl * h));
         const lo = low(m, a.h) - a.off; if (lo < 0) { m.position.y -= lo; if (a.v.y < 0) a.v.y *= -.28; a.v.x *= .62; a.v.z *= .62; a.w.multiplyScalar(.5); a.n++ } }
       if (a.n && a.v.length() < .4 && a.w.length() < 1.6 || a.t > 6) rest = true;
-      if (rest) { let best = null, bd = -1; const hs = Math.max(...a.h), few = a.h.filter(q => q < hs * .5).length, h3 = [...a.h].sort((x, y) => x - y), plate = h3[0] < h3[1] * .5; for (const [x, y, z, q] of [[1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 1, 2]]) { if (plate ? a.h[q] !== h3[0] : few && a.h[q] >= hs * .99) continue;   /* v740: doska (krídlo dverí, tabuľa) ľahne vždy na plochu, nikdy neostane stáť na hrane */ v1.set(x, y, z).applyQuaternion(m.quaternion); if (Math.abs(v1.y) > bd) { bd = Math.abs(v1.y); best = v1.clone() } }   // dosadne naplocho, dlhý diel leží
+      if (rest) { let best = null, bd = -1; const hs = Math.max(...a.h), few = a.h.filter(q => q < hs * .5).length, h3 = [...a.h].sort((x, y) => x - y), plate = h3[0] < h3[1] * .5; for (const [x, y, z, q] of [[1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 1, 2]]) { if (plate ? a.h[q] !== h3[0] : few && a.h[q] >= hs * .99) continue;   /* v742: doska (krídlo dverí, tabuľa) ľahne vždy na plochu, nikdy neostane stáť na hrane */ v1.set(x, y, z).applyQuaternion(m.quaternion); if (Math.abs(v1.y) > bd) { bd = Math.abs(v1.y); best = v1.clone() } }   // dosadne naplocho, dlhý diel leží
         q1.setFromUnitVectors(best.y > 0 ? best : best.negate(), Y); { const g = 2 * Math.acos(Math.min(1, Math.abs(q1.w))), f = (a.fl = (a.fl || 0) + dt * 5) * dt; if (g > f) { m.quaternion.premultiply(q0.identity().slerp(q1, f / g)); const lo = low(m, a.h) - a.off; if (!a.top || lo < 0) m.position.y -= lo; a.v.set(0, 0, 0); a.w.set(0, 0, 0); continue } } m.quaternion.premultiply(q1); { const y = low(m, a.h) - a.off - .004; if (!a.top || y < .3) m.position.y -= y } m.updateMatrixWorld(true); A.splice(i, 1); REST.push(m) } }
     if (onChange && (shT += dt) > .12) { shT = 0; onChange() } if (!A.length && !ROP.active() && onChange) onChange() }
   // ležiace trosky sa zlúčia podľa materiálu (málo kresliacich volaní aj po rozbití celej terasy)
@@ -157,11 +161,11 @@ export function makeBreakAll({ THREE, scene, ground, roots, openings = [], solid
     const HT = HTS[K] = new THREE.CanvasTexture(c); HT.colorSpace = THREE.SRGBColorSpace; return HT };
   function wall(v, p, dir, only) {   // p = miesto nárazu (predok vozíka), dir = smer jazdy; vráti text pre hráča alebo null
     const d = hdir(dir); let msg = null;
-    for (const O of openings) { if (O.off || only && O !== only || v < (O.v || V0[O.k] || 2)) continue; uw(O.f); const l = O.f.worldToLocal(v2.copy(p)); if (!only) if (Math.abs(l.x) > O.w / 2 + .42 || l.z < -1 || l.z > 1.1 || l.y > O.y + O.h + .6 || l.y < O.y - 2.6) continue;
+    for (const O of openings) { if (O.off || only && O !== only || v < (O.v || V0[O.k] || 2)) continue; uw(O.f); const l = toLoc(O.f, v2.copy(p)); if (!only) if (Math.abs(l.x) > O.w / 2 + .42 || l.z < -1 || l.z > 1.1 || l.y > O.y + O.h + .6 || l.y < O.y - 2.6) continue;
       const nz = v2.set(0, 0, 1).transformDirection(O.f.matrixWorld); if (!only && nz.dot(d) > -.35) continue;
-      O.off = true; const D = O.d || [-.05, .2], R = [-O.w / 2, O.w / 2, O.y, O.y + O.h, D[0], D[1]], out = nz.clone(), g0 = new THREE.Vector3(0, 0, .6).applyMatrix4(O.f.matrixWorld), off = Math.max(0, Math.min(.6, O.f.getWorldPosition(new THREE.Vector3()).y - ground(g0.x, g0.z)));
+      O.off = true; const D = O.d || [-.05, .2], R = [-O.w / 2, O.w / 2, O.y, O.y + O.h, D[0], D[1]], out = nz.clone(), g0 = new THREE.Vector3(0, 0, .6).applyMatrix4(O.f.matrixWorld), off = Math.max(0, Math.min(.6, O.f.matrixWorld.elements[13] - ground(g0.x, g0.z)));
       unplate(O.f.matrixWorld.clone().invert(), R);
-      const parts = carve(O.f, R, { near: O.near || 0, flat: O.flat }), thin = q => { const x = q.box; return Math.min(x[3] - x[0], x[4] - x[1], x[5] - x[2]) }, rigid = O.k === "glass" ? parts.filter(q => thin(q) > .024) : O.glass ? parts.filter(q => thin(q) > .006) : parts;   // tenké tabule = črepy, rám a priečky = diely; v740 (Martin 2.1.: pred rozbitými dverami visel sivý obdĺžnik): aj sklo dverí je rozbité, neodletí ako celá tabuľa
+      const parts = carve(O.f, R, { near: O.near || 0, flat: O.flat }), thin = q => { const x = q.box; return Math.min(x[3] - x[0], x[4] - x[1], x[5] - x[2]) }, rigid = O.k === "glass" ? parts.filter(q => thin(q) > .024) : O.glass ? parts.filter(q => thin(q) > .006) : parts;   // tenké tabule = črepy, rám a priečky = diely; v742 (Martin 2.1.: pred rozbitými dverami visel sivý obdĺžnik): aj sklo dverí je rozbité, neodletí ako celá tabuľa
       if (rigid.length) for (const k of clusters(rigid, O.k === "glass" ? 8 : 6)) fly(solidPiece(O.f, k), out, 1 + v * .16, 1, off);
       if (O.k === "glass" || O.glass) burst(O.f, [R[0], R[1], Math.max(R[2], .1), R[3], D[1], D[1] + .1], "glass", Math.round(Math.min(46, 8 + O.w * O.h * 16)), out, 1.2 + v * .16, .14, off); else burst(O.f, [R[0], R[1], Math.max(R[2], .1), R[3], D[1], D[1] + .1], "wood", 10, out, 1.4, .08, off);
       const H = O.hole; if (H) { const dark = O.k !== "glass" && !O.glass, geo = H.pts ? new THREE.ShapeGeometry(new THREE.Shape(H.pts.map(q => new THREE.Vector2(q[0], q[1])))) : new THREE.PlaneGeometry(H.w || O.w, H.h || O.h); if (!H.pts) geo.translate(0, (H.y ?? O.y) + (H.h || O.h) / 2, 0);
