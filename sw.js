@@ -418,7 +418,8 @@
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
 // v752 (Martin 2.1.): ruky sa pri držaní palice neprelínajú (stance.js), plešina v účesoch, žmurknutie a úsmev pri výbere postavy (liveface.js), rovná predná časť trička pod zipsom (front.js), jemnejšie brušné svaly, kratšie manžety
 // v753 (Martin 2.1.): ľavé zápästie pri držaní palice oboma rukami takmer rovné (stance.js)
-const CACHE = "for-v753";
+// v754 (Martin 2.1.): úchop oboma rukami podľa jeho fotky – prsty tesne vedľa seba, pravá ruka hneď pod ľavou, ruka sa neponára do sukne (stance.js)
+const CACHE = "for-v754";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
