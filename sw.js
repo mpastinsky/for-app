@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v748 (Martin 2.1.): Báč – cedula jamky 10 späť na skutočnom mieste za cestou podľa fotky
 // v747 (Martin 2.1.): prechytávanie palice – ruka ju najprv pustí a znova chytí, palica cez ňu neprejde; hladké prúžky a kosoštvorce, pútka opaska, okraj rukavice
 // v746 (Martin 2.1.): vozík vyskočí na strechu (kôlne, chatky, prístrešky, kaštieľ, domy) – skok tesne pred budovou; po streche sa dá jazdiť a z okraja spadne na zem (3d/lib/roof.js)
 // v745 (Martin 2.1.): Báč – cedule jamiek už nie sú za cestou, ale pred ňou pri žltom odpalisku (jamky 2, 3, 4, 5, 9, 10, 13, 18)
@@ -412,7 +413,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v747";
+const CACHE = "for-v748";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
