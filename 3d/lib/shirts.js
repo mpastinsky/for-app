@@ -28,7 +28,7 @@ export function standCut(G) {
   R = { ok, rim, fall, col: C, drop: (a, b, c) => out.has(a + "," + b + "," + c) }; SC.set(G.body, R); return R }
 
 // os ramena so zaobleným lakťom: c(s) stred, t(s) smer; at(p) → [vzdialenosť po ramene, od osi]
-const LS = { from: .120, end: { L: .80, R: .885 } };
+const LS = { from: .120, end: { L: .80, R: .80 } };
 function axis(G, s, L) { const B = n => G.bones.find(b => b[0] === n + s)[2], a = B("upperarm01."), e = B("lowerarm01."), w = B("wrist."), d1 = nrm(sub(e, a)), d2 = nrm(sub(w, e)), l1 = len(sub(e, a)), l2 = len(sub(w, e));
   const at = p => { const q = sub(p, e), t2 = dot(q, d2); if (t2 > 0) return [l1 + t2, len(sub(q, d2.map(v => v * t2)))]; const o = sub(p, a), t1 = dot(o, d1); return [t1, len(sub(o, d1.map(v => v * t1)))] };
   const c = u => { const h = .06, k = (u - l1 + h) / (2 * h), A = add(e, d1, -h), Z = add(e, d2, h); return k <= 0 ? add(a, d1, u) : k >= 1 ? add(e, d2, u - l1) : [0, 1, 2].map(j => (1 - k) * (1 - k) * A[j] + 2 * k * (1 - k) * e[j] + k * k * Z[j]) };

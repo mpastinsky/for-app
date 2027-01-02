@@ -4,6 +4,7 @@
 import { loadGolfer, makeGolfer, golferOf, ownLook } from "./golfer.js";
 import { TFONT, needFont } from "./textfont.js";
 import { CLUBN } from "./brand.js";
+import { liveFace } from "./liveface.js";
 import { stance, HOLDS, snap, change } from "./stance.js";
 import { menu, pack, unpack, dress, cleanTxt, badTxt } from "./looks.js";
 const LS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch (e) {} };
@@ -60,11 +61,16 @@ export function openWardrobe(THREE, o = {}) {
     if (!mv) return; if (mv.g !== g) { mv = null; return } let k = Math.min(1, (now - mv.t) / MOVE_MS); const e = k * k * (3 - 2 * k);   // pohyb ruky a palice: change() v stance.js
     mv.f(k); wr.lerpVectors(mv.w0, mv.w1, e);
     g.bones[0].parent.updateMatrixWorld(true); if (g.tail) g.tail(); dirty = true; if (k >= 1) { mv = null; hT = now } }
-  const drop = g => { g.sk.dispose(); for (const k in g.club) g.club[k].geometry.dispose() };
+  // v752 (Martin 2.1.: „môže občas zatvoriť a otvoriť oči, usmiať sa … ale nemeň to často“): žmurknutie raz za 5–10 s, krátky úsmev raz za 20–35 s
+  let fc = null, bT = performance.now() + 3000, sT = performance.now() + 9000; const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k) };
+  function mien(now) { if (!g || !cur) return; if (!fc || fc.g !== g) { if (fc) fc.dispose(); try { fc = Object.assign(liveFace(THREE, cur, g), { g }) } catch (e) { console.warn(e); fc = { g, set: () => false, dispose() {} } } }
+    const b = (now - bT) / 1000, s = (now - sT) / 1000; if (b > .34) bT = now + 5000 + Math.random() * 5000; if (s > 4.6) sT = now + 20000 + Math.random() * 15000;
+    if (fc.set(.5 * ease(s / .7) * (1 - ease((s - 3.8) / .8)), ease(b / .11) * (1 - ease((b - .15) / .17)))) dirty = true }
+  const drop = g => { if (fc && fc.g === g) { fc.dispose(); fc = null } g.sk.dispose(); for (const k in g.club) g.club[k].geometry.dispose() };
   function wear() { const n = ++seq, who = w; Promise.all([loadGolfer(THREE, who, 1), needFont(V[who].txtf)]).then(([B]) => { if (!open || n !== seq) return; const k = pack(V[who]), G = dress(THREE, B, k ? who + "~" + k : who); if (g) { hold.remove(g.obj); drop(g) } if (cur && cur !== cur.base) cur.free();
       cur = G; cur.base = G === B ? G : null; g = stand(G); hold.add(g.obj); $(".ld").hidden = true; dirty = true }).catch(e => { console.warn(e); $(".ld").hidden = false; $(".ld").textContent = "Postava sa nenačítala, skús to znova." }) }
   function frame() { if (!open) return; raf = requestAnimationFrame(frame); if (!R) return; const a = cv.clientWidth, b = cv.clientHeight; if (!a || !b) return; if (a !== W || b !== H) { W = a; H = b; R.setSize(a, b, false); C.aspect = a / b; C.updateProjectionMatrix(); dirty = true }
-    regrip(performance.now()); const q = view(), ty = atW() ? wr.y : q[0] * (cur ? cur.scale : 1), k = .16, d0 = rotT - rot, d1 = ty - cy, d2 = q[1] - ch; const e0 = zT - zm, e1 = oxT - ox, e2 = oyT - oy; if (Math.abs(e0) + (Math.abs(e1) + Math.abs(e2)) * 3 > .002) { zm += e0 * .3; ox += e1 * .3; oy += e2 * .3; dirty = true } if (Math.abs(d0) + Math.abs(d1) + Math.abs(d2) > .0008) { rot += d0 * k; cy += d1 * k; ch += d2 * k; dirty = true } if (!dirty) return; dirty = false;
+    regrip(performance.now()); mien(performance.now()); const q = view(), ty = atW() ? wr.y : q[0] * (cur ? cur.scale : 1), k = .16, d0 = rotT - rot, d1 = ty - cy, d2 = q[1] - ch; const e0 = zT - zm, e1 = oxT - ox, e2 = oyT - oy; if (Math.abs(e0) + (Math.abs(e1) + Math.abs(e2)) * 3 > .002) { zm += e0 * .3; ox += e1 * .3; oy += e2 * .3; dirty = true } if (Math.abs(d0) + Math.abs(d1) + Math.abs(d2) > .0008) { rot += d0 * k; cy += d1 * k; ch += d2 * k; dirty = true } if (!dirty) return; dirty = false;
     hold.rotation.y = rot; const D0 = Math.max(ch, ch * .62 / C.aspect) / (2 * Math.tan(C.fov * Math.PI / 360)) * 1.06, f = 1 - Math.min(1, Math.max(0, (ch - .36) / .3)), fx = atW() || f > .3 ? (wr.x * Math.cos(rot) + wr.z * Math.sin(rot)) * (atW() ? 1 : 0) : 0, near = atW() ? wr.z * Math.cos(rot) - wr.x * Math.sin(rot) : 0;
     if (C.zoom !== zm) { C.zoom = zm; C.updateProjectionMatrix() } vh = Math.max(ch, ch * .62 / C.aspect) * 1.06; C.position.set(fx, cy + D0 * .07, D0 + near); C.lookAt(fx, cy, near); C.translateX(ox); C.translateY(oy); R.render(S, C) }
   // v677 (Martin 30.12.: „pri príprave postavy umožni aj zoom“): dva prsty alebo koliesko = priblíženie k tomu miestu, + a − vpravo; jeden prst do strán otáča, pri priblížení hore a dole posúva. Dvojklik = pôvodný záber.

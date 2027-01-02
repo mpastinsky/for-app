@@ -2,10 +2,11 @@
 // Volá sa zvnútra hairWoman (H = jej pomocné funkcie). Počíta sa v priestore posunutom o +2 cm (stred lebky golfistky), hairf.js výsledok posunie späť.
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI, D = PI / 180;
 const add3 = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+import { bald } from "./hair.js";
 export const DY = .02;   // posun priestoru
 
 export function men(n, H) {
-  const { cap, Q, strip, at, dirOf, ang, polar, grid, sweep, line, dens, rnd, w0, smooth, wisp } = H, CR = nrm([.10, 1, -.55]);   // CR = vír na temene
+  const { cap, Q, strip, at, dirOf, ang, polar, grid, sweep, line, dens, rnd, w0, smooth, wisp, C: HC } = H, CR = nrm([.10, 1, -.55]);   // CR = vír na temene
   const D2 = d => [Math.atan2(d[0], d[2]), Math.acos(Math.max(-1, Math.min(1, d[1])))], yOf = d => { const A = D2(d); return at(A[0], A[1], 0)[1] };
   const roots = (N, qm, fn) => { const c = 1 - Math.cos(qm); for (let i = 0; i < N; i++) fn(dirOf(i * 2.399963 + w0(-.05, .05), Math.acos(1 - (i + rnd()) / N * c)), i) };
   // cesta prameňa po lebke: f = smer česania, L dĺžka, h(t) výška nad kožou, end = najnižšia výška konca
@@ -64,4 +65,10 @@ export function men(n, H) {
     const end = a => { const c = Math.abs(a); return c < .95 ? Y(1.772) + .008 * ss(.5, .95, c) : Y(mix(1.764, 1.730, ss(1.3, 2.6, c))) };
     roots(700, 1.75, d => { const y = yOf(d), A = D2(d); if (y < line(A[0]) + .002 || y < Y(mix(1.766, 1.742, ss(1.6, 2.6, Math.abs(A[0]))))) return; const lay = rnd(), L = w0(.042, .070), hh = w0(.010, .022) * mix(.35, 1, ss(.1, .75, d[1])), sx = w0(-.7, .7), sz = w0(-.4, .5), q = add3(d, CR, -.9), P0 = path(d, (e, t) => add3(add3(e, CR, -1.02), [sx, -.15, sz], 1), L, t => .004 + hh * (.5 + .5 * lay) * Math.sin(Math.min(1, .12 + t * .72) * PI), 22, end(Math.atan2(q[0], q[2])) + w0(-.006, .008)), len = P0.reduce((s, p, j) => j ? s + Math.hypot(...add3(p, P0[j - 1], -1)) : 0, 0), R = w0(.0050, .0080) * mix(.75, 1, lay), ct = len / w0(.022, .032), dir = rnd() < .5 ? -1 : 1, ph = w0(0, 6);
       const m = 2; for (let k = 0; k < m; k++) strip(wave(P0, R * dir, R * .85, ct, ph + (k ? w0(.2, .5) : 0), .12), w0(.0026, .0046), { lay: mix(.1, 1, lay), tip: .45, root: .65, arch: .45 }) }) }
+
+  // v752: plešina – husté krátke vlasy na bokoch a vzadu, na temene holá koža, okolo nej a vpredu riedke; prešedivené vlásky ako na fotke
+  if (n === 9) roots(20000, 2.35, d => { const A = D2(d), y = yOf(d), a = Math.abs(A[0]), l = line(A[0]); if (y < l + .001) return; const b = bald(d), ov = ss(1.22, 1.30, a) * (1 - ss(1.60, 1.70, a)), lo = ov > .5 ? Y(1.757) : undefined, ed = ss(0, .022, y - l), k = b * mix(.45, 1, ed); if (lo && y < lo + .003 || rnd() > (d[2] < .1 ? .02 : 0) + .97 * Math.pow(b, 1.5)) return;
+    const F = ss(.1, .6, d[2]) * ss(.4, .8, d[1]), s = [w0(-.5, .5), 0, w0(-.4, .4)], gr = rnd() < .16, lu = ss(.1, .9, HC[1]), L = mix(.010, mix(.023, .020, F), k) * w0(.7, 1.25), h = mix(.0012, mix(.0055, .016, F), k) * w0(.6, 1.3), dn = ss(.75, .25, d[1]);
+    const P = path(d, e => add3(add3([0, -1.1 * dn, -.35 * dn * ss(1.2, 1.7, a)], add3(e, CR, -1), mix(1.3, .5, dn)), add3(s, [0, .4, .35], F), mix(.3, .8, F)), L, t => .0004 + h * (F > .5 ? t : Math.sin(Math.min(1, .1 + t * .72) * PI)), 3, lo); if (hid(P)) return;
+    strip(P, mix(.00035, .00092, k) * w0(.8, 1.2), { tone: (gr ? mix(3, 1.35, lu) : w0(.7, 1.05)) * mix(.85, 1, k), lay: w0(0, .6), root: .8, tip: gr ? .5 : .1, arch: .2, v0: .1, v1: .97, fine: 1, wt: t => ss(-.2, .3, t) * (1 - .8 * t * t) }) });
 }
