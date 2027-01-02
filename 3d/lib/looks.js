@@ -34,7 +34,7 @@ export const LOOKN = 4;
 // ===== v665 (Martin 30.12.: „aby si hráč mohol modifikovať svoju postavu … nohavice, tričká, okuliare, tvár, topánky, hodinky, niečo ako v Simse“): vlastná podoba =
 // kľúč "m~kód" / "f~kód". Kód = jeden znak (0–9 a–z) na každú položku z ITEMS v tomto poradí, nuly na konci sa vynechajú; 0 = pôvodný vzhľad, prázdny kód = pôvodná postava.
 // Nové položky pridávaj len na KONIEC zoznamu (a nové možnosti na koniec možností), inak sa hráčom zmenia uložené postavy. Farba trička musí ostať prvá (tvbridge.js lookKey).
-export const ITEMS = ["shirt", "pattern", "shirt2", "legs", "legc", "cap", "shoe", "shoeb", "glass", "frame", "watch", "glove", "skin", "face", "iris", "hair", "beard", "ear", "lip", "hat", "hairs", "fig", "bcol", "shoet", "lens", "shtype", "belt", "beltc", "txtf", "txtc"];
+export const ITEMS = ["shirt", "pattern", "shirt2", "legs", "legc", "cap", "shoe", "shoeb", "glass", "frame", "watch", "glove", "skin", "face", "iris", "hair", "beard", "ear", "lip", "hat", "hairs", "fig", "bcol", "shoet", "lens", "shtype", "belt", "beltc", "txtf", "txtc", "txhf", "txhc"];   // txh* = písmo a farba nápisu na čiapke
 const COL = ["", "#f4f5f6", "#1e2025", "#85898f", "#26345c", "#3a68c0", "#7fb2e6", "#b3262e", "#1d8456", "#f0c832", "#ee8a1f", "#d8386f", "#6f3fa3", "#d9caa8", "#1fa08a", "#6b4a33"];
 export const CNAME = ["Pôvodná", "Biela", "Čierna", "Sivá", "Tmavomodrá", "Modrá", "Svetlomodrá", "Červená", "Zelená", "Žltá", "Oranžová", "Ružová", "Fialová", "Béžová", "Tyrkysová", "Hnedá"];
 const ORIG = { m: { shirt: "#3b4f73", cap: "#f1f1f1", legc: "#8b8b90", shoe: "#141c33" }, f: { shirt: "#5a8ad0", cap: "#f1f1f1", legc: "#f1f1f3", shoe: "#a9b2c6" } };
@@ -53,8 +53,9 @@ const PAT = ["Jednofarebné", "Prúžky", "Široký pruh", "Farebné rukávy", "
 const EAR = ["Žiadne", "Zlaté kruhy", "Strieborné kruhy", "Perly", "Modré", "Červené"], LIP = ["", "#b8323f", "#d23a5c", "#c8705a", "#8e2f3c"];
 const CORD = [0, 1, 3, 2, 13, 15, 7, 11, 10, 9, 8, 14, 6, 5, 4, 12];   // v684: poradie farieb v ponuke podľa odtieňa (uložené čísla sú pôvodné)
 const sw = (a, o) => CORD.map(v => ({ c: a[v] || o, n: CNAME[v], v })), tx = a => a.map(n => ({ n })), sk0 = { m: "#d99a70", f: "#eebf9f" };
+const txRows = (t, f, c, na) => [{ k: t, n: `Vlastný nápis na ${na} namiesto ${CLUBN}`, na, max: TXTN }, { k: f, n: "Písmo nápisu", o: TFONT.map((q, i) => ({ n: q[0], f: fam(i), i })), both: 1 }, { k: c, n: "Farba nápisu", o: sw(COL, "").map((o, i) => i ? o : { n: "Automatická" }), both: 1 }];
 // ponuka pre výber postavy (lib/wardrobe.js): skupiny → riadky { k: položka, n: názov, o: možnosti { n: text } alebo { c: farba }, on(v): kedy má riadok zmysel }
-// o[].v = uložené číslo možnosti, keď sa líši od poradia v ponuke; riadok { k: "txt" } = textové pole
+// o[].v = uložené číslo možnosti, keď sa líši od poradia v ponuke; riadok bez o (txt, txth) = textové pole
 export function menu(w) {
   const O = ORIG[w], f = w === "f", mul = (h, m) => m ? "#" + rgb(h).map((v, i) => Math.min(255, Math.round(v * m[i])).toString(16).padStart(2, "0")).join("") : h, nm = (a, N) => a.map((o, i) => ({ ...o, n: N[i] })), ord = (a, O) => O.map(v => ({ ...a[v], v }));
   const pick = (N, ...a) => a.map(v => ({ n: N[v], v })), BRD = ["Jemné strnisko", "Hladko oholený", "Bradka", "Plná brada", "Fúzy", "Vikingská brada", "Strnisko", "Vikingské fúzy"], LG = LEGS[w];
@@ -70,23 +71,25 @@ export function menu(w) {
       { id: "legs", n: f ? "Sukňa a nohavice" : "Nohavice", rows: [...(f ? [{ k: "legs", n: "Sukňa", o: pick(LG, 0, 1, 4) }] : []), { k: "legs", n: "Dlhé nohavice", o: f ? pick(LG, 5, 6, 7, 8, 3) : pick(LG, 5, 6, 7, 8, 0, 1, 2) }, { k: "legs", n: "Šortky", o: f ? pick(LG, 2) : pick(LG, 3, 4) }, { k: "legc", n: "Farba", o: sw(COL, O.legc).map((o, i) => i ? o : { n: "Pôvodná" }) }] },
       { id: "belt", n: "Opasok", rows: [{ k: "belt", n: "Typ opaska", o: [...(f ? [{ n: "Bez opaska", v: 0 }] : []), ...BELTS.map((n, i) => ({ n, v: !f && !i ? 0 : i + 1 }))] }, { k: "beltc", n: "Farba opaska", o: sw(COL, "#1f2023").map((o, i) => i ? o : { n: "Pôvodná" }), on: v => !f || v.belt > 0 }] },
       { id: "shoe", n: "Topánky", rows: [{ k: "shoet", n: "Typ topánok", o: tx(["Klasické", "Kožené", "Športové"]) }, { k: "shoeb", n: "Farba celej topánky", o: sw(COL, "#f1f1f3") }, { k: "shoe", n: "Farba spodného pásu", o: sw(COL, "#6d4a3e").map((o, i) => i ? o : { n: "Pôvodná" }) }] },
-      { id: "logo", n: "Nápis", rows: [{ k: "txt", n: "Vlastný nápis namiesto " + CLUBN, max: TXTN }, { k: "txtf", n: "Písmo nápisu", o: TFONT.map((q, i) => ({ n: q[0], f: fam(i), i })), both: 1 }, { k: "txtc", n: "Farba nápisu", o: sw(COL, "").map((o, i) => i ? o : { n: "Automatická" }), both: 1 }] }] },
+      { id: "logo", n: "Nápis", rows: txRows("txt", "txtf", "txtc", "tričku") }] },
     { n: "Doplnky", tabs: [
       { id: "cap", n: "Šiltovka", rows: [{ k: "hat", n: "Typ", o: [...(f ? [2, 0, 3, 4] : [0, 2, 3, 4]).map((v, i) => ({ n: HATS[i], v })), { n: "Bez pokrývky", v: 1 }] }, { k: "cap", n: "Farba", o: sw(COL, O.cap).map((o, i) => i ? o : { n: "Pôvodná" }), on: v => v.hat !== 1 }] },
+      { id: "capt", n: "Nápis na čiapke", rows: txRows("txth", "txhf", "txhc", "čiapke") },
       { id: "glass", n: "Okuliare", rows: [{ k: "glass", n: "Typ", o: [{ n: "Žiadne", v: 0 }, ...EYE.map((n, i) => ({ n, v: 7 + i }))] }, { k: "frame", n: "Farba rámu", o: FRAMES.map(([c, n], i) => i ? { c: c === "tort" ? "radial-gradient(circle at 30% 35%,#8a4d20 0 22%,#0000 40%),radial-gradient(circle at 70% 65%,#7a4119 0 20%,#0000 42%),#2a160d" : c, n } : { n }), on: v => v.glass > 0 }, { k: "lens", n: "Farba skiel", o: LENSES.map(([c, n], i) => i ? { c, n } : { n }), on: v => v.glass > 0 }] },
       { id: "watch", n: "Hodinky", rows: [{ k: "watch", n: "Typ hodiniek", o: w === "m" ? pick(WATCH.m, 1, 0, 2, 3, 4, 5) : tx(WATCH.f) }] },
       { id: "glove", n: "Rukavica", rows: [{ k: "glove", n: "Farba golfovej rukavice", o: sw(COL, "#ecebe6") }] },
       ...(f ? [{ id: "ear", n: "Náušnice", rows: [{ k: "ear", n: "Typ náušníc", o: tx(EAR) }] }] : [])] } ];
 }
 // v677 (Martin 30.12.: „pridaj možnosť vlastného textu miesto loga Apex“): nápis je za kódom po pomlčke, každý znak = 4 znaky (číslo Unicode v sústave 36) – kľúč postavy tak ostane z [0-9a-z-]
-// v690: CODE_RE = najviac 32 položiek v ITEMS; TV (addProf v airconsole/tvbridge.js) pustí 64
-export const TXTN = 12, CODE_RE = /^[0-9a-z]{0,32}(-([0-9a-z]{4}){1,12})?$/;
+// v690: CODE_RE = najviac 40 položiek v ITEMS; TV (addProf v airconsole/tvbridge.js) pustí 64
+// v755 (Martin 2. 1. 2027: „nápis na tričku daj nezávisle s nápisom na čiapke“): za kódom sú dva nápisy položky-tričko-čiapka. Staré kódy bez tretej časti majú na čiapke to isté čo na tričku
+export const TXTN = 12, CODE_RE = /^[0-9a-z]{0,40}(-([0-9a-z]{4}){0,12}){0,2}$/;
 export const cleanTxt = (s, end) => { s = String(s || "").normalize("NFC").replace(/[^\p{L}\p{N} .&'’!?+\-#/]/gu, "").replace(/[^\u0020-\uffff]/g, "").replace(/ +/g, " ").replace(/^ /, "").slice(0, TXTN); return end ? s.trim() : s };
 export const badTxt = s => badWord(s);
 const enc = s => [...s].map(c => c.charCodeAt(0).toString(36).padStart(4, "0")).join(""), dec = s => (s.match(/.{4}/g) || []).map(q => String.fromCharCode(parseInt(q, 36))).join("");
-export const okCode = c => { if (typeof c !== "string" || !CODE_RE.test(c)) return ""; const [a, t] = c.split("-"), m = a.replace(/0+$/, ""); return t ? (m || "0") + "-" + t : m };
-export const unpack = c => { const v = {}, [a, t] = okCode(c).split("-"); ITEMS.forEach((k, i) => v[k] = parseInt(a[i] || "0", 36)); if (!PATO.includes(v.pattern)) v.pattern = 0; if (v.fig === 3) v.fig = 4; if (!FACEV.includes(v.face)) v.face = 0; if (OLDG[v.glass]) { const g = OLDG[v.glass]; v.glass = g[0]; v.lens = v.lens || g[1] } const s = t ? cleanTxt(dec(t), 1) : ""; v.txt = s && !badTxt(s) ? s : ""; return v };
-export const pack = v => { const m = ITEMS.map(k => (v[k] || 0).toString(36)).join("").replace(/0+$/, ""), s = cleanTxt(v.txt, 1); return s && !badTxt(s) ? (m || "0") + "-" + enc(s) : m };
+export const okCode = c => { if (typeof c !== "string" || !CODE_RE.test(c)) return ""; const [a, t, h] = c.split("-"), m = a.replace(/0+$/, ""); return h !== undefined ? [m || "0", t, h].join("-") : t ? (m || "0") + "-" + t : m };
+export const unpack = c => { const v = {}, [a, t, h] = okCode(c).split("-"), tx = t => { const s = t ? cleanTxt(dec(t), 1) : ""; return s && !badTxt(s) ? s : "" }; ITEMS.forEach((k, i) => v[k] = parseInt(a[i] || "0", 36)); if (!PATO.includes(v.pattern)) v.pattern = 0; if (v.fig === 3) v.fig = 4; if (!FACEV.includes(v.face)) v.face = 0; if (OLDG[v.glass]) { const g = OLDG[v.glass]; v.glass = g[0]; v.lens = v.lens || g[1] } v.txt = tx(t); if (h === undefined) { v.txth = v.txt; v.txhf = v.txtf; v.txhc = v.txtc } else v.txth = tx(h); return v };
+export const pack = v => { const m = ITEMS.map(k => (v[k] || 0).toString(36)).join("").replace(/0+$/, ""), e = s => { s = cleanTxt(s, 1); return s && !badTxt(s) ? enc(s) : "" }, t = e(v.txt), h = e(v.txth); return t || h || v.txtf || v.txtc || v.txhf || v.txhc ? [m || "0", t, h].join("-") : m };
 // kód → podoba pre dress(); položka 0 sa vynechá = ostane pôvodná textúra
 function custom(who, code) {
   const v = unpack(code), f = who === "f", L = { free: 1 }, c = k => COL[v[k]] || "", o = c("shirt") || ORIG[who].shirt, dk = h => rgb(h).reduce((s, q, i) => s + q * [.3, .59, .11][i], 0) < 150;
@@ -96,7 +99,7 @@ function custom(who, code) {
   L.st = v.shtype < SHIRTS.length ? v.shtype : 0; if (L.st) { const d = SDEF[L.st]; L.shirt = L.shirt || d[0]; L.s2 = c("shirt2") || d[1]; if (L.st === 4) L.pat = 0; if (L.pat) L.shirt2 = c("shirt2") || (dk(L.shirt) ? "#f4f5f6" : "#26345c") }
   if (L.st) L.trim = L.shirt; else if (f && L.shirt) L.trim = L.shirt === "#f4f5f6" ? "#c9ced6" : "#ffffff";
   L.tr = v.legs > 4 && v.legs < 9 ? v.legs - 4 : 0; L.legs = v.legs < 5 ? v.legs : L.tr && f ? 3 : 0; L.leg = c("legc") || TCOL[L.tr] || (f ? L.legs === 3 ? "#26345c" : "" : ""); L.legO = ORIG[who].legc;
-  L.cap = c("cap"); if (L.cap) L.txt = dk(L.cap) ? "#f4f4f4" : "#0f1931"; L.shoe = c("shoe"); L.shoeb = c("shoeb"); L.shoet = v.shoet < 3 ? v.shoet : 0; L.skin = skinOf(v.skin, who); L.pale = v.skin > 5; L.tfont = v.txtf < TFONT.length ? v.txtf : 0; L.tcol = c("txtc"); L.txt2 = v.txt || (L.tfont || L.tcol ? CLUBN : ""); L.logo = own(L.tcol, L.shirt || o) || (rgb(L.shirt || o).reduce((s, q, i) => s + q * [.3, .59, .11][i], 0) > 185 ? "#1b2a4a" : "#eef0f2"); L.iris = IRIS[v.iris] || ""; L.hair = HAIR[v.hair] || "";
+  L.cap = c("cap"); if (L.cap) L.txt = dk(L.cap) ? "#f4f4f4" : "#0f1931"; L.shoe = c("shoe"); L.shoeb = c("shoeb"); L.shoet = v.shoet < 3 ? v.shoet : 0; L.skin = skinOf(v.skin, who); L.pale = v.skin > 5; L.tfont = v.txtf < TFONT.length ? v.txtf : 0; L.tcol = c("txtc"); L.txt2 = v.txt || (L.tfont || L.tcol ? CLUBN : ""); L.hfont = v.txhf < TFONT.length ? v.txhf : 0; L.hcol = c("txhc"); L.htxt = v.txth; L.logo = own(L.tcol, L.shirt || o) || (rgb(L.shirt || o).reduce((s, q, i) => s + q * [.3, .59, .11][i], 0) > 185 ? "#1b2a4a" : "#eef0f2"); L.iris = IRIS[v.iris] || ""; L.hair = HAIR[v.hair] || "";
   L.face = FACES[Math.max(0, FACEV.indexOf(v.face))];
   if (f) { L.freckles = v.beard; L.lip = LIP[v.lip] || "" } else { L.bs = v.beard < BEARDS.length ? v.beard : 0; L.bcol = HAIR[v.bcol] || "" }
   L.nocap = v.hat === 1; L.hat = [f ? 1 : 0, -1, f ? 0 : 1, 2, 3][v.hat] ?? (f ? 1 : 0); L.capc = L.cap || HATCOL[Math.max(0, L.hat)]; L.hs = v.hairs < HAIRS[who].length ? v.hairs : 0; L.fig = v.fig < FIGS[who].length ? v.fig : 0;
@@ -108,7 +111,7 @@ const lookFor = key => LOOKS[key] || (key[1] === "~" && okCode(key.slice(2)) ? c
 const E = { m: { ey: 1.7415, ex: .03, my: 1.6695 }, f: { ey: 1.7521, ex: .0338, my: 1.687 } };   // stred očí a úst v modeli
 // farba nápisu platí pre tričko aj šiltovku; kde by splynula s látkou, ostane automatická
 const own = (c, bg) => { if (!c) return ""; const a = rgb(c), b = rgb(bg); return Math.hypot((a[0] - b[0]) * .55, (a[1] - b[1]) * .77, (a[2] - b[2]) * .33) < 26 ? "" : c };
-export const fontOf = key => key && key[1] === "~" ? unpack(key.slice(2)).txtf : 0;
+export const fontsOf = key => { if (!key || key[1] !== "~") return []; const v = unpack(key.slice(2)); return [v.txtf, v.txhf] };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
 
 function paint(G, L) {
@@ -159,7 +162,7 @@ function paint(G, L) {
 const fitTxt = (x, t, X, Y, W, H, sx = 1, fi = 0) => { x.save(); x.font = fontCss(fi, H); Y -= H * rise(fi); x.textAlign = "center"; x.textBaseline = "alphabetic"; const w = x.measureText(t).width * sx + H * .12, s = Math.min(1, W / w); x.translate(X, Y - (1 - s) * H * .36); x.scale(s * sx, s); x.fillText(t, 0, 0); x.restore() };
 function capText(G, L, x, k) {
   const f = G.who === "f", [X, Y, W, H] = (f ? [741, 656, 55, 20] : [726, 610, 85, 34]).map(v => v * k), d = 8 * k; x.drawImage(x.canvas, X - 3 * k, Y - H - d - 3 * k, W + 6 * k, H + d, X - 3 * k, Y - 4 * k, W + 6 * k, H + d);
-  x.fillStyle = own(L.tcol, L.cap || ORIG[G.who].cap) || (L.cap ? L.txt : f ? "#4c72bd" : "#0f1931"); fitTxt(x, L.txt2, X + W / 2, Y + H * .98, f ? 92 * k : 150 * k, H * 1.36, 1, L.tfont) }
+  x.fillStyle = own(L.hcol, L.cap || ORIG[G.who].cap) || (L.cap ? L.txt : f ? "#4c72bd" : "#0f1931"); fitTxt(x, L.htxt || CLUBN, X + W / 2, Y + H * .98, f ? 92 * k : 150 * k, H * 1.36, 1, L.hfont) }
 const LW = .1, LH = .025;   // plôška s vlastným nápisom na hrudi (m)
 function chestPatch(THREE, G) {   // pôvodná plôška (mriežka 13 × 3) sa roztiahne na LW × LH a priľne k hrudi
   const A = G.alpha.attributes, U = A.uv, P = A.position.array.slice(), v = []; for (let i = 0; i < U.count; i++) if (U.getY(i) * 512 > 265 && U.getY(i) * 512 < 330 && P[i * 3 + 1] < 1.6) v.push(i);
@@ -413,7 +416,7 @@ export function dress(THREE, G, key) {
   if (L.st) { const c = rgb(L.shirt); shirtMat(THREE, G, mat, L.st, L.s2, (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255, SH) }
   { const n = L.tr || (G.who === "m" ? [0, 7, 0, 6, 5][L.legs] || 0 : 0), mu = muscles(G.who, L.fig || 0) * (G.who === "f" ? .5 : 1); if (n) trousersMat(THREE, G, mat, n, L.leg || L.legO); if (mu) muscleMat(THREE, G, mat, mu); faceMat(THREE, G, mat, L.face || FACES[0], E[G.who]); softShade(mat) }   // v686: aj šortky a káro sú ostré
   polo(THREE, G, L, R); R.trimmat = [softShade(Object.assign(mat.clone(), { vertexColors: true, transparent: true }), 1), new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .3, metalness: .02 }), new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, depthWrite: false })];
-  if (L.hat >= 0) { const q = rgb(L.capc), dk = q[0] * .3 + q[1] * .59 + q[2] * .11 < 140; R.hat = hat(THREE, G, { type: L.hat, col: L.capc, txt: L.txt2 || CLUBN, font: L.tfont || 0, tcol: own(L.tcol, L.capc) || (L.txt && L.cap ? L.txt : L.hat === 2 && !L.cap ? "#1d93de" : dk ? "#f4f4f4" : G.who === "f" && L.hat < 2 ? "#4c72bd" : L.hat === 3 ? "#4a4c50" : "#1a2340") }) }   // v685: pokrývky hlavy majú vlastnú sieť (hats.js)
+  if (L.hat >= 0) { const q = rgb(L.capc), dk = q[0] * .3 + q[1] * .59 + q[2] * .11 < 140; R.hat = hat(THREE, G, { type: L.hat, col: L.capc, txt: L.htxt || CLUBN, font: L.hfont || 0, tcol: own(L.hcol, L.capc) || (L.txt && L.cap ? L.txt : L.hat === 2 && !L.cap ? "#1d93de" : dk ? "#f4f4f4" : G.who === "f" && L.hat < 2 ? "#4c72bd" : L.hat === 3 ? "#4a4c50" : "#1a2340") }) }   // v685: pokrývky hlavy majú vlastnú sieť (hats.js)
   let lt = null; if (L.txt2 || L.logo && L.logo !== "#eef0f2") { lt = tex(logoTex(G, L)); R.amat = G.amat.clone(); R.amat.map = lt }
   let h = null; if (hp) { h = tex(paintHand(G, L)); R.hmat = G.hmat.clone(); R.hmat.map = h } { const g = W ? handGeo(THREE, G.handAll || G.hand, W !== "none") : G.hand, o = R.hand = new THREE.BufferGeometry(), a = g.attributes.position; for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(capTubes(THREE, g)); o.boundingSphere = g.boundingSphere; const q = new THREE.BufferAttribute(new Float32Array(a.count * 3), 3); for (let i = 0; i < a.count; i++) q.setXYZ(i, a.getX(i), a.getY(i), a.getZ(i)); o.setAttribute("position", strap(G, o, gloveFit(G, o, wrists(G, q, L.fig || 0), R.body.attributes.position), R.body.attributes.position)) }
   let pl = null; if (L.fig === 4) { Object.defineProperty(R, "play", { enumerable: false, get: () => pl || (pl = polo(THREE, G, L, { ...R, ...shape(THREE, G, L, 1), hang: R.hang })) }) }   // tučná a obézna figúra pri údere (golfer.js makePlayer)
