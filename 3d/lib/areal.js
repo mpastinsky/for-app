@@ -662,7 +662,7 @@ export async function buildAreal(THREE, o) {
   for (let k = 0; k < 2500; k++) { g.fillStyle = rnd() < .5 ? "rgba(90,130,50,.10)" : "rgba(150,180,90,.10)"; g.beginPath(); g.arc(rnd() * TW, rnd() * TH, (4 + rnd() * 10) * PPM, 0, 7); g.fill() }
   const fl = (P, c) => { path(P); g.fillStyle = c; g.fill() };
   const READY = AP.ready || [];
-  if (AK) { for (const P of [...(AK.woods || []), ...(AK.groves || []).map(G => G.p)]) fl(P.map(akp), "#55783a"); for (const P of AK.fairways || []) fl(P.map(akp), "#74b04a") }
+  if (AK) { for (const P of [...(AK.woods||[]).map((P,i)=>(((AK.woodsThin||[])[i]||{}).area)||P), ...(AK.groves || []).map(G => G.p)]) fl(P.map(akp), "#55783a"); for (const P of AK.fairways || []) fl(P.map(akp), "#74b04a") }
   for (const h of READY) for (const P of (AP.mow && AP.mow[h]) || []) fl(P, "#74b04a");
   for (const P of AP.water || []) { path(P); g.lineWidth = 2.5 * PPM; g.strokeStyle = "#6f9a4a"; g.stroke(); g.fillStyle = "#3d7397"; g.fill() }
   for (const T of AP.teeboxes || []) fl(T.p, "#86c45a");
@@ -713,8 +713,9 @@ export async function buildAreal(THREE, o) {
     for (const t of AK.row || []) { const [e, n] = akp(t); addT(e, n, 2.6, 8, own !== "apex") }
     let s2 = 7; const r2 = () => ((s2 = (s2 * 16807) % 2147483647) / 2147483647), pip = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++)if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
     // v483: preriedené lesy akadémie (AK.woodsThin[wi] = {max, gap}) aj v okolí jamiek 18-ky
-    [...(AK.woods || []), ...(AK.groves || []).map(G => G.p)].forEach((P, wi) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), WT = (AK.woodsThin || [])[wi], WP = [];
-      for (let x = Math.min(...xs); x < Math.max(...xs); x += 8) for (let y = Math.min(...ys); y < Math.max(...ys); y += 8) { const px = x + (r2() - .5) * 6, py = y + (r2() - .5) * 6; if (pip(P, px, py)) { if ((AK.objects || []).some(O => O.clr && Math.hypot(px - O.p[0], py - O.p[1]) < O.clr)) continue;   /* v484: pivnica/kôlňa v parku */ if (WT && wi < (AK.woods || []).length) { if (WP.length >= WT.max || WP.some(q => Math.hypot(px - q[0], py - q[1]) < WT.gap)) continue; WP.push([px, py]) } const [e, n] = akp([px, py]); addT(e, n, 3 + r2() * 1.5, 9 + r2() * 4, own !== "apex") } } }) }
+    [...(AK.woods || []), ...(AK.groves || []).filter(G => G.n !== 0).map(G => G.p)].forEach((P, wi) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), WT = (AK.woodsThin || [])[wi], WP = [];
+      for (let x = Math.min(...xs); x < Math.max(...xs); x += 8) for (let y = Math.min(...ys); y < Math.max(...ys); y += 8) { const px = x + (r2() - .5) * 6, py = y + (r2() - .5) * 6; if (pip(P, px, py)) { if ((AK.objects || []).some(O => O.clr && Math.hypot(px - O.p[0], py - O.p[1]) < O.clr)) continue;   /* v484: pivnica/kôlňa v parku */ if (WT && wi < (AK.woods || []).length) { if (WP.length >= WT.max || WP.some(q => Math.hypot(px - q[0], py - q[1]) < WT.gap)) continue; WP.push([px, py]) } const [e, n] = akp([px, py]); addT(e, n, 3 + r2() * 1.5, 9 + r2() * 4, own !== "apex") } }
+      if (WT && WT.pts && wi < (AK.woods || []).length) for (const [px, py, h] of WT.pts) { const [e, n] = akp([px, py]); addT(e, n, h * .34, h, own !== "apex") } }) }
   if (TR.length) { const { lowTrees } = await import("./treeshapes.js");   // tvar a farba podľa druhu (apex.json trees[k][5])
     const LT = lowTrees(THREE, TR, V, hA, o.drive ? { track: 1 } : {}); for (const I of LT) G.add(I);
     if (o.drive && o.SPK) nearT = nearTrees(THREE, G, o.SPK, TR, LT, V, hA, L) }
