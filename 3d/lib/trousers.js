@@ -10,14 +10,56 @@ export function slimLegs(G, P) {
 }
 // žena: nohavice nemajú sukňový pás, ich horný okraj sa vytiahne až k tričku a pás dokreslí látka
 export function waistUp(G, P) {
-  const U = G.body.attributes.uv, I = G.body.index.array, N = P.length / 3, inS = i => { const u = U.getX(i) * 1024, v = U.getY(i) * 1536; return u > 616 && u < 648 && v > 411 && v < 509 }, key = i => [0, 1, 2].map(j => Math.round(P[i * 3 + j] * 2e4)).join(), E = new Map(), at = new Map(), C = [.001, .035], ang = (x, z) => Math.atan2(x - C[0], z - C[1]);
+  const P0 = G.body.attributes.position.array, U = G.body.attributes.uv, I = G.body.index.array, N = P.length / 3, inS = i => { const u = U.getX(i) * 1024, v = U.getY(i) * 1536; return u > 616 && u < 648 && v > 411 && v < 509 }, key = i => [0, 1, 2].map(j => Math.round(P0[i * 3 + j] * 2e4)).join(), E = new Map(), at = new Map(), C = [.001, .035], ang = (x, z) => Math.atan2(x - C[0], z - C[1]);
   for (let i = 0; i < N; i++) if (inS(i)) { const k = key(i); at.has(k) ? at.get(k).push(i) : at.set(k, [i]) }
   for (let t = 0; t < I.length; t += 3) if (inS(I[t])) for (let j = 0; j < 3; j++) { const a = key(I[t + j]), b = key(I[t + (j + 1) % 3]); if (a === b) continue; const e = a < b ? a + "|" + b : b + "|" + a; E.set(e, (E.get(e) || 0) + 1) }
-  const R = []; for (let i = 0; i < N; i++) { const v = U.getY(i) * 1536; if (U.getX(i) < .5 && v > 514 && v < 516) R.push([ang(P[i * 3], P[i * 3 + 2]), Math.hypot(P[i * 3] - C[0], P[i * 3 + 2] - C[1]), P[i * 3 + 1]]) } R.sort((a, b) => a[0] - b[0]); if (!R.length) return 0;
-  const top = new Set(); for (const [e, n] of E) if (n === 1) for (const k of e.split("|")) if (P[at.get(k)[0] * 3 + 1] > 1.075) top.add(k);
+  const R = []; for (let i = 0; i < N; i++) { const v = U.getY(i) * 1536; if (U.getX(i) < .501 && P0[i * 3 + 1] < 1.3 && v > 514 && v < 516) R.push([ang(P[i * 3], P[i * 3 + 2]), Math.hypot(P[i * 3] - C[0], P[i * 3 + 2] - C[1]), P[i * 3 + 1]]) } R.sort((a, b) => a[0] - b[0]); if (!R.length) return 0;
+  const top = new Set(); for (const [e, n] of E) if (n === 1) for (const k of e.split("|")) if (P0[at.get(k)[0] * 3 + 1] > 1.075) top.add(k);
   const o = []; for (const k of top) { const i0 = at.get(k)[0], a = ang(P[i0 * 3], P[i0 * 3 + 2]); let m = R[0], d = 9; for (const q of R) { let e = Math.abs(q[0] - a); e = Math.min(e, 6.2832 - e); if (e < d) d = e, m = q } const r = m[1] + .0018, q = [C[0] + Math.sin(a) * r, m[2] - .0005, C[1] + Math.cos(a) * r]; for (const i of at.get(k)) { P.set(q, i * 3); o.push([i, q]) } }
-  for (let i = 0; i < N; i++) { const v = U.getY(i) * 1536; if (U.getX(i) >= .5 || v < 516 || v > 562) continue; const x = P[i * 3] - C[0], z = P[i * 3 + 2] - C[1], r = Math.hypot(x, z) || 1; P[i * 3] -= x / r * .012; P[i * 3 + 2] -= z / r * .012 }
+  for (let i = 0; i < N; i++) { const v = U.getY(i) * 1536; if (U.getX(i) >= .501 || P0[i * 3 + 1] > 1.3 || v < 516 || v > 562) continue; const x = P[i * 3] - C[0], z = P[i * 3 + 2] - C[1], r = Math.hypot(x, z) || 1; P[i * 3] -= x / r * .012; P[i * 3 + 2] -= z / r * .012 }
   return o;
+}
+// Martin 2.1.: „oprav chyby“ (diery pod opaskom, odchlípená látka v strede vzadu, schod na stehnách). Nohavice ženy po zmene figúry (P = výsledné polohy, N = normály, J/W = váhy kostí):
+// záhyb vzadu sa vyhladí, horný okraj sa hýbe s pásom a spodný okraj šortiek priľne k nohe, z ktorej pokračuje látka.
+export function seatW(G, P, N, J, W, hem) {
+  const P0 = G.body.attributes.position.array, U = G.body.attributes.uv, I = G.body.index.array, n = P.length / 3, id = new Int32Array(n).fill(-1), H = new Map(), V = [], T = [], leg = [], LT = [];
+  const inS = i => { const u = U.getX(i) * 1024, v = U.getY(i) * 1536; return u > 616 && u < 648 && v > 411 && v < 509 }, inL = i => U.getX(i) < .5 && U.getY(i) < 1 / 3 && P0[i * 3 + 1] < .95 && P0[i * 3 + 1] > .6 && Math.abs(P0[i * 3]) < .3;
+  for (let t = 0; t < I.length; t += 3) { const q = [I[t], I[t + 1], I[t + 2]]; if (q.every(inS)) { T.push(q.map(i => { if (id[i] < 0) { const k = [0, 1, 2].map(j => Math.round(P0[i * 3 + j] * 2e4)).join(); let a = H.get(k); if (a === undefined) { H.set(k, a = V.length); V.push({ v: [], nb: new Set(), y: P0[i * 3 + 1], x: P0[i * 3], z: P0[i * 3 + 2] }) } id[i] = a; V[a].v.push(i) } return id[i] })) } else if (q.every(inL)) LT.push(q) }
+  const E = new Map(); for (const q of T) for (let j = 0; j < 3; j++) { const a = q[j], b = q[(j + 1) % 3]; if (a === b) continue; V[a].nb.add(b); V[b].nb.add(a); const k = a < b ? a + "|" + b : b + "|" + a; E.set(k, (E.get(k) || 0) + 1) } for (const [k, c] of E) if (c === 1) for (const a of k.split("|")) V[a].edge = 1;
+  // okraj šortiek je podhnutý dovnútra a nahor: podhnutý kúsok vypadne, okrajom sa stane jeho prvý vonkajší rad
+  const cut = new Set(); if (hem) for (let z = 0; z < 2; z++) { const low = new Set(V.map((q, a) => q.edge && q.y < .9 ? a : -1).filter(a => a >= 0)); for (let t = T.length - 1; t >= 0; t--) if (T[t].some(a => low.has(a))) { T[t].forEach(a => { if (!low.has(a)) V[a].edge = 1 }); T.splice(t, 1) } for (const a of low) { V[a].off = 1; V[a].edge = 0; for (const i of V[a].v) cut.add(i); for (const q of V) q.nb.delete(a) } }
+  const X = V.map(q => [0, 1, 2].map(j => P[q.v[0] * 3 + j]));
+  for (let z = 0; z < 24; z++) { const Y = X.map(q => q.slice()); V.forEach((q, a) => { if (q.edge || q.off || q.z > .03) return; const w = ss(.045, .012, Math.abs(q.x)) * ss(.93, 1.0, q.y); if (!w) return; const m = [0, 0, 0]; for (const b of q.nb) for (let j = 0; j < 3; j++) m[j] += X[b][j] / q.nb.size; for (let j = 0; j < 3; j++) Y[a][j] += (m[j] - X[a][j]) * w * .6 }); Y.forEach((q, a) => X[a] = q) }
+  // okraj pri páse: váhy najbližšieho bodu pásu, aby sa pri pohybe neoddelil
+  const wb = []; for (let i = 0; i < n; i++) { const v = U.getY(i) * 1536; if (U.getX(i) < .501 && P0[i * 3 + 1] < 1.3 && v > 514 && v < 516) wb.push(i) }
+  const pos = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  V.forEach((q, a) => { if (!q.edge || q.y < 1) return; let m = 9, k = -1; for (const i of wb) { const e = d2(pos(i), X[a]); if (e < m) m = e, k = i } if (k >= 0) for (const i of q.v) for (let j = 0; j < 4; j++) { J[i * 4 + j] = J[k * 4 + j]; W[i * 4 + j] = W[k * 4 + j] } });
+  const ND = new Map(), rest = [], DX = new Map(), top = new Set(), keep = new Set(), hid = new Set();
+  if (hem) {
+    // noha nad okrajom šortiek sa schová dovnútra, okraj sa prilepí na jej povrch aj s váhami a normálou
+    V.forEach((q, a) => { if (!q.edge || q.y > 1) return; const p = [X[a][0], X[a][1] - .034, X[a][2]]; let bd = 9, B = null; for (const t of LT) { const A = t.map(pos); if (d2(A[0], p) > .01) continue; const c = near3(p, ...A), e = d2(c.p, p); if (e < bd) bd = e, B = [t, c] } if (!B) return; const [t, c] = B, nn = [0, 1, 2].map(j => t.reduce((s, i, k) => s + N[i * 3 + j] * c.w[k], 0)), l = Math.hypot(...nn) || 1; const x0 = X[a]; X[a] = c.p.map((v, j) => v + nn[j] / l * .0003); ND.set(a, nn.map(v => v / l)); { const o = [0, 1, 2].map(j => t.reduce((s, i, k) => s + P0[i * 3 + j] * c.w[k], 0)); for (const i of q.v) rest.push([i, o]); DX.set(a, [...X[a].map((v, j) => v - x0[j]), o[0] - q.x, o[1] - q.y, o[2] - q.z]) }
+      const m = new Map(); t.forEach((i, k) => { for (let j = 0; j < 4; j++) if (W[i * 4 + j]) m.set(J[i * 4 + j], (m.get(J[i * 4 + j]) || 0) + W[i * 4 + j] * c.w[k]) }); for (const i of q.v) setW(J, W, i, m) });
+    for (const t of LT) if (t.every(i => P0[i * 3 + 1] > .772)) t.forEach(i => top.add(i));
+    for (const t of LT) if (!t.every(i => P0[i * 3 + 1] > .772)) t.forEach(i => keep.add(i)); for (const i of keep) { const k = ss(.755, .79, P0[i * 3 + 1]) * .010; for (const j of [0, 1, 2]) P[i * 3 + j] -= N[i * 3 + j] / 127 * k }
+    // posun okraja sa nad ním plynule stratí, stehno si drží tvar
+    let D = V.map((q, a) => DX.get(a) || [0, 0, 0, 0, 0, 0]); const act = V.map((q, a) => a).filter(a => !DX.has(a) && !V[a].off && V[a].y < .97); for (let z = 0; z < 160; z++) { const Y = D.slice(); for (const a of act) { const m = [0, 0, 0, 0, 0, 0], n = V[a].nb.size; for (const b of V[a].nb) for (let j = 0; j < 6; j++) m[j] += D[b][j] / n; Y[a] = m } D = Y }
+    for (const a of act) { X[a] = X[a].map((v, j) => v + D[a][j]); const q = V[a], o = [q.x, q.y, q.z].map((v, j) => v + D[a][j + 3]); for (const i of q.v) rest.push([i, o]) } }
+  V.forEach((q, a) => { for (const i of q.v) P.set(X[a], i * 3) });
+  // tričko zastrčené pod pásom nesmie presvitať cez nohavice (veľké brucho)
+  const R = V.map((q, a) => q.edge && q.y > 1 ? [Math.atan2(X[a][0], X[a][2] - .035), Math.hypot(X[a][0], X[a][2] - .035), X[a][1], q.v[0]] : 0).filter(q => q).sort((a, b) => a[0] - b[0]);
+  if (R.length) for (let i = 0; i < n; i++) { const v = U.getY(i) * 1536; if ((U.getX(i) < .501 ? v < 517 || v > 562 : v > 408) || P0[i * 3 + 1] > 1.25 || Math.abs(P0[i * 3]) > .2) continue; const x = P[i * 3], z = P[i * 3 + 2] - .035, a = Math.atan2(x, z); let k = R.findIndex(q => q[0] > a); if (k < 0) k = 0; const e = R[k], d = R[(k + R.length - 1) % R.length], g = (e[0] - d[0] + 6.2832) % 6.2832 || 1, u = ((a - d[0] + 6.2832) % 6.2832) / g, t = d[2] + (e[2] - d[2]) * u - P[i * 3 + 1]; const wk = ss(-.075, -.012, t); if (wk && v < 408) { const b = (u > .5 ? e : d)[3], m = new Map(); for (const [o, f] of [[i, 1 - wk], [b, wk]]) for (let j = 0; j < 4; j++) if (W[o * 4 + j] * f) m.set(J[o * 4 + j], (m.get(J[o * 4 + j]) || 0) + W[o * 4 + j] * f); setW(J, W, i, m) } if (t < -.014) continue; if (t > .012 && v < 408) hid.add(i); const m = d[1] + (e[1] - d[1]) * u - (t > 0 ? .002 + Math.min(.07, t * 1.35) : .002 + t * 1.2), l = Math.hypot(x, z); if (l > m) { P[i * 3] = x * m / l; P[i * 3 + 2] = .035 + z * m / l } }
+  const A = V.map(() => [0, 0, 0]); for (const [a, b, c] of T) { const u = X[b].map((v, j) => v - X[a][j]), v = X[c].map((v, j) => v - X[a][j]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const q of [a, b, c]) for (let j = 0; j < 3; j++) A[q][j] += m[j] }
+  V.forEach((q, a) => { const m = ND.get(a) || A[a], l = Math.hypot(...m) || 1; for (const i of q.v) for (let j = 0; j < 3; j++) N[i * 3 + j] = Math.round(m[j] / l * 127) });
+  return { rest, drop: (a, b, c) => cut.has(a) || cut.has(b) || cut.has(c) || top.has(a) && top.has(b) && top.has(c) || hid.has(a) && hid.has(b) && hid.has(c) };
+}
+// štyri najväčšie váhy kostí, súčet 255
+function setW(J, W, i, m) { const w = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, b) => a + b[1], 0) || 1, f = w.map(b => Math.round(b[1] / s * 255)); f[0] += 255 - f.reduce((a, b) => a + b, 0); for (let j = 0; j < 4; j++) { J[i * 4 + j] = w[j] ? w[j][0] : 0; W[i * 4 + j] = f[j] || 0 } }
+// najbližší bod trojuholníka (váhy rohov)
+function near3(p, a, b, c) {
+  const s = (x, y) => x.map((v, j) => v - y[j]), d = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], r = (u, v, w) => ({ w: [u, v, w], p: a.map((q, j) => q * u + b[j] * v + c[j] * w) }), ab = s(b, a), ac = s(c, a), ap = s(p, a), d1 = d(ab, ap), d2 = d(ac, ap); if (d1 <= 0 && d2 <= 0) return r(1, 0, 0);
+  const bp = s(p, b), d3 = d(ab, bp), d4 = d(ac, bp); if (d3 >= 0 && d4 <= d3) return r(0, 1, 0); const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); return r(1 - v, v, 0) }
+  const cp = s(p, c), d5 = d(ab, cp), d6 = d(ac, cp); if (d6 >= 0 && d5 <= d6) return r(0, 0, 1); const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); return r(1 - w, 0, w) }
+  const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + d5 - d6); return r(0, 1 - w, w) } const q = 1 / (va + vb + vc); return r(1 - vb * q - vc * q, vb * q, vc * q);
 }
 export function trousersMat(THREE, G, mat, type, col) {
   const f = G.who === "f", a = bone(G, "lowerleg01"), b = bone(G, "foot"), h = bone(G, "upperleg01"), c = new THREE.Color(col), lum = c.r * .3 + c.g * .59 + c.b * .11, prev = Object.hasOwn(mat, "onBeforeCompile") ? mat.onBeforeCompile : null, pk = Object.hasOwn(mat, "customProgramCacheKey") ? mat.customProgramCacheKey() : "";
