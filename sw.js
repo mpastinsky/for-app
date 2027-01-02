@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v755 (Martin 30.12.): nápis na tričku nezávisle od čiapky
 // v751 (Martin 30.12.): vlastný nápis: 6 druhov písma a farba
 // v750 (Martin 2.1.): brušné svaly vyšportovanej postavy ako mäkké pásy podľa fotky (nie kruhy), zmizol šev uprostred trička a trojuholníky pri pazuche
 // v749 (Martin 2.1.): kratšia brada postavy, čistý nos bez škvŕn, krajší strih mužov na bokoch a vzadu, tvár nepridáva fúzy, správne názvy strniska
@@ -419,7 +420,7 @@
 // v752 (Martin 2.1.): ruky sa pri držaní palice neprelínajú (stance.js), plešina v účesoch, žmurknutie a úsmev pri výbere postavy (liveface.js), rovná predná časť trička pod zipsom (front.js), jemnejšie brušné svaly, kratšie manžety
 // v753 (Martin 2.1.): ľavé zápästie pri držaní palice oboma rukami takmer rovné (stance.js)
 // v754 (Martin 2.1.): úchop oboma rukami podľa jeho fotky – prsty tesne vedľa seba, pravá ruka hneď pod ľavou, ruka sa neponára do sukne (stance.js)
-const CACHE = "for-v754";
+const CACHE = "for-v755";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
