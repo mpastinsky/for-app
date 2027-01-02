@@ -29,12 +29,18 @@ export function seatW(G, P, N, J, W, hem) {
   // okraj šortiek je podhnutý dovnútra a nahor: podhnutý kúsok vypadne, okrajom sa stane jeho prvý vonkajší rad
   const cut = new Set(); if (hem) for (let z = 0; z < 2; z++) { const low = new Set(V.map((q, a) => q.edge && q.y < .9 ? a : -1).filter(a => a >= 0)); for (let t = T.length - 1; t >= 0; t--) if (T[t].some(a => low.has(a))) { T[t].forEach(a => { if (!low.has(a)) V[a].edge = 1 }); T.splice(t, 1) } for (const a of low) { V[a].off = 1; V[a].edge = 0; for (const i of V[a].v) cut.add(i); for (const q of V) q.nb.delete(a) } }
   const X = V.map(q => [0, 1, 2].map(j => P[q.v[0] * 3 + j]));
-  for (let z = 0; z < 24; z++) { const Y = X.map(q => q.slice()); V.forEach((q, a) => { if (q.edge || q.off || q.z > .03) return; const w = ss(.045, .012, Math.abs(q.x)) * ss(.93, 1.0, q.y); if (!w) return; const m = [0, 0, 0]; for (const b of q.nb) for (let j = 0; j < 3; j++) m[j] += X[b][j] / q.nb.size; for (let j = 0; j < 3; j++) Y[a][j] += (m[j] - X[a][j]) * w * .6 }); Y.forEach((q, a) => X[a] = q) }
+  // v757 (Martin 2.1.: „túto dierku odstráň“): rovnako sa vyrovná aj miesto, z ktorého sa kreslí stredový šev. Zložené body záhybu mali všetky x = 0, takže zo švu bol tmavý kosoštvorec.
+  const X0 = V.map(q => [q.x, q.y, q.z]), moved = new Set();
+  for (let z = 0; z < 72; z++) for (const A of z < 24 ? [X, X0] : [X0]) { const Y = A.map(q => q.slice()); V.forEach((q, a) => { if (q.edge || q.off || q.z > .03) return; const w = ss(.045, .012, Math.abs(q.x)) * (A === X ? ss(.93, 1.0, q.y) : ss(.84, .88, q.y)); if (!w) return; moved.add(a); const m = [0, 0, 0]; for (const b of q.nb) for (let j = 0; j < 3; j++) m[j] += A[b][j] / q.nb.size; for (let j = 0; j < 3; j++) Y[a][j] += (m[j] - A[a][j]) * w * .6 }); Y.forEach((q, a) => A[a] = q) }
   // okraj pri páse: váhy najbližšieho bodu pásu, aby sa pri pohybe neoddelil
   const wb = []; for (let i = 0; i < n; i++) { const v = U.getY(i) * 1536; if (U.getX(i) < .501 && P0[i * 3 + 1] < 1.3 && v > 514 && v < 516) wb.push(i) }
   const pos = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
   V.forEach((q, a) => { if (!q.edge || q.y < 1) return; let m = 9, k = -1; for (const i of wb) { const e = d2(pos(i), X[a]); if (e < m) m = e, k = i } if (k >= 0) for (const i of q.v) for (let j = 0; j < 4; j++) { J[i * 4 + j] = J[k * 4 + j]; W[i * 4 + j] = W[k * 4 + j] } });
   const ND = new Map(), rest = [], DX = new Map(), top = new Set(), keep = new Set(), hid = new Set();
+  // pri šve rozhoduje skutočné miesto po vyrovnaní (ks = o koľko figúra rozšírila boky), prehnutá látka má inak znamienko x naopak
+  let k0 = 0, k1 = 0; V.forEach((q, a) => { const x = Math.abs(q.x); if (q.z < .03 && q.y > .93 && q.y < 1.02 && x > .045 && x < .08) { k0 += x; k1 += Math.abs(X[a][0]) } }); const ks = k1 / k0 || 1;
+  for (const a of moved) { const w = ss(.045, .02, Math.abs(V[a].x)); X0[a][0] += (X[a][0] / ks - X0[a][0]) * w }
+  for (const a of moved) for (const i of V[a].v) rest.push([i, X0[a]]);
   if (hem) {
     // noha nad okrajom šortiek sa schová dovnútra, okraj sa prilepí na jej povrch aj s váhami a normálou
     V.forEach((q, a) => { if (!q.edge || q.y > 1) return; const p = [X[a][0], X[a][1] - .034, X[a][2]]; let bd = 9, B = null; for (const t of LT) { const A = t.map(pos); if (d2(A[0], p) > .01) continue; const c = near3(p, ...A), e = d2(c.p, p); if (e < bd) bd = e, B = [t, c] } if (!B) return; const [t, c] = B, nn = [0, 1, 2].map(j => t.reduce((s, i, k) => s + N[i * 3 + j] * c.w[k], 0)), l = Math.hypot(...nn) || 1; const x0 = X[a]; X[a] = c.p.map((v, j) => v + nn[j] / l * .0003); ND.set(a, nn.map(v => v / l)); { const o = [0, 1, 2].map(j => t.reduce((s, i, k) => s + P0[i * 3 + j] * c.w[k], 0)); for (const i of q.v) rest.push([i, o]); DX.set(a, [...X[a].map((v, j) => v - x0[j]), o[0] - q.x, o[1] - q.y, o[2] - q.z]) }
@@ -43,7 +49,7 @@ export function seatW(G, P, N, J, W, hem) {
     for (const t of LT) if (!t.every(i => P0[i * 3 + 1] > .772)) t.forEach(i => keep.add(i)); for (const i of keep) { const k = ss(.755, .79, P0[i * 3 + 1]) * .010; for (const j of [0, 1, 2]) P[i * 3 + j] -= N[i * 3 + j] / 127 * k }
     // posun okraja sa nad ním plynule stratí, stehno si drží tvar
     let D = V.map((q, a) => DX.get(a) || [0, 0, 0, 0, 0, 0]); const act = V.map((q, a) => a).filter(a => !DX.has(a) && !V[a].off && V[a].y < .97); for (let z = 0; z < 160; z++) { const Y = D.slice(); for (const a of act) { const m = [0, 0, 0, 0, 0, 0], n = V[a].nb.size; for (const b of V[a].nb) for (let j = 0; j < 6; j++) m[j] += D[b][j] / n; Y[a] = m } D = Y }
-    for (const a of act) { X[a] = X[a].map((v, j) => v + D[a][j]); const q = V[a], o = [q.x, q.y, q.z].map((v, j) => v + D[a][j + 3]); for (const i of q.v) rest.push([i, o]) } }
+    for (const a of act) { X[a] = X[a].map((v, j) => v + D[a][j]); const q = V[a], o = X0[a].map((v, j) => v + D[a][j + 3]); for (const i of q.v) rest.push([i, o]) } }
   V.forEach((q, a) => { for (const i of q.v) P.set(X[a], i * 3) });
   // tričko zastrčené pod pásom nesmie presvitať cez nohavice (veľké brucho)
   const R = V.map((q, a) => q.edge && q.y > 1 ? [Math.atan2(X[a][0], X[a][2] - .035), Math.hypot(X[a][0], X[a][2] - .035), X[a][1], q.v[0]] : 0).filter(q => q).sort((a, b) => a[0] - b[0]);
@@ -69,7 +75,7 @@ export function trousersMat(THREE, G, mat, type, col) {
   // miesto na nohe: th = uhol okolo nohy (0 vpredu, + von), u = vzdialenosť od puku po látke v metroch
   const S = `vec3 rq = vRest, rx = dFdx(rq), ry = dFdy(rq); float w = .5 * length(abs(rx) + abs(ry)) + 1e-5, ax = abs(rq.x), y = rq.y; vec3 cc = y > ${F(a[1])} ? mix(vec3(${a.map(F)}), vec3(${h.map(F)}), min(1., (y - ${F(a[1])}) / ${F(h[1] - a[1])})) : mix(vec3(${b.map(F)}), vec3(${a.map(F)}), (y - ${F(b[1])}) / ${F(a[1] - b[1])});
     float th = atan(ax - cc.x, rq.z - cc.z - ${f ? ".018" : ".0"}), r = mix(mix(.060, .074, smoothstep(.1, .5, y)), .106, smoothstep(.45, .95, y)), u = th * r, fr = step(0., rq.z - .01), dc = length(vec2(ax, y - ${F(cy)})), fade = 1. / (1. + w * 700.);
-    float sd = (abs(th) - 1.5708) * r, side = th > 0. ? sd : 9., ins = th < 0. && y < ${F(cy)} ? sd : 9., mid = y > ${F(cy - .005)} ? ax : 9.; vec3 col = tCol; float H = 0.;
+    float sd = (abs(th) - 1.5708) * r, side = th > 0. ? sd : 9., ins = th < 0. && y < ${F(cy - .045)} ? sd : 9., mid = y > ${F(cy - .005)} ? ax : 9.; vec3 col = tCol; float H = 0.;
     float weave = sin((rq.x + rq.z) * 5200. + y * 5200.) * .5 + .5; col *= 1. - .05 * (1. - smoothstep(.0001, .0005, w)) * weave;`;
   const plaid = `float dz = rq.z - cc.z - ${f ? ".018" : ".0"}, up = smoothstep(${F(cy - .14)}, ${F(cy + .02)}, y), pu = atan(ax - cc.x, mix(abs(dz), max(abs(dz), dz > 0. ? .125 : .085), up * (1. - smoothstep(cc.x, cc.x + .03, ax)))) * r; vec2 g = vec2(pu / .086, (y - .02) / .092), q = abs(fract(g) - .5), e = w / vec2(.086, .092), band = 1. - smoothstep(.17 - e, .17 + e, q), hs = min(vec2(1.), .0011 / vec2(w));
     vec2 l1 = (1. - smoothstep(.009 - e, .009 + e, abs(q - .17))) * hs, l2 = (1. - smoothstep(.007 - e, .007 + e, abs(q - .115))) * hs, l3 = (1. - smoothstep(.007 - e, .007 + e, abs(q - .5))) * hs, l4 = (1. - smoothstep(.006 - e, .006 + e, abs(q - .33))) * hs;
