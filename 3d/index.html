@@ -2198,10 +2198,15 @@ function foreignTree(x,y,r,h,kc,k,zb,tl){const band=!inside(x,y);if(band&&!(HQ&&
   return true}
 const FLAGS=AR?await import("./lib/flags.js"):null;
 let AEXT=null;   // v716: jazda vozíkom za oknom jamky (TV)
-if(AR){try{const OK=await AR.M.buildAreal(THREE,{drive:TVM&&!RNG,SPK,A:AR.A,hNum,loc,hL,H0,win:[X0,X1,Y0,Y1],farY:far.position.y,mobile:PMOB,club:!!CLUB,groundFog:!HQ,detail:foreignTree,band:HQ?60:0});scene.add(OK.group);AEXT=OK.ext;
+if(AR){try{const OK=await AR.M.buildAreal(THREE,{drive:(TVM||CRS==="akademia")&&!RNG,grass:m=>grassDetail(m,.2),SPK,A:AR.A,hNum,loc,hL,H0,win:[X0,X1,Y0,Y1],farY:far.position.y,mobile:PMOB,club:!!CLUB,groundFog:!HQ,detail:foreignTree,band:HQ?60:0});scene.add(OK.group);AEXT=OK.ext;
   if(Object.keys(XW).length)woodsBuild(XW);if(HQ&&PT)pcBuild();if(SPC||Object.keys(SPI).length)spBuild();mergeFar();for(const c of OK.colls||(OK.coll?[OK.coll]:[])){const i=BLD.length;bldAdd(c.root,c.matrix,false,c.hut,c.sign);if(c.src&&c.src.gate)GATEL.push({g:c.src.gate,src:c.src,bl:BLD.slice(i),k:c.src.gate.k,mv:false})}parkCarts(OK.carts);
   if(OK.fences){FNG.push(...OK.fences);ROOFS.push(...OK.fences)}
   if(OK.club){FNG.push(OK.club.group);ROOFS.push(OK.club.group);BRR.push(OK.club.draw);BROP.push(...OK.club.openings);CLBG=OK.club.group}   /* v542: klubovňa v okne jamky = prekážka pre vozík */
+  // v756: v akadémii aj objekty 18-ky za oknom jamky (Halfway, tribúna, kôlne, kamene jazier, trstina, cedule) – celé ihrisko ako v prehľade
+  if(AEXT&&CRS==="akademia"){try{const AP=AR.A.AP,o=AR.A.off,lA=p=>loc([p[0]-o[0],p[1]-o[1]]),hF=(x,y)=>{if(!AEXT.away(x,y))return hL(x,y);const[E,N]=enu(x,y);return AEXT.h(E+o[0],N+o[1])},io={loc:lA,W,hL:hF,inside:(x,y)=>AEXT.away(x,y)};
+    for(const g of buildObjects(THREE,{...AP,objects:(AP.objects||[]).filter(O=>O.p&&AEXT.away(...lA(O.p)))},io)){scene.add(g);if(!g.isInstancedMesh)ROOFS.push(roofSrc(g));BRR.push(g);BROP.push(...(g.userData.openings||[]));if(g.userData.floors)COFL.push(...g.userData.floors);
+      if(!g.isInstancedMesh){const cc=cartColliders(THREE,g);if(cc.children.length){scene.add(cc);COBC.push(cc)}}const chM=[];for(const c of g.userData.chairs||[]){CHAIRS.push(c);c.traverse(q=>{if(q.isMesh)chM.push(q)})}mergeStatic(g,chM);if(chM.length)chbInit()}
+    for(const m of[...buildShores(THREE,AP,io),...buildMarks(THREE,AP,io)]){scene.add(m);if(m.userData.cartCol){scene.add(m.userData.cartCol);COBC.push(m.userData.cartCol)}if(m.name==="bench"){const cc=cartColliders(THREE,m);scene.add(cc);COBC.push(cc);BRR.push(m)}if(m.isGroup)mergeStatic(m)}}catch(e){console.warn(e)}}
   if(OK.hut){HUTG=OK.hut;ROOFS.push(HUTG);import("./lib/rangeballs.js").then(M=>{SPILL=M.makeBallSpill({THREE,scene,hut:HUTG,ground:(x,z)=>hL(x,-z)+.08});if(Q.has("dbg"))window.__spill=SPILL}).catch(e=>console.warn(e))}
   brkInit();
   if(OK.chairs){scene.updateMatrixWorld(true);bldAdd(OK.chairs);CHAIRS.push(...OK.chairs.children);chbInit()}
@@ -2857,14 +2862,16 @@ function startPlay(){
   function rideAway(e,n){if(!ONE||S.strokes||(window.__mp&&window.__mp.on)||Math.hypot(e-S.x,n-S.y)<40)return null;   /* v480 (Martin 21.12.): rozohraná jamka (už odpálil) → žiadna ponuka inej jamky */
 
     let best=null,bd=28;for(const h of READY){if(h===hNum)continue;for(const q of (DATA.pads[h]||[])){const[x,y]=loc(q),d=Math.hypot(x-e,y-n);if(d<bd){bd=d;best=h}}}
-    if(best)return best;let cd=1e9,ch=null;const lim=CRS==="apex"?38:22;
+    if(best)return best;
+    // v756: z akadémie vozíkom až na 18-ku (celé ihrisko v jednej scéne) – pri odpalisku jamky M ponuka „Vyskúšať jamku M“; číslo jamky 18-ky = záporné
+    if(AEXT&&CRS==="akademia"&&AEXT.away(e,n)){const AP=AR.A.AP,o=AR.A.off;for(const h of AP.ready||[])for(const q of AP.pads[h]||[]){const[x,y]=loc([q[0]-o[0],q[1]-o[1]]),d=Math.hypot(x-e,y-n);if(d<bd){bd=d;best=-h}}return best}let cd=1e9,ch=null;const lim=CRS==="apex"?38:22;
     for(const h of READY){const pd=DATA.pads[h]||[],T=pd[tIdx]||pd[0],G=DATA.gc[h-1];if(!T||!G)continue;const L=DATA.line&&DATA.line[h],P=(L&&L.length>2?[T,...L.slice(1,-1),G]:[T,G]).map(loc);
       for(let i=0;i+1<P.length;i++){const[a0,a1]=P[i],[b0,b1]=P[i+1],vx=b0-a0,vy=b1-a1,L2=vx*vx+vy*vy||1,k=Math.max(0,Math.min(1,((e-a0)*vx+(n-a1)*vy)/L2)),d=Math.hypot(e-a0-vx*k,n-a1-vy*k);if(d<lim&&d<cd){cd=d;ch=h}}}
     return ch&&ch!==hNum?ch:null}
   function rideGo(h,e,n,th){CARTPOSE=[e,n,th];const P=toOV(e,n,th);   // TV si uloží vozík (saveCarts) z CARTPOSE
     try{sessionStorage.setItem("for.cart","1")}catch(_){}window.__navLock=true;
-    forNav(`?${CQ}h=${h}&t=${tIdx}&play=1&one=1${OVQ}&cart=1`+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):""))}
-  const holeLbl=h=>(CRS==="apex"?"":"A")+h;
+    forNav((h<0?`?c=apex&h=${-h}&t=${OVQ?OVV:2}&play=1&one=1&cart=1`:`?${CQ}h=${h}&t=${tIdx}&play=1&one=1${OVQ}&cart=1`)+(P?"&cp="+P[0].toFixed(1)+","+P[1].toFixed(1)+","+P[2].toFixed(3):""))}
+  const holeLbl=h=>h<0?""+-h:(CRS==="apex"?"":"A")+h;
   // v640: vozík v hre / na range má to isté prostredie ako vozík z klubovne (ihrisko.html rent): chodníky a cesty (rýchlosť, zvuk), cvičné greeny, bunkre a odpaliská areálu aj akadémie,
   // stromy s rovnakým polomerom podľa druhu a výšky, kríky a tuje. Výška chodníka je už v cG, preto lift len ako značka povrchu.
   let CENV=null;const cartEnv=()=>{if(CENV)return CENV;const A=AR&&AR.A,AP=A&&A.AP||DATA,o=A&&A.off||[0,0],tf=p=>loc([p[0]-o[0],p[1]-o[1]]),ak=p=>loc([p[0]+A.AKO[0]-o[0],p[1]+A.AKO[1]-o[1]]),AK=A&&A.AK&&CRS==="apex"?A.AK:null,own=AP===DATA,
@@ -2888,7 +2895,7 @@ function startPlay(){
         bounds:[WX0+3,WX1-3,WY0+3,WY1-3],start:{e:CARTPOSE[0],n:CARTPOSE[1],th:CARTPOSE[2]},glass:GL,glassSave:!GLMP,noOut:true,hideLines:false,exitLabel:RNG?"🏌️ Trénovať":"🏌️ Vystúpiť a hrať",onTick:P=>{gateCar(0,P);cartPush(P)},bumps:TEEMK,floors:COFL,roofs:ROOFS,colliders:[...COBC,...FNG,...(HUTG?[HUTG]:[]),...(SIGNG?[SIGNG]:[]),...CHAIRS,...CARTX.filter(m=>m.visible)],onBump:cartBump,
         hideCss:"body.cartmode #p-tgt,body.cartmode #play,body.cartmode #bar,body.cartmode #top,body.cartmode #nav3,body.cartmode .hole,body.cartmode #hud,body.cartmode #mm{display:none!important}",
         hud:(x,y)=>{const d=Math.round(toBall(x,y));if(RNG)return d<10?"🏌️ podložka tu – trénuj":"🏌️ podložka "+d+" m";return d<10?"⚪ loptička tu – vystúp":"⚪ loptička "+d+" m"},exitHot:(x,y)=>toBall(x,y)<12,
-        onEdge:TVM?null:cartEdge,menu:RNG||TVM||(window.__mp&&window.__mp.on)?null:cartMenu,flipNote:RNG?"Nový vozík ti pristavia pri prvej podložke vpravo.":"Nový vozík ti pristavia pri odpalisku.",
+        onEdge:TVM||AEXT?null:cartEdge,menu:RNG||TVM||(window.__mp&&window.__mp.on)?null:cartMenu,flipNote:RNG?"Nový vozík ti pristavia pri prvej podložke vpravo.":"Nový vozík ti pristavia pri odpalisku.",
         act:(e,n,th)=>{const ga=gateAct(e,n,t=>D.toast(t));if(ga)return ga;if(rngL&&rngOk()&&RCL.lineDist(rngL,e,n)<RCL.RANGE_NEAR)return{t:"🏌️ Driving range",f:()=>rngRide(e,n,th)};const h=rideAway(e,n);return h&&{t:"⛳ Vyskúšať jamku "+holeLbl(h),f:()=>{goH=h;D.stop()}}},   // vystúpenie → onExit otvorí jamku h
         onExit:({e,n,th,drowned,flipped,again})=>{window.__cartTick=null;RIDE1=false;
           if(!drowned&&!flipped){const h=goH||(S.strokes?null:rideAway(e,n));goH=null;if(h){if(BARR)BARR.style.display="none";cbEnd();CBT=null;rideGo(h,e,n,th);return}}   /* v406: vystúpil pri inej jamke → hrá sa tá; v414 (Martin): rozohraná jamka (už odpálil) sa „Vystúpiť a hrať“ vždy dohráva – inú jamku otvorí len tlačidlo ⛳ Vyskúšať jamku M */

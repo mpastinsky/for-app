@@ -420,7 +420,8 @@
 // v752 (Martin 2.1.): ruky sa pri držaní palice neprelínajú (stance.js), plešina v účesoch, žmurknutie a úsmev pri výbere postavy (liveface.js), rovná predná časť trička pod zipsom (front.js), jemnejšie brušné svaly, kratšie manžety
 // v753 (Martin 2.1.): ľavé zápästie pri držaní palice oboma rukami takmer rovné (stance.js)
 // v754 (Martin 2.1.): úchop oboma rukami podľa jeho fotky – prsty tesne vedľa seba, pravá ruka hneď pod ľavou, ruka sa neponára do sukne (stance.js)
-const CACHE = "for-v755";
+// v756 (Martin 2.1.): akadémia načíta vždy celé ihrisko – zem okolo jamky sa predtým nekreslila (fairwaye, greeny, bunkre, jazerá, objekty), vozíkom sa dá prejsť až na 18-ku
+const CACHE = "for-v756";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
