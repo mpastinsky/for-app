@@ -2322,7 +2322,7 @@ function startPlay(){
   document.body.classList.add("playing");
   document.querySelectorAll("#tees a").forEach(a=>{a.href+="&play=1"+(SC.length?"&sc="+SC.join("-"):"")});
   document.querySelectorAll("#holes a").forEach(a=>{a.href="?"+CQ+"h="+a.dataset.h+"&t="+tIdx+"&play=1"});
-  if(RNG)document.querySelectorAll("#tees a[data-t]").forEach(a=>{a.href="?"+CQ+"range=1&t="+a.dataset.t});
+  if(RNG)document.querySelectorAll("#tees a[data-t],#tees>span").forEach(a=>a.remove());   /* v744 (Martin 2.1.): na range sa farba odpaliska nevyberá; dĺžky palíc ostávajú podľa farby zvolenej na ihrisku */
   // palice: dĺžka letu (carry) pri plnej sile a uhol odpalu
   // v278: la = uhol odpalu, cl/cd = vztlak/odpor vzduchu (rotácia loptičky). a = loft pre spätnú rotáciu pri dopade (bez zmeny).
   // Výsledok (rovina): driver apex ~26 m, let ~5,9 s, dopad ~35°; 7ž ~23 m / 5,4 s / 40°; SW ~15 m / 4 s / 43° (TrackMan amatér: podobne). Predtým bez vztlaku: driver 12 m / 3,1 s / 14°.
