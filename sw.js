@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v745 (Martin 2.1.): Báč – cedule jamiek už nie sú za cestou, ale pred ňou pri žltom odpalisku (jamky 2, 3, 4, 5, 9, 10, 13, 18)
 // v744 (Martin 2.1.): driving range bez výberu farby odpaliska
 // v743 (Martin 2.1.): postavy – nové uši, rovná šiltovka podľa fotky, vlasy nejdú cez tvár, sukňa bez diery, chodidlá pri dlhých nohaviciach, hodinky a rukavica na zápästí, obe ruky na palici
 // v742 (Martin 2.1.): šípky na otáčanie kamery krúžia vždy okolo hráča; sklo z rozbitých dverí už neostane visieť ako sivý obdĺžnik
@@ -409,7 +410,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v744";
+const CACHE = "for-v745";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
