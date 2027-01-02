@@ -2,6 +2,7 @@
 // Obrazovka „Moja postava“: postava sa dá otáčať prstom, dole skupiny a možnosti (zoznam je v looks.js menu()). Rovnaká v prehľade ihriska, v hre jamky aj na mobilnom ovládači TV.
 // Uloženie v zariadení: for.golfer = m/f, for.look.m a for.look.f = kód podoby (každé pohlavie má vlastný). Vlastný malý WebGL obraz sa po zatvorení hneď uvoľní (pamäť iPhone).
 import { loadGolfer, makeGolfer, golferOf, ownLook } from "./golfer.js";
+import { TFONT, needFont } from "./textfont.js";
 import { CLUBN } from "./brand.js";
 import { stance, HOLDS, snap, change } from "./stance.js";
 import { menu, pack, unpack, dress, cleanTxt, badTxt } from "./looks.js";
@@ -60,7 +61,7 @@ export function openWardrobe(THREE, o = {}) {
     mv.f(k); wr.lerpVectors(mv.w0, mv.w1, e);
     g.bones[0].parent.updateMatrixWorld(true); if (g.tail) g.tail(); dirty = true; if (k >= 1) { mv = null; hT = now } }
   const drop = g => { g.sk.dispose(); for (const k in g.club) g.club[k].geometry.dispose() };
-  function wear() { const n = ++seq, who = w; loadGolfer(THREE, who, 1).then(B => { if (!open || n !== seq) return; const k = pack(V[who]), G = dress(THREE, B, k ? who + "~" + k : who); if (g) { hold.remove(g.obj); drop(g) } if (cur && cur !== cur.base) cur.free();
+  function wear() { const n = ++seq, who = w; Promise.all([loadGolfer(THREE, who, 1), needFont(V[who].txtf)]).then(([B]) => { if (!open || n !== seq) return; const k = pack(V[who]), G = dress(THREE, B, k ? who + "~" + k : who); if (g) { hold.remove(g.obj); drop(g) } if (cur && cur !== cur.base) cur.free();
       cur = G; cur.base = G === B ? G : null; g = stand(G); hold.add(g.obj); $(".ld").hidden = true; dirty = true }).catch(e => { console.warn(e); $(".ld").hidden = false; $(".ld").textContent = "Postava sa nenačítala, skús to znova." }) }
   function frame() { if (!open) return; raf = requestAnimationFrame(frame); if (!R) return; const a = cv.clientWidth, b = cv.clientHeight; if (!a || !b) return; if (a !== W || b !== H) { W = a; H = b; R.setSize(a, b, false); C.aspect = a / b; C.updateProjectionMatrix(); dirty = true }
     regrip(performance.now()); const q = view(), ty = atW() ? wr.y : q[0] * (cur ? cur.scale : 1), k = .16, d0 = rotT - rot, d1 = ty - cy, d2 = q[1] - ch; const e0 = zT - zm, e1 = oxT - ox, e2 = oyT - oy; if (Math.abs(e0) + (Math.abs(e1) + Math.abs(e2)) * 3 > .002) { zm += e0 * .3; ox += e1 * .3; oy += e2 * .3; dirty = true } if (Math.abs(d0) + Math.abs(d1) + Math.abs(d2) > .0008) { rot += d0 * k; cy += d1 * k; ch += d2 * k; dirty = true } if (!dirty) return; dirty = false;
@@ -86,8 +87,8 @@ export function openWardrobe(THREE, o = {}) {
   let ltab = ""; function options() { const M = flatM(), m = M.find(q => q.id === tab) || M[0], v = V[w]; const sl = tab === ltab ? [...op.querySelectorAll(".rw")].map(d => d.scrollLeft) : 0; ltab = tab; op.textContent = ""; op.classList.toggle("ln", m.rows.filter(r => !r.on || r.on(v)).length > 2);
     for (const r of m.rows) { if (r.on && !r.on(v)) continue; const p = document.createElement("p"), d = document.createElement("div"); d.className = "rw" + (r.o && r.o.some(q => q.c) ? " cl" : ""); p.textContent = r.n; op.append(p, d);
       if (r.k === "txt") { textRow(r, v, p, d); continue }
-      r.o.forEach((q, n) => { const i = q.v ?? n, b = document.createElement("button"), on = v[r.k] === i; b.className = (q.c ? "c" : "t") + (on ? " on" : ""); b.setAttribute("aria-pressed", on); if (q.c) { b.style.background = q.c; b.title = q.n; b.setAttribute("aria-label", r.n + ": " + q.n) } else b.textContent = q.n;
-        b.onclick = () => { v[r.k] = i; if (q.set) Object.assign(v, q.set); const y = op.scrollTop; options(); op.scrollTop = y; wear() }; d.appendChild(b) }) }
+      r.o.forEach((q, n) => { const i = q.v ?? n, b = document.createElement("button"), on = v[r.k] === i; b.className = (q.c ? "c" : "t") + (on ? " on" : ""); b.setAttribute("aria-pressed", on); if (q.c) { b.style.background = q.c; b.title = q.n; b.setAttribute("aria-label", r.n + ": " + q.n) } else b.textContent = q.n; if (q.f) { b.style.fontFamily = q.f; if (q.i) { b.style.fontWeight = TFONT[q.i][3]; needFont(q.i) } }
+        b.onclick = () => { v[r.k] = i; if (r.both) V.m[r.k] = V.f[r.k] = i; if (q.set) Object.assign(v, q.set); const y = op.scrollTop; options(); op.scrollTop = y; wear() }; d.appendChild(b) }) }
     op.querySelectorAll(".rw").forEach((d, i) => { const o = d.querySelector(".on"); d.scrollLeft = sl ? sl[i] || 0 : o ? o.getBoundingClientRect().left - d.getBoundingClientRect().left - d.clientWidth / 2 + 21 : 0 }) }
   // vlastný nápis: rovnaký pre muža aj ženu, prekreslí sa chvíľu po dopísaní
   let txT = 0; function textRow(r, v, p, d) { const i = document.createElement("input"), b = document.createElement("button"), m = document.createElement("p"), hint = () => { const bad = badTxt(i.value); i.classList.toggle("er", bad); m.textContent = bad ? "Bez vulgarizmov, prosím. Uprav nápis." : `Najviac ${r.max} znakov, na tričku a šiltovke. Prázdne pole = ${CLUBN}.` }; d.className = "tx"; m.className = "nt"; i.type = "text"; i.maxLength = r.max; i.value = v.txt || ""; i.placeholder = CLUBN; i.setAttribute("aria-label", r.n); i.autocomplete = "off"; i.spellcheck = false; i.enterKeyHint = "done"; b.className = "t"; b.textContent = "Vymazať";
@@ -99,10 +100,10 @@ export function openWardrobe(THREE, o = {}) {
     D.querySelectorAll("[data-w]").forEach(b => { b.classList.toggle("on", b.dataset.w === w); b.setAttribute("aria-pressed", b.dataset.w === w) }) }
   D.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { if (w === b.dataset.w) return; w = b.dataset.w; look("all"); tabs(); options(); wear() });
   // v695 (Martin 30.12.: „daj náhodné všetky veci, aj postavu, fúzy a podobne“): celá ponuka okrem vlastného nápisu; typ postavy, tvár a účes sa vždy zmenia
-  $(".rd").onclick = () => { const v = V[w], r = n => Math.random() * n | 0, Q = {}; for (const m of flatM()) for (const q of m.rows) if (q.o) (Q[q.k] = Q[q.k] || []).push(...q.o.map((o, i) => o.v ?? i)); for (const k in Q) { const A = ["fig", "face", "hairs"].includes(k) ? Q[k].filter(x => x !== v[k]) : Q[k]; v[k] = A[r(A.length)] }
+  $(".rd").onclick = () => { const v = V[w], r = n => Math.random() * n | 0, Q = {}; for (const m of flatM()) for (const q of m.rows) if (q.o && !q.both) (Q[q.k] = Q[q.k] || []).push(...q.o.map((o, i) => o.v ?? i)); for (const k in Q) { const A = ["fig", "face", "hairs"].includes(k) ? Q[k].filter(x => x !== v[k]) : Q[k]; v[k] = A[r(A.length)] }
     // doplnky a farby s mierou, aby sa hodili k sebe
     if (v.legs > 4 && r(2)) v.legc = 0; if (r(3)) v.shoeb = r(3); if (r(2)) v.glass = 0; if (r(2)) v.frame = v.lens = 0; if (r(2)) v.pattern = 0; if (r(2)) v.glove = r(3); if (r(4)) v.bcol = 0; if (!r(4)) v.hat = 1; look("all"); tabs(); options(); wear() };
-  $(".rs").onclick = () => { V[w] = unpack(""); V.m.txt = V.f.txt = ""; look("all"); tabs(); options(); wear() };
+  $(".rs").onclick = () => { V[w] = unpack(""); V.m.txt = V.f.txt = ""; V.m.txtf = V.f.txtf = V.m.txtc = V.f.txtc = 0; look("all"); tabs(); options(); wear() };
   function close(save) { if (!open) return; open = false; clearTimeout(txT); cancelAnimationFrame(raf); for (const t of ["keydown", "keyup"]) removeEventListener(t, kd, true); LS("for.look.seen", "1");
     if (save) { LS("for.golfer", w); LS("for.look.m", pack(V.m)); LS("for.look.f", pack(V.f)) }
     if (g) drop(g); if (cur && !cur.base) cur.free(); pad.geometry.dispose(); pad.material.dispose(); if (R) { R.dispose(); try { R.forceContextLoss() } catch (e) {} } D.remove(); if (o.done) o.done(save ? w : null) }
