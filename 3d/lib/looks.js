@@ -9,7 +9,7 @@ import { FACES, faceGeo, faceMat, calmNormals } from "./face.js";
 import { SHIRTS, SDEF, shirtMat, softShade, standCut, sleeveFit } from "./shirts.js";
 import { muscleMat } from "./muscle.js";
 import { TROUSERS, TCOL, slimLegs, waistUp, seatW, trousersMat } from "./trousers.js";
-import { patternMat, restAttr } from "./pattern.js";
+import { patternMat, restAttr, restSmooth } from "./pattern.js";
 import { belt, oldBuckle, BELTS, BCOL as BELTC } from "./belts.js";
 import { shoes, cutShoes } from "./shoes.js";
 import { teethPaint } from "./teeth.js";
@@ -277,6 +277,11 @@ function gloveFit(G, o, A, S) {
   if (H.length < 20) return A; const mid = x => { const v = H.map(h => h[x]); return (Math.min(...v) + Math.max(...v)) / 2 }, ca = mid(0), cb = mid(1), bin = (a, b) => (Math.atan2(b - cb, a - ca) / (2 * Math.PI) + 1) % 1 * NB, fl = F => { for (let z = 0; z < NB; z++) for (let b = 0; b < NB; b++) if (!F[b]) F[b] = F[(b + 1) % NB] || F[(b + NB - 1) % NB]; return F }, bl = (F, n) => { for (let z = 0; z < n; z++) F = F.map((v, k) => (v * 2 + F[(k + 1) % NB] + F[(k + NB - 1) % NB]) / 4); return F }, at = (F, x) => { const k = x | 0; return F[k % NB] + (F[(k + 1) % NB] - F[k % NB]) * (x - k) };
   for (const [a, b] of H) { const k = bin(a, b) | 0; so[k] = Math.max(so[k], Math.hypot(a - ca, b - cb)) } fl(so); const sk = bl(so, 2), ro = new Float32Array(NB), tm = new Float32Array(NB), Q = []; for (const i of V) { const q = loc(P, i); if (q.t < -.022 || Math.hypot(q.a, q.b) > .06) continue; q.i = i; q.x = bin(q.a, q.b); q.r = Math.hypot(q.a - ca, q.b - cb); Q.push(q); const k = q.x | 0; if (q.t > .004) for (const z of [-1, 0, 1]) { const u = (k + z + NB) % NB; ro[u] = Math.max(ro[u], q.r); tm[u] = Math.max(tm[u], q.t) } } fl(ro); fl(tm);
   for (const q of Q) { const m = ss(-.018, .006, q.t), R = at(sk, q.x) + .0024 - Math.min(.0012, Math.max(0, at(ro, q.x) - q.r) * .25), k = mix2(1, R / (q.r || 1), m), a = ca + (q.a - ca) * k, b = cb + (q.b - cb) * k, T = at(tm, q.x), t = q.t > 0 ? q.t * mix2(1, .0235 / Math.max(.012, T), ss(0, .012, q.t)) : q.t; for (let j = 0; j < 3; j++) P[q.i * 3 + j] = w[j] + d[j] * t + e1[j] * a + e2[j] * b }
+  // v747: okraj sa pri otočení zápästia neroztrhne do hrotov – body v rovnakej výške idú s kosťami rovnako dookola
+  const J = o.attributes.skinIndex.clone(), W = o.attributes.skinWeight.clone(), ja = J.array, wa = W.array, full = wa instanceof Uint8Array ? 255 : wa instanceof Uint16Array ? 65535 : 1, NT = 14, ring = [...Array(NT)].map(() => new Map()), tb = t => Math.max(0, Math.min(NT - 1.001, (t + .022) / .0035));
+  for (const q of Q) { const b = Math.round(tb(q.t)); for (let j = 0; j < 4; j++) { const v = wa[q.i * 4 + j]; if (v) ring[b].set(ja[q.i * 4 + j], (ring[b].get(ja[q.i * 4 + j]) || 0) + v) } } for (const r of ring) { const z = [...r.values()].reduce((x, v) => x + v, 0) || 1; for (const [k, v] of r) r.set(k, v / z) } for (let b = 1; b < NT; b++) if (!ring[b].size) ring[b] = ring[b - 1];
+  for (const q of Q) { const m = ss(-.018, .002, q.t); if (!m) continue; const x = tb(q.t), b = x | 0, f = x - b, M = new Map(), put = (k, v) => M.set(k, (M.get(k) || 0) + v); for (let j = 0; j < 4; j++) put(ja[q.i * 4 + j], wa[q.i * 4 + j] / full * (1 - m)); for (const [k, v] of ring[b]) put(k, v * m * (1 - f)); for (const [k, v] of ring[b + 1]) put(k, v * m * f); const E4 = [...M].sort((u, v) => v[1] - u[1]).slice(0, 4), z = E4.reduce((u, v) => u + v[1], 0); let rest = full; for (let j = 0; j < 4; j++) { const e = E4[j]; ja[q.i * 4 + j] = e ? e[0] : 0; wa[q.i * 4 + j] = e ? full === 1 ? e[1] / z : Math.round(e[1] / z * full) : 0; rest -= wa[q.i * 4 + j] } if (full > 1) wa[q.i * 4] += rest }
+  o.setAttribute("skinIndex", J); o.setAttribute("skinWeight", W);
   return A }
 // v722: remienok hodiniek dolieha na zápästie – po smeroch okolo ruky sa posunie o medzeru medzi ním a kožou (ciferník ako celok)
 function strap(G, o, A, S) {
@@ -319,7 +324,7 @@ function shape(THREE, G, L, play) {
   if (G.who === "m") { const ob = oldBuckle(G); for (const g of [O.body, O.lo, O.nohead]) { const I = g.index.array, o = []; for (let i = 0; i < I.length; i += 3) if (!ob(I[i])) o.push(I[i], I[i + 1], I[i + 2]); g.setIndex(o) } }   // v687: opasky majú vlastnú pracku
   for (const g of [O.body, O.lo, O.nohead]) g.setIndex(new THREE.BufferAttribute(new Uint16Array(cutShoes(G, g)), 1));
   O.earF = flatEars(G, O.body);   // v740: ucho má vlastnú sieť (ears.js)
-  hairdo(THREE, G, L, O); restAttr(THREE, G, [O.body, O.lo, O.nohead]); pitRest(G.body, O.body.attributes.rest.array); if (wr) { const A = O.body.attributes.rest.array; for (const [i, q] of wr) A.set(q, i * 3) }
+  hairdo(THREE, G, L, O); restAttr(THREE, G, [O.body, O.lo, O.nohead]); pitRest(G.body, O.body.attributes.rest.array); if (L.pat || L.st) restSmooth(G, O.body.attributes.rest.array, O.body.attributes.position.array); if (wr) { const A = O.body.attributes.rest.array; for (const [i, q] of wr) A.set(q, i * 3) }
   return O;
 }
 // v667: účes a hlava bez šiltovky – nepotrebné trojuholníky (šiltovka, cop) vypadnú, nové vlasy sa pripoja na koniec siete
@@ -384,7 +389,7 @@ export function dress(THREE, G, key) {
   R.ear = earGeo(THREE, G, SH.earF, earTone(G, pc)); R.earmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .74, side: THREE.DoubleSide }); if (A) R.acc = extras(THREE, { ...G, body: SH.body || G.body }, A, R);
   if (G.who === "f" || L.hs !== 1 && L.hs !== 8) womanHair(THREE, G, L, R);
   if (G.who === "m") { const nb = G.bones.length + (R.hang || []).reduce((a, c) => a + c.p.length - 1, 0), h = lo => beardHair(THREE, G, SH.body, L.bs || 0, L.bcol ? Object.assign(rgb(L.bcol), { own: 1 }) : L.hair && rgb(L.hair), lo, nb); R.beard = h(0); if (R.beard) { if (R.beard.userData.hang) R.hang = [...(R.hang || []), ...R.beard.userData.hang]; let q = null; Object.defineProperty(R, "beardlo", { enumerable: true, get: () => q || (q = h(1)) }); R.beardmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0, side: THREE.DoubleSide }) } }
-  if (L.pat) { const c = rgb(L.shirt || ORIG[G.who].shirt); mat.userData.undyed = !L.shirt; patternMat(THREE, G, mat, L.pat, L.shirt2, L.shirt ? (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255 : (G.who === "f" ? 124 : 69) / 255, L.txt2 ? L.txt2.length : 4) }   // vzor trička počíta grafika (pattern.js)
+  if (L.pat) { const c = rgb(L.shirt || ORIG[G.who].shirt); mat.userData.undyed = !L.shirt; patternMat(THREE, G, mat, L.pat, L.shirt2, L.shirt ? (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255 : (G.who === "f" ? 124 : 69) / 255, L.txt2 ? L.txt2.length : 4, L.st === 3 ? 1 : 0) }   // vzor trička počíta grafika (pattern.js)
   if (L.st) { const c = rgb(L.shirt); shirtMat(THREE, G, mat, L.st, L.s2, (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255, SH) }
   { const n = L.tr || (G.who === "m" ? [0, 7, 0, 6, 5][L.legs] || 0 : 0), mu = muscles(G.who, L.fig || 0) * (G.who === "f" ? .5 : 1); if (n) trousersMat(THREE, G, mat, n, L.leg || L.legO); if (mu) muscleMat(THREE, G, mat, mu); faceMat(THREE, G, mat, L.face || FACES[0], E[G.who]); softShade(mat) }   // v686: aj šortky a káro sú ostré
   polo(THREE, G, L, R); R.trimmat = [softShade(Object.assign(mat.clone(), { vertexColors: true, transparent: true }), 1), new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .3, metalness: .02 }), new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, depthWrite: false })];

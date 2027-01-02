@@ -84,3 +84,33 @@ const DRAPE = { 1: { a: .85, at: .70, flesh: .017, u: 0, side: 0, conv: 6, b: [.
 const GRIP = { phi: -.15, at: .94, flesh: .0125, thumb: .019, end: 2.4, top: .042, z: .2, x: 0, e: [.55, 0, -.6] };   // phi = sklon palice v dlani, at = miesto pod prstami, top = koľko gripu trčí nad ukazovákom
 const RH = { of: .20, om: .17, z: .05, len: .985 };   // pravá ruka: odklon od tela, dopredu, vystretie
 export { GRIP, RH, POSE };
+
+// v747 (Martin 2.1.: „ako si prechytáva palicu, občas mu vyjde cez ruku“): plynulý prechod medzi dvoma úchopmi. Palica ide svojou cestou (hlava na zemi), ruka ju sleduje:
+// prsty sa najprv povolia, zápästie obíde grip po oblúku mimo palice a až potom sa prsty znova zavrú. Vráti funkciu (k 0–1).
+export const snap = P => ({ q: P.bones.map(b => b.quaternion.clone()), r: P.bones[0].position.clone(), c: Object.values(P.club).filter(c => c.visible).map(c => [c, c.position.clone(), c.quaternion.clone()]) });
+export function change(THREE, G, P, a, b, two = 0) {   // two = 1 pravá ruka sa k palici pridáva, -1 púšťa ju
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, B = n => P.bones.find(b => b.name === n), root = P.bones[0], par = root.parent, Mi = new THREE.Matrix4(), M = new THREE.Matrix4(), sc = V();
+  const at = n => { Mi.copy(par.matrixWorld).invert(); const p = V(), q = Q(); M.multiplyMatrices(Mi, n.matrixWorld).decompose(p, q, sc); return [p, q] };
+  const arms = ["L", "R"].map(s => ({ s, u: B("upperarm01." + s), e: B("lowerarm01." + s), f: B("lowerarm02." + s), w: B("wrist." + s) })), fing = P.bones.map((n, i) => /^finger\d-\d\.[LR]$/.test(n.name) ? [n, i, n.name.slice(-1)] : null).filter(Boolean);
+  const put = s => { P.bones.forEach((n, i) => n.quaternion.copy(s.q[i])); root.position.copy(s.r); par.updateMatrixWorld(true) };
+  const c = b.c[0] && a.c[0] ? { o: b.c[0][0], p0: a.c[0][1], q0: a.c[0][2], p1: b.c[0][1], q1: b.c[0][2] } : null;
+  // zápästie voči palici: uhol okolo osi, polomer, výška nad koncom gripu a natočenie
+  const rel = (A, p, q) => { const [w, wq] = at(A.w), i = q.clone().invert(), v = w.sub(p).applyQuaternion(i); return { a: Math.atan2(v.x, v.z), r: Math.hypot(v.x, v.z), y: v.y, q: i.multiply(wq) } };
+  let R0 = null, R1 = null; if (c) { put(a); R0 = arms.map(A => rel(A, c.p0, c.q0)); put(b); R1 = arms.map(A => rel(A, c.p1, c.q1)) }
+  const turn = (n, q) => { const pq = at(n.parent)[1]; n.quaternion.copy(pq.invert().multiply(q)); n.updateMatrixWorld(true) };
+  const aim = (n, from, to) => turn(n, Q().setFromUnitVectors(from.normalize(), to.normalize()).multiply(at(n)[1]));
+  // zápästie do bodu T, lakeť ostáva na svojej strane
+  const reach = (A, T, q) => { const S = at(A.u)[0], E = at(A.e)[0], W = at(A.w)[0], l1 = S.distanceTo(E), l2 = E.distanceTo(W), d = V().subVectors(T, S), L = Math.min(d.length(), (l1 + l2) * .999), x = (l1 * l1 - l2 * l2 + L * L) / 2 / L, h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); d.normalize(); const o = V().subVectors(E, S); o.addScaledVector(d, -o.dot(d)).normalize();
+    aim(A.u, E.clone().sub(S), d.clone().multiplyScalar(x).addScaledVector(o, h)); const E2 = at(A.e)[0]; aim(A.e, at(A.w)[0].sub(E2), V().copy(S).addScaledVector(d, L).sub(E2)); turn(A.w, q) };
+  // pn = kam pozerá dlaň (v sústave zápästia); ruka sa od palice odkladá opačným smerom, preto cez ňu palica neprejde
+  const H = n => V().fromArray(G.bones.find(b => b[0] === n)[2]), pn = ["L", "R"].map(s => V().crossVectors(H("finger5-1." + s).sub(H("finger2-1." + s)), H("finger3-1." + s).sub(H("wrist." + s))).multiplyScalar(s === "L" ? 1 : -1).normalize());
+  const I = Q(), near = c && Math.abs(R0[0].y - R1[0].y) < .03 && R0[0].q.angleTo(R1[0].q) < .9, lift = near ? 0 : 1;   // near = podobný úchop, ruka sa nepúšťa
+  const spot = (A, y, g, off, t = 1) => { const qc = c.o.quaternion, q = qc.clone().multiply(g.q), T = V().set(Math.sin(g.a) * g.r, g.y, Math.cos(g.a) * g.r).applyQuaternion(qc).add(c.o.position).addScaledVector(pn[y].clone().applyQuaternion(q), -off); if (t < 1) { const [w, wq] = at(A.w); T.lerpVectors(w, T, t); q.copy(wq.slerp(q, t)) } reach(A, T, q) };
+  return k => { const kl = Math.max(0, Math.min(1, two > 0 ? k / .75 : two < 0 ? (k - .25) / .75 : k)), e = near ? ss(0, 1, kl) : ss(.28, .72, kl), eb = two ? ss(.12, .88, k) : e, op = lift * ss(0, .2, kl) * (1 - ss(.82, 1, kl)), of = lift * .075 * ss(.16, .36, kl) * (1 - ss(.66, .84, kl)), kr = two > 0 ? k : 1 - k, opR = two ? ss(.3, .5, kr) * (1 - ss(.9, 1, kr)) : 0;
+    P.bones.forEach((n, i) => n.quaternion.slerpQuaternions(a.q[i], b.q[i], eb)); root.position.lerpVectors(a.r, b.r, eb);
+    for (const [n, i, s] of fing) n.quaternion.slerpQuaternions(a.q[i], b.q[i], s === "L" ? e : two > 0 ? ss(.3, .6, k) : ss(.4, .7, k)).slerp(I, s === "L" ? n.name[6] === "1" ? lift * ss(0, .13, kl) * (1 - ss(.88, 1, kl)) : op * .9 : opR * .9); par.updateMatrixWorld(true); if (!c) return;
+    c.o.position.lerpVectors(c.p0, c.p1, e); c.o.quaternion.slerpQuaternions(c.q0, c.q1, e);
+    const u = R0[0], v = R1[0]; let da = v.a - u.a; da -= Math.round(da / 2 / Math.PI) * 2 * Math.PI; spot(arms[0], 0, { a: u.a + da * e, r: u.r + (v.r - u.r) * e, y: u.y + (v.y - u.y) * e, q: u.q.clone().slerp(v.q, e) }, of);
+    if (two) { const t = ss(.45, .78, kr); if (t > 0) spot(arms[1], 1, (two > 0 ? R1 : R0)[1], .10 * (1 - ss(.74, .94, kr)), t) }
+    par.updateMatrixWorld(true) };
+}

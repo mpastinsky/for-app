@@ -3,7 +3,7 @@
 // Uloženie v zariadení: for.golfer = m/f, for.look.m a for.look.f = kód podoby (každé pohlavie má vlastný). Vlastný malý WebGL obraz sa po zatvorení hneď uvoľní (pamäť iPhone).
 import { loadGolfer, makeGolfer, golferOf, ownLook } from "./golfer.js";
 import { CLUBN } from "./brand.js";
-import { stance, HOLDS } from "./stance.js";
+import { stance, HOLDS, snap, change } from "./stance.js";
 import { menu, pack, unpack, dress, cleanTxt, badTxt } from "./looks.js";
 const LS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch (e) {} };
 export const seen = () => { try { return !!localStorage.getItem("for.look.seen") } catch (e) { return true } };
@@ -51,14 +51,13 @@ export function openWardrobe(THREE, o = {}) {
   try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }) } catch (e) { $(".ld").textContent = "Náhľad sa nedá zobraziť, výber sa však uloží." }
   if (R) R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   // v686 (Martin 30.12.: „tu máš správny úchop palice, zvoľ tieto – občas ho môžeš meniť“): každých pár sekúnd postava plynulo vystrieda jeden zo štyroch úchopov; pri priblížení sa nemení
-  let hk = 0, hT = performance.now(), mv = null; const HOLD_MS = 9000, MOVE_MS = 900;
+  let hk = 0, hT = performance.now(), mv = null; const HOLD_MS = 9000, MOVE_MS = 1900;
   const wrist = (G, P) => { const b = P.bones.find(b => b.name === "lowerarm02.L"), c = P.bones.find(b => b.name === "wrist.L"); wr.setFromMatrixPosition(b.matrixWorld).lerp(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld), .7).multiplyScalar(G.scale) };
-  const snap = P => ({ q: P.bones.map(b => b.quaternion.clone()), r: P.bones[0].position.clone(), c: Object.values(P.club).filter(c => c.visible).map(c => [c, c.position.clone(), c.quaternion.clone()]) });
   function stand(G) { const P = makeGolfer(THREE, G, {}); mv = null; if (hk === 3 && V[w].fig === 4) hk = 0; stance(THREE, G, P, hk); wrist(G, P); return P }   // postoj s palicou (lib/stance.js)
   function regrip(now) {
-    if (g && cur && !mv && now - hT > HOLD_MS && zT < 1.3 && !PT.size) { const a = snap(g), w0 = wr.clone(); hk = (hk + 1) % HOLDS; if (hk === 3 && V[w].fig === 4) hk = 0; stance(THREE, cur, g, hk); wrist(cur, g); mv = { a, b: snap(g), w0, w1: wr.clone(), t: now, g } }
-    if (!mv) return; if (mv.g !== g) { mv = null; return } let k = Math.min(1, (now - mv.t) / MOVE_MS); const e = k * k * (3 - 2 * k), { a, b } = mv;
-    g.bones.forEach((n, i) => n.quaternion.slerpQuaternions(a.q[i], b.q[i], e)); g.bones[0].position.lerpVectors(a.r, b.r, e); b.c.forEach(([c, p, q], i) => { const o = a.c[i]; if (o) { c.position.lerpVectors(o[1], p, e); c.quaternion.slerpQuaternions(o[2], q, e) } }); wr.lerpVectors(mv.w0, mv.w1, e);
+    if (g && cur && !mv && now - hT > HOLD_MS && zT < 1.3 && !PT.size) { const a = snap(g), w0 = wr.clone(), h0 = hk; hk = (hk + 1) % HOLDS; if (hk === 3 && V[w].fig === 4) hk = 0; stance(THREE, cur, g, hk); wrist(cur, g); const b = snap(g); mv = { f: change(THREE, cur, g, a, b, hk === 3 ? 1 : h0 === 3 ? -1 : 0), w0, w1: wr.clone(), t: now, g } }
+    if (!mv) return; if (mv.g !== g) { mv = null; return } let k = Math.min(1, (now - mv.t) / MOVE_MS); const e = k * k * (3 - 2 * k);   // pohyb ruky a palice: change() v stance.js
+    mv.f(k); wr.lerpVectors(mv.w0, mv.w1, e);
     g.bones[0].parent.updateMatrixWorld(true); if (g.tail) g.tail(); dirty = true; if (k >= 1) { mv = null; hT = now } }
   const drop = g => { g.sk.dispose(); for (const k in g.club) g.club[k].geometry.dispose() };
   function wear() { const n = ++seq, who = w; loadGolfer(THREE, who, 1).then(B => { if (!open || n !== seq) return; const k = pack(V[who]), G = dress(THREE, B, k ? who + "~" + k : who); if (g) { hold.remove(g.obj); drop(g) } if (cur && cur !== cur.base) cur.free();

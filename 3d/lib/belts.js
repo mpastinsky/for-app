@@ -26,7 +26,8 @@ export function belt(THREE, G, body, o) {
   const ix = s => { s = ((s % LEN) + LEN) % LEN; let a = 0, b = TN; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m } return a + (s - S[a]) / (S[a + 1] - S[a]) }, at = (s, v, h) => { const x = ix(s), i = x | 0, k = x - i, a = Q[i % TN], b = Q[(i + 1) % TN], n = nrm(add(a.n.map(z => z * (1 - k)), b.n, k)), m = add(a.m.map(z => z * (1 - k)), b.m, k), u = nrm(add(a.u.map(z => z * (1 - k)), b.u, k)); return add(add(m, u, v), n, h) };
   // pútka nohavíc sa posunú nad nový opasok
   const t = o.type, tongue = [.106, .100, .112, .098][t];
-  if (!f) for (let i = 0; i < U.count; i++) if (st(i) === 1 && P0[i * 3 + 1] > 1) { const a = th(P[i * 3], P[i * 3 + 2]), k = ((round(a / 2 / PI * TN) % TN) + TN) % TN, d = hypot(P[i * 3], P[i * 3 + 2] - C0[2]) - (rT[k] + rB[k]) / 2, s = S[k], push = max(0, (d > .0002 ? TH + .0004 + (s > .02 && s < tongue ? .0028 : 0) : 0)); P[i * 3] += sin(a) * push; P[i * 3 + 2] += cos(a) * push }
+  // v747 (Martin 2.1.): pri veľkom bruchu sa pútka zarezávali do opaska – každý bod pútka ide nad opasok v svojej výške
+  if (!f) for (let i = 0; i < U.count; i++) if (st(i) === 1 && P0[i * 3 + 1] > 1) { const x = P[i * 3], z = P[i * 3 + 2] - C0[2], a = th(x, P[i * 3 + 2]), q = ((a / 2 / PI * TN) % TN + TN) % TN, k = q | 0, e = (k + 1) % TN, w = q - k, v = (P[i * 3 + 1] - (topY(a) - .0045 - HW) + HW) / 2 / HW, t = max(0, min(1, v)), R = mix(mix(rB[k], rB[e], w), mix(rT[k], rT[e], w), t), r = hypot(x, z), d = r - R, s = S[k]; if (v < -.35 || v > 1.35 || d < -.010) continue; const n = max(r, R + TH + .0005 + max(0, min(.002, d)) + (s > .02 && s < tongue ? .0038 : 0)); P[i * 3] *= n / r; P[i * 3 + 2] = C0[2] + z * n / r }
   const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b] }, main = lin(o.col || BCOL[t]), SIL = lin("#c9ccd0"), BLK = lin("#1b1c1f");
   const build = lo => {
     const pos = [], nor = [], col = [], bq = [], sv = [], idx = [];
