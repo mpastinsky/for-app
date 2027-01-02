@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v742 (Martin 2.1.): šípky na otáčanie kamery krúžia vždy okolo hráča; sklo z rozbitých dverí už neostane visieť ako sivý obdĺžnik
 // v741 (Martin 2.1.): kusy vecí rozbitých vozíkom pri klubovni sa už neobjavia na odpalisku driving range
 // v740 (Martin 2.1.): loptička od tyčky občas padne do jamky – čím nižšie ju trafí, tým častejšie
 // v739 (Martin 2.1.): akadémia jamka 2 – namiesto hustého lesa skutočné stromy po jednom podľa leteckej snímky
@@ -406,7 +407,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v741";
+const CACHE = "for-v742";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
