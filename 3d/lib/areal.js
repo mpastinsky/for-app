@@ -651,7 +651,7 @@ export async function buildAreal(THREE, o) {
   const DTR = [], DTUN = []; let nearT = null;
   const near = (e, n, m = 0) => e > e0 - m && e < e1 + m && n > n0 - m && n < n1 + m;
   // --- textúra povrchu
-  const PPM = Math.min(1.3, (mobile ? 1536 : 2048) / Math.max(e1 - e0, n1 - n0)), TW = Math.round((e1 - e0) * PPM), TH = Math.round((n1 - n0) * PPM);
+  const PPM = Math.min(o.drive ? 2.2 : 1.3, (o.drive ? (mobile ? 2048 : 4096) : mobile ? 1536 : 2048) / Math.max(e1 - e0, n1 - n0)), TW = Math.round((e1 - e0) * PPM), TH = Math.round((n1 - n0) * PPM);
   const cv = document.createElement("canvas"); cv.width = TW; cv.height = TH; const g = cv.getContext("2d"), tx = e => (e - e0) * PPM, ty = n => (n1 - n) * PPM;
   const path = P => { g.beginPath(); P.forEach(([e, n], i) => i ? g.lineTo(tx(e), ty(n)) : g.moveTo(tx(e), ty(n))); g.closePath() };
   let sd = 5; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -659,6 +659,9 @@ export async function buildAreal(THREE, o) {
   g.fillStyle = "#6a8a3c"; g.fillRect(0, 0, TW, TH);
   for (let k = 0; k < 60; k++) { g.save(); g.translate(rnd() * TW, rnd() * TH); g.rotate(.35 + (rnd() < .5 ? 0 : Math.PI / 2)); g.fillStyle = ["rgba(150,140,70,.18)", "rgba(60,90,30,.18)", "rgba(120,150,60,.15)"][k % 3]; g.fillRect(-150 * PPM, -60 * PPM, (120 + rnd() * 200) * PPM, (40 + rnd() * 90) * PPM); g.restore() }
   const ar = AP.area || {}; g.fillStyle = "#86a352"; for (const k of ["south", "north", "akad"]) if (ar[k]) { path(ar[k]); g.fill() }
+  // v756: trávnik medzi akadémiou a 18-kou (pri klubovni) je v skutočnosti súvislý – obal akadémie a južného cípu 18-ky rovnakou farbou (bol tam tmavý klin poľa)
+  if (ar.akad && ar.south) { const Q = [...ar.akad, ...ar.south.filter(p => p[1] < -400)].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
+    half = S => { const H = []; for (const p of S) { while (H.length > 1 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p) } H.pop(); return H }; path([...half(Q), ...half(Q.slice().reverse())]); g.fill() }
   for (let k = 0; k < 2500; k++) { g.fillStyle = rnd() < .5 ? "rgba(90,130,50,.10)" : "rgba(150,180,90,.10)"; g.beginPath(); g.arc(rnd() * TW, rnd() * TH, (4 + rnd() * 10) * PPM, 0, 7); g.fill() }
   const fl = (P, c) => { path(P); g.fillStyle = c; g.fill() };
   const READY = AP.ready || [];
@@ -687,7 +690,7 @@ export async function buildAreal(THREE, o) {
       const w = 1 - d / 18, E = e + (bx - ax) * dx + (by - ay) * dy, N = n + (qx - ax) * dx + (qy - ay) * dy; return (hL(cx, cy) + H0 - hT(E, N)) * w * w * (3 - 2 * w) } : () => 0;
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, e = e0 + i * ST, n = n0 + j * ST, ed = Math.min(i, j, NX - 1 - i, NY - 1 - j), ramp = Math.min(1, ed / 5);
       P[k * 3] = e; P[k * 3 + 1] = farA + (hT(e, n) + jn(e, n) - farA) * ramp * ramp * (3 - 2 * ramp); P[k * 3 + 2] = -n; UV[k * 2] = (e - e0) / (e1 - e0); UV[k * 2 + 1] = (n - n0) / (n1 - n0); const [x, y] = L(e, n); IN[k] = inWin(x, y, -.5) ? 1 : 0 }
-    const idx = []; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; if (IN[a] && IN[b] && IN[c] && IN[d]) continue; idx.push(a, c, b, b, c, d) }
+    const idx = []; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; if (IN[a] && IN[b] && IN[c] && IN[d]) continue; idx.push(a, b, c, b, d, c) }   // v756 (Martin 2.1.: „načítaj vždy celé ihrisko, aj keď hrám len akadémiu“): trojuholníky boli otočené lícom dole, takže zem okolia (fairwaye, greeny, bunkre, jazerá) sa zhora vôbec nekreslila – bola vidno len zelená rovina pod ňou
     gridH = gridTri((i, j) => P[(j * NX + i) * 3 + 1], e0, n0, ST, ST, NX, NY, "\\");
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(P, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(UV, 2));
     geo.setIndex(NX * NY > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); geo.computeVertexNormals();
@@ -696,7 +699,8 @@ export async function buildAreal(THREE, o) {
     { const Nn = geo.attributes.normal; for (let k = 0; k < Nn.count; k++) if (Nn.getY(k) < 0) Nn.setXYZ(k, -Nn.getX(k), -Nn.getY(k), -Nn.getZ(k));
       for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (Math.min(i, j, NX - 1 - i, NY - 1 - j) < 6) Nn.setXYZ(j * NX + i, 0, 1, 0) }
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, fog: o.groundFog !== false });
-    mat.onBeforeCompile = sh => { sh.uniforms.uWin = { value: new THREE.Vector4(X0 + .3, Y0 + .3, X1 - .3, Y1 - .3) };
+    if (o.grass) o.grass(mat); const gd = o.grass ? mat.onBeforeCompile : null;   // v756: zrno trávy a piesku ako v okne jamky
+    mat.onBeforeCompile = sh => { if (gd) gd(sh); sh.uniforms.uWin = { value: new THREE.Vector4(X0 + .3, Y0 + .3, X1 - .3, Y1 - .3) };
       sh.vertexShader = "varying vec3 vAw;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvAw=(modelMatrix*vec4(transformed,1.)).xyz;");
       sh.fragmentShader = "uniform vec4 uWin;varying vec3 vAw;\n" + sh.fragmentShader.replace("void main() {", "void main() {\nif(vAw.x>uWin.x&&vAw.x<uWin.z&&-vAw.z>uWin.y&&-vAw.z<uWin.w)discard;") };
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = !mobile; m.frustumCulled = false; G.add(m) }
