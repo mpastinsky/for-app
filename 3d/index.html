@@ -3300,7 +3300,7 @@ function startPlay(){
         else for(let q=0;q<=24;q++){const d=.12+(L-.12)*q/24,x=S.x+dx*d,y=S.y+dy*d;pts.push(new THREE.Vector3(x,gS(x,y)+.02,-y))}
         v.arc.geometry.dispose();v.arc.geometry=arcTube(pts).tg;v.ring.visible=!!cl.a;v.ring.position.set(ex,gS(ex,ey)+.07,-ey);
         const[g,t]=camGoal0();v.low=S.low;v.P=W(g[0],g[1],Math.max(g[2],gS(g[0],g[1])+(S.low?.25:1.2)));v.T=W(...t);v.near=S.low?.06:clipN(v.P.x,-v.P.z,v.P.y,Math.hypot(v.P.x-S.x,-v.P.z-S.y));TG.x=tg0;TG.y=tg1;TG.L=tg2});v.ms=performance.now()-now;mapDirty=1}
-    const q=fresh||!v.cT?1:1-Math.exp(-dt*4);if(!v.cT){v.cT=new THREE.Vector3()}v.cam.position.lerp(v.P,q);v.cT.lerp(v.T,q);v.cam.lookAt(v.cT);if(p.look)v.cam.rotateOnWorldAxis(UPY,-p.look);const fv=v.low===2?40:55,nr=v.near;if(v.cam.near!==nr||v.cam.fov!==fv){v.cam.near=nr;v.cam.fov=fv;v.cam.updateProjectionMatrix()}
+    const q=fresh||!v.cT?1:1-Math.exp(-dt*4);if(!v.cT){v.cT=new THREE.Vector3();v.cB=new THREE.Vector3()}v.cB.lerp(v.P,q);v.cT.lerp(v.T,q);v.cam.position.copy(v.cB);_l3.copy(v.cT);if(p.look)lookOrb(v.cam.position,_l3,p.look,plBy(_pl,s.x,s.y,p.aim));v.cam.lookAt(_l3);const fv=v.low===2?40:55,nr=v.near;if(v.cam.near!==nr||v.cam.fov!==fv){v.cam.near=nr;v.cam.fov=fv;v.cam.updateProjectionMatrix()}
     arcW(v.arc,v.cam.position);v.ring.scale.setScalar(Math.min(5,Math.max(.15,v.cam.position.distanceTo(v.ring.position)/22)));return v.cam}
   let hint=0,FP=0;try{localStorage.removeItem("for.fp");FP=+localStorage.getItem("for.fpp")||0}catch(e){}   // v590 (Martin 26.12.): pohľad z prvej osoby len pri patovaní; zvolený ostáva aj pre ďalšie paty
   function prepare(){if(S.wPend)return;if(!S.tee&&S.prev&&waterL.some(P=>inPoly([S.x,S.y],P))){S.vx=S.vy=S.vz=0;waterChoice(waterDrop(S.x,S.y));return}
@@ -3867,6 +3867,20 @@ function startPlay(){
   const FOG0=scene.fog?[scene.fog.near,scene.fog.far]:null;
   // let a kotúľanie po plnom údere: kamera drží stály odstup za loptičkou v smere mierenia (offset sa mení len plynulo, žiadne skoky)
   let CO=null,CT=null,lookD=0,lookT=0,lookS=0;const _cv=new THREE.Vector3(),lookN=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  // v740 (Martin 2.1.: „šípky ktoré otáčajú kameru, vždy sa majú točiť okolo hráča“): ↶ ↷ (aj ⟲ ⟳ na PC a mobil pri TV) krúžia okolo hráča, predtým sa kamera točila na mieste.
+  // plAt = nohy hráča (bez postavy: miesto vľavo od loptičky); lookOrb pootočí kameru P a jej cieľ T o uhol a okolo hráča G a plynulo ho dostane do stredu obrazu
+  const _pl=new THREE.Vector3(),_lo=new THREE.Vector3(),_l1=new THREE.Vector3(),_l2=new THREE.Vector3(),_l3=new THREE.Vector3(),camO=new THREE.Vector3();
+  function plAt(o){if(GLF&&GLF.on)return o.copy(GLF.P.obj.position);return plBy(o,S.x,S.y,S.aim)}
+  function plBy(o,x,y,a){const px=x-Math.cos(a)*.7,py=y+Math.sin(a)*.7;return o.set(px,gS(px,py),-py)}
+  function lookOrb(P,T,a,G){a=lookN(a);let w=Math.min(1,Math.abs(a)/.6);w*=w*(3-2*w);_lo.copy(P).sub(G);_l1.copy(T).sub(P).applyAxisAngle(UPY,-a).normalize();
+    const h=_lo.y;_lo.y=0;_lo.applyAxisAngle(UPY,-a);const r=_lo.length()||1;_lo.multiplyScalar(1+(Math.max(r,3.4)-r)*w/r);P.copy(G).add(_lo);P.y=Math.max(G.y+h+(Math.max(h,1.5)-h)*w,gS(P.x,-P.z)+.5*w+.2);
+    _l2.copy(G);_l2.y+=1;_l2.sub(P);const d=_l2.length();_l1.lerp(_l2.divideScalar(d),w).normalize();T.copy(P).addScaledVector(_l1,d)}
+  // voľná kamera (koliesko / dva prsty): obíde hráča z miesta, kde práve je, a pohľad sa presunie na neho
+  function orbTurn(d,k){const T=controls.target,G=plAt(_pl);G.y+=1;const o=_lo.copy(camera.position).sub(G).applyAxisAngle(UPY,-d),L=o.length()||1;o.multiplyScalar((L+(Math.max(3,Math.min(40,L))-L)*k)/L);camera.position.copy(G).add(o);T.sub(G).applyAxisAngle(UPY,-d).multiplyScalar(1-k).add(G)}
+  // zaparkovaný vozík, cez ktorý kamera pri krúžení prechádza, sa na chvíľu nekreslí (inak by bolo vidno jeho rozrezané kusy)
+  function lookHide(on){for(const m of [CARTP,...CARTX]){if(!m)continue;const nr=on&&Math.hypot(m.position.x-camera.position.x,m.position.z-camera.position.z)<4&&camera.position.y<m.position.y+4;
+    if(nr&&m.visible){m.visible=false;m.userData.lh=1}else if(!nr&&m.userData.lh){m.userData.lh=0;m.visible=m!==CARTP||!curRides()}}}
+  function lookBy(d,k){if(S.view===3||S.zoom>0){S.view=S.view===3?0:S.view;S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info()}if(S.orb)orbTurn(d,k);else S.look=lookN((S.look||0)+d)}
   function clipN(x,y,z,dB){if(dB<4)return 1;const hit=OBST.some(o=>(x-o.x)**2+(y-o.y)**2<(o.r+3)**2&&z<o.z1&&z>o.z0-4);return Math.max(1,Math.min(hit?5:2.5,dB-3))}   // v280: aj bez stromu v OBST (kríky pri vode, rákosie) sa nevykreslí nič bližšie než 2,5 m pred kamerou
   function camUpd(dt,snap){
     // voľná kamera pri mierení (koliesko / dva prsty): kameru vedie OrbitControls presne ako v prehľade Akadémie
@@ -3887,7 +3901,8 @@ function startPlay(){
     // ale lístie bližšie než ~5 m pred kamerou sa nevykreslí (väčšia blízka rovina), ak je kamera pod/v korune stromu. Loptička (8+ m) ostane vidno.
     S.clip=CLUBS[S.club].a&&!S.zoom&&!S.low&&!S.cd?clipN(P.x,-P.z,P.y,Math.hypot(P.x-S.x,-P.z-S.y)):1;
     const k=snap?1:1-Math.exp(-dt*(S.mode==="fly"?2.2:S.cd?2.6:fpOn()?9:4));camP.lerp(P,k);camT.lerp(T,k);camera.position.copy(camP);camera.up.copy(S.view===3?V3U:S.low===3?FPU:UPY);camera.lookAt(camT);
-    {const lk=S.mode==="aim"&&!SW&&S.view!==3?S.look||0:0;lookS+=lookN(lk-lookS)*(snap?1:1-Math.exp(-dt*(lk?14:6)));if(Math.abs(lookS)<1e-4)lookS=0;if(lookS)camera.rotateOnWorldAxis(UPY,-lookS)}   // v724: rozhliadanie okolo vlastnej osi (↶ ↷)
+    {const lk=S.mode==="aim"&&!SW&&S.view!==3?S.look||0:0;lookS+=lookN(lk-lookS)*(snap?1:1-Math.exp(-dt*(lk?14:6)));if(Math.abs(lookS)<1e-4)lookS=0;if(!lookS)camO.copy(camT);else if(fpOn()){camera.rotateOnWorldAxis(UPY,-lookS);camO.copy(camT).sub(camP).applyAxisAngle(UPY,-lookS).add(camP)}   // v740: z prvej osoby sa hráč rozhliada
+      else{const G=plAt(_pl);camera.position.copy(camP);camO.copy(camT);lookOrb(camera.position,camO,lookS,G);camera.up.copy(UPY);camera.lookAt(camO);if(CLUBS[S.club].a&&!S.low)S.clip=clipN(camera.position.x,-camera.position.z,camera.position.y,camera.position.distanceTo(G))}}   // ↶ ↷ krúži okolo hráča
     {const nr=(S.low||S.cd)?.06:S.clip||1,fv=S.low===2?40:S.low===3?S.fv:55,f2=snap?fv:camera.fov+(fv-camera.fov)*k;if(camera.near!==nr||Math.abs(camera.fov-f2)>.01){camera.near=nr;camera.fov=f2;camera.updateProjectionMatrix()}}
     if(FOG0){const fx=S.view===3?V3H:0;if(scene.fog.near!==FOG0[0]+fx){scene.fog.near=FOG0[0]+fx;scene.fog.far=FOG0[1]+fx}}}
   // ovládanie
@@ -4022,11 +4037,10 @@ function startPlay(){
   // v724: prvé ťuknutie sa opýta, druhé do 4 s potvrdí
   let unT=0;const unTxt=()=>{const b=$("p-un"),on=Date.now()-unT<4000,t=on?"Potvrď: +2 rany a drop":"🚫 Nehrateľná";if(b.dataset.t!==t){b.dataset.t=t;b.textContent=t;b.classList.toggle("ask",on)}};
   $("p-un").onclick=e=>{e.stopPropagation();if(Date.now()-unT<4000){unT=0;unplay()}else unT=Date.now();unTxt()};
-  // v724 (Martin 30.12.: „tlačidlá doprava a doľava na otáčanie kamery okolo svojej osi“): kamera stojí na mieste a otáča sa, smer úderu sa nemení
+  // ↶ ↷ otáčajú len kameru (v740: okolo hráča), smer úderu sa nemení
   for(const[id,dv]of[["p-tl",-1],["p-tr2",1]]){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();lookD=dv});for(const ev of["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,()=>{lookD=0})}
-  function lookTick(dt){const on=S.mode==="aim"&&!SW;$("p-un").hidden=!canUnp();if(!$("p-un").hidden)unTxt();for(const id of["p-tl","p-tr2"])if($(id).hidden===on)$(id).hidden=!on;
-    if(!on){S.look=0;lookT=0;return}if(!lookD){lookT=0;return}if(S.view===3){S.view=0;info()}lookT+=dt;const d=lookD*dt*Math.min(1.5,.5+lookT*.8);
-    if(S.orb){camera.updateMatrixWorld();const v=controls.target.clone().sub(camera.position).applyAxisAngle(UPY,-d);controls.target.copy(camera.position).add(v)}else S.look=lookN((S.look||0)+d)}
+  function lookTick(dt){const on=S.mode==="aim"&&!SW;lookHide(!!lookS&&!fpOn()&&!S.orb&&S.mode!=="ride");$("p-un").hidden=!canUnp();if(!$("p-un").hidden)unTxt();for(const id of["p-tl","p-tr2"])if($(id).hidden===on)$(id).hidden=!on;
+    if(!on){S.look=0;lookT=0;return}if(!lookD){lookT=0;return}lookT+=dt;lookBy(lookD*dt*Math.min(1.5,.5+lookT*.8),1-Math.exp(-dt*8))}
   $("p-fix").onclick=e=>{e.stopPropagation();const m=MARKS.pop();if(!m)return;S.pDirty=1;pvKey="";let t=0;const g=m.mesh;(function an(){t+=.06;g.scale.setScalar(Math.max(.01,1-t));if(t<1)requestAnimationFrame(an);else scene.remove(g)})();
     msg("Pitchmark opravený ✓");setTimeout(()=>{if($("p-msg").textContent.startsWith("Pitchmark"))msg("")},1500);fixVis();if(S.mode==="aim"){S.lm=markAt(S.x,S.y);info()}};
   $("p-z").onclick=()=>{if(S.mode!=="aim")return;S.look=0;if(S.orb){orbOff();S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;info();msg("Pohľad za loptičkou");setTimeout(()=>{if($("p-msg").textContent==="Pohľad za loptičkou")msg("")},1300);return}const wasZ=S.zoom>.5;   // v477 (Martin 20.12.): 🔍 prepína za loptičkou → dopad → celá jamka zhora → za loptičkou
@@ -4036,11 +4050,13 @@ function startPlay(){
   // na OrbitControls – presne to isté ovládanie ako prehľad Akadémie (lib/pcnav.js: zoom ku kurzoru, otáčanie, posun), na oboch okruhoch, pri údere aj pate.
   // Mierenie ostáva: dopadovú zónu sa dá chytiť a ťahať, ◀ ▶ otáča smer. ↩ alebo ďalší úder = späť za loptičku.
   // Mimo voľného režimu je OrbitControls zapnutý len „nastražený“ (bez posunu/otáčania/zoomu), aby zachytil začiatok gesta dvoch prstov.
-  function orbOn(){if(S.orb||S.mode!=="aim"||SW)return;S.orb=1;camera.up.set(0,1,0);S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;camera.position.copy(camP);controls.target.copy(camT);if(S.look)controls.target.sub(camP).applyAxisAngle(UPY,-S.look).add(camP);S.look=0;lookS=0;
+  function orbOn(){if(S.orb||S.mode!=="aim"||SW)return;S.orb=1;camera.up.set(0,1,0);S.zoom=0;S.pan=[0,0];S.ca=null;S.yaw=0;S.zd=1;controls.target.copy(lookS?camO:camT);if(!lookS)camera.position.copy(camP);S.look=0;lookS=0;
     controls.minDistance=.8;controls.maxDistance=CRS==="apex"?400:650;controls.enabled=true;controls.enableZoom=controls.enablePan=controls.enableRotate=true;controls.update();info()}
   function orbOff(){if(!S.orb)return;S.orb=0;controls.enableZoom=controls.enablePan=controls.enableRotate=false;info()}
   // malé tlačidlá kamery (lib/pcnav.js) aj pri mierení – stlačenie prepne na voľnú kameru (Martin 27.11.)
-  nav3.before=()=>{if(S.mode==="aim"&&!SW&&!S.orb)orbOn()};let aimNav=null;
+  nav3.before=()=>{if(S.mode==="aim"&&!SW&&!S.orb)orbOn()};
+  nav3.turn=a=>{if(S.mode!=="aim"||SW)return false;if(a==="rl"||a==="rr"){lookBy(a==="rl"?-.04:.04,.2);return true}orbOn();orbTurn(0,.2);return false};   // v740: ⟲ ⟳ ⤒ ⤓ okolo hráča
+  let aimNav=null;
   function orbSync(){const on=S.mode==="aim"&&!SW&&!ringDrag&&!lineDrag;if(on!==aimNav){aimNav=on;document.body.classList.toggle("aimnav",on)}controls.enabled=on;const o=!!S.orb&&on;controls.enableZoom=controls.enablePan=controls.enableRotate=o}
   renderer.domElement.addEventListener("wheel",e=>{if(S.mode!=="aim"||SW)return;e.preventDefault();if(!S.orb)orbOn()},{passive:false,capture:true});   // potom ten istý wheel spracuje OrbitControls (zoom ku kurzoru)
   // klávesy + − = tlačidlá ＋ − na Akadémii (krok .94 k stredu pohľadu)
