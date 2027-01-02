@@ -1009,7 +1009,7 @@ async function renderAreal(){if(arealDone)return;arealDone=true;const svg=$("ar-
   for(const w of D.water)o+=poly(w,'fill="#4f9fd1" stroke="#3b84b3" stroke-width="1.5"');
   o+=`<g fill="#3e6b2e" fill-opacity=".85">${D.trees.map(t=>`<circle cx="${f(t[0])}" cy="${f(-t[1])}" r="${f(Math.max(2.5,t[2]))}"/>`).join("")}</g>`;
   // akadémia
-  for(const w of K.woods||[])o+=poly(w.map(ak),'fill="#4c7a38" fill-opacity=".9"');
+  for(const w of (K.woods||[]).map((P,i)=>(((K.woodsThin||[])[i]||{}).area)||P))o+=poly(w.map(ak),'fill="#4c7a38" fill-opacity=".9"');
   for(const m of K.fairways||[])o+=poly(m.map(ak),'fill="#86c257"');
   for(const g of K.greens)o+=poly(g.map(ak),'fill="#b9e98a" stroke="#6fa84a" stroke-width="1"');
   for(const b of K.bunkers)o+=poly(b.map(ak),'fill="#f3e6bd"');

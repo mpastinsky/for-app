@@ -28,7 +28,7 @@ export async function courseMap(o) {
   for (const b of D.bunkers) poly(b, "#f3e6bd");
   for (const w of D.water) poly(w, "#4f9fd1", "#3b84b3", 1.5);
   dots(D.trees, "#3e6b2e");
-  for (const w of K.woods || []) poly(w.map(ak), "rgba(76,122,56,.9)");
+  for (const w of (K.woods||[]).map((P,i)=>(((K.woodsThin||[])[i]||{}).area)||P)) poly(w.map(ak), "rgba(76,122,56,.9)");
   for (const m of K.fairways || []) poly(m.map(ak), "#86c257");
   for (const gr of K.greens) poly(gr.map(ak), "#b9e98a", "#6fa84a");
   for (const b of K.bunkers) poly(b.map(ak), "#f3e6bd");
