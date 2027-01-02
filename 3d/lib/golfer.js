@@ -5,6 +5,7 @@
 // v603 (Martin 28.12.: „vytvoríme ženu golfistku“, „hráč si má vybrať … len aby sa načítala správna postava“): models/golferka.bin = golfistka podľa Martinovho videa,
 // rovnaké klipy prispôsobené jej postave, v hre 92 % veľkosti modelu (H.scale), cop visí na 3 kostiach a hýbe sa sám (H.tail). Načíta sa vždy len postava, ktorá sa použije.
 import { teethGeo } from "./teeth.js";
+import { flatFront } from "./front.js";
 import { WHEEL_Z } from "./steerwheel.js";
 import { makeWave } from "./wave.js";
 import { dress, LOOKN, okCode, handGeo, fontOf } from "./looks.js";
@@ -39,7 +40,7 @@ export function loadGolfer(THREE, who = "m", raw) {   // raw = holý model pre d
     const tex = async (r, type, br) => { let b = new Blob([arr(Uint8Array, r)], { type }); if (br) b = await rebrand(b, ...br).catch(() => b); return new Promise((ok, no) => { const u = URL.createObjectURL(b), t = new THREE.TextureLoader().load(u, t => { URL.revokeObjectURL(u); ok(t) }, undefined, no);
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4 }) };
     const [map, amap, hmap] = await Promise.all([tex(H.tex, "image/jpeg", who === "f" ? [[741, 656, 55, 20], [1024, 1536], "#4c72bd"] : [[726, 610, 85, 34], [1024, 1536], "#0f1931"]), tex(H.atex, "image/png", [[28, 271, 200, 53], [512, 512], "#eef0f2", 1]), tex(H.htex, "image/jpeg")]);
-    const body = geo(H.body); teethGeo(body, who, [body.index.array, arr(Uint16Array, H.body.lo)]); pitWeights(body, who === "f" ? .207 : .247); const lo = new THREE.BufferGeometry(); for (const k in body.attributes) lo.setAttribute(k, body.attributes[k]);   // zjednodušená verzia: tie isté vrcholy, menej trojuholníkov
+    const body = geo(H.body); teethGeo(body, who, [body.index.array, arr(Uint16Array, H.body.lo)]); flatFront(body, who); pitWeights(body, who === "f" ? .207 : .247); const lo = new THREE.BufferGeometry(); for (const k in body.attributes) lo.setAttribute(k, body.attributes[k]);   // zjednodušená verzia: tie isté vrcholy, menej trojuholníkov
     lo.setIndex(new THREE.BufferAttribute(Uint16Array.from([...arr(Uint16Array, H.body.lo), ...LOFIX[who === "f" ? "f" : "m"]]), 1)); lo.boundingSphere = body.boundingSphere;
     const clips = {}; for (const k in H.clips) { const c = H.clips[k]; clips[k] = { dur: c.dur, fps: c.fps, n: c.n, st: c.st, mv: c.mv, sq: arr(Int16Array, c.sq), mq: arr(Int16Array, c.mq), rt: arr(Float32Array, c.rt), ct: c.ct && arr(Float32Array, c.ct) } }
     // telo bez hlavy (pohľad z prvej osoby: kamera je na mieste očí)
@@ -124,7 +125,7 @@ export function makeGolfer(THREE, G, o = {}) {
   // brada sa pri úsmeve pohne s kožou
   const beardSmile = (k, ck) => { if (!beard || !G.smile) return; let g = beard.geometry; const S = g.userData.sm, P0 = g.userData.p0; if (!g.userData.own) { if (!k && !ck) return; const n = new THREE.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setAttribute("position", new THREE.BufferAttribute(g.attributes.position.array.slice(), 3)); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; n.userData = { sm: S, p0: g.attributes.position.array, own: 1 }; beard.geometry = n; return beardSmile(k, ck) }
     const a = g.attributes.position; for (let i = 0; i < S.length; i++) a.array[i] = P0[i] + S[i] * k; if (ck) for (let i = 0; i < S.length; i += 3) ck(P0, i, a.array); a.needsUpdate = true };   // ck = nafúknuté líca (cheer.js)
-  return Object.assign(api, { beardSmile, unshadow, who: G.who, tail, obj, bones, sk, headless, face, isHeadless: () => hl, pose, blend, setClub, shadow, body, club, hip: () => hip().clone(), clubAt: () => [new THREE.Vector3(Ta[3], Ta[4], Ta[5]), new THREE.Quaternion().fromArray(Qa, N * 4)],
+  return Object.assign(api, { beardSmile, alpha, unshadow, who: G.who, tail, obj, bones, sk, headless, face, isHeadless: () => hl, pose, blend, setClub, shadow, body, club, hip: () => hip().clone(), clubAt: () => [new THREE.Vector3(Ta[3], Ta[4], Ta[5]), new THREE.Quaternion().fromArray(Qa, N * 4)],
     addClub(k, g) { const m = club[k] = new THREE.Mesh(g, G.cmat); m.visible = false; m.userData.noSig = 1; m.frustumCulled = false; obj.add(m) } });
 }
 

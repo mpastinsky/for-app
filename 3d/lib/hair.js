@@ -3,7 +3,7 @@
 // Figúra = posun vrcholov tela, oblečenia a rúk okolo kostí; kosti a pohyby sa nemenia, úchop palice aj volantu ostáva.
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI;
 const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) }, noise = x => { const i = Math.floor(x), f = x - i; return mix(hash(i), hash(i + 1), f * f * (3 - 2 * f)) * 2 - 1 };
-export const HAIRS = { m: ["Krátke strapaté", "Nakrátko", "Ofina", "Do strany", "Husté kučery", "Kučeravé", "Polodlhé", "Dozadu", "Vyholená hlava"], f: ["Cop", "Drdol", "Dlhé rozpustené", "Mikádo", "Polovičný cop", "Vrkoč cez plece", "Dva copy", "Dlhé vlny"] };
+export const HAIRS = { m: ["Krátke strapaté", "Nakrátko", "Ofina", "Do strany", "Husté kučery", "Kučeravé", "Polodlhé", "Dozadu", "Vyholená hlava", "Plešina"], f: ["Cop", "Drdol", "Dlhé rozpustené", "Mikádo", "Polovičný cop", "Vrkoč cez plece", "Dva copy", "Dlhé vlny"] };
 export const FIGS = { m: ["Normálny", "Chudý", "Svalnatý", "", "Obézny", "Vyšportovaný"], f: ["Normálna", "Chudá", "Svalnatá", "", "Obézna", "Vyšportovaná"] }, FIGO = [1, 0, 2, 5, 4];   // v686 (Martin 30.12., obrázky „Select body type“ spredu a zozadu): päť typov, „tučný“ (3) sa zmenil na obézneho
 
 // časti siete podľa textúry
@@ -49,13 +49,16 @@ const FD = [1.742, 1.802];
 const STYLE = {
   m: {
     0: { t: T0(.0016, .004), top: 1.79, fade: FD }, 1: { t: T0(.0012, .003), top: 1.80, fade: FD, buzz: 1 }, 2: { t: T0(.002, .006), top: 1.785, fade: [1.735, 1.775] }, 3: { t: T0(.0016, .005), top: 1.79, fade: FD }, 4: { t: T0(.004, .009), top: 1.79, fade: FD },
-    5: { t: T0(.003, .007), top: 1.76, fade: [1.70, 1.738] }, 6: { t: T0(.003, .006), fade: [1.68, 1.70] }, 7: { t: T0(.0016, .004), top: 1.79, fade: FD }, 8: { none: 1 } } };
+    5: { t: T0(.003, .007), top: 1.76, fade: [1.70, 1.738] }, 6: { t: T0(.003, .006), fade: [1.68, 1.70] }, 7: { t: T0(.0016, .004), top: 1.79, fade: FD }, 8: { none: 1 }, 9: { t: T0(.0016, .004), top: 1.79, fade: [1.685, 1.712] } } };
+// v752 (Martin 2.1.: „pridaj do účesov aj plešinu“, fotka zozadu): holé miesto na temene, okolo neho vlasy rednú; d = smer od stredu lebky; 1 = plné vlasy, 0 = holá koža
+const BC = nrm0([0, .86, -.51]); function nrm0(a) { const l = Math.hypot(...a); return a.map(v => v / l) }
+export const bald = d => { const c = d[0] * BC[0] + d[1] * BC[1] + d[2] * BC[2], g = Math.acos(Math.max(-1, Math.min(1, c))) + .05 * Math.sin(Math.atan2(d[0], d[2]) * 3 + 1) + .03 * Math.sin(Math.atan2(d[0], d[2]) * 7), fw = ss(.45, .85, d[2] / (Math.hypot(d[0], d[2]) || 1)); return ss(.38, .86, g) * (1 - fw * (1 - .55 * ss(.38, .70, d[1]))) };
 // ucho muža: body ušnice (vlasy ho plynule obkopujú, na ušnicu sa nemaľuje) – v691
 export const earM = (x, y, z) => y < 1.7455 && y > 1.685 && z < .061 && (z > .037 || z > .014 && Math.abs(x) > .0790 - Math.max(0, 1.745 - y) * .3);
 export const scalpC = [0, 1.765, .035];
 // hustota vlasov na koži muža v bode (uhol, výška): ostrá línia nad čelom, dostratena nad ušami
 export function density(n, a, y, cap) {   // cap = so šiltovkou: strih začína nižšie, aby spod nej bolo vidno vlasy
-  const H = STYLE.m[n]; if (!H || H.none) return 0; const l = line(LINE.m, Math.abs(a)) + .0004 * (Math.sin(a * 41) + Math.sin(a * 97 + 1)), dc = cap ? Math.max(0, H.fade[0] - 1.692) : 0, lo = cap || H.buzz || n === 5 || n === 6 ? 0 : n === 2 ? .012 : .022, [f0, f1] = H.fade.map((v, i) => v - dc * (i ? 1.25 : 1) - lo * (i ? 1 : .7)), fr = 1 - ss(50 * D, 60 * D, a = Math.abs(a)); return ss(l - .003, l + .004, y) * mix(ss(f0 - .045 * ss(1.9, 2.8, a), f1 - .012 * ss(1.9, 2.8, a), y), 1, fr) }
+  const H = STYLE.m[n]; if (!H || H.none) return 0; const l = line(LINE.m, Math.abs(a)) + .0004 * (Math.sin(a * 41) + Math.sin(a * 97 + 1)), dc = cap ? Math.max(0, H.fade[0] - 1.692) : 0, lo = cap || H.buzz || n === 5 || n === 6 || n === 9 ? 0 : n === 2 ? .012 : .022, [f0, f1] = H.fade.map((v, i) => v - dc * (i ? 1.25 : 1) - lo * (i ? 1 : .7)), q = Math.max(-1, Math.min(1, (y - 1.765) / .093)), bl = n === 9 ? bald([Math.sin(a) * Math.sqrt(1 - q * q), q, Math.cos(a) * Math.sqrt(1 - q * q)]) : 1, fr = 1 - ss(50 * D, 60 * D, a = Math.abs(a)); return bl * ss(l - .003, l + .004, y) * mix(ss(f0 - .045 * ss(1.9, 2.8, a), f1 - .012 * ss(1.9, 2.8, a), y), 1, fr) }
 
 const add3 = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
