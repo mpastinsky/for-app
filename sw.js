@@ -1,4 +1,5 @@
 // Fairway Live: offline vyrovnávacia pamäť appky (mapové dlaždice sa necachujú).
+// v750 (Martin 2.1.): brušné svaly vyšportovanej postavy ako mäkké pásy podľa fotky (nie kruhy), zmizol šev uprostred trička a trojuholníky pri pazuche
 // v749 (Martin 2.1.): kratšia brada postavy, čistý nos bez škvŕn, krajší strih mužov na bokoch a vzadu, tvár nepridáva fúzy, správne názvy strniska
 // v748 (Martin 2.1.): Báč – cedula jamky 10 späť na skutočnom mieste za cestou podľa fotky
 // v747 (Martin 2.1.): prechytávanie palice – ruka ju najprv pustí a znova chytí, palica cez ňu neprejde; hladké prúžky a kosoštvorce, pútka opaska, okraj rukavice
@@ -414,7 +415,7 @@
 // v436: zvuk aj v tichom režime iPhonu, auto-obnova zvuku (vypínal sa po jamke), tichšie kotúľanie, náraz do vozíka = plech / plexisklo, motor vozíka ako elektromotor
 // v583: smer úderu určuje len ručička – vľavo = vľavo, stred = rovno, vpravo = vpravo
 // v709: hole in one zase vzácne – aj zelený stred má malú odchýlku na stranu ručičky
-const CACHE = "for-v749";
+const CACHE = "for-v750";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png",
   "leaflet/leaflet.css", "leaflet/leaflet.js",
   "3d/", "3d/index.html", "3d/ihrisko.html",
